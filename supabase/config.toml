@@ -23,8 +23,8 @@ api_url = "http://127.0.0.1"
 
 [auth]
 enabled = true
-site_url = "https://expresiones.pages.dev"
-additional_redirect_urls = ["https://expresiones.pages.dev/admin/", "http://localhost:3000", "http://127.0.0.1:3000"]
+site_url = "http://127.0.0.1:4321"
+additional_redirect_urls = ["http://127.0.0.1:4321/admin/"]
 enable_signup = false
 
 [auth.email]

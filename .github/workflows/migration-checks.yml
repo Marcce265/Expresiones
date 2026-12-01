@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22.23.1"
+          node-version: "22.23.5"
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -42,6 +42,7 @@ jobs:
       - run: pnpm -C apps/web lint
       - run: pnpm -C apps/web check
       - run: pnpm -C apps/web test:unit
+      - run: pnpm -C apps/web audit --audit-level high
 
   database:
     name: Supabase local e integración
@@ -53,7 +54,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22.23.1"
+          node-version: "22.23.5"
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -64,8 +65,29 @@ jobs:
       - run: pnpm -C apps/web install --frozen-lockfile
       - name: Iniciar Supabase local
         run: supabase start >/dev/null
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.47.7'
+          cache: true
+      - run: flutter pub get
+      - run: supabase db reset --local --version 202612010001
+      - name: Restaurar el respaldo del esquema anterior
+        env:
+          FASE2_BACKUP_PG_CONTAINER: '1'
+        run: bash scripts/supabase/fase2-backup.sh
+      - name: Probar Flutter contra el esquema previo al corte
+        run: |
+          status=$(supabase status --output json)
+          export SUPABASE_TEST_URL=$(jq -er '.API_URL' <<< "$status")
+          export SUPABASE_TEST_PUBLISHABLE_KEY=$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<< "$status")
+          printf '::add-mask::%s\n' "$SUPABASE_TEST_PUBLISHABLE_KEY"
+          flutter test --no-pub scripts/supabase/fase2_flutter_smoke_test.dart
+          dart docs/migracion/fixtures/verify_models.dart
       - run: supabase db reset --local
       - run: supabase test db supabase/tests
+      - run: supabase db lint --local --schema public,storefront_private --level error --fail-on error
+      - run: node scripts/supabase/fase3-snapshot-benchmark.mjs
       - name: Comprobar tipos TypeScript generados desde PostgreSQL local
         run: |
           types=$(mktemp "${RUNNER_TEMP}/expresiones-tipos.XXXXXX")
@@ -73,36 +95,25 @@ jobs:
             pnpm -C apps/web exec prettier --stdin-filepath database.generated.ts > "$types"
           cmp "$types" supabase/types/database.generated.ts
           pnpm -C apps/web exec tsc --noEmit --strict --skipLibCheck ../../supabase/types/database.generated.ts
-      - name: Restaurar el respaldo cifrado de los datos sintéticos
-        env:
-          FASE2_BACKUP_PG_CONTAINER: '1'
-        run: bash scripts/supabase/fase2-backup.sh
       - name: Verificar el manifiesto de Storage y los archivos WebP
         env:
           PGPASSWORD: postgres
         run: |
           node --test scripts/tests/catalog_seed_publico.test.mjs scripts/supabase/fase2-storage-manifest.test.mjs
           node scripts/supabase/fase2-storage-manifest.mjs --allow-missing
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          flutter-version: '3.47.7'
-          cache: true
-      - run: flutter pub get
-      - name: Probar integración con la API local
+      - name: Probar Auth, RLS, consentimiento y concurrencia con la API local
         run: |
           status=$(supabase status --output json)
           SUPABASE_TEST_URL=$(jq -er '.API_URL' <<< "$status")
           SUPABASE_TEST_PUBLISHABLE_KEY=$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<< "$status")
+          SUPABASE_TEST_SERVER_KEY=$(jq -er '.SERVICE_ROLE_KEY' <<< "$status")
           case "$SUPABASE_TEST_URL" in
             http://127.0.0.1:54321|http://localhost:54321) ;;
             *) echo "::error::La API de pruebas debe estar en el Supabase local." >&2; exit 1 ;;
           esac
-          printf '::add-mask::%s\n' "$SUPABASE_TEST_PUBLISHABLE_KEY"
-          export SUPABASE_TEST_URL SUPABASE_TEST_PUBLISHABLE_KEY
+          printf '::add-mask::%s\n' "$SUPABASE_TEST_PUBLISHABLE_KEY" "$SUPABASE_TEST_SERVER_KEY"
+          export SUPABASE_TEST_URL SUPABASE_TEST_PUBLISHABLE_KEY SUPABASE_TEST_SERVER_KEY
           pnpm -C apps/web test:integration
-          flutter test --no-pub scripts/supabase/fase2_flutter_smoke_test.dart
-          dart docs/migracion/fixtures/verify_models.dart
 
   build:
     name: Build reproducible y escaneo del bundle
@@ -114,7 +125,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22.23.1"
+          node-version: "22.23.5"
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -157,7 +168,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22.23.1"
+          node-version: "22.23.5"
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -189,6 +200,7 @@ jobs:
       github.event_name == 'push' &&
       (github.ref == 'refs/heads/migracion/fase-1-base-web' ||
        github.ref == 'refs/heads/migracion/fase-2-backups-supabase' ||
+       github.ref == 'refs/heads/migracion/fase-3-contratos-supabase' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -198,7 +210,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22.23.1'
+          node-version: '22.23.5'
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

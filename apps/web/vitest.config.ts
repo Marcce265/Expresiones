@@ -12,6 +12,7 @@ export default defineConfig({
         'src/stores/**/*.ts',
         'src/components/**/*.svelte',
         'scripts/environment.mjs',
+        'functions/api/consent.ts',
       ],
       exclude: ['**/*.test.ts'],
       reporter: ['text', 'json-summary', 'html'],

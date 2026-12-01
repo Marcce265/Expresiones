@@ -93,17 +93,20 @@ export type Database = {
       catalog_metadata: {
         Row: {
           id: string;
+          storefront_write_xid: unknown;
           updated_at: string;
           version: number;
         };
         ComputedFields: never;
         Insert: {
           id?: string;
+          storefront_write_xid?: unknown;
           updated_at?: string;
           version?: number;
         };
         Update: {
           id?: string;
+          storefront_write_xid?: unknown;
           updated_at?: string;
           version?: number;
         };
@@ -149,77 +152,6 @@ export type Database = {
           sort_order?: number;
           updated_at?: string;
           updated_by?: string | null;
-        };
-        Relationships: [];
-      };
-      customer_orders: {
-        Row: {
-          created_at: string;
-          customer_name: string;
-          customer_phone: string;
-          delivery_method: string;
-          id: string;
-          payment_method: string;
-          payment_reference: string;
-          snapshot: NonNullable<Json>;
-          status: string;
-          total: number;
-          total_quantity: number;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          customer_name: string;
-          customer_phone: string;
-          delivery_method: string;
-          id: string;
-          payment_method: string;
-          payment_reference: string;
-          snapshot: NonNullable<Json>;
-          status?: string;
-          total: number;
-          total_quantity: number;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          customer_name?: string;
-          customer_phone?: string;
-          delivery_method?: string;
-          id?: string;
-          payment_method?: string;
-          payment_reference?: string;
-          snapshot?: NonNullable<Json>;
-          status?: string;
-          total?: number;
-          total_quantity?: number;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
-      customer_profiles: {
-        Row: {
-          created_at: string;
-          full_name: string;
-          phone: string;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          full_name: string;
-          phone: string;
-          updated_at?: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          full_name?: string;
-          phone?: string;
-          updated_at?: string;
-          user_id?: string;
         };
         Relationships: [];
       };
@@ -610,7 +542,31 @@ export type Database = {
           slug: string;
         }[];
       };
+      admin_save_catalog_family_v1: {
+        Args: { expected_version: number; payload: Json };
+        Returns: {
+          content_version: number;
+          id: string;
+          slug: string;
+        }[];
+      };
+      admin_save_storefront_document_v1: {
+        Args: { expected_version: number; payload: Json; target: string };
+        Returns: number;
+      };
+      admin_set_family_order_v1: {
+        Args: {
+          category_slug: string;
+          expected_version: number;
+          family_slugs: string[];
+        };
+        Returns: number;
+      };
       can_admin_write: { Args: Record<PropertyKey, never>; Returns: boolean };
+      get_public_storefront_snapshot_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       is_aal2: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_current_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_family_public: {
@@ -620,6 +576,14 @@ export type Database = {
       is_variant_public: {
         Args: { target_variant_id: string };
         Returns: boolean;
+      };
+      record_legal_consent_v1: {
+        Args: {
+          client_hash: string;
+          consent_context: string;
+          request_id: string;
+        };
+        Returns: string;
       };
       record_product_popularity: {
         Args: { p_action: string; p_product_slug: string; p_quantity?: number };

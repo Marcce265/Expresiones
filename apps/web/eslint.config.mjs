@@ -8,6 +8,7 @@ export default [
   {
     ignores: [
       '.astro/**',
+      '.wrangler/**',
       '.lighthouseci/**',
       'coverage/**',
       'dist/**',

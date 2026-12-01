@@ -19,6 +19,7 @@ assert.ok(
     stagingBranch,
     'migracion/fase-1-base-web',
     'migracion/fase-2-backups-supabase',
+    'migracion/fase-3-contratos-supabase',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -146,6 +147,33 @@ async function verifyPages(base) {
         await delay(5000);
       }
     }
+  }
+  const consentUrl = new URL('/api/consent', base);
+  // Pages can publish the static assets before the Functions route reaches the edge.
+  for (let attempt = 1; attempt <= 24; attempt++) {
+    const blocked = await fetch(consentUrl, {
+      method: 'POST',
+      body: '{}',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://example.invalid',
+      },
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (blocked.status !== 404 || attempt === 24) {
+      assert.equal(
+        blocked.status,
+        403,
+        'La Function debe rechazar solicitudes de otro origen.',
+      );
+      assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
+      console.log(`Function verificada 403 ${consentUrl}`);
+      return;
+    }
+    if (attempt === 1)
+      console.log(`Esperando propagación de Functions en ${consentUrl}.`);
+    await delay(5000);
   }
 }
 

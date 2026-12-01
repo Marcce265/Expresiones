@@ -30,7 +30,7 @@ begin
     'anon',
     'public.admin_save_catalog_family(jsonb)',
     'EXECUTE'
-  ) or not has_function_privilege(
+  ) or has_function_privilege(
     'authenticated',
     'public.admin_save_catalog_family(jsonb)',
     'EXECUTE'

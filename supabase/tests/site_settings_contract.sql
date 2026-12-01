@@ -40,15 +40,15 @@ begin
     raise exception 'site_settings.data must be a JSON object';
   end if;
 
-  if not has_table_privilege('anon', 'public.site_settings', 'SELECT')
+  if has_table_privilege('anon', 'public.site_settings', 'SELECT')
       or has_table_privilege('anon', 'public.site_settings', 'INSERT')
       or has_table_privilege('anon', 'public.site_settings', 'UPDATE')
       or has_table_privilege('anon', 'public.site_settings', 'DELETE') then
-    raise exception 'anon site_settings grants must be read-only';
+    raise exception 'anon site_settings must be delivered only by the storefront RPC';
   end if;
   if not has_table_privilege('authenticated', 'public.site_settings', 'SELECT')
-      or not has_table_privilege('authenticated', 'public.site_settings', 'INSERT')
-      or not has_table_privilege('authenticated', 'public.site_settings', 'UPDATE')
+      or has_table_privilege('authenticated', 'public.site_settings', 'INSERT')
+      or has_table_privilege('authenticated', 'public.site_settings', 'UPDATE')
       or has_table_privilege('authenticated', 'public.site_settings', 'DELETE') then
     raise exception 'authenticated site_settings grants are invalid';
   end if;

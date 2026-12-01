@@ -36,7 +36,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm exec astro preview --host 127.0.0.1 --port 4173',
+    // Playwright owns and terminates this foreground preview process.
+    command:
+      'pnpm exec astro preview --ignore-lock --host 127.0.0.1 --port 4173',
     url: baseURL,
     reuseExistingServer: false,
   },
