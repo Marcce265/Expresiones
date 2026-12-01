@@ -1,114 +1,42 @@
--- Contrato de auditoría de RLS y permisos por rol en todas las tablas de public.
--- Verifica que ninguna tabla quede sin RLS y que anon/authenticated tengan
--- únicamente los privilegios estrictamente necesarios.
-
 begin;
-
 create extension if not exists pgtap with schema extensions;
-select plan(1);
+select plan(11);
 
-select lives_ok($test$
-do $rls_contract$
-declare
-  v_table text;
-  v_all_tables text[] := array[
-    'categories',
-    'families',
-    'variants',
-    'family_price_tiers',
-    'variant_price_tiers',
-    'admins',
-    'catalog_metadata',
-    'availability',
-    'site_settings',
-    'product_popularity',
-    'admin_audit_logs',
-    'customer_profiles',
-    'customer_orders'
-  ];
-  v_private_tables_for_anon text[] := array[
-    'admins',
-    'admin_audit_logs',
-    'customer_profiles',
-    'customer_orders'
-  ];
-begin
-  -- 1. Verificar que absolutamente todas las tablas de public tengan RLS habilitado
-  foreach v_table in array v_all_tables loop
-    if not exists (
-      select 1
-      from pg_class c
-      join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public'
-        and c.relname = v_table
-        and c.relrowsecurity = true
-    ) then
-      raise exception 'RLS is NOT enabled on public.%', v_table;
-    end if;
-
-    -- 2. Verificar que anon NUNCA tenga permisos de escritura directa en ninguna tabla
-    if has_table_privilege('anon', format('public.%I', v_table), 'INSERT')
-       or has_table_privilege('anon', format('public.%I', v_table), 'UPDATE')
-       or has_table_privilege('anon', format('public.%I', v_table), 'DELETE')
-       or has_table_privilege('anon', format('public.%I', v_table), 'TRUNCATE') then
-      raise exception 'anon must not have write privileges on public.%', v_table;
-    end if;
-  end loop;
-
-  -- 3. Verificar que anon NO tenga permiso SELECT en tablas sensibles/privadas
-  foreach v_table in array v_private_tables_for_anon loop
-    if has_table_privilege('anon', format('public.%I', v_table), 'SELECT') then
-      raise exception 'anon must not have SELECT privilege on public.%', v_table;
-    end if;
-  end loop;
-
-  -- 4. Verificar que nadie pueda borrar pedidos ni logs de auditoría
-  if has_table_privilege('authenticated', 'public.customer_orders', 'DELETE')
-     or has_table_privilege('authenticated', 'public.customer_orders', 'UPDATE') then
-    raise exception 'authenticated must not be able to UPDATE or DELETE customer_orders';
-  end if;
-
-  if has_table_privilege('authenticated', 'public.admin_audit_logs', 'INSERT')
-     or has_table_privilege('authenticated', 'public.admin_audit_logs', 'UPDATE')
-     or has_table_privilege('authenticated', 'public.admin_audit_logs', 'DELETE') then
-    raise exception 'authenticated must not be able to mutate admin_audit_logs';
-  end if;
-
-  -- 5. Verificar que los triggers de rate-limiting y sanitización estén activos
-  if not exists (
-    select 1
-    from pg_trigger
-    where tgrelid = 'public.customer_orders'::regclass
-      and tgname = 'trg_enforce_customer_order_security'
-      and not tgisinternal
-  ) then
-    raise exception 'trg_enforce_customer_order_security is missing on public.customer_orders';
-  end if;
-
-  if not exists (
-    select 1
-    from pg_trigger
-    where tgrelid = 'public.customer_profiles'::regclass
-      and tgname = 'trg_enforce_customer_profile_security'
-      and not tgisinternal
-  ) then
-    raise exception 'trg_enforce_customer_profile_security is missing on public.customer_profiles';
-  end if;
-
-  -- 6. Verificar límites de tipo MIME y tamaño en el bucket de Storage
-  if not exists (
-    select 1
-    from storage.buckets
-    where id = 'catalog'
-      and file_size_limit = 8388608
-      and allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']
-  ) then
-    raise exception 'catalog bucket is missing strict MIME or 8MB size restrictions';
-  end if;
-end;
-$rls_contract$;
-$test$, 'public tables and catalog storage preserve the role permission contract');
-
+select is(to_regclass('public.customer_profiles'), null::regclass, 'no existen perfiles de cliente');
+select is(to_regclass('public.customer_orders'), null::regclass, 'no existen pedidos de cliente');
+select ok(not exists (
+  select from pg_trigger where tgname in ('create_customer_profile_after_signup',
+    'trg_enforce_customer_order_security', 'trg_enforce_customer_profile_security')
+), 'se retiraron los tres triggers legados');
+select ok(not exists (
+  select from pg_proc where pronamespace = 'public'::regnamespace
+    and proname in ('create_customer_profile','enforce_customer_order_security','enforce_customer_profile_security')
+), 'se retiraron las funciones legadas');
+select ok(not exists (select from storage.buckets where id = 'customer-avatars')
+  and not exists (select from pg_policies where schemaname = 'storage' and left(policyname, 17)='customer_avatars_'),
+  'se retiraron el bucket legado y sus políticas');
+select ok(not exists (
+  select from pg_class where relnamespace='public'::regnamespace and relkind in ('r','p') and (
+    not relrowsecurity or has_table_privilege('anon',oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+      or has_table_privilege('authenticated',oid,'INSERT,UPDATE,DELETE,TRUNCATE'))
+), 'RLS en todo public, lectura anónima exclusivamente por RPC y sin mutación directa');
+select ok(not has_function_privilege('anon','public.record_legal_consent_v1(uuid,text,text)','EXECUTE')
+  and not has_function_privilege('authenticated','public.record_legal_consent_v1(uuid,text,text)','EXECUTE')
+  and has_function_privilege('service_role','public.record_legal_consent_v1(uuid,text,text)','EXECUTE'),
+  'solo el servidor registra consentimientos');
+select ok(exists (select from storage.buckets where id='catalog' and public and file_size_limit = 8388608
+  and allowed_mime_types = array['image/jpeg','image/png','image/webp']),
+  'Storage público JPEG PNG WebP y 8 MiB');
+select ok(not exists (
+  select from pg_proc where pronamespace in ('public'::regnamespace, 'storefront_private'::regnamespace, 'metrics_private'::regnamespace)
+    and prosecdef and not (coalesce(proconfig,array[]::text[]) && array['search_path=','search_path=""'])
+), 'las funciones SECURITY DEFINER fijan search_path');
+select ok(has_function_privilege('anon','public.get_public_storefront_snapshot_v1()','EXECUTE'),
+  'anon puede ejecutar el snapshot');
+select is(
+  (select array_agg(p.proname::text order by p.proname::text collate "C") from pg_proc p
+    where p.pronamespace='public'::regnamespace and has_function_privilege('anon',p.oid,'EXECUTE')),
+  array['get_public_storefront_snapshot_v1']::text[],
+  'ninguna otra RPC pública está disponible para anon');
 select * from finish();
-
 rollback;

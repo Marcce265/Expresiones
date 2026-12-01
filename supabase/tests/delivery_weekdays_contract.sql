@@ -26,15 +26,15 @@ begin
     raise exception 'Shalom weekdays must default to Monday and Saturday';
   end if;
 
-  if not has_table_privilege('anon', 'public.availability', 'SELECT')
+  if has_table_privilege('anon', 'public.availability', 'SELECT')
       or has_table_privilege('anon', 'public.availability', 'INSERT')
       or has_table_privilege('anon', 'public.availability', 'UPDATE')
       or has_table_privilege('anon', 'public.availability', 'DELETE') then
-    raise exception 'anon availability grants must be read-only';
+    raise exception 'anon availability must be delivered only by the storefront RPC';
   end if;
   if not has_table_privilege('authenticated', 'public.availability', 'SELECT')
-      or not has_table_privilege('authenticated', 'public.availability', 'INSERT')
-      or not has_table_privilege('authenticated', 'public.availability', 'UPDATE')
+      or has_table_privilege('authenticated', 'public.availability', 'INSERT')
+      or has_table_privilege('authenticated', 'public.availability', 'UPDATE')
       or has_table_privilege('authenticated', 'public.availability', 'DELETE') then
     raise exception 'authenticated availability grants are invalid';
   end if;
