@@ -4,6 +4,10 @@
 
 begin;
 
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+
+select lives_ok($test$
 do $rls_contract$
 declare
   v_table text;
@@ -103,5 +107,8 @@ begin
   end if;
 end;
 $rls_contract$;
+$test$, 'public tables and catalog storage preserve the role permission contract');
+
+select * from finish();
 
 rollback;

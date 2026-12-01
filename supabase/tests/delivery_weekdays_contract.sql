@@ -3,6 +3,10 @@
 
 begin;
 
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+
+select lives_ok($test$
 do $contract$
 declare
   v_data jsonb;
@@ -53,7 +57,7 @@ begin
     from pg_policies
     where schemaname = 'public'
       and tablename = 'availability'
-      and cmd = 'DELETE'
+      and cmd in ('DELETE', 'ALL')
   ) then
     raise exception 'availability must allow admin insert/update without delete';
   end if;
@@ -125,5 +129,8 @@ begin
   end if;
 end;
 $contract$;
+$test$, 'delivery weekdays preserve defaults, permissions, and validation');
+
+select * from finish();
 
 rollback;

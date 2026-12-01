@@ -1,0 +1,1264 @@
+{
+  "schemaVersion": 1,
+  "canonicalSeedGate": {
+    "status": "blocked",
+    "issues": [
+      {
+        "code": "CATALOG_IMAGE_REFERENCE_MISSING",
+        "count": 80,
+        "message": "Hay referencias de imagen de ejecución que no existen."
+      }
+    ]
+  },
+  "catalog": {
+    "expectedCounts": {
+      "families": 36,
+      "activeFamilies": 30,
+      "variants": 238,
+      "visibleVariants": 223,
+      "familyTiers": 29,
+      "variantTiers": 0
+    },
+    "actualCounts": {
+      "families": 36,
+      "activeFamilies": 30,
+      "variants": 238,
+      "visibleVariants": 223,
+      "familyTiers": 29,
+      "variantTiers": 0
+    },
+    "countMismatches": [],
+    "identity": {
+      "duplicateFamilyIds": [],
+      "duplicateFamilySkus": [],
+      "duplicateVariantIds": [],
+      "duplicateVariantSkus": []
+    },
+    "runtimeImageReferences": {
+      "occurrences": 253,
+      "unique": 221,
+      "localExisting": 141,
+      "localMissing": 80,
+      "remote": 0,
+      "missingReferences": [
+        {
+          "path": "assets/images/satin_optimized/satin_01.webp",
+          "owners": [
+            "cinta-satinada-100m:imageUrl",
+            "cinta-satinada-100m/satin-01:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_02.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-02:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_03.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-03:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_04.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-04:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_05.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-05:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_06.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-06:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_07.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-07:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_08.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-08:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_09.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-09:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_10.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-10:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_11.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-11:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_12.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-12:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_13.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-13:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_14.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-14:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_15.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-15:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_16.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-16:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_17.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-17:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_18.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-18:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_19.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-19:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_20.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-20:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_21.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-21:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_22.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-22:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_23.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-23:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_24.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-24:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_25.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-25:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_26.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-26:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_27.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-27:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_28.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-28:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_29.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-29:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_30.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-30:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_31.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-31:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_32.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-32:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_33.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-33:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_34.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-34:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_35.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-35:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_36.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-36:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_37.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-37:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_38.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-38:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_39.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-39:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_40.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-40:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_41.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-41:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_42.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-42:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_43.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-43:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_44.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-44:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_45.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-45:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_46.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-46:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_47.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-47:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_48.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-48:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_49.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-49:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_50.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-50:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_51.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-51:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_52.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-52:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_53.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-53:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_54.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-54:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_55.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-55:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_56.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-56:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_57.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-57:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_58.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-58:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_59.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-59:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_60.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-60:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_61.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-61:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_62.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-62:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_63.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-63:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_64.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-64:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_65.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-65:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_66.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-66:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_67.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-67:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_68.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-68:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_69.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-69:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_70.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-70:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_71.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-71:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_72.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-72:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_73.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-73:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_74.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-74:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_75.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-75:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_76.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-76:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_77.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-77:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_78.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-78:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_79.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-79:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_80.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-80:imageUrl"
+          ]
+        }
+      ]
+    },
+    "allImageAndProvenanceReferences": {
+      "occurrences": 473,
+      "unique": 235,
+      "localExisting": 155,
+      "localMissing": 80,
+      "remote": 0,
+      "missingReferences": [
+        {
+          "path": "assets/images/satin_optimized/satin_01.webp",
+          "owners": [
+            "cinta-satinada-100m:imageUrl",
+            "cinta-satinada-100m/satin-01:attributes.sourceImage",
+            "cinta-satinada-100m/satin-01:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_02.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-02:attributes.sourceImage",
+            "cinta-satinada-100m/satin-02:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_03.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-03:attributes.sourceImage",
+            "cinta-satinada-100m/satin-03:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_04.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-04:attributes.sourceImage",
+            "cinta-satinada-100m/satin-04:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_05.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-05:attributes.sourceImage",
+            "cinta-satinada-100m/satin-05:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_06.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-06:attributes.sourceImage",
+            "cinta-satinada-100m/satin-06:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_07.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-07:attributes.sourceImage",
+            "cinta-satinada-100m/satin-07:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_08.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-08:attributes.sourceImage",
+            "cinta-satinada-100m/satin-08:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_09.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-09:attributes.sourceImage",
+            "cinta-satinada-100m/satin-09:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_10.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-10:attributes.sourceImage",
+            "cinta-satinada-100m/satin-10:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_11.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-11:attributes.sourceImage",
+            "cinta-satinada-100m/satin-11:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_12.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-12:attributes.sourceImage",
+            "cinta-satinada-100m/satin-12:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_13.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-13:attributes.sourceImage",
+            "cinta-satinada-100m/satin-13:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_14.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-14:attributes.sourceImage",
+            "cinta-satinada-100m/satin-14:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_15.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-15:attributes.sourceImage",
+            "cinta-satinada-100m/satin-15:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_16.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-16:attributes.sourceImage",
+            "cinta-satinada-100m/satin-16:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_17.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-17:attributes.sourceImage",
+            "cinta-satinada-100m/satin-17:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_18.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-18:attributes.sourceImage",
+            "cinta-satinada-100m/satin-18:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_19.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-19:attributes.sourceImage",
+            "cinta-satinada-100m/satin-19:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_20.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-20:attributes.sourceImage",
+            "cinta-satinada-100m/satin-20:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_21.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-21:attributes.sourceImage",
+            "cinta-satinada-100m/satin-21:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_22.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-22:attributes.sourceImage",
+            "cinta-satinada-100m/satin-22:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_23.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-23:attributes.sourceImage",
+            "cinta-satinada-100m/satin-23:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_24.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-24:attributes.sourceImage",
+            "cinta-satinada-100m/satin-24:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_25.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-25:attributes.sourceImage",
+            "cinta-satinada-100m/satin-25:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_26.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-26:attributes.sourceImage",
+            "cinta-satinada-100m/satin-26:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_27.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-27:attributes.sourceImage",
+            "cinta-satinada-100m/satin-27:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_28.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-28:attributes.sourceImage",
+            "cinta-satinada-100m/satin-28:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_29.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-29:attributes.sourceImage",
+            "cinta-satinada-100m/satin-29:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_30.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-30:attributes.sourceImage",
+            "cinta-satinada-100m/satin-30:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_31.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-31:attributes.sourceImage",
+            "cinta-satinada-100m/satin-31:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_32.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-32:attributes.sourceImage",
+            "cinta-satinada-100m/satin-32:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_33.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-33:attributes.sourceImage",
+            "cinta-satinada-100m/satin-33:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_34.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-34:attributes.sourceImage",
+            "cinta-satinada-100m/satin-34:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_35.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-35:attributes.sourceImage",
+            "cinta-satinada-100m/satin-35:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_36.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-36:attributes.sourceImage",
+            "cinta-satinada-100m/satin-36:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_37.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-37:attributes.sourceImage",
+            "cinta-satinada-100m/satin-37:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_38.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-38:attributes.sourceImage",
+            "cinta-satinada-100m/satin-38:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_39.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-39:attributes.sourceImage",
+            "cinta-satinada-100m/satin-39:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_40.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-40:attributes.sourceImage",
+            "cinta-satinada-100m/satin-40:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_41.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-41:attributes.sourceImage",
+            "cinta-satinada-100m/satin-41:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_42.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-42:attributes.sourceImage",
+            "cinta-satinada-100m/satin-42:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_43.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-43:attributes.sourceImage",
+            "cinta-satinada-100m/satin-43:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_44.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-44:attributes.sourceImage",
+            "cinta-satinada-100m/satin-44:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_45.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-45:attributes.sourceImage",
+            "cinta-satinada-100m/satin-45:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_46.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-46:attributes.sourceImage",
+            "cinta-satinada-100m/satin-46:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_47.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-47:attributes.sourceImage",
+            "cinta-satinada-100m/satin-47:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_48.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-48:attributes.sourceImage",
+            "cinta-satinada-100m/satin-48:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_49.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-49:attributes.sourceImage",
+            "cinta-satinada-100m/satin-49:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_50.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-50:attributes.sourceImage",
+            "cinta-satinada-100m/satin-50:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_51.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-51:attributes.sourceImage",
+            "cinta-satinada-100m/satin-51:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_52.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-52:attributes.sourceImage",
+            "cinta-satinada-100m/satin-52:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_53.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-53:attributes.sourceImage",
+            "cinta-satinada-100m/satin-53:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_54.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-54:attributes.sourceImage",
+            "cinta-satinada-100m/satin-54:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_55.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-55:attributes.sourceImage",
+            "cinta-satinada-100m/satin-55:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_56.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-56:attributes.sourceImage",
+            "cinta-satinada-100m/satin-56:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_57.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-57:attributes.sourceImage",
+            "cinta-satinada-100m/satin-57:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_58.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-58:attributes.sourceImage",
+            "cinta-satinada-100m/satin-58:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_59.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-59:attributes.sourceImage",
+            "cinta-satinada-100m/satin-59:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_60.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-60:attributes.sourceImage",
+            "cinta-satinada-100m/satin-60:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_61.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-61:attributes.sourceImage",
+            "cinta-satinada-100m/satin-61:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_62.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-62:attributes.sourceImage",
+            "cinta-satinada-100m/satin-62:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_63.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-63:attributes.sourceImage",
+            "cinta-satinada-100m/satin-63:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_64.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-64:attributes.sourceImage",
+            "cinta-satinada-100m/satin-64:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_65.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-65:attributes.sourceImage",
+            "cinta-satinada-100m/satin-65:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_66.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-66:attributes.sourceImage",
+            "cinta-satinada-100m/satin-66:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_67.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-67:attributes.sourceImage",
+            "cinta-satinada-100m/satin-67:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_68.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-68:attributes.sourceImage",
+            "cinta-satinada-100m/satin-68:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_69.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-69:attributes.sourceImage",
+            "cinta-satinada-100m/satin-69:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_70.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-70:attributes.sourceImage",
+            "cinta-satinada-100m/satin-70:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_71.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-71:attributes.sourceImage",
+            "cinta-satinada-100m/satin-71:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_72.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-72:attributes.sourceImage",
+            "cinta-satinada-100m/satin-72:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_73.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-73:attributes.sourceImage",
+            "cinta-satinada-100m/satin-73:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_74.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-74:attributes.sourceImage",
+            "cinta-satinada-100m/satin-74:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_75.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-75:attributes.sourceImage",
+            "cinta-satinada-100m/satin-75:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_76.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-76:attributes.sourceImage",
+            "cinta-satinada-100m/satin-76:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_77.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-77:attributes.sourceImage",
+            "cinta-satinada-100m/satin-77:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_78.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-78:attributes.sourceImage",
+            "cinta-satinada-100m/satin-78:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_79.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-79:attributes.sourceImage",
+            "cinta-satinada-100m/satin-79:imageUrl"
+          ]
+        },
+        {
+          "path": "assets/images/satin_optimized/satin_80.webp",
+          "owners": [
+            "cinta-satinada-100m/satin-80:attributes.sourceImage",
+            "cinta-satinada-100m/satin-80:imageUrl"
+          ]
+        }
+      ]
+    }
+  },
+  "fixtureCatalog": {
+    "counts": {
+      "families": 6,
+      "activeFamilies": 5,
+      "variants": 23,
+      "visibleVariants": 20,
+      "familyTiers": 13,
+      "variantTiers": 0
+    },
+    "identity": {
+      "duplicateFamilyIds": [],
+      "duplicateFamilySkus": [],
+      "duplicateVariantIds": [],
+      "duplicateVariantSkus": []
+    },
+    "imageReferences": {
+      "occurrences": 45,
+      "unique": 22,
+      "localExisting": 22,
+      "localMissing": 0,
+      "remote": 0,
+      "missingReferences": []
+    },
+    "assets": [
+      {
+        "path": "assets/images/catalog_hd/source_05ac9980-3352-49cc-98bb-1027ab4b142d.webp",
+        "sha256": "467593ae62255ca00167f82b045d1abcf281bc4ae48e6385327abccbff4cd473",
+        "bytes": 88548
+      },
+      {
+        "path": "assets/images/catalog_hd/source_0cac5e3a-8580-4f61-a972-9b64144025d0.webp",
+        "sha256": "83b5d6acb4d44d59ebf9f715efc269fddabe253427140100a36cefe8f5f0b907",
+        "bytes": 70558
+      },
+      {
+        "path": "assets/images/catalog_hd/source_262de57a-9d65-48a3-9a17-9930191eb66f.webp",
+        "sha256": "e3b3cba0db0137205acd231415c5616edc524f5df2648dab409360b2328847fe",
+        "bytes": 128608
+      },
+      {
+        "path": "assets/images/catalog_hd/source_2ba966b1-8651-4955-b01f-67751265a4ff.webp",
+        "sha256": "23fa6be51e089fbd14036b0db40aa64605c1fe25ad7978eb1ad98e1d69d7070c",
+        "bytes": 68578
+      },
+      {
+        "path": "assets/images/catalog_hd/source_46e20605-6d92-4237-9b1b-02844a87da97.webp",
+        "sha256": "5fdecec41e51ddf989ff68172a1f1f8524eeb5ca5d5a35b45934ec1b72e56fec",
+        "bytes": 126598
+      },
+      {
+        "path": "assets/images/catalog_hd/source_6261fb15-164e-47ab-be82-e8047df6bd01.webp",
+        "sha256": "f2253394427c78274d70086ec265a60d476fce312be338e6c87ba8e2988ce644",
+        "bytes": 80544
+      },
+      {
+        "path": "assets/images/catalog_hd/source_6bd5a485-a044-4528-9552-68058a9f8552.webp",
+        "sha256": "2aaf53cc790ace17eed3b29332696ead97f9501f32dcd92849ec9fdfebc40a41",
+        "bytes": 137368
+      },
+      {
+        "path": "assets/images/catalog_hd/source_6c57ce13-2e8d-4509-b672-0abd1c704bde.webp",
+        "sha256": "068c627e2e397ab3ba2f9d422aa515889c9499fc239e6a5c84b604ac2322203e",
+        "bytes": 79240
+      },
+      {
+        "path": "assets/images/catalog_hd/source_6c62f394-9ada-4f9d-9ee2-57422c4e2e05.webp",
+        "sha256": "c9ad8e307c86ad26dcdb3eebcf4f2dcfe9e3252eab957742b9ac4aba0aded8a8",
+        "bytes": 140712
+      },
+      {
+        "path": "assets/images/catalog_hd/source_a3cdf23c-6d4c-4b41-91fc-aa7f00e9c2cd.webp",
+        "sha256": "34cb1196d5dfddf527a7662338611c27ae1090b401505131edadc7d96de99de8",
+        "bytes": 89096
+      },
+      {
+        "path": "assets/images/catalog_hd/source_d1f70984-63c3-441e-93cf-4bfaa86f86b6.webp",
+        "sha256": "10ffa0e766483b276840742ec660b9ede003ddf598836e151f0ed068522ab808",
+        "bytes": 108696
+      },
+      {
+        "path": "assets/images/catalog_hd/source_dd114f89-85e5-4953-aa7e-91d7fd3ef9ce.webp",
+        "sha256": "682c67d524b786c9fe6b0d11fe02ad532818bc5ee6b7c2a370be0b12e5ca26af",
+        "bytes": 137372
+      },
+      {
+        "path": "assets/images/catalog_hd/source_df73df15-c8be-4bc5-a3b4-fe66e69cb83f.webp",
+        "sha256": "c5d59a747d925ff230c48a102430717234639f2108d7195df6339a67e7d96dc3",
+        "bytes": 140358
+      },
+      {
+        "path": "assets/images/catalog_hd/source_e13a0311-bea6-4ce5-91e3-ab7ed26b3c7e.webp",
+        "sha256": "48b183e509206ca88d24cc23e2ed4ba6eefbf98cb223c0a473a070c2bb214121",
+        "bytes": 46416
+      },
+      {
+        "path": "assets/images/catalog_hd/source_fd553a94-6061-4bad-bd26-6a5649346281.webp",
+        "sha256": "c165e910846e5abba2b6ea62121cbdc11592587180afcf37ba7400649e3d1f5d",
+        "bytes": 232898
+      },
+      {
+        "path": "assets/images/limpiapipas_optimized/limpiapipas_azul_electrico_clean.webp",
+        "sha256": "d8c0afa23d11004f5db98fc7241cc4030b2dd18daaf730840042e672b785a296",
+        "bytes": 344930
+      },
+      {
+        "path": "assets/images/limpiapipas_optimized/limpiapipas_blanco_clean.webp",
+        "sha256": "46727ed9b100c4a60acc501cfb191ce397448ca781fbd13ea62ae03092d3b114",
+        "bytes": 254872
+      },
+      {
+        "path": "assets/images/limpiapipas_optimized/limpiapipas_marron_clean.webp",
+        "sha256": "6817e0672f9d49b288a7359dee143f497e50da6a7424d4fb419b9015a7ab2907",
+        "bytes": 308082
+      },
+      {
+        "path": "assets/images/limpiapipas_optimized/limpiapipas_negro_clean.webp",
+        "sha256": "4331537afd7112473b0ae54054850b94e5719f767a2322dadc32303e53a5114d",
+        "bytes": 231490
+      },
+      {
+        "path": "assets/images/limpiapipas_optimized/limpiapipas_rojo_clean.webp",
+        "sha256": "22434cc8490868543f99e69911aebc846f3d6322cb1b1775f5d4e4471b36a3af",
+        "bytes": 226732
+      },
+      {
+        "path": "assets/images/limpiapipas_optimized/limpiapipas_rosado_bebe_clean.webp",
+        "sha256": "fbb39170dd46dc0b1a2d7c8aaeec70f90bee626147854d2fb93daeb5d1917a00",
+        "bytes": 335464
+      },
+      {
+        "path": "assets/images/limpiapipas_optimized/limpiapipas_verde_militar_clean.webp",
+        "sha256": "648c6cbe04dd65d4e7c693303405048ce79caabea78e8043fa507331d6b4395b",
+        "bytes": 399236
+      }
+    ],
+    "selectedFamilyIds": [
+      "limpiapipas-premium-8mm",
+      "coronitas-decorativas",
+      "tul-con-perlas",
+      "papel-leche-cortado",
+      "frases-en-vinil",
+      "ramo-clasico-6-rosas"
+    ]
+  },
+  "shalom": {
+    "total": 570,
+    "public": 514,
+    "publicReceivers": 502,
+    "withCoordinates": 557,
+    "uniqueIds": 570,
+    "duplicateIds": [],
+    "selectedAgencyIds": [
+      "181",
+      "220",
+      "18",
+      "661",
+      "53",
+      "40",
+      "490"
+    ]
+  },
+  "crossReferences": {
+    "cartIssues": [],
+    "fixtureImageReferencesMissing": 0,
+    "selectedShalomAgencyEligible": true
+  }
+}

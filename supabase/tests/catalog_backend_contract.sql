@@ -3,25 +3,25 @@
 
 begin;
 
+create extension if not exists pgtap with schema extensions;
+select plan(2);
+
+select lives_ok($test$
 do $contract$
 declare
   v_table text;
   v_index text;
   v_function_definition text;
+  v_rls_auto_enable oid := to_regprocedure('public.rls_auto_enable()');
 begin
   if (select file_size_limit from storage.buckets where id = 'catalog')
       is distinct from 8388608::bigint then
     raise exception 'catalog bucket must accept exactly 8 MiB';
   end if;
 
-  if has_function_privilege(
-    'anon',
-    'public.rls_auto_enable()',
-    'EXECUTE'
-  ) or has_function_privilege(
-    'authenticated',
-    'public.rls_auto_enable()',
-    'EXECUTE'
+  if v_rls_auto_enable is not null and (
+    has_function_privilege('anon', v_rls_auto_enable, 'EXECUTE')
+    or has_function_privilege('authenticated', v_rls_auto_enable, 'EXECUTE')
   ) then
     raise exception 'rls_auto_enable must not be exposed through the Data API';
   end if;
@@ -189,7 +189,9 @@ begin
   end loop;
 end;
 $contract$;
+$test$, 'the catalog preserves its schema, roles, and RPC contract');
 
+select lives_ok($test$
 do $images$
 declare
   v_category_id uuid;
@@ -281,5 +283,8 @@ begin
   end if;
 end;
 $images$;
+$test$, 'changing a catalog image invalidates its previous derivatives');
+
+select * from finish();
 
 rollback;

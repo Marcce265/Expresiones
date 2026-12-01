@@ -2,6 +2,10 @@
 
 begin;
 
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+
+select lives_ok($test$
 do $contract$
 declare
   v_trigger_count integer;
@@ -87,6 +91,9 @@ begin
   end if;
 end;
 $contract$;
+$test$, 'admin audit logs preserve the security and audit contract');
+
+select * from finish();
 
 rollback;
 
