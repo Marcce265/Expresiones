@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const project = 'expresiones-astro-staging';
@@ -59,7 +61,7 @@ const subdomain = result.result.subdomain;
 assert.match(subdomain, /^[a-z0-9-]+\.pages\.dev$/);
 const stagingUrl = `https://${subdomain}`;
 
-function upload() {
+function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
   const output = execFileSync(
     'pnpm',
     [
@@ -67,14 +69,15 @@ function upload() {
       'wrangler',
       'pages',
       'deploy',
-      'dist',
+      directory,
       '--project-name',
       project,
       '--branch',
-      branch,
+      targetBranch,
       '--commit-hash',
       commit,
       '--commit-dirty=false',
+      ...(message ? ['--commit-message', message] : []),
     ],
     {
       cwd: new URL('../', import.meta.url),
@@ -90,6 +93,7 @@ function upload() {
     'Cloudflare no informó la URL única del despliegue.',
   );
 
+  console.log(`Cloudflare Pages publicó ${deploymentUrl}`);
   return deploymentUrl;
 }
 
@@ -127,15 +131,50 @@ async function verifyPages(base) {
     ['/admin/', 200, 'Administración'],
     ['/fase-1-ruta-inexistente/', 404, 'Página no encontrada'],
   ]) {
-    for (let attempt = 1; attempt <= 8; attempt++) {
+    for (let attempt = 1; attempt <= 24; attempt++) {
       try {
         await verifyPage(new URL(path, base), status, heading);
         break;
       } catch (error) {
-        if (attempt === 8) throw error;
-        await delay(2500);
+        if (attempt === 24) throw error;
+        if (attempt === 1)
+          console.log(`Esperando propagación de ${new URL(path, base)}.`);
+        await delay(5000);
       }
     }
+  }
+}
+
+// El primer preview de un proyecto vacío puede llegar antes que su certificado wildcard.
+if (
+  branch !== stagingBranch &&
+  result.result.canonical_deployment?.environment !== 'production'
+) {
+  const directory = mkdtempSync(
+    join(tmpdir(), 'expresiones-staging-bootstrap-'),
+  );
+  try {
+    writeFileSync(
+      join(directory, 'index.html'),
+      '<!doctype html><html lang="es-PE"><meta charset="UTF-8"><title>Staging de Expresiones</title><h1>Staging de Expresiones</h1></html>',
+    );
+    writeFileSync(
+      join(directory, '_headers'),
+      [
+        '/*',
+        '  X-Robots-Tag: noindex, nofollow',
+        '  X-Content-Type-Options: nosniff',
+        "  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'",
+        '',
+      ].join('\n'),
+    );
+    upload({
+      directory,
+      targetBranch: stagingBranch,
+      message: 'Inicialización de staging sin aplicación',
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 }
 
