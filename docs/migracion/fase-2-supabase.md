@@ -42,7 +42,7 @@ El manifiesto comprueba la semilla pública versionada, las rutas del bucket `ca
 | QR y avatar legados | El verificador de QR de recojo y `pickup_qr_lookup` aparecen en la rama Flutter histórica. Revisar también el bucket privado histórico `customer-avatars`, sus tres políticas y `packing_fee` al cotejar el remoto. El esquema local carece de ese bucket |
 | Contratos | `supabase/tests/rls_and_permissions_contract.sql` exige actualmente los objetos de compatibilidad. La limpieza cambia el contrato para comprobar su ausencia después del respaldo y el ensayo |
 
-`flutter_web` conserva la lógica histórica con los flags de cuentas y pago desactivados. Los tipos de `supabase/types/database.generated.ts` documentan el esquema de la BD durante la transición. El frontend Astro no importa estos tipos de auditoría. Regenera el archivo con:
+Flutter Web conserva la lógica histórica con los flags de cuentas y pago desactivados. Los tipos de `supabase/types/database.generated.ts` documentan el esquema de la BD durante la transición. El frontend Astro no importa estos tipos de auditoría. Regenera el archivo con:
 
 ```sh
 npx --offline supabase gen types --local --lang typescript --schema public \
@@ -50,4 +50,22 @@ npx --offline supabase gen types --local --lang typescript --schema public \
   > supabase/types/database.generated.ts
 ```
 
-La línea base de repositorio y el historial remoto se contrastan por huellas y por comportamiento de cada objeto, porque sus identificadores de migración difieren. La auditoría de Fase 0 identificó una revisión remota de la validación del pedido legado y dos correcciones Git pendientes de corte. La comparación del remoto actual y un respaldo autenticado de datos requieren acceso de lectura al proyecto Supabase.
+La línea base de repositorio y el historial remoto se contrastan por huellas y por comportamiento de cada objeto, porque sus identificadores de migración difieren. La auditoría de Fase 0 identificó una revisión remota de la validación del pedido legado y dos correcciones Git pendientes de corte. El censo autenticado confirmó estas diferencias en el esquema de aplicación:
+
+- `202611190001_legal_consents_and_compliance.sql`, `202612010001_revoke_authenticated_availability_delete.sql` y los cuatro índices de `202611090001_performance_indexes.sql` explican los objetos que ya aparecen en Git y todavía faltan en producción. En particular, `authenticated` aún tiene el `DELETE` de `availability` en el esquema remoto.
+- El remoto ejecuta una revisión posterior de `enforce_customer_order_security()` registrada como `202611240001_customer_order_packing_fee`. Conserva el bucket privado `customer-avatars`, dos objetos y sus tres políticas. Sus antecedentes son las dos migraciones de avatares de la rama histórica de Flutter. El cuerpo exacto del validador remoto quedó dentro del respaldo.
+- El inventario conserva `ensure_rls`, `rls_auto_enable()` y la publicación gestionada de mensajes de Realtime. La imagen local de Supabase de otra versión menor contiene las tablas gestionadas `storage.iceberg_namespaces` y `storage.iceberg_tables`. El ensayo restauró la versión y el propietario precisos de todas las extensiones del origen.
+- Coinciden 13 de 16 cuerpos de migración por longitud y huella en el historial remoto archivado. Los otros tres quedan identificados individualmente. La migración de seguridad carece de huella del cuerpo remoto, la primera migración de avatares tiene una versión histórica candidata con una huella distinta y `packing_fee` solo consta en el historial y la función del respaldo autenticado.
+
+## Ensayo del respaldo real
+
+El dump lógico se tomó sobre una conexión PostgreSQL directa TLS con `verify-full`. Se comprobó `transaction_read_only=on` y se usó un solo snapshot para el dump y las dos huellas. Los secretos de cifrado se guardan en el almacén local de credenciales. El respaldo incluye el esquema y datos de la base, los roles sin contraseñas, la huella de esquema y la huella de filas y secuencias.
+
+La restauración recuperó 61 tablas, 1.958 filas y 3 secuencias en una instancia desechable con `--network none` y `PGDATA` en `tmpfs`. La huella de esquema y la de datos coincidieron byte a byte. Para preservar `ensure_rls`, el ensayo eleva el propietario de su función solo en el destino desechable y restaura su atributo original al terminar. Su sesión de restore desactiva el hook de plataforma que reasigna propietarios de extensiones. Carga la versión y el propietario registrados para cada extensión.
+
+```sh
+FASE2_BACKUP_PASSPHRASE_FD=3 bash scripts/supabase/fase2-restore-hosted.sh "$respaldo" \
+  3< <(secret-tool lookup application expresiones-backup snapshot "${respaldo##*/}")
+```
+
+La copia restaurada coincidió con las 390 rutas únicas del catálogo activo. Se verificaron 364 respuestas HEAD de Storage y 26 WebP del repositorio. Las rutas `.jpg` de portadas que conserva PostgreSQL se resuelven a WebP en Flutter y en la semilla validada. El respaldo conserva los metadatos y rutas de Storage. La comprobación en esta fase acredita referencias y disponibilidad de los binarios públicos mediante HEAD.
