@@ -66,6 +66,29 @@ jobs:
         run: supabase start >/dev/null
       - run: supabase db reset --local
       - run: supabase test db supabase/tests
+      - name: Comprobar tipos TypeScript generados desde PostgreSQL local
+        run: |
+          types=$(mktemp "${RUNNER_TEMP}/expresiones-tipos.XXXXXX")
+          supabase gen types --local --lang typescript --schema public | \
+            pnpm -C apps/web exec prettier --stdin-filepath database.generated.ts > "$types"
+          cmp "$types" supabase/types/database.generated.ts
+          pnpm -C apps/web exec tsc --noEmit --strict --skipLibCheck ../../supabase/types/database.generated.ts
+      - name: Restaurar el respaldo cifrado de los datos sintéticos
+        env:
+          FASE2_BACKUP_PG_CONTAINER: '1'
+        run: bash scripts/supabase/fase2-backup.sh
+      - name: Verificar el manifiesto de Storage y los archivos WebP
+        env:
+          PGPASSWORD: postgres
+        run: |
+          node --test scripts/tests/catalog_seed_publico.test.mjs scripts/supabase/fase2-storage-manifest.test.mjs
+          node scripts/supabase/fase2-storage-manifest.mjs --allow-missing
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.47.7'
+          cache: true
+      - run: flutter pub get
       - name: Probar integración con la API local
         run: |
           status=$(supabase status --output json)
@@ -78,6 +101,8 @@ jobs:
           printf '::add-mask::%s\n' "$SUPABASE_TEST_PUBLISHABLE_KEY"
           export SUPABASE_TEST_URL SUPABASE_TEST_PUBLISHABLE_KEY
           pnpm -C apps/web test:integration
+          flutter test --no-pub scripts/supabase/fase2_flutter_smoke_test.dart
+          dart docs/migracion/fixtures/verify_models.dart
 
   build:
     name: Build reproducible y escaneo del bundle
@@ -163,6 +188,7 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       (github.ref == 'refs/heads/migracion/fase-1-base-web' ||
+       github.ref == 'refs/heads/migracion/fase-2-backups-supabase' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
