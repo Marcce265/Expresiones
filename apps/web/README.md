@@ -4,7 +4,7 @@ La Fase 1 entrega la base de Astro con TypeScript estricto, CSS, una isla Svelte
 
 ## Entorno local
 
-Usa Node 22.23.1, pnpm 12.4.2 y Supabase CLI 3.5.0. En Linux puedes usar Docker o apuntar `DOCKER_HOST` al socket de Podman. Conserva solo datos de prueba en el Supabase de este checkout, porque `verify` restablece su base local.
+Usa Node 22.23.5, pnpm 12.4.2 y Supabase CLI 3.5.0. En Linux puedes usar Docker o apuntar `DOCKER_HOST` al socket de Podman. Conserva solo datos de prueba en el Supabase de este checkout, porque `verify` restablece su base local.
 
 ```sh
 pnpm -C apps/web install --frozen-lockfile

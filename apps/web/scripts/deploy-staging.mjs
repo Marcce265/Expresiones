@@ -19,6 +19,7 @@ assert.ok(
     stagingBranch,
     'migracion/fase-1-base-web',
     'migracion/fase-2-backups-supabase',
+    'migracion/fase-3-contratos-supabase',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -147,6 +148,23 @@ async function verifyPages(base) {
       }
     }
   }
+  const consentUrl = new URL('/api/consent', base);
+  const blocked = await fetch(consentUrl, {
+    method: 'POST',
+    body: '{}',
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: 'https://example.invalid',
+    },
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(
+    blocked.status,
+    403,
+    'La Function debe rechazar solicitudes de otro origen.',
+  );
+  assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
 }
 
 // El primer preview de un proyecto vacío puede llegar antes que su certificado wildcard.

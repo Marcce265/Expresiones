@@ -35,6 +35,7 @@ run('pnpm', ['test:integration'], app, {
   env: {
     ...process.env,
     SUPABASE_TEST_URL: status.API_URL,
+    SUPABASE_TEST_SERVER_KEY: status.SERVICE_ROLE_KEY,
     SUPABASE_TEST_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY ?? status.ANON_KEY,
   },
 });
