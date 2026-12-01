@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "fixtureSet": "expresiones-migracion-fase-0",
+  "frozenClock": {
+    "timezone": "America/Lima",
+    "locale": "es-PE",
+    "now": "2026-12-01T10:00:00-05:00",
+    "date": "2026-12-01"
+  },
+  "sourceFiles": {
+    "../../../docs/migracion/fixtures/generate.mjs": {
+      "sha256": "c67f0c16d1370c0ab6baa9bae0b7ad965baed1ba3ef2d8a0293c55bb69f22492",
+      "bytes": 25104
+    },
+    "../../../docs/migracion/fixtures/dump_default_settings.dart": {
+      "sha256": "3b2f8cbd2fe966bb8030cd7ab471a3717876b9c8f941e63aa24325f45f5cf40a",
+      "bytes": 243
+    },
+    "../../../docs/migracion/fixtures/verify_models.dart": {
+      "sha256": "e5e87fbce79edceee58a501fc999c2c66d613350c822f3ec272da2db598c968b",
+      "bytes": 5062
+    },
+    "../../../scripts/catalog_seed.json": {
+      "sha256": "89f89393bf0463f3dd0658af64e9a102933114afebfd5d6ec38303d96049cfd2",
+      "bytes": 139108
+    },
+    "../../../assets/data/shalom_agencies.json": {
+      "sha256": "34888df68d4a6d6e0d7fe4d14a236ac3e5cfb6fde20740e4ba329816629faa10",
+      "bytes": 322198
+    },
+    "../../../lib/models/storefront_settings.dart": {
+      "sha256": "4667087a0a2cd0e7e4a4efc416f1e374d67bdae744c7177ec11eb57253cd822e",
+      "bytes": 21056
+    },
+    "../../../lib/models/production_capacity.dart": {
+      "sha256": "0400a87320b37ced66cdc140ce677ef1147e8ab04d5f5a4b8388c02853b617da",
+      "bytes": 12414
+    },
+    "../../../lib/models/quote_line.dart": {
+      "sha256": "f020a521c31046df0eaaa1728e85ce76c833a1cec8f0c2a66bf90ef7e01a2b77",
+      "bytes": 5035
+    },
+    "../../../lib/models/coordination_details.dart": {
+      "sha256": "1bbe6e3c9e59a13baa6766a1109383d72640c8b27e80cef74b92ee0e4b3472e7",
+      "bytes": 8679
+    },
+    "../../../lib/state/app_store.dart": {
+      "sha256": "a1508937d77e7dce33432e975c1b15298ca8c50f4228de44842ab86a90653377",
+      "bytes": 19848
+    }
+  },
+  "generatedFiles": {
+    "clock.json": {
+      "sha256": "75dedbab1b484b038a9cb45a67c657fc67cc4a1e99a9843b9987316d30216f3c",
+      "bytes": 116
+    },
+    "catalog.json": {
+      "sha256": "3d1bbd3aedaeac19abe05eba345017e5765e944d3ec95ef175b5818e547442bc",
+      "bytes": 15697
+    },
+    "storefront-settings.json": {
+      "sha256": "40b4309d652a3916a61cf0f9952fbe3260ccc1d809036b750fb5811888c96e3c",
+      "bytes": 9461
+    },
+    "production-capacity.json": {
+      "sha256": "8fc06341c8c10e4427e3e845010f16532fa488b5bed35f624be3f58f6747e4ab",
+      "bytes": 1080
+    },
+    "shalom-agencies.json": {
+      "sha256": "9d0cf0f23568ad95a47252663bfb548b3a68482f782fb60f93efedadc70c3959",
+      "bytes": 4935
+    },
+    "cart.json": {
+      "sha256": "ac83427c704c98b834166550bebafca323237517e56bda7bc51c7c972e851fd9",
+      "bytes": 2377
+    },
+    "capture-scenarios.json": {
+      "sha256": "f555d5300f899863e644ddce1920f4d7d128128e7256778ccf30e2857a7eced2",
+      "bytes": 6682
+    },
+    "source-inventory.json": {
+      "sha256": "a5e93e33c0151b91c5c8bd529537321838bb1309ef5fc4980705dffc58a6520e",
+      "bytes": 40161
+    }
+  },
+  "privacy": {
+    "customerData": "synthetic",
+    "authDataIncluded": false,
+    "secretsIncluded": false,
+    "externalActionsAllowed": false,
+    "shalomDataOrigin": "directorio empresarial público versionado"
+  },
+  "invariants": {
+    "fixtureCatalogImagesExist": true,
+    "cartReferencesResolve": true,
+    "shalomReferenceEligible": true,
+    "canonicalSeedGate": "blocked"
+  }
+}

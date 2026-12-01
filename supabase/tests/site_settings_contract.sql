@@ -2,6 +2,10 @@
 
 begin;
 
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+
+select lives_ok($test$
 do $contract$
 declare
   v_data jsonb;
@@ -111,5 +115,8 @@ begin
   end if;
 end;
 $contract$;
+$test$, 'site settings preserve their defaults, permissions, and publication');
+
+select * from finish();
 
 rollback;

@@ -1,0 +1,64 @@
+{
+  "weeklyCapacityPoints": {
+    "1": 24,
+    "2": 24,
+    "3": 24,
+    "4": 24,
+    "5": 24,
+    "6": 12,
+    "7": 0
+  },
+  "deliveryWeekdays": {
+    "pickup": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "shalom": [
+      1,
+      6
+    ]
+  },
+  "pickupTimeSlots": [
+    "07:00 - 08:00",
+    "08:00 - 09:00",
+    "09:00 - 10:00",
+    "10:00 - 11:00",
+    "11:00 - 12:00",
+    "12:00 - 13:00",
+    "13:00 - 14:00",
+    "14:00 - 15:00",
+    "15:00 - 16:00",
+    "16:00 - 17:00",
+    "17:00 - 18:00"
+  ],
+  "pickupTimeSlotsByWeekday": {
+    "6": [
+      "08:00 - 09:00",
+      "09:00 - 10:00",
+      "10:00 - 11:00"
+    ]
+  },
+  "reservedPointsByDate": {
+    "2026-12-02": 20,
+    "2026-12-03": 24,
+    "2026-12-05": 4
+  },
+  "overridesByDate": {
+    "2026-12-04": {
+      "capacityPoints": 8,
+      "isClosed": false,
+      "reason": "Capacidad reducida de prueba"
+    },
+    "2026-12-08": {
+      "isClosed": true,
+      "reason": "Cierre de prueba"
+    }
+  },
+  "horizonDays": 45,
+  "timezone": "America/Lima",
+  "updatedAt": "2026-12-01T09:00:00-05:00"
+}

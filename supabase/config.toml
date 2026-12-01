@@ -25,9 +25,10 @@ api_url = "http://127.0.0.1"
 enabled = true
 site_url = "https://expresiones.pages.dev"
 additional_redirect_urls = ["https://expresiones.pages.dev/admin/", "http://localhost:3000", "http://127.0.0.1:3000"]
-enable_signup = true
+enable_signup = false
 
 [auth.email]
+enabled = true
 enable_confirmations = false
 max_frequency = "1m0s"
 otp_length = 8
@@ -37,11 +38,12 @@ enroll_enabled = true
 verify_enabled = true
 
 [auth.sms]
-enable_confirmations = true
+enabled = false
+enable_confirmations = false
 
 [storage]
 enabled = true
-file_size_limit = "50MiB"
+file_size_limit = "8MiB"
 
 [storage.vector]
 enabled = false

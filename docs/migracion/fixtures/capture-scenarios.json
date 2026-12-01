@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "frozenClock": "2026-12-01T10:00:00-05:00",
+  "externalNetwork": "blocked_except_local_assets",
+  "scenarios": [
+    {
+      "id": "public-home",
+      "route": "/",
+      "storageProfile": "empty",
+      "notes": "Portada, destacados y navegación sin carrito."
+    },
+    {
+      "id": "public-catalog-search",
+      "route": "/catalogo?buscar=tul",
+      "storageProfile": "empty",
+      "notes": "Búsqueda determinista con resultados del fixture."
+    },
+    {
+      "id": "public-product-detail",
+      "route": "/producto/tul-con-perlas",
+      "storageProfile": "empty",
+      "notes": "Detalle con variantes e imagen local existente."
+    },
+    {
+      "id": "public-cart-tiered",
+      "route": "/carrito",
+      "storageProfile": "cartPickup",
+      "notes": "Dos colores suman 12 unidades y activan el tramo familiar."
+    },
+    {
+      "id": "public-checkout-shalom",
+      "route": "/datos-de-entrega",
+      "storageProfile": "cartShalom",
+      "notes": "Agencia elegible y datos de cliente completamente sintéticos."
+    },
+    {
+      "id": "admin-catalog",
+      "route": "/admin/catalogo",
+      "storageProfile": "empty",
+      "notes": "No incluye sesión ni credenciales; usar Auth local aparte."
+    },
+    {
+      "id": "admin-capacity",
+      "route": "/admin/capacidad",
+      "storageProfile": "empty",
+      "notes": "Calendario fijado al 1 de diciembre de 2026."
+    }
+  ],
+  "storageProfiles": {
+    "empty": {},
+    "cartPickup": {
+      "expresiones.quote.v1": "[{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"rosado-bebe\",\"quantity\":8,\"customization\":\"\"},{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"verde-militar\",\"quantity\":4,\"customization\":\"\"},{\"productId\":\"tul-con-perlas\",\"variantId\":\"catalogo-078\",\"quantity\":6,\"customization\":\"Prueba visual\"},{\"productId\":\"coronitas-decorativas\",\"variantId\":\"catalogo-071\",\"quantity\":1,\"customization\":\"\"}]",
+      "expresiones.coordination.v1": "{\"name\":\"Cliente QA\",\"phone\":\"900000000\",\"destination\":\"\",\"shalomAgencyId\":\"\",\"shalomAgencyName\":\"\",\"shalomAgencyAddress\":\"\",\"shalomAgencyLocality\":\"\",\"shalomAgencyLatitude\":null,\"shalomAgencyLongitude\":null,\"note\":\"Datos sintéticos; no contactar ni enviar.\",\"customFields\":{\"Ocasión\":\"Prueba visual\",\"Referencia de recojo\":\"Entrada de prueba\"},\"termsAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"privacyAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"legalPolicyVersion\":\"qa-2026-12-01\",\"legalAcceptedVia\":\"fixture-local\",\"deliveryMethod\":\"pickup\",\"desiredDate\":\"2026-12-05T00:00:00-05:00\"}"
+    },
+    "cartShalom": {
+      "expresiones.quote.v1": "[{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"rosado-bebe\",\"quantity\":8,\"customization\":\"\"},{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"verde-militar\",\"quantity\":4,\"customization\":\"\"},{\"productId\":\"tul-con-perlas\",\"variantId\":\"catalogo-078\",\"quantity\":6,\"customization\":\"Prueba visual\"},{\"productId\":\"coronitas-decorativas\",\"variantId\":\"catalogo-071\",\"quantity\":1,\"customization\":\"\"}]",
+      "expresiones.coordination.v1": "{\"name\":\"Cliente QA\",\"phone\":\"900000000\",\"destination\":\"HUANCAYO · HUANCAYO · JUNIN\",\"shalomAgencyId\":\"181\",\"shalomAgencyName\":\"HUANCAYO JR. ICA\",\"shalomAgencyAddress\":\"JR. ICA Nº 1143 - HUANCAYO, REFERENCIA: ENTRE EL JR. ICA Y EL JR. TACNA\",\"shalomAgencyLocality\":\"HUANCAYO · HUANCAYO · JUNIN\",\"shalomAgencyLatitude\":-12.0739582,\"shalomAgencyLongitude\":-75.2141862,\"note\":\"Datos sintéticos; no contactar ni enviar.\",\"customFields\":{\"Ocasión\":\"Prueba visual\",\"Referencia de Shalom\":\"Agencia de prueba\"},\"termsAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"privacyAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"legalPolicyVersion\":\"qa-2026-12-01\",\"legalAcceptedVia\":\"fixture-local\",\"deliveryMethod\":\"shalom\",\"desiredDate\":\"2026-12-07T00:00:00-05:00\"}"
+    },
+    "legacyFlutterCartPickup": {
+      "flutter.expresiones.quote.v1": "[{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"rosado-bebe\",\"quantity\":8,\"customization\":\"\"},{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"verde-militar\",\"quantity\":4,\"customization\":\"\"},{\"productId\":\"tul-con-perlas\",\"variantId\":\"catalogo-078\",\"quantity\":6,\"customization\":\"Prueba visual\"},{\"productId\":\"coronitas-decorativas\",\"variantId\":\"catalogo-071\",\"quantity\":1,\"customization\":\"\"}]",
+      "flutter.expresiones.coordination.v1": "{\"name\":\"Cliente QA\",\"phone\":\"900000000\",\"destination\":\"\",\"shalomAgencyId\":\"\",\"shalomAgencyName\":\"\",\"shalomAgencyAddress\":\"\",\"shalomAgencyLocality\":\"\",\"shalomAgencyLatitude\":null,\"shalomAgencyLongitude\":null,\"note\":\"Datos sintéticos; no contactar ni enviar.\",\"customFields\":{\"Ocasión\":\"Prueba visual\",\"Referencia de recojo\":\"Entrada de prueba\"},\"termsAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"privacyAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"legalPolicyVersion\":\"qa-2026-12-01\",\"legalAcceptedVia\":\"fixture-local\",\"deliveryMethod\":\"pickup\",\"desiredDate\":\"2026-12-05T00:00:00-05:00\"}"
+    },
+    "legacyFlutterCartShalom": {
+      "flutter.expresiones.quote.v1": "[{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"rosado-bebe\",\"quantity\":8,\"customization\":\"\"},{\"productId\":\"limpiapipas-premium-8mm\",\"variantId\":\"verde-militar\",\"quantity\":4,\"customization\":\"\"},{\"productId\":\"tul-con-perlas\",\"variantId\":\"catalogo-078\",\"quantity\":6,\"customization\":\"Prueba visual\"},{\"productId\":\"coronitas-decorativas\",\"variantId\":\"catalogo-071\",\"quantity\":1,\"customization\":\"\"}]",
+      "flutter.expresiones.coordination.v1": "{\"name\":\"Cliente QA\",\"phone\":\"900000000\",\"destination\":\"HUANCAYO · HUANCAYO · JUNIN\",\"shalomAgencyId\":\"181\",\"shalomAgencyName\":\"HUANCAYO JR. ICA\",\"shalomAgencyAddress\":\"JR. ICA Nº 1143 - HUANCAYO, REFERENCIA: ENTRE EL JR. ICA Y EL JR. TACNA\",\"shalomAgencyLocality\":\"HUANCAYO · HUANCAYO · JUNIN\",\"shalomAgencyLatitude\":-12.0739582,\"shalomAgencyLongitude\":-75.2141862,\"note\":\"Datos sintéticos; no contactar ni enviar.\",\"customFields\":{\"Ocasión\":\"Prueba visual\",\"Referencia de Shalom\":\"Agencia de prueba\"},\"termsAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"privacyAcceptedAt\":\"2026-12-01T15:00:00.000Z\",\"legalPolicyVersion\":\"qa-2026-12-01\",\"legalAcceptedVia\":\"fixture-local\",\"deliveryMethod\":\"shalom\",\"desiredDate\":\"2026-12-07T00:00:00-05:00\"}"
+    }
+  }
+}

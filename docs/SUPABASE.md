@@ -7,8 +7,12 @@ MFA TOTP con nivel `aal2`.
 
 ## Estado del catálogo fuente
 
-La fuente única del seed es `scripts/catalog_seed.json`. El validador comprueba
-estos valores antes de permitir una escritura:
+La semilla pública de migración es `scripts/catalog_seed_publico.json`. Conserva
+identificadores, precios y rutas de medios del escaparate vigente. La versión
+7670 tiene 49 familias, 173 variantes y 55 tramos de familia. La herramienta
+valida 26 WebP locales y 364 referencias a Storage del catálogo.
+
+Los siguientes datos corresponden al fixture histórico `scripts/catalog_seed.json`:
 
 | Dato | Cantidad |
 | --- | ---: |
@@ -36,8 +40,8 @@ diferentes.
   RLS, bucket y RPC administrativas.
 - `supabase/config.toml`: configuración del entorno local de Supabase; el
   registro público está deshabilitado.
-- `scripts/seed_supabase.mjs`: validación, seed idempotente y carga opcional de
-  imágenes optimizadas.
+- `scripts/seed_supabase.mjs`: valida el catálogo público y mantiene el
+  importador histórico restringido al entorno local.
 
 No existe un `supabase/seed.sql` duplicado. El JSON actual es grande y ya es la
 fuente versionada; mantener una segunda copia SQL facilitaría que precios o
@@ -109,27 +113,20 @@ La simulación no requiere credenciales ni conexión:
 node scripts/seed_supabase.mjs
 ```
 
-Para el primer seed remoto, copiar la clave `service_role` solo a variables de
-la terminal. `ALLOW_SUPABASE_SEED` debe coincidir exactamente con el host para
-evitar escribir en el proyecto equivocado:
+Para cotejar una captura pública existente con la semilla versionada:
 
 ```bash
-export SUPABASE_URL='https://TU_PROJECT_REF.supabase.co'
-export SUPABASE_SERVICE_ROLE_KEY='CLAVE_SERVICE_ROLE'
-export ALLOW_SUPABASE_SEED='TU_PROJECT_REF.supabase.co'
-
-node scripts/seed_supabase.mjs --apply --upload-images
-unset SUPABASE_SERVICE_ROLE_KEY
+node scripts/catalog_seed_publico.mjs --compare \
+  output/playwright/fase-0/catalogo-publico-produccion.json
 ```
 
-`--upload-images` usa ImageMagick para producir WebP de 400 px (calidad 75) y
-1200 px (calidad 80), los sube al bucket `catalog` y enlaza las rutas. Los
-archivos se deduplican por SHA-256. Sin ese indicador, el seed conserva las
-rutas de assets locales y no se deben retirar todavía del paquete Flutter.
+La semilla pública es de solo lectura. El importador `--legacy-local --apply`
+requiere una instancia desechable en `localhost` o `127.0.0.1`, una clave de
+servicio local y `ALLOW_SUPABASE_SEED` igual al host y puerto locales. El fixture
+histórico falla su validación porque sus 80 fotos satinadas fueron retiradas.
+No se usa para preparar la web actual.
 
-El script hace upsert; no elimina familias ni variantes remotas que no estén en
-el JSON. El borrado normal desde el panel debe seguir siendo lógico
-(`active = false`).
+El borrado ordinario desde el panel sigue siendo lógico (`active = false`).
 
 ## Crear los dos administradores
 

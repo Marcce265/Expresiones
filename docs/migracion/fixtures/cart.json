@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "externalActionsAllowed": false,
+  "lines": [
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 8,
+      "customization": ""
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "verde-militar",
+      "quantity": 4,
+      "customization": ""
+    },
+    {
+      "productId": "tul-con-perlas",
+      "variantId": "catalogo-078",
+      "quantity": 6,
+      "customization": "Prueba visual"
+    },
+    {
+      "productId": "coronitas-decorativas",
+      "variantId": "catalogo-071",
+      "quantity": 1,
+      "customization": ""
+    }
+  ],
+  "coordination": {
+    "pickup": {
+      "name": "Cliente QA",
+      "phone": "900000000",
+      "destination": "",
+      "shalomAgencyId": "",
+      "shalomAgencyName": "",
+      "shalomAgencyAddress": "",
+      "shalomAgencyLocality": "",
+      "shalomAgencyLatitude": null,
+      "shalomAgencyLongitude": null,
+      "note": "Datos sintéticos; no contactar ni enviar.",
+      "customFields": {
+        "Ocasión": "Prueba visual",
+        "Referencia de recojo": "Entrada de prueba"
+      },
+      "termsAcceptedAt": "2026-12-01T15:00:00.000Z",
+      "privacyAcceptedAt": "2026-12-01T15:00:00.000Z",
+      "legalPolicyVersion": "qa-2026-12-01",
+      "legalAcceptedVia": "fixture-local",
+      "deliveryMethod": "pickup",
+      "desiredDate": "2026-12-05T00:00:00-05:00"
+    },
+    "shalom": {
+      "name": "Cliente QA",
+      "phone": "900000000",
+      "destination": "HUANCAYO · HUANCAYO · JUNIN",
+      "shalomAgencyId": "181",
+      "shalomAgencyName": "HUANCAYO JR. ICA",
+      "shalomAgencyAddress": "JR. ICA Nº 1143 - HUANCAYO, REFERENCIA: ENTRE EL JR. ICA Y EL JR. TACNA",
+      "shalomAgencyLocality": "HUANCAYO · HUANCAYO · JUNIN",
+      "shalomAgencyLatitude": -12.0739582,
+      "shalomAgencyLongitude": -75.2141862,
+      "note": "Datos sintéticos; no contactar ni enviar.",
+      "customFields": {
+        "Ocasión": "Prueba visual",
+        "Referencia de Shalom": "Agencia de prueba"
+      },
+      "termsAcceptedAt": "2026-12-01T15:00:00.000Z",
+      "privacyAcceptedAt": "2026-12-01T15:00:00.000Z",
+      "legalPolicyVersion": "qa-2026-12-01",
+      "legalAcceptedVia": "fixture-local",
+      "deliveryMethod": "shalom",
+      "desiredDate": "2026-12-07T00:00:00-05:00"
+    }
+  }
+}

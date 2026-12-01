@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 
 /**
- * Validate and seed scripts/catalog_seed.json into Supabase.
+ * Validate the current public catalog. The historical importer is local-only.
  *
  * Safe defaults:
- *   node scripts/seed_supabase.mjs             # validation only
- *   node scripts/seed_supabase.mjs --apply     # database upsert
- *   node scripts/seed_supabase.mjs --apply --upload-images
+ *   node scripts/seed_supabase.mjs                 # current snapshot validation
+ *   node scripts/seed_supabase.mjs --legacy-local   # historical fixture validation
+ *   node scripts/seed_supabase.mjs --legacy-local --apply --upload-images
  *
- * Production writes require all three environment variables:
+ * Local fixture writes require all three environment variables:
  *   SUPABASE_URL
  *   SUPABASE_SERVICE_ROLE_KEY
- *   ALLOW_SUPABASE_SEED=<project-ref>.supabase.co
+ *   ALLOW_SUPABASE_SEED=<localhost:port>
  *
  * The service-role key is read only from the process environment. Never put it
  * in Flutter, a dart-define file, Git, Cloudflare Pages or browser JavaScript.
@@ -25,6 +25,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { checkPublicSeed } from './catalog_seed_publico.mjs';
 
 const execFileAsync = promisify(execFile);
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,7 @@ const projectRoot = path.resolve(scriptDir, '..');
 const catalogPath = path.join(scriptDir, 'catalog_seed.json');
 const apply = process.argv.includes('--apply');
 const uploadImages = process.argv.includes('--upload-images');
+const legacyLocal = process.argv.includes('--legacy-local');
 const allowedCategories = new Map([
   ['materials', { name: 'Materiales', kind: 'material', sort_order: 10 }],
   ['bouquets', { name: 'Ramos', kind: 'bouquet', sort_order: 20 }],
@@ -239,7 +241,7 @@ async function loadAndValidateCatalog() {
   return { catalog, imagePaths, summary };
 }
 
-function requireProductionConfiguration() {
+function requireLocalConfiguration() {
   const rawUrl = optionalText(process.env.SUPABASE_URL);
   const serviceRole = optionalText(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const confirmation = optionalText(process.env.ALLOW_SUPABASE_SEED);
@@ -250,8 +252,8 @@ function requireProductionConfiguration() {
     );
   }
   const url = new URL(rawUrl);
-  if (url.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(url.hostname)) {
-    fail('SUPABASE_URL debe usar HTTPS (salvo Supabase local).');
+  if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
+    fail('El importador histórico solo acepta Supabase local (localhost o 127.0.0.1).');
   }
   if (confirmation !== url.host) {
     fail(`Confirmación incorrecta: ALLOW_SUPABASE_SEED debe ser ${url.host}.`);
@@ -563,6 +565,16 @@ async function seed(config, catalog, imagePaths) {
 }
 
 async function main() {
+  const validArgs = new Set(['--legacy-local', '--apply', '--upload-images']);
+  for (const arg of process.argv.slice(2)) if (!validArgs.has(arg)) fail(`Argumento desconocido: ${arg}`);
+  if (!legacyLocal) {
+    if (apply || uploadImages) fail('La semilla pública es de solo lectura. El importador histórico requiere --legacy-local.');
+    const { seed, images } = await checkPublicSeed();
+    console.log('Catálogo público validado:', { version: seed.version, ...seed.summary, ...images });
+    return;
+  }
+  if (uploadImages && !apply) fail('--upload-images requiere --apply.');
+  const config = apply ? requireLocalConfiguration() : null;
   const { catalog, imagePaths, summary } = await loadAndValidateCatalog();
   console.log('Catálogo validado:', summary);
   console.log(
@@ -573,7 +585,6 @@ async function main() {
     console.log('Simulación completada. No se escribió en Supabase.');
     return;
   }
-  const config = requireProductionConfiguration();
   const result = await seed(config, catalog, imagePaths);
   console.log('Seed aplicado:', result);
   if (!uploadImages) {

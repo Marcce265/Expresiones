@@ -1,0 +1,538 @@
+[
+  {
+    "id": "limpiapipas-premium-8mm",
+    "name": "Limpiapipas premium 8 mm",
+    "category": "materials",
+    "description": "Paquete de 100 cheniles para elaborar rosas eternas.",
+    "sku": "XS",
+    "unitLabel": "paquete",
+    "basePrice": 5,
+    "startingAt": false,
+    "priceIsEstimate": false,
+    "priceTiers": [
+      {
+        "minQuantity": 12,
+        "unitPrice": 4.5,
+        "label": "Desde 12"
+      },
+      {
+        "minQuantity": 100,
+        "unitPrice": 4.3,
+        "label": "Desde 100"
+      },
+      {
+        "minQuantity": 200,
+        "unitPrice": 4,
+        "label": "Desde 200"
+      }
+    ],
+    "variants": [
+      {
+        "id": "verde-militar",
+        "name": "Verde militar",
+        "sku": "XS-1",
+        "colorHex": "#435529",
+        "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_verde_militar_clean.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "001",
+          "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_verde_militar_clean.webp"
+        }
+      },
+      {
+        "id": "rosado-bebe",
+        "name": "Rosado bebé",
+        "sku": "XS-13",
+        "colorHex": "#F0A9BE",
+        "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_rosado_bebe_clean.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "008",
+          "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_rosado_bebe_clean.webp"
+        }
+      },
+      {
+        "id": "azul-electrico",
+        "name": "Azul eléctrico",
+        "sku": "XS-28",
+        "colorHex": "#3445B5",
+        "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_azul_electrico_clean.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "028",
+          "sourceImage": "assets/images/catalog_hd/source_0cac5e3a-8580-4f61-a972-9b64144025d0.webp"
+        }
+      },
+      {
+        "id": "rojo",
+        "name": "Rojo",
+        "sku": "XS-18",
+        "colorHex": "#D32F2F",
+        "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_rojo_clean.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "013",
+          "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_rojo_clean.webp"
+        }
+      },
+      {
+        "id": "negro",
+        "name": "Negro",
+        "sku": "XS-20",
+        "colorHex": "#202020",
+        "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_negro_clean.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "015",
+          "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_negro_clean.webp"
+        }
+      },
+      {
+        "id": "blanco",
+        "name": "Blanco",
+        "sku": "XS-21",
+        "colorHex": "#F6F4EF",
+        "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_blanco_clean.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "016",
+          "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_blanco_clean.webp"
+        }
+      },
+      {
+        "id": "marron",
+        "name": "Marrón",
+        "sku": "XS-43",
+        "colorHex": "#4E332C",
+        "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_marron_clean.webp",
+        "priceTiers": [],
+        "stockStatus": "out_of_stock",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "039",
+          "sourceImage": "assets/images/catalog_hd/source_6c57ce13-2e8d-4509-b672-0abd1c704bde.webp"
+        }
+      }
+    ],
+    "stockStatus": "check_availability",
+    "leadDays": 0,
+    "productionPoints": 0,
+    "isActive": true,
+    "isFeatured": true,
+    "sortOrder": 10,
+    "tags": [
+      "chenil",
+      "limpiapipa",
+      "rosa eterna",
+      "colores"
+    ],
+    "attributes": {
+      "contenido": "100 unidades",
+      "ancho": "8 mm",
+      "catalogGroup": "Limpiapipas",
+      "assetCount": "34"
+    },
+    "imageUrl": "assets/images/limpiapipas_optimized/limpiapipas_verde_militar_clean.webp"
+  },
+  {
+    "id": "coronitas-decorativas",
+    "name": "Coronita 3 cm · Dorado",
+    "category": "materials",
+    "description": "Coronita decorativa dorada de 3 cm. Precio por unidad; descuentos por media docena, docena y 100 unidades.",
+    "unitLabel": "unidad",
+    "basePrice": 4,
+    "startingAt": false,
+    "priceIsEstimate": false,
+    "priceTiers": [
+      {
+        "minQuantity": 6,
+        "unitPrice": 3,
+        "label": "Media docena"
+      },
+      {
+        "minQuantity": 12,
+        "unitPrice": 2.5,
+        "label": "Docena"
+      },
+      {
+        "minQuantity": 100,
+        "unitPrice": 2,
+        "label": "100 unidades"
+      }
+    ],
+    "variants": [
+      {
+        "id": "catalogo-071",
+        "name": "Coronita 3 cm · Dorado",
+        "sku": "CAT-071",
+        "imageUrl": "assets/images/catalog_hd/source_fd553a94-6061-4bad-bd26-6a5649346281.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "071",
+          "sourceImage": "assets/images/catalog_hd/source_fd553a94-6061-4bad-bd26-6a5649346281.webp"
+        }
+      }
+    ],
+    "stockStatus": "check_availability",
+    "leadDays": 0,
+    "productionPoints": 0,
+    "isActive": true,
+    "isFeatured": false,
+    "sortOrder": 30,
+    "tags": [
+      "corona",
+      "coronita",
+      "perlas",
+      "dorado",
+      "plateado"
+    ],
+    "imageUrl": "assets/images/catalog_hd/source_fd553a94-6061-4bad-bd26-6a5649346281.webp",
+    "attributes": {
+      "catalogGroup": "Accesorios",
+      "assetCount": "1"
+    }
+  },
+  {
+    "id": "tul-con-perlas",
+    "name": "Tul con perlas",
+    "category": "materials",
+    "description": "Tul decorativo con borde perlado en varios colores.",
+    "unitLabel": "unidad",
+    "basePrice": 8,
+    "startingAt": false,
+    "priceIsEstimate": false,
+    "priceTiers": [
+      {
+        "minQuantity": 6,
+        "unitPrice": 7,
+        "label": "Media docena"
+      },
+      {
+        "minQuantity": 12,
+        "unitPrice": 6,
+        "label": "Docena"
+      },
+      {
+        "minQuantity": 100,
+        "unitPrice": 5,
+        "label": "Desde 100"
+      }
+    ],
+    "variants": [
+      {
+        "id": "catalogo-077",
+        "name": "Blanco",
+        "sku": "CAT-077",
+        "imageUrl": "assets/images/catalog_hd/source_05ac9980-3352-49cc-98bb-1027ab4b142d.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "077",
+          "sourceImage": "assets/images/catalog_hd/source_05ac9980-3352-49cc-98bb-1027ab4b142d.webp"
+        }
+      },
+      {
+        "id": "catalogo-078",
+        "name": "Rosa bebé",
+        "sku": "CAT-078",
+        "imageUrl": "assets/images/catalog_hd/source_262de57a-9d65-48a3-9a17-9930191eb66f.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "078",
+          "sourceImage": "assets/images/catalog_hd/source_262de57a-9d65-48a3-9a17-9930191eb66f.webp"
+        }
+      },
+      {
+        "id": "catalogo-079",
+        "name": "Negro",
+        "sku": "CAT-079",
+        "imageUrl": "assets/images/catalog_hd/source_a3cdf23c-6d4c-4b41-91fc-aa7f00e9c2cd.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "079",
+          "sourceImage": "assets/images/catalog_hd/source_a3cdf23c-6d4c-4b41-91fc-aa7f00e9c2cd.webp"
+        }
+      },
+      {
+        "id": "catalogo-080",
+        "name": "Lila",
+        "sku": "CAT-080",
+        "imageUrl": "assets/images/catalog_hd/source_46e20605-6d92-4237-9b1b-02844a87da97.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "080",
+          "sourceImage": "assets/images/catalog_hd/source_46e20605-6d92-4237-9b1b-02844a87da97.webp"
+        }
+      }
+    ],
+    "stockStatus": "check_availability",
+    "leadDays": 0,
+    "productionPoints": 0,
+    "isActive": true,
+    "isFeatured": false,
+    "sortOrder": 40,
+    "tags": [
+      "tul",
+      "perlas",
+      "envoltura"
+    ],
+    "imageUrl": "assets/images/catalog_hd/source_05ac9980-3352-49cc-98bb-1027ab4b142d.webp",
+    "attributes": {
+      "catalogGroup": "Envolturas",
+      "assetCount": "7"
+    }
+  },
+  {
+    "id": "papel-leche-cortado",
+    "name": "Papel leche cortado",
+    "category": "materials",
+    "description": "Papel leche de 30 × 30 cm para envolver ramos.",
+    "unitLabel": "paquete",
+    "basePrice": 7,
+    "startingAt": false,
+    "priceIsEstimate": false,
+    "priceTiers": [
+      {
+        "minQuantity": 3,
+        "unitPrice": 6.5,
+        "label": "Desde 3"
+      }
+    ],
+    "variants": [
+      {
+        "id": "catalogo-087",
+        "name": "Blanco",
+        "sku": "CAT-087",
+        "imageUrl": "assets/images/catalog_hd/source_e13a0311-bea6-4ce5-91e3-ab7ed26b3c7e.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "087",
+          "sourceImage": "assets/images/catalog_hd/source_e13a0311-bea6-4ce5-91e3-ab7ed26b3c7e.webp"
+        }
+      },
+      {
+        "id": "catalogo-088",
+        "name": "Rojo",
+        "sku": "CAT-088",
+        "imageUrl": "assets/images/catalog_hd/source_6261fb15-164e-47ab-be82-e8047df6bd01.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "088",
+          "sourceImage": "assets/images/catalog_hd/source_6261fb15-164e-47ab-be82-e8047df6bd01.webp"
+        }
+      },
+      {
+        "id": "catalogo-089",
+        "name": "Rosa bebé",
+        "sku": "CAT-089",
+        "imageUrl": "assets/images/catalog_hd/source_2ba966b1-8651-4955-b01f-67751265a4ff.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "089",
+          "sourceImage": "assets/images/catalog_hd/source_2ba966b1-8651-4955-b01f-67751265a4ff.webp"
+        }
+      },
+      {
+        "id": "catalogo-090",
+        "name": "Negro",
+        "sku": "CAT-090",
+        "imageUrl": "assets/images/catalog_hd/source_d1f70984-63c3-441e-93cf-4bfaa86f86b6.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "090",
+          "sourceImage": "assets/images/catalog_hd/source_d1f70984-63c3-441e-93cf-4bfaa86f86b6.webp"
+        }
+      }
+    ],
+    "stockStatus": "check_availability",
+    "leadDays": 0,
+    "productionPoints": 0,
+    "isActive": true,
+    "isFeatured": false,
+    "sortOrder": 80,
+    "tags": [
+      "papel leche",
+      "envoltura",
+      "ramo",
+      "30 × 30 cm",
+      "colores"
+    ],
+    "imageUrl": "assets/images/catalog_hd/source_e13a0311-bea6-4ce5-91e3-ab7ed26b3c7e.webp",
+    "attributes": {
+      "catalogGroup": "Envolturas",
+      "assetCount": "9"
+    }
+  },
+  {
+    "id": "frases-en-vinil",
+    "name": "Frases en vinil",
+    "category": "materials",
+    "description": "Diseños de frases adhesivas para personalizar regalos.",
+    "unitLabel": "plancha",
+    "basePrice": 6,
+    "startingAt": false,
+    "priceIsEstimate": false,
+    "priceTiers": [
+      {
+        "minQuantity": 3,
+        "unitPrice": 5.5,
+        "label": "Desde 3"
+      },
+      {
+        "minQuantity": 12,
+        "unitPrice": 5,
+        "label": "Docena"
+      },
+      {
+        "minQuantity": 100,
+        "unitPrice": 4.5,
+        "label": "Desde 100"
+      }
+    ],
+    "variants": [
+      {
+        "id": "catalogo-157",
+        "name": "Quinceañera y 15 años",
+        "sku": "CAT-157",
+        "imageUrl": "assets/images/catalog_hd/source_6c62f394-9ada-4f9d-9ee2-57422c4e2e05.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "157",
+          "sourceImage": "assets/images/catalog_hd/source_6c62f394-9ada-4f9d-9ee2-57422c4e2e05.webp"
+        }
+      },
+      {
+        "id": "catalogo-158",
+        "name": "Frases para mamá",
+        "sku": "CAT-158",
+        "imageUrl": "assets/images/catalog_hd/source_df73df15-c8be-4bc5-a3b4-fe66e69cb83f.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "158",
+          "sourceImage": "assets/images/catalog_hd/source_df73df15-c8be-4bc5-a3b4-fe66e69cb83f.webp"
+        }
+      },
+      {
+        "id": "catalogo-159",
+        "name": "Amor y noviazgo",
+        "sku": "CAT-159",
+        "imageUrl": "assets/images/catalog_hd/source_6bd5a485-a044-4528-9552-68058a9f8552.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "159",
+          "sourceImage": "assets/images/catalog_hd/source_6bd5a485-a044-4528-9552-68058a9f8552.webp"
+        }
+      },
+      {
+        "id": "catalogo-160",
+        "name": "Novia, reina y princesa",
+        "sku": "CAT-160",
+        "imageUrl": "assets/images/catalog_hd/source_dd114f89-85e5-4953-aa7e-91d7fd3ef9ce.webp",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true,
+        "attributes": {
+          "catalogIndex": "160",
+          "sourceImage": "assets/images/catalog_hd/source_dd114f89-85e5-4953-aa7e-91d7fd3ef9ce.webp"
+        }
+      }
+    ],
+    "stockStatus": "check_availability",
+    "leadDays": 0,
+    "productionPoints": 0,
+    "isActive": true,
+    "isFeatured": false,
+    "sortOrder": 260,
+    "tags": [
+      "vinil",
+      "frase",
+      "dedicatoria",
+      "personalización"
+    ],
+    "imageUrl": "assets/images/catalog_hd/source_6c62f394-9ada-4f9d-9ee2-57422c4e2e05.webp",
+    "attributes": {
+      "catalogGroup": "Frases",
+      "assetCount": "21"
+    }
+  },
+  {
+    "id": "ramo-clasico-6-rosas",
+    "name": "Ramo clásico de 6 rosas",
+    "category": "bouquets",
+    "description": "Ramo artesanal de rosas eternas con envoltura y lazo.",
+    "unitLabel": "ramo",
+    "basePrice": 45,
+    "startingAt": true,
+    "priceIsEstimate": true,
+    "priceTiers": [],
+    "variants": [
+      {
+        "id": "rojo",
+        "name": "Rojo clásico",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true
+      },
+      {
+        "id": "rosado",
+        "name": "Rosado suave",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true
+      },
+      {
+        "id": "personalizado",
+        "name": "Color personalizado",
+        "priceTiers": [],
+        "stockStatus": "check_availability",
+        "isActive": true
+      }
+    ],
+    "stockStatus": "made_to_order",
+    "leadDays": 2,
+    "productionPoints": 3,
+    "isActive": false,
+    "isFeatured": false,
+    "sortOrder": 300,
+    "tags": [
+      "ramo",
+      "6 rosas",
+      "rosas eternas"
+    ]
+  }
+]

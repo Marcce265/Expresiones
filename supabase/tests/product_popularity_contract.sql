@@ -2,6 +2,10 @@
 
 begin;
 
+create extension if not exists pgtap with schema extensions;
+select plan(1);
+
+select lives_ok($test$
 do $contract$
 begin
   if to_regclass('public.product_popularity') is null then
@@ -89,7 +93,7 @@ begin
     where n.nspname = 'metrics_private'
       and p.proname = 'record_product_popularity_internal'
       and p.prosecdef
-      and p.proconfig @> array['search_path=']
+      and p.proconfig && array['search_path=', 'search_path=""']
   ) then
     raise exception 'private popularity writer must pin an empty search_path';
   end if;
@@ -129,5 +133,8 @@ begin
   end if;
 end;
 $contract$;
+$test$, 'the popularity writer preserves RLS, privileges, and its empty search path');
+
+select * from finish();
 
 rollback;
