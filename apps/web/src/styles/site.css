@@ -1,0 +1,109 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color-scheme: light;
+  --color-canvas: #f7f4ef;
+  --color-surface: #fffefc;
+  --color-ink: #191816;
+  --color-muted: #6b665f;
+  --color-border: #e3ded6;
+  --color-accent: #9e3355;
+  --color-accent-soft: #f7e5eb;
+  --font-display: Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 1;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.site-header {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: 0.5rem clamp(1rem, 5vw, 2rem);
+}
+
+.site-brand {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.site-nav a {
+  display: flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  text-underline-offset: 0.25em;
+}
+
+.site-nav a[aria-current='page'],
+.site-nav a:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.page-content {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: clamp(3rem, 9vw, 8rem) clamp(1rem, 5vw, 2rem);
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 4.5rem);
+  font-weight: 400;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.page-description {
+  max-inline-size: 60ch;
+  margin-block: 1rem 0;
+  color: var(--color-muted);
+}

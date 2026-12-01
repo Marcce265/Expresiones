@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const files = (
+  await readdir(dist, { recursive: true, withFileTypes: true })
+).filter((entry) => entry.isFile());
+assert.ok(files.length > 0, 'No hay archivos en dist.');
+
+let javascriptBytes = 0;
+for (const file of files) {
+  const path = join(file.parentPath, file.name);
+  const name = relative(dist, path);
+  const bytes = await readFile(path);
+  const content = bytes.toString('utf8');
+  assert.ok(
+    !/\.(?:dart\.js|map|wasm)$|canvaskit/iu.test(name),
+    `Archivo inesperado: ${name}`,
+  );
+  assert.ok(
+    !/sb_secret_[a-zA-Z0-9_-]+|\.supabase\.co\b/.test(content),
+    `Configuración sensible en ${name}`,
+  );
+  for (const [, payload] of content.matchAll(
+    /\beyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+/g,
+  )) {
+    const decoded = Buffer.from(payload, 'base64url').toString('utf8');
+    assert.ok(
+      !/"role"\s*:\s*"service_role"/.test(decoded),
+      `JWT privilegiado en ${name}`,
+    );
+  }
+  if (name.endsWith('.js')) javascriptBytes += gzipSync(bytes).byteLength;
+}
+assert.ok(
+  javascriptBytes <= 50 * 1024,
+  'El JavaScript supera el presupuesto de 50 KiB gzip.',
+);
+
+for (const page of ['index.html', 'admin/index.html', '404.html']) {
+  const html = await readFile(join(dist, page), 'utf8');
+  assert.match(
+    html,
+    /http-equiv="content-security-policy" content="[^"]*default-src 'self'/i,
+    `Falta la CSP en ${page}.`,
+  );
+  assert.ok(!html.includes('dart.js'), `Runtime Flutter en ${page}.`);
+}
+console.log(
+  `Artefacto verificado: ${files.length} archivos, ${javascriptBytes} B de JavaScript gzip.`,
+);

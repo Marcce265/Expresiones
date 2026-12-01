@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.env*
+!.env.example
+coverage/
+.lighthouseci/
+playwright-report/
+test-results/

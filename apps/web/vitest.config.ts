@@ -1,0 +1,26 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { svelteTesting } from '@testing-library/svelte/vite';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  plugins: [svelte(), svelteTesting()],
+  test: {
+    include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts'],
+    coverage: {
+      include: [
+        'src/lib/**/*.ts',
+        'src/stores/**/*.ts',
+        'src/components/**/*.svelte',
+        'scripts/environment.mjs',
+      ],
+      exclude: ['**/*.test.ts'],
+      reporter: ['text', 'json-summary', 'html'],
+      thresholds: {
+        branches: 90,
+        functions: 90,
+        lines: 90,
+        statements: 90,
+      },
+    },
+  },
+});

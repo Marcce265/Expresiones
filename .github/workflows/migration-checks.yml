@@ -1,0 +1,191 @@
+name: Comprobaciones de la migración web
+
+on:
+  pull_request:
+    branches: [migracion/astro-web]
+  push:
+    branches: [migracion/astro-web, "migracion/fase-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migration-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: "true"
+  TZ: America/Lima
+
+jobs:
+  quality:
+    name: Formato, tipos y pruebas unitarias
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.1"
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - run: pnpm -C apps/web install --frozen-lockfile
+      - run: pnpm -C apps/web format:check
+      - run: pnpm -C apps/web lint
+      - run: pnpm -C apps/web check
+      - run: pnpm -C apps/web test:unit
+
+  database:
+    name: Supabase local e integración
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.1"
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: "3.5.0"
+      - run: pnpm -C apps/web install --frozen-lockfile
+      - name: Iniciar Supabase local
+        run: supabase start >/dev/null
+      - run: supabase db reset --local
+      - run: supabase test db supabase/tests
+      - name: Probar integración con la API local
+        run: |
+          status=$(supabase status --output json)
+          SUPABASE_TEST_URL=$(jq -er '.API_URL' <<< "$status")
+          SUPABASE_TEST_PUBLISHABLE_KEY=$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<< "$status")
+          case "$SUPABASE_TEST_URL" in
+            http://127.0.0.1:54321|http://localhost:54321) ;;
+            *) echo "::error::La API de pruebas debe estar en el Supabase local." >&2; exit 1 ;;
+          esac
+          printf '::add-mask::%s\n' "$SUPABASE_TEST_PUBLISHABLE_KEY"
+          export SUPABASE_TEST_URL SUPABASE_TEST_PUBLISHABLE_KEY
+          pnpm -C apps/web test:integration
+
+  build:
+    name: Build reproducible y escaneo del bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.1"
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - run: pnpm -C apps/web install --frozen-lockfile
+      - run: pnpm -C apps/web build
+      - run: pnpm -C apps/web verify:bundle
+      - name: Auditar secretos en el artefacto
+        run: |
+          scanner=$(mktemp -d "${RUNNER_TEMP}/expresiones-gitleaks.XXXXXX")
+          curl -fsSL --retry 3 -o "$scanner/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $scanner/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$scanner/gitleaks.tar.gz" -C "$scanner" gitleaks
+          "$scanner/gitleaks" dir apps/web/dist --redact --no-banner
+      - name: Comparar dos builds desde checkouts limpios
+        run: |
+          replica=$(mktemp -d "${RUNNER_TEMP}/expresiones-build.XXXXXX")
+          (
+            cd apps/web/dist
+            find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+          ) > "$replica/original.sha256"
+          # Astro incluye la ruta absoluta en el ID de cada isla. Conservamos esa entrada.
+          mv apps/web "$replica/primer-checkout"
+          git archive HEAD apps/web | tar -x
+          pnpm -C apps/web install --frozen-lockfile
+          pnpm -C apps/web build
+          (
+            cd apps/web/dist
+            find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+          ) > "$replica/replica.sha256"
+          diff -u "$replica/original.sha256" "$replica/replica.sha256"
+
+  browser:
+    name: Chromium móvil y escritorio, axe y Lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.1"
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - run: pnpm -C apps/web install --frozen-lockfile
+      - run: pnpm -C apps/web build
+      - run: pnpm -C apps/web exec playwright install --with-deps chromium
+      - run: pnpm -C apps/web test:e2e
+      - run: pnpm -C apps/web test:visual
+      - run: pnpm -C apps/web test:a11y
+      - run: pnpm -C apps/web test:lighthouse
+
+  migration-gate:
+    name: migration-gate
+    if: ${{ always() }}
+    needs: [quality, database, build, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Exigir que todas las comprobaciones pasen
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'to_entries | all(.value.result == "success")' <<< "$JOB_RESULTS"
+
+  deploy-test:
+    name: Cloudflare Pages de pruebas
+    needs: migration-gate
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/migracion/fase-1-base-web' ||
+       github.ref == 'refs/heads/migracion/astro-web')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.1'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - run: pnpm -C apps/web install --frozen-lockfile
+      - name: Construir y auditar el artefacto
+        env:
+          APP_STAGE: ${{ github.ref_name == 'migracion/astro-web' && 'staging' || 'preview' }}
+        run: |
+          pnpm -C apps/web build
+          pnpm -C apps/web verify:bundle
+      - name: Publicar y verificar el despliegue aislado
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node apps/web/scripts/deploy-staging.mjs
