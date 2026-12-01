@@ -161,7 +161,9 @@ async function verifyPages(base) {
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
-    if (blocked.status !== 404 || attempt === 24) {
+    const routePropagationPending =
+      blocked.status === 404 || blocked.status === 405;
+    if (!routePropagationPending || attempt === 24) {
       assert.equal(
         blocked.status,
         403,
