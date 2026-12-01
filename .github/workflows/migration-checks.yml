@@ -42,7 +42,7 @@ jobs:
       - run: pnpm -C apps/web lint
       - run: pnpm -C apps/web check
       - run: pnpm -C apps/web test:unit
-      - run: pnpm -C apps/web audit --prod --audit-level high
+      - run: pnpm -C apps/web audit --audit-level high
 
   database:
     name: Supabase local e integración

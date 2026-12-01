@@ -4,3 +4,4 @@ allowBuilds:
   workerd: true
 overrides:
   sharp: 0.35.6
+  miniflare>ws: 8.23.1
