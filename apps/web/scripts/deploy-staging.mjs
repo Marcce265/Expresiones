@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const project = 'expresiones-astro-staging';
 const stagingBranch = 'migracion/astro-web';
@@ -26,20 +27,23 @@ assert.ok(
 
 const projectsUrl = `https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects`;
 const projectUrl = `${projectsUrl}/${project}`;
-const stagingUrl = `https://${project}.pages.dev`;
 const headers = {
   Authorization: `Bearer ${token}`,
   'Content-Type': 'application/json',
 };
 let response = await fetch(projectUrl, { headers });
-if (response.status === 404) {
+let result = await response.json();
+if (
+  response.status === 404 ||
+  result.errors?.some(({ code }) => code === 8000007)
+) {
   response = await fetch(projectsUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify({ name: project, production_branch: stagingBranch }),
   });
+  result = await response.json();
 }
-const result = await response.json();
 assert.ok(
   response.ok && result.success,
   `Cloudflare rechazó el acceso al proyecto de pruebas (HTTP ${response.status}).`,
@@ -50,6 +54,10 @@ assert.ok(
   !result.result.source,
   'El proyecto de pruebas debe ser Direct Upload.',
 );
+
+const subdomain = result.result.subdomain;
+assert.match(subdomain, /^[a-z0-9-]+\.pages\.dev$/);
+const stagingUrl = `https://${subdomain}`;
 
 function upload() {
   const output = execFileSync(
@@ -74,16 +82,43 @@ function upload() {
       stdio: ['ignore', 'pipe', 'inherit'],
     },
   );
-  console.log(output);
   const deploymentUrl = output.match(
-    /https:\/\/[a-z0-9]+\.expresiones-astro-staging\.pages\.dev\b/i,
-  )?.[0];
+    /(?:Take a peek over at|Visit your deployment at) (https:\/\/[a-z0-9.-]+\.pages\.dev)/i,
+  )?.[1];
   assert.ok(
-    deploymentUrl,
+    deploymentUrl && new URL(deploymentUrl).hostname.endsWith(`.${subdomain}`),
     'Cloudflare no informó la URL única del despliegue.',
   );
 
   return deploymentUrl;
+}
+
+async function verifyPage(url, status, heading) {
+  const page = await fetch(url, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(
+    page.status,
+    status,
+    `Estado HTTP incorrecto en ${url.pathname}`,
+  );
+  assert.match(page.headers.get('x-robots-tag') ?? '', /noindex/);
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(
+    page.headers.get('content-security-policy') ?? '',
+    /frame-ancestors 'none'/,
+  );
+  if (url.pathname.startsWith('/admin/')) {
+    assert.match(page.headers.get('cache-control') ?? '', /no-store/);
+  }
+  const html = await page.text();
+  assert.ok(html.includes(heading), `Contenido inesperado en ${url.pathname}`);
+  assert.ok(
+    !html.includes('.supabase.co'),
+    `Supabase apareció en ${url.pathname}`,
+  );
+  console.log(`Verificado ${status} ${url}`);
 }
 
 async function verifyPages(base) {
@@ -92,27 +127,15 @@ async function verifyPages(base) {
     ['/admin/', 200, 'Administración'],
     ['/fase-1-ruta-inexistente/', 404, 'Página no encontrada'],
   ]) {
-    const url = new URL(path, base);
-    let page;
-    for (let attempt = 0; attempt < 8; attempt++) {
-      page = await fetch(url, { redirect: 'error' }).catch(() => undefined);
-      if (page?.status === status) break;
-      if (attempt < 7)
-        await new Promise((resolve) => setTimeout(resolve, 2500));
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      try {
+        await verifyPage(new URL(path, base), status, heading);
+        break;
+      } catch (error) {
+        if (attempt === 8) throw error;
+        await delay(2500);
+      }
     }
-    assert.equal(page?.status, status, `Estado HTTP incorrecto en ${path}`);
-    assert.match(page.headers.get('x-robots-tag') ?? '', /noindex/);
-    assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
-    assert.match(
-      page.headers.get('content-security-policy') ?? '',
-      /frame-ancestors 'none'/,
-    );
-    if (path.startsWith('/admin/'))
-      assert.match(page.headers.get('cache-control') ?? '', /no-store/);
-    const html = await page.text();
-    assert.ok(html.includes(heading), `Contenido inesperado en ${path}`);
-    assert.ok(!html.includes('.supabase.co'), `Supabase apareció en ${path}`);
-    console.log(`Verificado ${status} ${url}`);
   }
 }
 
@@ -130,8 +153,7 @@ if (branch === stagingBranch) {
       const { result: info } = await current.json();
       if (info.canonical_deployment?.url === url)
         return info.canonical_deployment;
-      if (attempt < 11)
-        await new Promise((resolve) => setTimeout(resolve, 2500));
+      if (attempt < 11) await delay(2500);
     }
     throw new Error(`El staging no confirmó ${url} como despliegue activo.`);
   };

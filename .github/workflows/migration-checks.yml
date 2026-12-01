@@ -104,21 +104,23 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $scanner/gitleaks.tar.gz" | sha256sum --check
           tar -xzf "$scanner/gitleaks.tar.gz" -C "$scanner" gitleaks
           "$scanner/gitleaks" dir apps/web/dist --redact --no-banner
-      - name: Comparar dos builds desde rutas distintas
+      - name: Comparar dos builds desde checkouts limpios
         run: |
           replica=$(mktemp -d "${RUNNER_TEMP}/expresiones-build.XXXXXX")
-          git archive HEAD | tar -x -C "$replica"
-          pnpm -C "$replica/apps/web" install --frozen-lockfile
-          pnpm -C "$replica/apps/web" build
           (
             cd apps/web/dist
             find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
-          ) > "$RUNNER_TEMP/expresiones-build-original.sha256"
+          ) > "$replica/original.sha256"
+          # Astro incluye la ruta absoluta en el ID de cada isla. Conservamos esa entrada.
+          mv apps/web "$replica/primer-checkout"
+          git archive HEAD apps/web | tar -x
+          pnpm -C apps/web install --frozen-lockfile
+          pnpm -C apps/web build
           (
-            cd "$replica/apps/web/dist"
+            cd apps/web/dist
             find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
-          ) > "$RUNNER_TEMP/expresiones-build-replica.sha256"
-          diff -u "$RUNNER_TEMP/expresiones-build-original.sha256" "$RUNNER_TEMP/expresiones-build-replica.sha256"
+          ) > "$replica/replica.sha256"
+          diff -u "$replica/original.sha256" "$replica/replica.sha256"
 
   browser:
     name: Chromium móvil y escritorio
