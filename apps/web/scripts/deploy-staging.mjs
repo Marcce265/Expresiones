@@ -15,7 +15,11 @@ const {
   CLOUDFLARE_API_TOKEN: token,
 } = process.env;
 assert.ok(
-  branch === stagingBranch || branch === 'migracion/fase-1-base-web',
+  [
+    stagingBranch,
+    'migracion/fase-1-base-web',
+    'migracion/fase-2-backups-supabase',
+  ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
 assert.ok(
@@ -129,7 +133,7 @@ async function verifyPages(base) {
   for (const [path, status, heading] of [
     ['/', 200, 'Expresiones'],
     ['/admin/', 200, 'Administración'],
-    ['/fase-1-ruta-inexistente/', 404, 'Página no encontrada'],
+    ['/ruta-de-verificacion-inexistente/', 404, 'Página no encontrada'],
   ]) {
     for (let attempt = 1; attempt <= 24; attempt++) {
       try {
