@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+
+const project = 'expresiones-astro-staging';
+const stagingBranch = 'migracion/astro-web';
+const {
+  GITHUB_REF_NAME: branch,
+  GITHUB_SHA: commit,
+  GITHUB_STEP_SUMMARY: summary,
+  CLOUDFLARE_ACCOUNT_ID: account,
+  CLOUDFLARE_API_TOKEN: token,
+} = process.env;
+assert.ok(
+  branch === stagingBranch || branch === 'migracion/fase-1-base-web',
+  'Rama de despliegue no autorizada.',
+);
+assert.ok(
+  /^[a-f0-9]{40}$/.test(commit ?? ''),
+  'Falta el commit para el despliegue.',
+);
+assert.ok(
+  /^[a-f0-9]{32}$/.test(account ?? '') && token,
+  'Faltan las credenciales de Cloudflare Pages.',
+);
+
+const projectsUrl = `https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects`;
+const projectUrl = `${projectsUrl}/${project}`;
+const stagingUrl = `https://${project}.pages.dev`;
+const headers = {
+  Authorization: `Bearer ${token}`,
+  'Content-Type': 'application/json',
+};
+let response = await fetch(projectUrl, { headers });
+if (response.status === 404) {
+  response = await fetch(projectsUrl, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: project, production_branch: stagingBranch }),
+  });
+}
+const result = await response.json();
+assert.ok(
+  response.ok && result.success,
+  `Cloudflare rechazó el acceso al proyecto de pruebas (HTTP ${response.status}).`,
+);
+assert.equal(result.result.name, project);
+assert.equal(result.result.production_branch, stagingBranch);
+assert.ok(
+  !result.result.source,
+  'El proyecto de pruebas debe ser Direct Upload.',
+);
+
+function upload() {
+  const output = execFileSync(
+    'pnpm',
+    [
+      'exec',
+      'wrangler',
+      'pages',
+      'deploy',
+      'dist',
+      '--project-name',
+      project,
+      '--branch',
+      branch,
+      '--commit-hash',
+      commit,
+      '--commit-dirty=false',
+    ],
+    {
+      cwd: new URL('../', import.meta.url),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    },
+  );
+  console.log(output);
+  const deploymentUrl = output.match(
+    /https:\/\/[a-z0-9]+\.expresiones-astro-staging\.pages\.dev\b/i,
+  )?.[0];
+  assert.ok(
+    deploymentUrl,
+    'Cloudflare no informó la URL única del despliegue.',
+  );
+
+  return deploymentUrl;
+}
+
+async function verifyPages(base) {
+  for (const [path, status, heading] of [
+    ['/', 200, 'Expresiones'],
+    ['/admin/', 200, 'Administración'],
+    ['/fase-1-ruta-inexistente/', 404, 'Página no encontrada'],
+  ]) {
+    const url = new URL(path, base);
+    let page;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      page = await fetch(url, { redirect: 'error' }).catch(() => undefined);
+      if (page?.status === status) break;
+      if (attempt < 7)
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+    }
+    assert.equal(page?.status, status, `Estado HTTP incorrecto en ${path}`);
+    assert.match(page.headers.get('x-robots-tag') ?? '', /noindex/);
+    assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(
+      page.headers.get('content-security-policy') ?? '',
+      /frame-ancestors 'none'/,
+    );
+    if (path.startsWith('/admin/'))
+      assert.match(page.headers.get('cache-control') ?? '', /no-store/);
+    const html = await page.text();
+    assert.ok(html.includes(heading), `Contenido inesperado en ${path}`);
+    assert.ok(!html.includes('.supabase.co'), `Supabase apareció en ${path}`);
+    console.log(`Verificado ${status} ${url}`);
+  }
+}
+
+const deploymentUrl = upload();
+await verifyPages(deploymentUrl);
+
+if (branch === stagingBranch) {
+  const readyDeployment = async (url) => {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const current = await fetch(projectUrl, { headers });
+      assert.ok(
+        current.ok,
+        `No se pudo consultar el staging (HTTP ${current.status}).`,
+      );
+      const { result: info } = await current.json();
+      if (info.canonical_deployment?.url === url)
+        return info.canonical_deployment;
+      if (attempt < 11)
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+    }
+    throw new Error(`El staging no confirmó ${url} como despliegue activo.`);
+  };
+
+  const baseline = await readyDeployment(deploymentUrl);
+  await verifyPages(stagingUrl);
+  const replacement = upload();
+  assert.notEqual(
+    replacement,
+    deploymentUrl,
+    'El ensayo requiere dos despliegues distintos.',
+  );
+  await readyDeployment(replacement);
+  const rollback = await fetch(
+    `${projectUrl}/deployments/${baseline.id}/rollback`,
+    {
+      method: 'POST',
+      headers,
+    },
+  );
+  assert.ok(
+    rollback.ok && (await rollback.json()).success,
+    `Falló el rollback de staging (HTTP ${rollback.status}).`,
+  );
+  await readyDeployment(deploymentUrl);
+  await verifyPages(stagingUrl);
+  console.log(
+    `Rollback de staging comprobado: ${replacement} → ${deploymentUrl}`,
+  );
+}
+
+if (summary)
+  appendFileSync(
+    summary,
+    `Cloudflare Pages verificado para \`${commit}\`\n\n[Despliegue](${deploymentUrl})\n`,
+  );

@@ -1,0 +1,14 @@
+---
+import PreviewStatus from '../components/PreviewStatus.svelte';
+import PageLayout from '../layouts/PageLayout.astro';
+---
+
+<PageLayout
+  title="Expresiones"
+  description="Vista previa de la tienda web de Expresiones."
+  currentPage="home"
+>
+  <h1>Expresiones</h1>
+  <p class="page-description">La tienda web está en preparación.</p>
+  <PreviewStatus client:load />
+</PageLayout>
