@@ -8,7 +8,7 @@ create temp table capacity_test_days as
 
 -- Build week and exceptions relative to Lima's current date so the published projection
 -- always includes the same scenarios, even when CI runs at midnight or in another zone.
-update public.availability set data = jsonb_build_object(
+update public.availability set data = data || jsonb_build_object(
   'timezone', 'America/Lima',
   'horizonDays', 6,
   'weeklyCapacityPoints', (
