@@ -221,6 +221,7 @@ async function verifyPages(base) {
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok && attempt < 12) {
+      await response.body?.cancel();
       await delay(5000);
       continue;
     }
@@ -236,19 +237,44 @@ async function verifyPages(base) {
     assert.ok(product);
     const unchanged = await fetch(catalogUrl, {
       headers: { 'If-None-Match': tag },
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
     });
+    const cache = unchanged.headers.get('X-Catalog-Cache');
+    // Pages y la caché pueden terminar de propagarse entre estas dos lecturas.
+    if (
+      (unchanged.status === 404 ||
+        (unchanged.status === 304 && cache !== 'hit')) &&
+      attempt < 12
+    ) {
+      await unchanged.body?.cancel();
+      await delay(5000);
+      continue;
+    }
     assert.equal(unchanged.status, 304);
     assert.equal(await unchanged.text(), '');
     assert.equal(
       unchanged.headers.get('ETag')?.replace(/^W\//u, ''),
       versionTag,
     );
-    assert.equal(unchanged.headers.get('X-Catalog-Cache'), 'hit');
+    assert.equal(cache, 'hit');
     const freshFor = Number(unchanged.headers.get('X-Catalog-Fresh-For-Ms'));
     assert.ok(freshFor > 0 && freshFor <= 50_000);
-    for (const path of [product.thumbnail, product.detail]) {
-      assert.match(path, /^\/media\/catalog\/products\/fase6-qa\//u);
-      const photo = await fetch(new URL(path, base));
+    const photos = await Promise.all(
+      [product.thumbnail, product.detail].map((path) => {
+        assert.match(path, /^\/media\/catalog\/products\/fase6-qa\//u);
+        return fetch(new URL(path, base), {
+          redirect: 'error',
+          signal: AbortSignal.timeout(5000),
+        });
+      }),
+    );
+    if (photos.some((photo) => photo.status === 404) && attempt < 12) {
+      await Promise.all(photos.map((photo) => photo.body?.cancel()));
+      await delay(5000);
+      continue;
+    }
+    for (const photo of photos) {
       assert.equal(photo.status, 200);
       assert.equal(photo.headers.get('Content-Type'), 'image/webp');
       assert.match(
