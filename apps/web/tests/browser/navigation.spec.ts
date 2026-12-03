@@ -1,52 +1,80 @@
 import { expect, test } from './fixture';
+import { pages } from './pages';
 
 test('Inicio, administración y recarga directa @e2e', async ({ page }) => {
   expect((await page.goto('/'))?.status()).toBe(200);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Expresiones' }),
+    page.getByRole('heading', { level: 1, name: pages[0].heading }),
   ).toBeVisible();
-
   await page.getByRole('link', { name: 'Administración', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/$/);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Administración' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText('El panel se habilitará en una fase posterior.'),
-  ).toBeVisible();
-
+  await expect(page).toHaveURL(/\/admin\/$/u);
+  await expect(page.getByText('Panel administrativo')).toBeVisible();
   expect((await page.reload())?.status()).toBe(200);
+  await expect(page.getByLabel('Correo administrativo')).toBeVisible();
+  await page.goBack();
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Administración' }),
-  ).toBeVisible();
-  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Expresiones' }),
+    page.getByRole('heading', { level: 1, name: pages[0].heading }),
   ).toBeVisible();
 });
 
-test('La isla Svelte responde al teclado @e2e', async ({ page }) => {
+test('El teclado permite saltar al contenido y manejar el diálogo @e2e', async ({
+  page,
+}) => {
   await page.goto('/');
-
   await page.keyboard.press('Tab');
   await expect(
     page.getByRole('link', { name: 'Saltar al contenido' }),
   ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+  const launcher = page.getByRole('link', { name: 'Abrir guía de Jashy' });
+  await launcher.focus();
+  await launcher.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Hola, soy Jashy' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(launcher).toBeFocused();
+});
 
-  const toggle = page.getByRole('button', { name: 'Activar prueba' });
-  await expect(toggle).toBeEnabled();
-  await page.keyboard.press('Tab');
-  await expect(toggle).toBeFocused();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByText('Prueba inactiva')).toBeVisible();
-  await toggle.press('Enter');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Prueba activa')).toBeVisible();
-  await toggle.press('Space');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByText('Prueba inactiva')).toBeVisible();
+test('La búsqueda muestra resultados y un estado vacío accesible @e2e', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  await search.fill('no-existe-nunca');
+  await search.press('Enter');
+  await expect(page.getByText('No encontramos resultados')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('0 resultados');
+  await search.fill('verde militar');
+  await search.press('Enter');
+  const option = page
+    .getByRole('article', { name: '' })
+    .filter({ hasText: 'VERDE MILITAR' });
+  await expect(option).toBeVisible();
+  await expect(option.getByText('S/ 5.00')).toBeVisible();
+  await option.getByRole('button', { name: 'Ver VERDE MILITAR' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'VERDE MILITAR' }),
+  ).toBeVisible();
+});
+
+test('Los errores del panel se anuncian y enlazan al campo @e2e', async ({
+  page,
+}) => {
+  await page.goto('/admin/');
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+  const errors = page.getByRole('alert');
+  await expect(errors).toBeFocused();
+  await errors.getByRole('link', { name: 'Ingresa un correo válido.' }).click();
+  await expect(page.getByLabel('Correo administrativo')).toBeFocused();
+  const toggle = page.getByRole('button', { name: 'Mostrar contraseña' });
+  await toggle.click();
+  await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute(
+    'type',
+    'text',
+  );
 });
 
 test('Una ruta inexistente conserva el estado HTTP 404 @e2e', async ({
@@ -56,4 +84,25 @@ test('Una ruta inexistente conserva el estado HTTP 404 @e2e', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Página no encontrada' }),
   ).toBeVisible();
+  await page.getByRole('link', { name: 'Volver al inicio' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: pages[0].heading }),
+  ).toBeVisible();
+});
+
+test('Las páginas permiten reflujo y texto al 200% @e2e', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const { path, heading } of pages) {
+    await page.goto(path);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await expect(
+      page.getByRole('heading', { level: 1, name: heading }),
+    ).toBeVisible();
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasOverflow).toBe(false);
+  }
 });

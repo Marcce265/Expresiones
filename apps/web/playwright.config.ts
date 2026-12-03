@@ -34,6 +34,22 @@ export default defineConfig({
         deviceScaleFactor: 1,
       },
     },
+    {
+      name: 'chromium-small',
+      use: {
+        ...devices['Pixel 7'],
+        viewport: { width: 320, height: 568 },
+        deviceScaleFactor: 1,
+      },
+    },
+    {
+      name: 'chromium-tablet',
+      use: {
+        ...devices['Pixel 7'],
+        viewport: { width: 768, height: 1024 },
+        deviceScaleFactor: 1,
+      },
+    },
   ],
   webServer: {
     // Playwright owns and terminates this foreground preview process.
