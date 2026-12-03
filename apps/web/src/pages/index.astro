@@ -1,14 +1,345 @@
 ---
-import PreviewStatus from '../components/PreviewStatus.svelte';
 import PageLayout from '../layouts/PageLayout.astro';
+import Icon from '../components/storefront/Icon.astro';
+import ProductCard from '../components/storefront/ProductCard.astro';
+import StoreFooter from '../components/storefront/StoreFooter.astro';
+import StoreDialog from '../components/storefront/StoreDialog.astro';
+import JashyGuide from '../components/storefront/JashyGuide.astro';
+import heroSmall from '../assets/storefront/hero-440.webp';
+import heroLarge from '../assets/storefront/hero-760.webp';
+import logo from '../assets/storefront/logo.webp';
+import jashy from '../assets/storefront/jashy.webp';
+import limpiapipas from '../assets/storefront/limpiapipas.webp';
+import cinta from '../assets/storefront/cinta.webp';
+import coronita from '../assets/storefront/coronita.webp';
+import plateada from '../assets/storefront/corona-plateada.webp';
+import dorada from '../assets/storefront/corona-dorada.webp';
+import papel from '../assets/storefront/papel.webp';
+
+const products = [
+  {
+    label: 'VERDE MILITAR',
+    caption: 'LIMPIAPIPAS PREMIUM 8 MM',
+    unit: 'PAQUETE',
+    price: 'S/ 5.00',
+    image: limpiapipas,
+    category: 'materials',
+  },
+  {
+    label: 'N.°1 BLANCO',
+    caption: 'CINTA SATINADA 100 M',
+    unit: 'ROLLO',
+    price: 'S/ 29.00',
+    image: cinta,
+    category: 'materials',
+  },
+  {
+    label: 'CORONITA 3 CM · DORADO',
+    caption: 'CORONITA 3 CM · DORADO',
+    unit: 'UNIDAD',
+    price: 'S/ 4.00',
+    image: coronita,
+    category: 'materials',
+  },
+  {
+    label: 'CORONA PERLADA · PLATEADO',
+    caption: 'CORONA PERLADA · PLATEADO',
+    unit: 'UNIDAD',
+    price: 'S/ 4.00',
+    image: plateada,
+    category: 'materials',
+  },
+  {
+    label: 'CORONA PERLADA 5 CM · DORADO',
+    caption: 'CORONA PERLADA 5 CM · DORADO',
+    unit: 'UNIDAD',
+    price: 'S/ 4.00',
+    image: dorada,
+    category: 'materials',
+  },
+  {
+    label: 'PAPEL LECHE CORTADO',
+    caption: 'PAPEL COREANO',
+    unit: 'PAQUETE',
+    price: 'S/ 8.00',
+    image: papel,
+    category: 'korean_paper',
+  },
+] as const;
+const benefits = [
+  [
+    'check',
+    'Cotiza sin registro',
+    'Selecciona tus materiales y coordina directo sin contraseñas.',
+  ],
+  [
+    'percent',
+    'Precios por volumen',
+    'Escalas automáticas por mayor en limpiapipas, cintas y accesorios.',
+  ],
+  [
+    'truck',
+    'Recojo y envíos Shalom',
+    'Recojo en nuestro local de Huancayo o envío seguro a todo el Perú.',
+  ],
+] as const;
 ---
 
 <PageLayout
   title="Expresiones"
-  description="Vista previa de la tienda web de Expresiones."
-  currentPage="home"
+  description="Materiales para manualidades y cotizaciones de Expresiones."
+  layout="store"
 >
-  <h1>Expresiones</h1>
-  <p class="page-description">La tienda web está en preparación.</p>
-  <PreviewStatus client:load />
+  <div class="store-width home-content">
+    <div class="tablet-home-header">
+      <a href="/" aria-label="Expresiones, ir al inicio">
+        <img src={logo.src} width="130" height="44" alt="" />
+      </a>
+      <div>
+        <a href="#catalogo" data-filter="materials" class="quick-chip">
+          <Icon name="sparkles" size={15} /> Materiales
+        </a>
+        <a href="#catalogo" data-filter="korean_paper" class="quick-chip">
+          <Icon name="layers" size={15} /> Papel
+        </a>
+      </div>
+    </div>
+    <section class="store-intro" aria-labelledby="home-heading">
+      <div class="intro-copy">
+        <h1 id="home-heading">
+          Encuentra lo que necesitas para <em>crear y expresar</em> más.
+        </h1>
+        <p>
+          Limpiapipas premium, cintas finas, coronas y envolturas seleccionadas.
+          Prepara tu lista y cotiza al instante sin registros engorrosos.
+        </p>
+        <form class="search-bar" role="search" action="#catalogo">
+          <Icon name="search" size={19} />
+          <label class="visually-hidden" for="buscar">
+            Buscar por material, color o modelo
+          </label>
+          <input
+            type="search"
+            id="buscar"
+            name="q"
+            placeholder="Buscar por material, color o modelo"
+            maxlength="80"
+          />
+          <button type="submit" class="store-button">
+            Buscar
+          </button>
+        </form>
+        <div class="popular-searches">
+          <span>Popular:</span>
+          <a class="quick-chip" href="#catalogo" data-query="Limpiapipas">
+            Limpiapipas
+          </a>
+          <a class="quick-chip" href="#catalogo" data-filter="materials">
+            <Icon name="sparkles" size={14} /> Materiales
+          </a>
+          <a class="quick-chip" href="#catalogo" data-filter="korean_paper">
+            <Icon name="layers" size={14} /> Papel Coreano
+          </a>
+        </div>
+      </div>
+      <div class="intro-photo" data-geometry="hero">
+        <picture>
+          <source media="(min-width: 620px)" srcset={heroLarge.src} />
+          <img
+            src={heroSmall.src}
+            width={heroSmall.width}
+            height={heroSmall.height}
+            alt="Estantería con materiales de manualidades organizados por color"
+            fetchpriority="high"
+          />
+        </picture>
+      </div>
+    </section>
+    <ul class="home-benefits" aria-label="Servicio de Expresiones">
+      {benefits.map(([icon, title, description]) => (
+        <li>
+          <span class="benefit-icon">
+            <Icon name={icon} size={20} />
+          </span>
+          <div>
+            <strong>{title}</strong>
+            <p>{description}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <section id="catalogo" class="featured" aria-labelledby="featured-heading">
+      <div class="featured-heading">
+        <div>
+          <p class="eyebrow">Destacados</p>
+          <h2 id="featured-heading">
+            Más <em>consultados</em>
+          </h2>
+          <p>Los favoritos de nuestros artesanos y decoradores</p>
+        </div>
+        <a href="#catalogo" data-filter="all" class="store-button">
+          <Icon name="grid" size={17} /> Ver todo el catálogo
+        </a>
+      </div>
+      <p id="catalog-status" class="visually-hidden" role="status"></p>
+      <div class="product-grid">
+        {products.map((product) => (
+          <ProductCard {...product} />
+        ))}
+      </div>
+      <div class="empty-state" hidden>
+        <Icon name="box" size={32} />
+        <h3>No encontramos resultados</h3>
+        <p>Prueba con otro material, color o modelo.</p>
+      </div>
+    </section>
+  </div>
+  <StoreFooter />
+  <a href="#jashy" class="jashy-launcher" aria-label="Abrir guía de Jashy">
+    <img src={jashy.src} width="76" height="70" alt="" />
+  </a>
+  <JashyGuide />
+  <StoreDialog id="carrito" title="Carrito">
+    <div class="empty-state">
+      <Icon name="cart" size={32} />
+      <h3>Tu carrito está vacío</h3>
+      <p>Explora el catálogo y elige tus materiales.</p>
+      <a class="store-button" href="#catalogo" data-filter="all">
+        Ver catálogo
+      </a>
+    </div>
+  </StoreDialog>
+  <StoreDialog id="ayuda" title="Ayuda">
+    <p>
+      Coordina tu cotización para recojo en Huancayo o envío a una agencia
+      Shalom.
+    </p>
+    <a class="store-button" href="https://wa.me/51956744914">
+      Contáctanos
+    </a>
+  </StoreDialog>
+  <StoreDialog id="privacidad" title="Política de privacidad">
+    <p>
+      La tienda funciona sin cuentas de clientes. Los datos de coordinación se
+      usan para atender tu cotización.
+    </p>
+  </StoreDialog>
+  <StoreDialog id="producto" title="Producto">
+    <div class="dialog-product"></div>
+  </StoreDialog>
 </PageLayout>
+
+<script>
+  import { atom } from 'nanostores';
+  import { normalizeSearchText } from '../lib/domain/search';
+
+  const articles = [
+    ...document.querySelectorAll<HTMLElement>('[data-product]'),
+  ];
+  const input = document.querySelector<HTMLInputElement>('#buscar');
+  const list = document.querySelector<HTMLElement>('.featured');
+  const filters = atom<{ query: string; category: string } | null>(null);
+
+  filters.listen((selection) => {
+    if (!selection) return;
+    const { query, category } = selection;
+    const terms = normalizeSearchText(query).split(' ').filter(Boolean);
+    let visible = 0;
+    for (const article of articles) {
+      const matchesText = terms.every((term) =>
+        normalizeSearchText(article.textContent ?? '').includes(term),
+      );
+      const matchesCategory =
+        category === 'all' || article.dataset['category'] === category;
+      article.hidden = !matchesText || !matchesCategory;
+      if (!article.hidden) visible += 1;
+    }
+    list?.classList.add('featured-filtered');
+    const empty = list?.querySelector<HTMLElement>('.empty-state');
+    const status = document.querySelector('#catalog-status');
+    if (empty) empty.hidden = visible > 0;
+    if (status)
+      status.textContent =
+        visible === 1 ? '1 resultado' : `${visible} resultados`;
+    list?.scrollIntoView({ block: 'start' });
+  });
+
+  function loadPhoto(media: Element) {
+    const template = media.querySelector('template');
+    const photo = template?.content.querySelector('img')?.cloneNode();
+    if (!(photo instanceof HTMLImageElement)) return;
+    media.append(photo);
+    template?.remove();
+    const skeleton = media.querySelector('.product-skeleton');
+    photo.addEventListener('load', () => skeleton?.remove(), { once: true });
+    photo.addEventListener(
+      'error',
+      () => {
+        photo.remove();
+        skeleton?.classList.remove('skeleton');
+      },
+      { once: true },
+    );
+  }
+
+  const photography = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      loadPhoto(entry.target);
+      observer.unobserve(entry.target);
+    }
+  });
+  for (const frame of document.querySelectorAll('.product-media'))
+    photography.observe(frame);
+
+  function open(dialog: HTMLDialogElement) {
+    dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>('.dialog-heading button')?.focus();
+  }
+
+  input?.form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    filters.set({ query: input.value, category: 'all' });
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const productButton = event.target.closest('[data-open-product]');
+    const product = productButton?.closest('article');
+    const articleDialog =
+      document.querySelector<HTMLDialogElement>('#producto');
+    if (product && articleDialog) {
+      const title = articleDialog.querySelector('h2');
+      const body = articleDialog.querySelector('.dialog-product');
+      if (title)
+        title.textContent =
+          product.querySelector('h3')?.textContent ?? 'Producto';
+      const media = product.querySelector('.product-media');
+      if (media) loadPhoto(media);
+      const photo = product.querySelector('img')?.cloneNode();
+      const price = document.createElement('p');
+      price.textContent =
+        product.querySelector('.product-price span')?.textContent ?? '';
+      if (photo && body) body.replaceChildren(photo, price);
+      open(articleDialog);
+      return;
+    }
+    const link = event.target.closest<HTMLAnchorElement>('a[href*="#"]');
+    if (!link) return;
+    const dialog = document.getElementById(link.hash.slice(1));
+    if (dialog instanceof HTMLDialogElement) {
+      event.preventDefault();
+      open(dialog);
+      return;
+    }
+    if (link.dataset['filter'] || link.dataset['query']) {
+      event.preventDefault();
+      const query = link.dataset['query'] ?? '';
+      if (input) input.value = query;
+      const openDialog =
+        document.querySelector<HTMLDialogElement>('dialog[open]');
+      openDialog?.close();
+      filters.set({ query, category: link.dataset['filter'] ?? 'all' });
+    }
+  });
+</script>

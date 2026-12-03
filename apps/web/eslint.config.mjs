@@ -28,6 +28,7 @@ export default [
     files: ['**/*.astro', '**/*.svelte'],
     languageOptions: {
       parserOptions: { parser: ts.parser },
+      globals: globals.browser,
     },
   },
 ];

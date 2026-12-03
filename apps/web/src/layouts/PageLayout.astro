@@ -1,13 +1,17 @@
 ---
 import '../styles/site.css';
+import SiteNavigation from '../components/storefront/SiteNavigation.astro';
+import headingFont from '../assets/fonts/lora-medium.woff2?url';
+import accentFont from '../assets/fonts/lora-italic.woff2?url';
+import bodyFont from '../assets/fonts/montserrat-regular.woff2?url';
 
 interface Props {
   title: string;
   description: string;
-  currentPage?: 'home' | 'admin';
+  layout?: 'store' | 'admin';
 }
 
-const { title, description, currentPage } = Astro.props;
+const { title, description, layout } = Astro.props;
 ---
 
 <!doctype html>
@@ -17,33 +21,45 @@ const { title, description, currentPage } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
+    {layout === 'store' && (
+      <>
+        <link
+          rel="preload"
+          href={headingFont}
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href={accentFont}
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href={bodyFont}
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+      </>
+    )}
     <title>{title}</title>
   </head>
-  <body>
+  <body class:list={[layout && `${layout}-layout`]}>
     <a class="skip-link" href="#contenido">
       Saltar al contenido
     </a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <span class="site-brand">Expresiones</span>
-        <nav class="site-nav" aria-label="Principal">
-          <a
-            href="/"
-            aria-current={currentPage === 'home' ? 'page' : undefined}
-          >
-            Inicio
-          </a>
-          <a
-            href="/admin/"
-            aria-current={currentPage === 'admin' ? 'page' : undefined}
-          >
-            Administración
-          </a>
-        </nav>
-      </div>
-    </header>
-    <main id="contenido" tabindex="-1" class="page-content">
+    {layout === 'store' && <SiteNavigation />}
+    <main
+      id="contenido"
+      tabindex="-1"
+      class={layout ? `${layout}-main` : 'page-content'}
+    >
       <slot />
     </main>
+    {layout === 'store' && <SiteNavigation placement="bottom" />}
   </body>
 </html>

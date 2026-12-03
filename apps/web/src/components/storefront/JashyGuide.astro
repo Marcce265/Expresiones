@@ -1,0 +1,115 @@
+---
+import Icon from './Icon.astro';
+import assistant from '../../assets/storefront/jashy.webp';
+import book from '../../assets/storefront/jashy-book.webp';
+import writing from '../../assets/storefront/jashy-writing.webp';
+import question from '../../assets/storefront/jashy-question.webp';
+import bouquet from '../../assets/storefront/jashy-bouquet.webp';
+
+const steps = [
+  ['¡Hola! Soy Jashy', 'Te enseñaré cómo cotizar.', assistant],
+  ['Inicio', 'Busca materiales aquí.', assistant],
+  [
+    'Catálogo',
+    'Mira productos, colores y precios. Precio por volumen: docena, medio cajón o cajón completo.',
+    book,
+  ],
+  ['Carrito', 'Revisa productos y cantidades.', writing],
+  ['Ayuda', 'Encuentra respuestas o escríbenos.', question],
+  ['Aquí estaré', 'Tócame cuando necesites ayuda.', bouquet],
+] as const;
+---
+
+<dialog class="guide-dialog" id="jashy" aria-labelledby="jashy-title">
+  <div class="guide-card">
+    <form method="dialog" class="guide-header dialog-heading">
+      <p class="guide-step">Jashy · Guía 1/{steps.length}</p>
+      <button
+        class="icon-button"
+        type="submit"
+        value="close"
+        aria-label="Cerrar guía de Jashy"
+      >
+        <Icon name="close" size={19} />
+      </button>
+    </form>
+    <div class="guide-content" aria-live="polite">
+      <h2 id="jashy-title">{steps[0][0]}</h2>
+      <p class="guide-message">{steps[0][1]}</p>
+    </div>
+    <form class="guide-actions" method="dialog">
+      <button class="guide-link" value="dismiss">
+        No molestar
+      </button>
+      <button class="guide-link" type="button" data-guide-back hidden>
+        Atrás
+      </button>
+      <button class="store-button" type="button" data-guide-next>
+        Siguiente
+      </button>
+    </form>
+  </div>
+  <img
+    class="guide-portrait"
+    src={assistant.src}
+    alt="Jashy, asistente de Expresiones"
+    width="136"
+    height="136"
+  />
+  <template>
+    {steps.map(([title, message, portrait]) => (
+      <span
+        data-title={title}
+        data-message={message}
+        data-portrait={portrait.src}
+      ></span>
+    ))}
+  </template>
+</dialog>
+
+<script>
+  const guide = document.querySelector<HTMLDialogElement>('#jashy');
+  const steps = guide
+    ?.querySelector('template')
+    ?.content.querySelectorAll<HTMLElement>('span');
+  const counter = guide?.querySelector('.guide-step');
+  const title = guide?.querySelector('#jashy-title');
+  const message = guide?.querySelector('.guide-message');
+  const portrait = guide?.querySelector<HTMLImageElement>('.guide-portrait');
+  const back = guide?.querySelector<HTMLButtonElement>('[data-guide-back]');
+  const next = guide?.querySelector<HTMLButtonElement>('[data-guide-next]');
+  let index = 0;
+
+  function show(step: number) {
+    const current = steps?.[step];
+    if (
+      !current ||
+      !steps ||
+      !counter ||
+      !title ||
+      !message ||
+      !portrait ||
+      !back ||
+      !next
+    )
+      return;
+    index = step;
+    counter.textContent = `Jashy · Guía ${index + 1}/${steps.length}`;
+    title.textContent = current.dataset['title'] ?? '';
+    message.textContent = current.dataset['message'] ?? '';
+    const src = current.dataset['portrait'];
+    if (src && portrait.getAttribute('src') !== src) portrait.src = src;
+    back.hidden = step === 0;
+    next.textContent = step + 1 === steps.length ? 'Listo' : 'Siguiente';
+  }
+
+  back?.addEventListener('click', () => {
+    show(index - 1);
+    if (!index) next?.focus();
+  });
+  next?.addEventListener('click', () => {
+    if (index + 1 === steps?.length) guide?.close();
+    else show(index + 1);
+  });
+  guide?.addEventListener('close', () => show(0));
+</script>

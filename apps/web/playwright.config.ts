@@ -1,9 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:4173';
+const ubuntuBaseline = process.env.GITHUB_ACTIONS === 'true';
 
 export default defineConfig({
   testDir: './tests/browser',
+  ...(ubuntuBaseline
+    ? {
+        snapshotPathTemplate:
+          '{testDir}/{testFilePath}-snapshots/ubuntu-24.04/{arg}-{projectName}{ext}',
+      }
+    : {}),
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -31,6 +38,22 @@ export default defineConfig({
       use: {
         ...devices['Pixel 7'],
         viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 1,
+      },
+    },
+    {
+      name: 'chromium-small',
+      use: {
+        ...devices['Pixel 7'],
+        viewport: { width: 320, height: 568 },
+        deviceScaleFactor: 1,
+      },
+    },
+    {
+      name: 'chromium-tablet',
+      use: {
+        ...devices['Pixel 7'],
+        viewport: { width: 768, height: 1024 },
         deviceScaleFactor: 1,
       },
     },

@@ -211,6 +211,7 @@ jobs:
        github.ref == 'refs/heads/migracion/fase-2-backups-supabase' ||
        github.ref == 'refs/heads/migracion/fase-3-contratos-supabase' ||
        github.ref == 'refs/heads/migracion/fase-4-dominio-typescript' ||
+       github.ref == 'refs/heads/migracion/fase-5-paridad-visual' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15

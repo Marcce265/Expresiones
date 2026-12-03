@@ -17,7 +17,7 @@
     "test:unit": "vitest run --coverage",
     "test:integration": "node --test tests/integration/supabase.test.mjs",
     "test:e2e": "playwright test --project=chromium-desktop --project=chromium-mobile --grep @e2e --output test-results/e2e",
-    "test:visual": "playwright test --project=chromium-desktop --project=chromium-mobile --grep @visual --output test-results/visual",
+    "test:visual": "playwright test --grep @visual --output test-results/visual",
     "test:a11y": "playwright test --project=chromium-desktop --project=chromium-mobile --grep @a11y --output test-results/a11y",
     "test:lighthouse": "node tests/lighthouse/run.mjs",
     "verify:bundle": "node scripts/verify-bundle.mjs",
