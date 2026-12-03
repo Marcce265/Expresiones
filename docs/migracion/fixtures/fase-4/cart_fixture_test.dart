@@ -112,12 +112,16 @@ void main() {
       final rawExisting = jsonEncode(
         existing.map((line) => line.toJson()).toList(),
       );
+      // This fixture runs through flutter test from the migration archive.
+      // ignore: invalid_use_of_visible_for_testing_member
       SharedPreferences.setMockInitialValues({cartKey: rawExisting});
       final restoredStore = AppStore(() async => catalog);
       await restoredStore.initialize();
       final restored = await snapshot(restoredStore);
       restoredStore.dispose();
 
+      // This fixture runs through flutter test from the migration archive.
+      // ignore: invalid_use_of_visible_for_testing_member
       SharedPreferences.setMockInitialValues({});
       final store = AppStore(() async => catalog);
       addTearDown(store.dispose);

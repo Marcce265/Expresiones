@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../../../../lib/data/supabase_catalog_mapper.dart';
+import 'package:expresiones/data/supabase_catalog_mapper.dart';
 
 String id(int number) =>
     'fc000000-0000-4000-8000-${number.toString().padLeft(12, '0')}';
@@ -107,8 +107,9 @@ void main(List<String> args) {
   final mapper = SupabaseCatalogMapper(
     resolveImage: (path) {
       if (path is! String) return null;
-      if (path.startsWith('assets/images/'))
+      if (path.startsWith('assets/images/')) {
         return '/${path.replaceFirst('.jpg', '.webp')}';
+      }
       return 'https://media.example.invalid/catalog/${path.replaceFirst(RegExp(r'^(storage://)?catalog/'), '')}';
     },
   );

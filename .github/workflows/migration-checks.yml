@@ -71,6 +71,7 @@ jobs:
           flutter-version: '3.47.7'
           cache: true
       - run: flutter pub get
+      - run: flutter analyze --no-pub
       - name: Regenerar y cotejar las referencias Dart del dominio
         run: |
           command -v pdftotext >/dev/null || sudo apt-get install -y --no-install-recommends poppler-utils

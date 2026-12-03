@@ -1,6 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
-import '../../../../lib/security/input_sanitizer.dart';
+import 'package:expresiones/security/input_sanitizer.dart';
 
 void main() {
   const cases = [
@@ -19,7 +20,7 @@ void main() {
     'Sin valor': ' ',
     ' @Nota ': '+Prueba',
   };
-  print(
+  stdout.writeln(
     const JsonEncoder.withIndent('  ').convert({
       'text': [
         for (final (input, maxLength, allowNewlines, neutralizeFormula)

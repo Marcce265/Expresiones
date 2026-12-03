@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../../lib/models/catalog_models.dart';
-import '../../../../lib/models/coordination_details.dart';
-import '../../../../lib/models/quote_line.dart';
-import '../../../../lib/services/quote_export_service.dart';
-import '../../../../lib/services/quote_message.dart';
+import 'package:expresiones/models/catalog_models.dart';
+import 'package:expresiones/models/coordination_details.dart';
+import 'package:expresiones/models/quote_line.dart';
+import 'package:expresiones/services/quote_export_service.dart';
+import 'package:expresiones/services/quote_message.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

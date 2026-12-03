@@ -21,7 +21,7 @@ Map<String, Object?> _request(
   'requiredPoints': requiredPoints,
   'minimumLeadDays': minimumLeadDays,
   'now': now,
-  if (desiredDate != null) 'desiredDate': desiredDate,
+  'desiredDate': ?desiredDate,
 };
 
 Map<String, Object?> _planFields(ProductionPlan plan) => {
