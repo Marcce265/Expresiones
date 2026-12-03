@@ -187,17 +187,6 @@ jobs:
       - run: pnpm -C apps/web exec playwright install --with-deps chromium
       - run: pnpm -C apps/web test:e2e
       - run: pnpm -C apps/web test:visual
-      - name: Preparar las capturas iniciales del runner Ubuntu
-        if: ${{ failure() && github.event_name == 'push' && github.ref_name == 'migracion/fase-5-paridad-visual' }}
-        run: pnpm -C apps/web test:visual --update-snapshots
-      - name: Adjuntar las capturas iniciales
-        if: ${{ failure() && github.event_name == 'push' && github.ref_name == 'migracion/fase-5-paridad-visual' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: fase-5-capturas-ubuntu
-          path: apps/web/tests/browser/visual.spec.ts-snapshots/ubuntu-24.04/
-          if-no-files-found: error
-          retention-days: 2
       - run: pnpm -C apps/web test:a11y
       - run: pnpm -C apps/web test:lighthouse
 
