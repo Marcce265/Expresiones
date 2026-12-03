@@ -231,45 +231,50 @@ const benefits = [
 
 <script>
   import { atom } from 'nanostores';
+  import type { CatalogDocument } from '../lib/catalog/document';
   import { normalizeSearchText } from '../lib/domain/search';
 
-  const articles = [
-    ...document.querySelectorAll<HTMLElement>('[data-product]'),
-  ];
+  let articles = [...document.querySelectorAll<HTMLElement>('[data-product]')];
+  const cardTemplate = articles[0]?.cloneNode(true);
   const input = document.querySelector<HTMLInputElement>('#buscar');
   const list = document.querySelector<HTMLElement>('.featured');
+  const grid = list?.querySelector('.product-grid');
   const filters = atom<{ query: string; category: string } | null>(null);
 
-  filters.listen((selection) => {
-    if (!selection) return;
+  function filter(
+    selection: { query: string; category: string },
+    scroll: boolean,
+  ) {
     const { query, category } = selection;
     const terms = normalizeSearchText(query).split(' ').filter(Boolean);
     let visible = 0;
     for (const article of articles) {
-      const matchesText = terms.every((term) =>
-        normalizeSearchText(article.textContent ?? '').includes(term),
-      );
+      const haystack =
+        article.dataset['terms'] ??
+        normalizeSearchText(article.textContent ?? '');
+      const matchesText = terms.every((term) => haystack.includes(term));
       const matchesCategory =
         category === 'all' || article.dataset['category'] === category;
       article.hidden = !matchesText || !matchesCategory;
       if (!article.hidden) visible += 1;
     }
-    list?.classList.add('featured-filtered');
+    if (scroll) list?.classList.add('featured-filtered');
     const empty = list?.querySelector<HTMLElement>('.empty-state');
     const status = document.querySelector('#catalog-status');
     if (empty) empty.hidden = visible > 0;
     if (status)
       status.textContent =
         visible === 1 ? '1 resultado' : `${visible} resultados`;
-    list?.scrollIntoView({ block: 'start' });
+    if (scroll) list?.scrollIntoView({ block: 'start' });
+  }
+  filters.listen((selection) => {
+    if (selection) filter(selection, true);
   });
 
   function loadPhoto(media: Element) {
     const template = media.querySelector('template');
     const photo = template?.content.querySelector('img')?.cloneNode();
     if (!(photo instanceof HTMLImageElement)) return;
-    media.append(photo);
-    template?.remove();
     const skeleton = media.querySelector('.product-skeleton');
     photo.addEventListener('load', () => skeleton?.remove(), { once: true });
     photo.addEventListener(
@@ -280,6 +285,8 @@ const benefits = [
       },
       { once: true },
     );
+    media.append(photo);
+    template?.remove();
   }
 
   const photography = new IntersectionObserver((entries, observer) => {
@@ -292,6 +299,57 @@ const benefits = [
   for (const frame of document.querySelectorAll('.product-media'))
     photography.observe(frame);
 
+  function publishCatalog(
+    catalog: CatalogDocument,
+    renderCard: typeof import('../lib/catalog/browser').renderCatalogCard,
+  ) {
+    if (!grid) return;
+    photography.disconnect();
+    articles = catalog.items
+      .map((card) => renderCard(cardTemplate, card))
+      .filter((element) => element !== null);
+    grid.replaceChildren(...articles);
+    for (const frame of grid.querySelectorAll('.product-media'))
+      photography.observe(frame);
+    filter(filters.get() ?? { query: '', category: 'all' }, false);
+  }
+  let client:
+    | Promise<
+        ReturnType<typeof import('../lib/catalog/browser').createCatalogClient>
+      >
+    | undefined;
+  function refreshCatalog() {
+    client ??= import('../lib/catalog/browser').then(
+      ({ createCatalogClient, renderCatalogCard }) =>
+        createCatalogClient((catalog) =>
+          publishCatalog(catalog, renderCatalogCard),
+        ),
+    );
+    void client
+      .then((service) => service.refresh())
+      .catch(() => {
+        client = undefined;
+      });
+  }
+  const entries = new IntersectionObserver(([entry], observer) => {
+    if (!entry?.isIntersecting) return;
+    observer.disconnect();
+    refreshCatalog();
+  });
+  if (grid) entries.observe(grid);
+  window.addEventListener('focus', () => {
+    if (client) refreshCatalog();
+  });
+  window.addEventListener('online', () => {
+    if (client) refreshCatalog();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (client && !document.hidden) refreshCatalog();
+  });
+  window.setInterval(() => {
+    if (client && !document.hidden) refreshCatalog();
+  }, 5_000);
+
   function open(dialog: HTMLDialogElement) {
     dialog.showModal();
     dialog.querySelector<HTMLButtonElement>('.dialog-heading button')?.focus();
@@ -299,6 +357,7 @@ const benefits = [
 
   input?.form?.addEventListener('submit', (event) => {
     event.preventDefault();
+    refreshCatalog();
     filters.set({ query: input.value, category: 'all' });
   });
 
@@ -320,7 +379,12 @@ const benefits = [
       const price = document.createElement('p');
       price.textContent =
         product.querySelector('.product-price span')?.textContent ?? '';
-      if (photo && body) body.replaceChildren(photo, price);
+      if (photo instanceof HTMLImageElement && product.dataset['detail']) {
+        photo.removeAttribute('srcset');
+        photo.src = product.dataset['detail'];
+        photo.addEventListener('error', () => photo.remove(), { once: true });
+      }
+      body?.replaceChildren(...(photo ? [photo, price] : [price]));
       open(articleDialog);
       return;
     }
@@ -334,6 +398,7 @@ const benefits = [
     }
     if (link.dataset['filter'] || link.dataset['query']) {
       event.preventDefault();
+      refreshCatalog();
       const query = link.dataset['query'] ?? '';
       if (input) input.value = query;
       const openDialog =

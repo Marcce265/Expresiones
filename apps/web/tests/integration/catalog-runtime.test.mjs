@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+const app = fileURLToPath(new URL('../../', import.meta.url));
+const { input } = JSON.parse(
+  await readFile(
+    new URL(
+      '../../../../docs/migracion/fixtures/fase-4/catalog.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
+
+test(
+  'Pages entrega diez respuestas de catálogo con una sola lectura de origen',
+  { timeout: 40_000 },
+  async (t) => {
+    let reads = 0;
+    const source = createServer(async (request, response) => {
+      if (request.url !== '/rest/v1/rpc/get_public_storefront_snapshot_v1') {
+        response.writeHead(404).end();
+        return;
+      }
+      reads++;
+      await delay(600);
+      response
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify(input));
+    });
+    source.listen(54321, '127.0.0.1');
+    await once(source, 'listening');
+    t.after(() => {
+      source.close();
+      source.closeAllConnections();
+    });
+
+    const state = await mkdtemp(join(tmpdir(), 'expresiones-pages-test-'));
+    const worker = spawn(
+      join(app, 'node_modules/.bin/wrangler'),
+      [
+        'pages',
+        'dev',
+        'dist',
+        '--ip',
+        '127.0.0.1',
+        '--port',
+        '0',
+        '--compatibility-date',
+        '2026-05-20',
+        '--persist-to',
+        state,
+        '--binding',
+        'CATALOG_SUPABASE_URL=http://127.0.0.1:54321',
+        '--binding',
+        'CATALOG_PUBLISHABLE_KEY=sb_publishable_fixture',
+      ],
+      { cwd: app, stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    let logs = '';
+    const exited = once(worker, 'exit');
+    t.after(async () => {
+      worker.kill();
+      await exited;
+      await rm(state, { recursive: true, force: true });
+    });
+
+    const url = await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error(`Pages no arrancó.\n${logs}`)),
+        20_000,
+      );
+      function append(chunk) {
+        logs += chunk;
+        const address = logs.match(
+          /Ready on (http:\/\/127\.0\.0\.1:\d+)/u,
+        )?.[1];
+        if (address) {
+          clearTimeout(timer);
+          resolve(address);
+        }
+      }
+      worker.stdout.on('data', append);
+      worker.stderr.on('data', append);
+      exited.then(() => {
+        clearTimeout(timer);
+        reject(new Error(`Pages se detuvo.\n${logs}`));
+      }, reject);
+    });
+
+    const catalog = new URL('/api/catalog', url);
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () => fetch(catalog)),
+    );
+    for (const response of responses) {
+      assert.equal(response.status, 200, logs);
+      assert.equal((await response.json()).version, input.contentVersion);
+    }
+    assert.ok(
+      responses.filter(
+        (response) => response.headers.get('X-Catalog-Cache') === 'miss',
+      ).length >= 2,
+    );
+    const unchanged = await fetch(catalog, {
+      headers: { 'If-None-Match': `"catalog-v1-${input.contentVersion}"` },
+    });
+    assert.equal(unchanged.status, 304);
+    assert.equal(unchanged.headers.get('X-Catalog-Cache'), 'hit');
+    const lifetime = Number(unchanged.headers.get('X-Catalog-Fresh-For-Ms'));
+    assert.ok(lifetime > 0 && lifetime <= 50_000);
+    assert.equal(await unchanged.text(), '');
+    assert.equal(reads, 1);
+  },
+);

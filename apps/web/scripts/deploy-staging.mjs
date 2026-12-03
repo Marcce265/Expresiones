@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const project = 'expresiones-astro-staging';
@@ -13,6 +20,7 @@ const {
   GITHUB_STEP_SUMMARY: summary,
   CLOUDFLARE_ACCOUNT_ID: account,
   CLOUDFLARE_API_TOKEN: token,
+  CATALOG_STAGING_PUBLISHABLE_KEY: catalogKey,
 } = process.env;
 assert.ok(
   [
@@ -22,6 +30,7 @@ assert.ok(
     'migracion/fase-3-contratos-supabase',
     'migracion/fase-4-dominio-typescript',
     'migracion/fase-5-paridad-visual',
+    'migracion/fase-6-catalogo-cache',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -69,29 +78,55 @@ assert.match(subdomain, /^[a-z0-9-]+\.pages\.dev$/);
 const stagingUrl = `https://${subdomain}`;
 
 function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
-  const output = execFileSync(
-    'pnpm',
-    [
-      'exec',
-      'wrangler',
-      'pages',
-      'deploy',
-      directory,
-      '--project-name',
-      project,
-      '--branch',
-      targetBranch,
-      '--commit-hash',
-      commit,
-      '--commit-dirty=false',
-      ...(message ? ['--commit-message', message] : []),
-    ],
-    {
-      cwd: new URL('../', import.meta.url),
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'inherit'],
-    },
+  assert.ok(
+    catalogKey?.startsWith('sb_publishable_'),
+    'Falta la clave pública de Supabase de staging.',
   );
+  const app = fileURLToPath(new URL('../', import.meta.url));
+  const config = join(app, 'wrangler.json');
+  const vars = {
+    CATALOG_SUPABASE_URL: 'https://clvxfpvkufuixfraqwil.supabase.co',
+    CATALOG_PUBLISHABLE_KEY: catalogKey,
+  };
+  writeFileSync(
+    config,
+    JSON.stringify({
+      name: project,
+      pages_build_output_dir: resolve(app, directory),
+      compatibility_date: '2026-11-30',
+      vars,
+      env: { preview: { vars }, production: { vars } },
+    }),
+    { mode: 0o600, flag: 'wx' },
+  );
+  let output;
+  try {
+    output = execFileSync(
+      'pnpm',
+      [
+        'exec',
+        'wrangler',
+        'pages',
+        'deploy',
+        directory,
+        '--project-name',
+        project,
+        '--branch',
+        targetBranch,
+        '--commit-hash',
+        commit,
+        '--commit-dirty=false',
+        ...(message ? ['--commit-message', message] : []),
+      ],
+      {
+        cwd: app,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+      },
+    );
+  } finally {
+    unlinkSync(config);
+  }
   const deploymentUrl = output.match(
     /(?:Take a peek over at|Visit your deployment at) (https:\/\/[a-z0-9.-]+\.pages\.dev)/i,
   )?.[1];
@@ -173,11 +208,85 @@ async function verifyPages(base) {
       );
       assert.equal(blocked.headers.get('Cache-Control'), 'no-store');
       console.log(`Function verificada 403 ${consentUrl}`);
-      return;
+      break;
     }
     if (attempt === 1)
       console.log(`Esperando propagación de Functions en ${consentUrl}.`);
     await delay(5000);
+  }
+  const catalogUrl = new URL('/api/catalog', base);
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const response = await fetch(catalogUrl, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok && attempt < 12) {
+      await response.body?.cancel();
+      await delay(5000);
+      continue;
+    }
+    assert.equal(response.status, 200);
+    const tag = response.headers.get('ETag');
+    const document = await response.json();
+    assert.ok(Number.isSafeInteger(document.version) && document.version >= 0);
+    const versionTag = `"catalog-v1-${document.version}"`;
+    assert.equal(tag?.replace(/^W\//u, ''), versionTag);
+    const product = document.items.find(
+      ({ id }) => id === 'fase6-muestra-catalogo',
+    );
+    assert.ok(product);
+    const unchanged = await fetch(catalogUrl, {
+      headers: { 'If-None-Match': tag },
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    const cache = unchanged.headers.get('X-Catalog-Cache');
+    // Pages y la caché pueden terminar de propagarse entre estas dos lecturas.
+    if (
+      (unchanged.status === 404 ||
+        (unchanged.status === 304 && cache !== 'hit')) &&
+      attempt < 12
+    ) {
+      await unchanged.body?.cancel();
+      await delay(5000);
+      continue;
+    }
+    assert.equal(unchanged.status, 304);
+    assert.equal(await unchanged.text(), '');
+    assert.equal(
+      unchanged.headers.get('ETag')?.replace(/^W\//u, ''),
+      versionTag,
+    );
+    assert.equal(cache, 'hit');
+    const freshFor = Number(unchanged.headers.get('X-Catalog-Fresh-For-Ms'));
+    assert.ok(freshFor > 0 && freshFor <= 50_000);
+    const photos = await Promise.all(
+      [product.thumbnail, product.detail].map((path) => {
+        assert.match(path, /^\/media\/catalog\/products\/fase6-qa\//u);
+        return fetch(new URL(path, base), {
+          redirect: 'error',
+          signal: AbortSignal.timeout(5000),
+        });
+      }),
+    );
+    if (photos.some((photo) => photo.status === 404) && attempt < 12) {
+      await Promise.all(photos.map((photo) => photo.body?.cancel()));
+      await delay(5000);
+      continue;
+    }
+    for (const photo of photos) {
+      assert.equal(photo.status, 200);
+      assert.equal(photo.headers.get('Content-Type'), 'image/webp');
+      assert.match(
+        photo.headers.get('Cache-Control') ?? '',
+        /max-age=31536000, immutable/u,
+      );
+      const bytes = Buffer.from(await photo.arrayBuffer());
+      assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
+    }
+    console.log(`Catálogo verificado 200 → 304 ${catalogUrl}`);
+    console.log('Miniatura y detalle WebP verificados con caché inmutable.');
+    break;
   }
 }
 
