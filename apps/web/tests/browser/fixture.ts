@@ -14,8 +14,17 @@ export const test = base.extend<{ enforceLocalNetwork: void }>({
 
       const externalOrigins = new Set<string>();
       await context.route('**/*', async (route) => {
-        const requestOrigin = new URL(route.request().url()).origin;
+        const requestURL = new URL(route.request().url());
+        const requestOrigin = requestURL.origin;
         if (origin === requestOrigin) {
+          if (
+            ['/api/catalog', '/catalog-fallback.json'].includes(
+              requestURL.pathname,
+            )
+          ) {
+            await route.fulfill({ status: 503 });
+            return;
+          }
           await route.continue();
           return;
         }
