@@ -1,9 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:4173';
+const ubuntuBaseline = process.env.GITHUB_ACTIONS === 'true';
 
 export default defineConfig({
   testDir: './tests/browser',
+  ...(ubuntuBaseline
+    ? {
+        snapshotPathTemplate:
+          '{testDir}/{testFilePath}-snapshots/ubuntu-24.04/{arg}-{projectName}{ext}',
+      }
+    : {}),
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
