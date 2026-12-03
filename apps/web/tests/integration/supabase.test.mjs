@@ -181,6 +181,8 @@ test('anon obtiene el snapshot y ninguna tabla o escritor público', async () =>
   const doc = await snapshot();
   assert.equal(doc.schemaVersion, 1);
   assert.ok(doc.contentVersion >= 1);
+  assert.ok(Array.isArray(doc.capacity.closedDates));
+  assert.equal(doc.capacity.reservedPointsByDate, undefined);
   for (const table of [
     'families',
     'admins',
@@ -228,6 +230,7 @@ test('sesiones reales AAL1, no-admin y dos admins TOTP, aislamiento y concurrenc
     id: slug,
     name,
     basePrice: 7,
+    attributes: { contenido: 'Prueba', adminEmail: 'privado@example.invalid' },
     priceTiers: [{ minQuantity: 3, unitPrice: 6 }],
   };
   const body = { expected_version: initial, payload };
@@ -310,10 +313,9 @@ test('sesiones reales AAL1, no-admin y dos admins TOTP, aislamiento y concurrenc
   assert.equal(writes.filter(({ data }) => data?.code === '40001').length, 1);
   const after = await snapshot();
   assert.equal(after.contentVersion, initial + 1);
-  assert.equal(
-    after.families.filter((family) => family.slug === slug).length,
-    1,
-  );
+  const published = after.families.filter((family) => family.slug === slug);
+  assert.equal(published.length, 1);
+  assert.deepEqual(published[0].attributes, { contenido: 'Prueba' });
 });
 
 test('consentimiento mínimo protegido, idempotente y con límite transaccional', async (t) => {
