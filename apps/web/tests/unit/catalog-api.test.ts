@@ -61,7 +61,7 @@ describe('API de catálogo pública', () => {
       valid.CATALOG_SUPABASE_URL +
         '/rest/v1/rpc/get_public_storefront_snapshot_v1',
       expect.objectContaining({
-        redirect: 'error',
+        redirect: 'manual',
         headers: expect.objectContaining({
           apikey: valid.CATALOG_PUBLISHABLE_KEY,
         }),
@@ -144,6 +144,19 @@ describe('API de catálogo pública', () => {
     });
     expect((await onRequestGet(context())).status).toBe(503);
     expect(cache.size).toBe(0);
+  });
+
+  it('rechaza redirecciones del origen en el catálogo y las imágenes', async () => {
+    upstreamFetch.mockImplementation(async (_input, init) => {
+      expect(init?.redirect).toBe('manual');
+      return Response.redirect('https://otro-origen.invalid/', 302);
+    });
+    expect((await onRequestGet(context())).status).toBe(503);
+    expect((await image(context('/media/catalog/redirect.webp'))).status).toBe(
+      502,
+    );
+    expect(cache.size).toBe(0);
+    expect(upstreamFetch).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -82,7 +82,7 @@ function refresh(
       base + '/rest/v1/rpc/get_public_storefront_snapshot_v1',
       {
         headers: { apikey: apiKey, Accept: 'application/json' },
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(2_500),
       },
     );

@@ -48,7 +48,7 @@ export async function onRequestGet(context: CatalogContext) {
     const remote = await fetch(
       base + '/storage/v1/object/public/catalog/' + object,
       {
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(4_000),
       },
     );
