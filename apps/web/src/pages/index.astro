@@ -4,6 +4,7 @@ import Icon from '../components/storefront/Icon.astro';
 import ProductCard from '../components/storefront/ProductCard.astro';
 import StoreFooter from '../components/storefront/StoreFooter.astro';
 import StoreDialog from '../components/storefront/StoreDialog.astro';
+import JashyGuide from '../components/storefront/JashyGuide.astro';
 import heroSmall from '../assets/storefront/hero-440.webp';
 import heroLarge from '../assets/storefront/hero-760.webp';
 import logo from '../assets/storefront/logo.webp';
@@ -197,19 +198,7 @@ const benefits = [
   <a href="#jashy" class="jashy-launcher" aria-label="Abrir guía de Jashy">
     <img src={jashy.src} width="76" height="70" alt="" />
   </a>
-  <StoreDialog id="jashy" title="Hola, soy Jashy">
-    <div class="jashy-intro">
-      <img src={jashy.src} width="76" height="70" alt="" />
-      <p>
-        ¡Bienvenido a Expresiones! Encuentra aquí los mejores materiales y rosas
-        eternas.
-      </p>
-    </div>
-    <p>Escribe el nombre o el color del producto que buscas.</p>
-    <form method="dialog">
-      <button class="store-button">Entendido</button>
-    </form>
-  </StoreDialog>
+  <JashyGuide />
   <StoreDialog id="carrito" title="Carrito">
     <div class="empty-state">
       <Icon name="cart" size={32} />

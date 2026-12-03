@@ -665,12 +665,74 @@ h3 {
 .dialog-heading h2 {
   font: 500 1.6rem / 1.2 var(--display);
 }
-.jashy-intro {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.guide-dialog {
+  position: fixed;
+  inset: auto 12px 12px auto;
+  inline-size: min(520px, calc(100% - 24px));
+  max-inline-size: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
 }
-.jashy-intro img {
+.guide-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 136px;
+  align-items: end;
+}
+.guide-dialog::backdrop {
+  background: rgb(0 0 0 / 72%);
+}
+.guide-card {
+  max-block-size: 60svh;
+  overflow: auto;
+  padding: 12px 14px 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
+}
+.guide-header {
+  margin-block-end: 4px;
+}
+.guide-step {
+  color: var(--rose-deep);
+  font-size: 0.77rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.guide-content h2 {
+  font: 600 1.23rem / 1.26 var(--body);
+}
+.guide-message {
+  margin-block-start: 5px;
+  color: var(--muted);
+}
+.guide-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block-start: 12px;
+}
+.guide-link {
+  min-block-size: var(--touch);
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--rose-deep);
+  background: transparent;
+  font-size: 0.87rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guide-link:hover {
+  background: var(--pink);
+}
+.guide-portrait {
+  inline-size: 100%;
+  block-size: auto;
   object-fit: contain;
 }
 .dialog-product img {
@@ -842,6 +904,16 @@ h3 {
   .admin-note {
     max-inline-size: calc(100% - 8px);
     margin-inline: auto;
+  }
+  .guide-dialog[open] {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+  .guide-card {
+    padding: 8px 10px 12px 14px;
+    border-radius: 18px;
+  }
+  .guide-content h2 {
+    font-size: 1rem;
   }
 }
 @media (max-width: 470px) {

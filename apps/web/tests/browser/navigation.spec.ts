@@ -30,9 +30,17 @@ test('El teclado permite saltar al contenido y manejar el diálogo @e2e', async 
   const launcher = page.getByRole('link', { name: 'Abrir guía de Jashy' });
   await launcher.focus();
   await launcher.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Hola, soy Jashy' });
+  const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeFocused();
+  await expect(
+    dialog.getByRole('button', { name: 'Cerrar guía de Jashy' }),
+  ).toBeFocused();
+  await dialog.getByRole('button', { name: 'Siguiente' }).press('Enter');
+  await expect(dialog.getByRole('heading', { name: 'Inicio' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Atrás' }).press('Enter');
+  await expect(
+    dialog.getByRole('heading', { name: '¡Hola! Soy Jashy' }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(launcher).toBeFocused();

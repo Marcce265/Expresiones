@@ -32,7 +32,7 @@ test('Diálogo, errores y estado vacío coinciden con la captura base @visual', 
 }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Abrir guía de Jashy' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Hola, soy Jashy' });
+  const dialog = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
   await expect(dialog).toHaveScreenshot('jashy.png', {
     maxDiffPixelRatio: 0.002,
   });
