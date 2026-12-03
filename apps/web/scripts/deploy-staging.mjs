@@ -244,6 +244,8 @@ async function verifyPages(base) {
       versionTag,
     );
     assert.equal(unchanged.headers.get('X-Catalog-Cache'), 'hit');
+    const freshFor = Number(unchanged.headers.get('X-Catalog-Fresh-For-Ms'));
+    assert.ok(freshFor > 0 && freshFor <= 50_000);
     for (const path of [product.thumbnail, product.detail]) {
       assert.match(path, /^\/media\/catalog\/products\/fase6-qa\//u);
       const photo = await fetch(new URL(path, base));

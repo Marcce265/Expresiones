@@ -86,9 +86,17 @@ describe('API de catálogo pública', () => {
   });
 
   it('sirve la copia expirada mientras revalida y cambia el ETag al cambiar la versión', async () => {
-    await onRequestGet(context());
     const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + 61_000);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    const initial = await onRequestGet(context());
+    expect(initial.headers.get('X-Catalog-Fresh-For-Ms')).toBe('50000');
+    clock.mockReturnValue(now + 49_000);
+    const expiring = await onRequestGet(
+      context('/api/catalog', { 'If-None-Match': '"catalog-v1-7"' }),
+    );
+    expect(expiring.status).toBe(304);
+    expect(expiring.headers.get('X-Catalog-Fresh-For-Ms')).toBe('1000');
+    clock.mockReturnValue(now + 50_000);
     upstreamFetch.mockImplementation(async () =>
       Response.json({ ...fixture.input, contentVersion: 8 }),
     );
@@ -97,6 +105,7 @@ describe('API de catálogo pública', () => {
     );
     expect(stale.status).toBe(304);
     expect(stale.headers.get('X-Catalog-Cache')).toBe('stale');
+    expect(stale.headers.get('X-Catalog-Fresh-For-Ms')).toBe('0');
     await Promise.all(tasks);
     const refreshed = await onRequestGet(
       context('/api/catalog', { 'If-None-Match': '"catalog-v1-7"' }),

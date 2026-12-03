@@ -73,15 +73,37 @@ it('conserva una versión local más reciente y vuelve a confirmar después de u
   const publish = vi.fn();
   const client = createCatalogClient(publish);
   network.mockResolvedValueOnce(
-    Response.json(sample, { headers: { 'X-Catalog-Cache': 'stale' } }),
+    Response.json(sample, { headers: { 'X-Catalog-Fresh-For-Ms': '0' } }),
   );
   await client.refresh();
   expect(publish).toHaveBeenLastCalledWith({ ...sample, version: 7 });
   const now = Date.now();
-  vi.spyOn(Date, 'now').mockReturnValue(now + 5500);
+  vi.spyOn(Date, 'now').mockReturnValue(now + 1000);
   network.mockResolvedValueOnce(Response.json({ ...sample, version: 8 }));
   await client.refresh();
   expect(publish).toHaveBeenLastCalledWith({ ...sample, version: 8 });
+});
+
+it('respeta la vigencia restante del edge incluso si responde 304', async () => {
+  const now = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+  const publish = vi.fn();
+  const client = createCatalogClient(publish);
+  const headers = { ETag: etag, 'X-Catalog-Fresh-For-Ms': '3700' };
+  network.mockResolvedValueOnce(Response.json(sample, { headers }));
+  await client.refresh();
+  clock.mockReturnValue(now + 3_699);
+  await client.refresh();
+  expect(network).toHaveBeenCalledTimes(1);
+
+  clock.mockReturnValue(now + 3_700);
+  network.mockResolvedValueOnce(new Response(null, { status: 304, headers }));
+  await client.refresh();
+  clock.mockReturnValue(now + 7_400);
+  network.mockResolvedValueOnce(Response.json({ ...sample, version: 6 }));
+  await client.refresh();
+  expect(network).toHaveBeenCalledTimes(3);
+  expect(publish).toHaveBeenLastCalledWith({ ...sample, version: 6 });
 });
 
 it('valida IndexedDB y recupera la copia estática cuando la lectura falla', async () => {

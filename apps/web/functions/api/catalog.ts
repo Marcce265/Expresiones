@@ -1,4 +1,5 @@
 import {
+  catalogFreshnessHeader,
   catalogLifetime,
   maximumCatalogBytes,
   readBoundedJson,
@@ -37,6 +38,7 @@ function reply(
   etag: string,
   request: Request,
   source: 'miss' | 'hit' | 'stale',
+  freshFor: number,
 ) {
   const match = request.headers
     .get('If-None-Match')
@@ -53,6 +55,7 @@ function reply(
         ? 'no-store'
         : 'public, max-age=0, must-revalidate, stale-while-revalidate=60',
     'X-Catalog-Cache': source,
+    [catalogFreshnessHeader]: String(freshFor),
     ETag: etag,
   });
   return new Response(match ? null : body, {
@@ -125,13 +128,14 @@ export async function onRequestGet(context: CatalogContext) {
     const etag = stored.headers.get('ETag')!;
     const age =
       Date.now() - Number(stored.headers.get('X-Catalog-Validated-At'));
-    if (age < catalogLifetime)
-      return reply(stored.body, etag, context.request, 'hit');
+    const freshFor = catalogLifetime - Math.max(0, age);
+    if (freshFor > 0)
+      return reply(stored.body, etag, context.request, 'hit', freshFor);
     context.waitUntil(refresh(context, cache, key));
-    return reply(stored.body, etag, context.request, 'stale');
+    return reply(stored.body, etag, context.request, 'stale', 0);
   }
   const fresh = await refresh(context, cache, key);
   return fresh
-    ? reply(fresh.payload, fresh.etag, context.request, 'miss')
+    ? reply(fresh.payload, fresh.etag, context.request, 'miss', catalogLifetime)
     : unavailable();
 }

@@ -114,6 +114,8 @@ test(
     });
     assert.equal(unchanged.status, 304);
     assert.equal(unchanged.headers.get('X-Catalog-Cache'), 'hit');
+    const lifetime = Number(unchanged.headers.get('X-Catalog-Fresh-For-Ms'));
+    assert.ok(lifetime > 0 && lifetime <= 50_000);
     assert.equal(await unchanged.text(), '');
     assert.equal(reads, 1);
   },

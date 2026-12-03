@@ -16,7 +16,8 @@ export interface CatalogDocument {
 }
 
 export const maximumCatalogBytes = 256 * 1024;
-export const catalogLifetime = 60_000;
+export const catalogLifetime = 50_000;
+export const catalogFreshnessHeader = 'X-Catalog-Fresh-For-Ms';
 const safeImage =
   /^\/(?:media\/catalog|assets\/images)\/(?:[a-zA-Z0-9_%.-]+\/)*[a-zA-Z0-9_%.-]+\.(?:webp|png|jpe?g)$/iu;
 const slug = /^[a-z\d]+(?:-[a-z\d]+)*$/u;

@@ -1,4 +1,5 @@
 import {
+  catalogFreshnessHeader,
   catalogLifetime,
   readBoundedJson,
   readCatalog,
@@ -98,10 +99,12 @@ export function createCatalogClient(
           redirect: 'error',
           signal: AbortSignal.timeout(3_500),
         });
-        retryAfter =
-          response.headers.get('X-Catalog-Cache') === 'stale'
-            ? 5_000
-            : catalogLifetime;
+        const freshFor = Number(
+          response.headers.get(catalogFreshnessHeader) ?? catalogLifetime,
+        );
+        retryAfter = Number.isFinite(freshFor)
+          ? Math.min(catalogLifetime, Math.max(1_000, freshFor))
+          : catalogLifetime;
         if (response.status === 304 && previous) {
           update(previous);
           return;
