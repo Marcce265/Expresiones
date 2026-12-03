@@ -21,6 +21,12 @@ export default defineConfig({
         functions: 90,
         lines: 90,
         statements: 90,
+        'src/lib/domain/*.ts': { branches: 90, perFile: true },
+        'src/lib/domain/{pricing,cart,capacity,validation}.ts': {
+          branches: 95,
+          perFile: true,
+        },
+        'functions/api/consent.ts': { branches: 95 },
       },
     },
   },

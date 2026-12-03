@@ -1,0 +1,2364 @@
+{
+  "catalog": [
+    {
+      "id": "limpiapipas-premium-8mm",
+      "name": "LIMPIAPIPAS PREMIUM 8 MM",
+      "description": "PAQUETE DE 100 CHENILES PARA ELABORAR ROSAS ETERNAS.",
+      "category": "materials",
+      "sku": "XS",
+      "isActive": true,
+      "sortOrder": 10,
+      "tags": [
+        "CHENIL",
+        "LIMPIAPIPA",
+        "ROSA ETERNA",
+        "COLORES"
+      ],
+      "attributes": {
+        "contenido": "100 UNIDADES",
+        "ancho": "8 MM",
+        "catalogGroup": "LIMPIAPIPAS",
+        "assetCount": "34"
+      },
+      "variants": [
+        {
+          "id": "verde-militar",
+          "name": "VERDE MILITAR",
+          "sku": "XS-1",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "001",
+            "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_verde_militar_clean.webp"
+          }
+        },
+        {
+          "id": "rosado-bebe",
+          "name": "ROSADO BEBÉ",
+          "sku": "XS-13",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "008",
+            "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_rosado_bebe_clean.webp"
+          }
+        },
+        {
+          "id": "azul-electrico",
+          "name": "AZUL ELÉCTRICO",
+          "sku": "XS-28",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "028",
+            "sourceImage": "assets/images/catalog_hd/source_0cac5e3a-8580-4f61-a972-9b64144025d0.webp"
+          }
+        },
+        {
+          "id": "rojo",
+          "name": "ROJO",
+          "sku": "XS-18",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "013",
+            "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_rojo_clean.webp"
+          }
+        },
+        {
+          "id": "negro",
+          "name": "NEGRO",
+          "sku": "XS-20",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "015",
+            "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_negro_clean.webp"
+          }
+        },
+        {
+          "id": "blanco",
+          "name": "BLANCO",
+          "sku": "XS-21",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "016",
+            "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_blanco_clean.webp"
+          }
+        },
+        {
+          "id": "marron",
+          "name": "MARRÓN",
+          "sku": "XS-43",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "039",
+            "sourceImage": "assets/images/catalog_hd/source_6c57ce13-2e8d-4509-b672-0abd1c704bde.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "coronitas-decorativas",
+      "name": "CORONITA 3 CM · DORADO",
+      "description": "CORONITA DECORATIVA DORADA DE 3 CM. PRECIO POR UNIDAD; DESCUENTOS POR MEDIA DOCENA, DOCENA Y 100 UNIDADES.",
+      "category": "materials",
+      "sku": null,
+      "isActive": true,
+      "sortOrder": 30,
+      "tags": [
+        "CORONA",
+        "CORONITA",
+        "PERLAS",
+        "DORADO",
+        "PLATEADO"
+      ],
+      "attributes": {
+        "catalogGroup": "ACCESORIOS",
+        "assetCount": "1"
+      },
+      "variants": [
+        {
+          "id": "catalogo-071",
+          "name": "CORONITA 3 CM · DORADO",
+          "sku": "CAT-071",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "071",
+            "sourceImage": "assets/images/catalog_hd/source_fd553a94-6061-4bad-bd26-6a5649346281.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tul-con-perlas",
+      "name": "TUL CON PERLAS",
+      "description": "TUL DECORATIVO CON BORDE PERLADO EN VARIOS COLORES.",
+      "category": "materials",
+      "sku": null,
+      "isActive": true,
+      "sortOrder": 40,
+      "tags": [
+        "TUL",
+        "PERLAS",
+        "ENVOLTURA"
+      ],
+      "attributes": {
+        "catalogGroup": "ENVOLTURAS",
+        "assetCount": "7"
+      },
+      "variants": [
+        {
+          "id": "catalogo-077",
+          "name": "BLANCO",
+          "sku": "CAT-077",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "077",
+            "sourceImage": "assets/images/catalog_hd/source_05ac9980-3352-49cc-98bb-1027ab4b142d.webp"
+          }
+        },
+        {
+          "id": "catalogo-078",
+          "name": "ROSA BEBÉ",
+          "sku": "CAT-078",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "078",
+            "sourceImage": "assets/images/catalog_hd/source_262de57a-9d65-48a3-9a17-9930191eb66f.webp"
+          }
+        },
+        {
+          "id": "catalogo-079",
+          "name": "NEGRO",
+          "sku": "CAT-079",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "079",
+            "sourceImage": "assets/images/catalog_hd/source_a3cdf23c-6d4c-4b41-91fc-aa7f00e9c2cd.webp"
+          }
+        },
+        {
+          "id": "catalogo-080",
+          "name": "LILA",
+          "sku": "CAT-080",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "080",
+            "sourceImage": "assets/images/catalog_hd/source_46e20605-6d92-4237-9b1b-02844a87da97.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "papel-leche-cortado",
+      "name": "PAPEL LECHE CORTADO",
+      "description": "PAPEL LECHE DE 30 × 30 CM PARA ENVOLVER RAMOS.",
+      "category": "materials",
+      "sku": null,
+      "isActive": true,
+      "sortOrder": 80,
+      "tags": [
+        "PAPEL LECHE",
+        "ENVOLTURA",
+        "RAMO",
+        "30 × 30 CM",
+        "COLORES"
+      ],
+      "attributes": {
+        "catalogGroup": "ENVOLTURAS",
+        "assetCount": "9"
+      },
+      "variants": [
+        {
+          "id": "catalogo-087",
+          "name": "BLANCO",
+          "sku": "CAT-087",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "087",
+            "sourceImage": "assets/images/catalog_hd/source_e13a0311-bea6-4ce5-91e3-ab7ed26b3c7e.webp"
+          }
+        },
+        {
+          "id": "catalogo-088",
+          "name": "ROJO",
+          "sku": "CAT-088",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "088",
+            "sourceImage": "assets/images/catalog_hd/source_6261fb15-164e-47ab-be82-e8047df6bd01.webp"
+          }
+        },
+        {
+          "id": "catalogo-089",
+          "name": "ROSA BEBÉ",
+          "sku": "CAT-089",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "089",
+            "sourceImage": "assets/images/catalog_hd/source_2ba966b1-8651-4955-b01f-67751265a4ff.webp"
+          }
+        },
+        {
+          "id": "catalogo-090",
+          "name": "NEGRO",
+          "sku": "CAT-090",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "090",
+            "sourceImage": "assets/images/catalog_hd/source_d1f70984-63c3-441e-93cf-4bfaa86f86b6.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "frases-en-vinil",
+      "name": "FRASES EN VINIL",
+      "description": "DISEÑOS DE FRASES ADHESIVAS PARA PERSONALIZAR REGALOS.",
+      "category": "materials",
+      "sku": null,
+      "isActive": true,
+      "sortOrder": 260,
+      "tags": [
+        "VINIL",
+        "FRASE",
+        "DEDICATORIA",
+        "PERSONALIZACIÓN"
+      ],
+      "attributes": {
+        "catalogGroup": "FRASES",
+        "assetCount": "21"
+      },
+      "variants": [
+        {
+          "id": "catalogo-157",
+          "name": "QUINCEAÑERA Y 15 AÑOS",
+          "sku": "CAT-157",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "157",
+            "sourceImage": "assets/images/catalog_hd/source_6c62f394-9ada-4f9d-9ee2-57422c4e2e05.webp"
+          }
+        },
+        {
+          "id": "catalogo-158",
+          "name": "FRASES PARA MAMÁ",
+          "sku": "CAT-158",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "158",
+            "sourceImage": "assets/images/catalog_hd/source_df73df15-c8be-4bc5-a3b4-fe66e69cb83f.webp"
+          }
+        },
+        {
+          "id": "catalogo-159",
+          "name": "AMOR Y NOVIAZGO",
+          "sku": "CAT-159",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "159",
+            "sourceImage": "assets/images/catalog_hd/source_6bd5a485-a044-4528-9552-68058a9f8552.webp"
+          }
+        },
+        {
+          "id": "catalogo-160",
+          "name": "NOVIA, REINA Y PRINCESA",
+          "sku": "CAT-160",
+          "isActive": true,
+          "attributes": {
+            "catalogIndex": "160",
+            "sourceImage": "assets/images/catalog_hd/source_dd114f89-85e5-4953-aa7e-91d7fd3ef9ce.webp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ramo-clasico-6-rosas",
+      "name": "RAMO CLÁSICO DE 6 ROSAS",
+      "description": "RAMO ARTESANAL DE ROSAS ETERNAS CON ENVOLTURA Y LAZO.",
+      "category": "bouquets",
+      "sku": null,
+      "isActive": false,
+      "sortOrder": 300,
+      "tags": [
+        "RAMO",
+        "6 ROSAS",
+        "ROSAS ETERNAS"
+      ],
+      "attributes": {},
+      "variants": [
+        {
+          "id": "rojo",
+          "name": "ROJO CLÁSICO",
+          "sku": null,
+          "isActive": true,
+          "attributes": {}
+        },
+        {
+          "id": "rosado",
+          "name": "ROSADO SUAVE",
+          "sku": null,
+          "isActive": true,
+          "attributes": {}
+        },
+        {
+          "id": "personalizado",
+          "name": "COLOR PERSONALIZADO",
+          "sku": null,
+          "isActive": true,
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "id": "cinta-satinada-100m",
+      "name": "CINTA SATINADA 100 M",
+      "description": "ROLLO DE CINTA DE 4 CM PARA ROSAS ETERNAS.",
+      "category": "materials",
+      "sku": null,
+      "isActive": true,
+      "sortOrder": 0,
+      "tags": [
+        "LISTÓN",
+        "ROLLO"
+      ],
+      "attributes": {},
+      "variants": [
+        {
+          "id": "qa-sat-01",
+          "name": "BLANCO",
+          "sku": "SAT-01",
+          "isActive": true,
+          "attributes": {}
+        },
+        {
+          "id": "qa-sat-02",
+          "name": "N.°2 · ROJO PASIÓN",
+          "sku": "SAT-02",
+          "isActive": true,
+          "attributes": {
+            "paletteNumber": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "papel-coreano-impermeable",
+      "name": "PAPEL COREANO ABEJITA",
+      "description": "PAPEL IMPERMEABLE CON DISEÑO DE ABEJITAS.",
+      "category": "korean_paper",
+      "sku": "PA-02",
+      "isActive": true,
+      "sortOrder": 0,
+      "tags": [],
+      "attributes": {},
+      "variants": []
+    },
+    {
+      "id": "qa-papel-dorado",
+      "name": "ENVOLTURA COREANA",
+      "description": "ENVOLTURA CON PUNTITOS DORADOS PARA MOÑOS.",
+      "category": "korean_paper",
+      "sku": null,
+      "isActive": true,
+      "sortOrder": 0,
+      "tags": [],
+      "attributes": {},
+      "variants": []
+    },
+    {
+      "id": "qa-luces-tienda",
+      "name": "LUZ",
+      "description": "",
+      "category": "materials",
+      "sku": "LU-02",
+      "isActive": true,
+      "sortOrder": 7,
+      "tags": [
+        "GUIRNALDA"
+      ],
+      "attributes": {
+        "size": "MINI"
+      },
+      "variants": []
+    },
+    {
+      "id": "qa-luces-almacen",
+      "name": "LUZ",
+      "description": "",
+      "category": "materials",
+      "sku": "QA-02",
+      "isActive": true,
+      "sortOrder": 2,
+      "tags": [
+        "MOÑO"
+      ],
+      "attributes": {},
+      "variants": [
+        {
+          "id": "qa-inactiva",
+          "name": "VERDE FOSFORESCENTE",
+          "sku": null,
+          "isActive": false,
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "id": "qa-algebra",
+      "name": "ÁLGEBRA",
+      "description": "",
+      "category": "personalized_gifts",
+      "sku": "LUZ",
+      "isActive": true,
+      "sortOrder": 12,
+      "tags": [],
+      "attributes": {},
+      "variants": []
+    },
+    {
+      "id": "qa-luces-sucursal",
+      "name": "LUZ",
+      "description": "",
+      "category": "materials",
+      "sku": "LU-03",
+      "isActive": true,
+      "sortOrder": 7,
+      "tags": [],
+      "attributes": {},
+      "variants": []
+    },
+    {
+      "id": "qa-familia-privada",
+      "name": "LUZ NO VISIBLE",
+      "description": "",
+      "category": "materials",
+      "sku": null,
+      "isActive": false,
+      "sortOrder": 0,
+      "tags": [],
+      "attributes": {},
+      "variants": []
+    },
+    {
+      "id": "qa-accesorios",
+      "name": "ACCESORIO",
+      "description": "REGALOS PARA AMBIENTACIÓN, INCLUYE UNA LUZ.",
+      "category": "materials",
+      "sku": null,
+      "isActive": true,
+      "sortOrder": 0,
+      "tags": [],
+      "attributes": {},
+      "variants": [
+        {
+          "id": "qa-variante-luces",
+          "name": "LUCES",
+          "sku": null,
+          "isActive": true,
+          "attributes": {}
+        },
+        {
+          "id": "qa-variante-guinda",
+          "name": "GUINDA",
+          "sku": null,
+          "isActive": true,
+          "attributes": {}
+        }
+      ]
+    }
+  ],
+  "normalizations": [
+    {
+      "input": "",
+      "normalized": "",
+      "tokens": []
+    },
+    {
+      "input": " ",
+      "normalized": "",
+      "tokens": []
+    },
+    {
+      "input": "la a de",
+      "normalized": "la a de",
+      "tokens": [
+        "la",
+        "a",
+        "de"
+      ]
+    },
+    {
+      "input": "en",
+      "normalized": "en",
+      "tokens": [
+        "en"
+      ]
+    },
+    {
+      "input": "cintas",
+      "normalized": "cintas",
+      "tokens": [
+        "cinta"
+      ]
+    },
+    {
+      "input": "cinta satinada",
+      "normalized": "cinta satinada",
+      "tokens": [
+        "cinta",
+        "satinad"
+      ]
+    },
+    {
+      "input": "cinta roja",
+      "normalized": "cinta roja",
+      "tokens": [
+        "cinta",
+        "roj"
+      ]
+    },
+    {
+      "input": "cinta blanca",
+      "normalized": "cinta blanca",
+      "tokens": [
+        "cinta",
+        "blanc"
+      ]
+    },
+    {
+      "input": "negro",
+      "normalized": "negro",
+      "tokens": [
+        "negr"
+      ]
+    },
+    {
+      "input": "limpiapipas",
+      "normalized": "limpiapipas",
+      "tokens": [
+        "limpiapipas"
+      ]
+    },
+    {
+      "input": "limpiapipas rosado",
+      "normalized": "limpiapipas rosado",
+      "tokens": [
+        "limpiapipas",
+        "rosad"
+      ]
+    },
+    {
+      "input": "limpiapipas azul eléctrico",
+      "normalized": "limpiapipas azul electrico",
+      "tokens": [
+        "limpiapipas",
+        "azul",
+        "electric"
+      ]
+    },
+    {
+      "input": "xs-13",
+      "normalized": "xs 13",
+      "tokens": [
+        "xs",
+        "13"
+      ]
+    },
+    {
+      "input": "sát-02",
+      "normalized": "sat 02",
+      "tokens": [
+        "sat",
+        "02"
+      ]
+    },
+    {
+      "input": "coronas",
+      "normalized": "coronas",
+      "tokens": [
+        "corona"
+      ]
+    },
+    {
+      "input": "papeles de abejita",
+      "normalized": "papeles de abejita",
+      "tokens": [
+        "papel",
+        "abejita"
+      ]
+    },
+    {
+      "input": "papel coreano",
+      "normalized": "papel coreano",
+      "tokens": [
+        "papel",
+        "corean"
+      ]
+    },
+    {
+      "input": "papeles de moños",
+      "normalized": "papeles de monos",
+      "tokens": [
+        "papel",
+        "mon"
+      ]
+    },
+    {
+      "input": "moño",
+      "normalized": "mono",
+      "tokens": [
+        "mon"
+      ]
+    },
+    {
+      "input": "moños",
+      "normalized": "monos",
+      "tokens": [
+        "mon"
+      ]
+    },
+    {
+      "input": "minis",
+      "normalized": "minis",
+      "tokens": [
+        "mini"
+      ]
+    },
+    {
+      "input": "guirnalda luz",
+      "normalized": "guirnalda luz",
+      "tokens": [
+        "guirnald",
+        "luz"
+      ]
+    },
+    {
+      "input": "luces",
+      "normalized": "luces",
+      "tokens": [
+        "luz"
+      ]
+    },
+    {
+      "input": "luz",
+      "normalized": "luz",
+      "tokens": [
+        "luz"
+      ]
+    },
+    {
+      "input": "álgebra",
+      "normalized": "algebra",
+      "tokens": [
+        "algebr"
+      ]
+    },
+    {
+      "input": "regalos personalizados",
+      "normalized": "regalos personalizados",
+      "tokens": [
+        "regal",
+        "personalizad"
+      ]
+    },
+    {
+      "input": "rojo <b>pasión</b>",
+      "normalized": "rojo pasion",
+      "tokens": [
+        "roj",
+        "pasion"
+      ]
+    },
+    {
+      "input": "verde fosforescente",
+      "normalized": "verde fosforescente",
+      "tokens": [
+        "verde",
+        "fosforescente"
+      ]
+    },
+    {
+      "input": "xyz",
+      "normalized": "xyz",
+      "tokens": [
+        "xyz"
+      ]
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "normalized": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "tokens": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
+    },
+    {
+      "input": " Ñandú, niño y piñata. ¡AZÚCAR! ",
+      "normalized": "nandu nino y pinata azucar",
+      "tokens": [
+        "nandu",
+        "nin",
+        "pinat",
+        "azucar"
+      ]
+    },
+    {
+      "input": "ÀÁÄÂ ÈÉËÊ ÌÍÏÎ ÒÓÖÔ ÙÚÜÛ Ñ",
+      "normalized": "aaaa eeee iiii oooo uuuu n",
+      "tokens": [
+        "aaa",
+        "eeee",
+        "iiii",
+        "ooo",
+        "uuuu",
+        "n"
+      ]
+    },
+    {
+      "input": "ÃÕåçøßœÆ İ K",
+      "normalized": "i k",
+      "tokens": [
+        "i",
+        "k"
+      ]
+    },
+    {
+      "input": "aİb",
+      "normalized": "ai b",
+      "tokens": [
+        "ai",
+        "b"
+      ]
+    },
+    {
+      "input": "İİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİİ",
+      "normalized": "i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i",
+      "tokens": [
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i",
+        "i"
+      ]
+    },
+    {
+      "input": "Café y Niño",
+      "normalized": "cafe y nin o",
+      "tokens": [
+        "cafe",
+        "nin"
+      ]
+    },
+    {
+      "input": "x‏y‮z⁠w",
+      "normalized": "xyzw",
+      "tokens": [
+        "xyzw"
+      ]
+    },
+    {
+      "input": "hola\u0000 js\t\r\n qt",
+      "normalized": "hola js qt",
+      "tokens": [
+        "hol",
+        "js",
+        "qt"
+      ]
+    },
+    {
+      "input": "甲乙 🧵✨ <span>Moño</span>",
+      "normalized": "mono",
+      "tokens": [
+        "mon"
+      ]
+    },
+    {
+      "input": "x javascript : hola vbscript: x data: text/html y",
+      "normalized": "x hola x y",
+      "tokens": [
+        "x",
+        "hol",
+        "x"
+      ]
+    },
+    {
+      "input": "xy",
+      "normalized": "x y",
+      "tokens": [
+        "x"
+      ]
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx z",
+      "normalized": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "tokens": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ñ café",
+      "normalized": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx n",
+      "tokens": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "n"
+      ]
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🧵 fin",
+      "normalized": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tokens": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    }
+  ],
+  "stems": [
+    {
+      "token": "",
+      "expected": ""
+    },
+    {
+      "token": " de ",
+      "expected": "de"
+    },
+    {
+      "token": "sol",
+      "expected": "sol"
+    },
+    {
+      "token": "luces",
+      "expected": "luz"
+    },
+    {
+      "token": "lapices",
+      "expected": "lapiz"
+    },
+    {
+      "token": "papeles",
+      "expected": "papel"
+    },
+    {
+      "token": "flores",
+      "expected": "flor"
+    },
+    {
+      "token": "camiones",
+      "expected": "camion"
+    },
+    {
+      "token": "ciudades",
+      "expected": "ciudad"
+    },
+    {
+      "token": "paz",
+      "expected": "paz"
+    },
+    {
+      "token": "relojes",
+      "expected": "reloj"
+    },
+    {
+      "token": "rosales",
+      "expected": "rosal"
+    },
+    {
+      "token": "trajes",
+      "expected": "traj"
+    },
+    {
+      "token": "dulces",
+      "expected": "dulz"
+    },
+    {
+      "token": "chocolates",
+      "expected": "chocolate"
+    },
+    {
+      "token": "cintas",
+      "expected": "cinta"
+    },
+    {
+      "token": "limpiapipas",
+      "expected": "limpiapipas"
+    },
+    {
+      "token": "glass",
+      "expected": "glass"
+    },
+    {
+      "token": "rojas",
+      "expected": "roj"
+    },
+    {
+      "token": "rojo",
+      "expected": "roj"
+    },
+    {
+      "token": "dorado",
+      "expected": "dorad"
+    },
+    {
+      "token": "perla",
+      "expected": "perla"
+    },
+    {
+      "token": "silicona",
+      "expected": "silicona"
+    },
+    {
+      "token": "mariposa",
+      "expected": "mariposa"
+    },
+    {
+      "token": "brocheta",
+      "expected": "brocheta"
+    },
+    {
+      "token": "pistola",
+      "expected": "pistola"
+    },
+    {
+      "token": "corona",
+      "expected": "corona"
+    },
+    {
+      "token": "margarita",
+      "expected": "margarita"
+    },
+    {
+      "token": "abejita",
+      "expected": "abejita"
+    }
+  ],
+  "searches": [
+    {
+      "query": "",
+      "expandFamilyMatches": false,
+      "expected": []
+    },
+    {
+      "query": "",
+      "expandFamilyMatches": true,
+      "expected": []
+    },
+    {
+      "query": " ",
+      "expandFamilyMatches": false,
+      "expected": []
+    },
+    {
+      "query": " ",
+      "expandFamilyMatches": true,
+      "expected": []
+    },
+    {
+      "query": "la a de",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-01"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-077"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-078"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-079"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-080"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-087"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "verde-militar"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "blanco"
+        ],
+        [
+          "coronitas-decorativas",
+          "catalogo-071"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ]
+      ]
+    },
+    {
+      "query": "la a de",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-01"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-077"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-078"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-079"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-080"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-087"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "verde-militar"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "blanco"
+        ],
+        [
+          "coronitas-decorativas",
+          "catalogo-071"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ]
+      ]
+    },
+    {
+      "query": "en",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ],
+        [
+          "frases-en-vinil",
+          null
+        ],
+        [
+          "qa-accesorios",
+          null
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          null
+        ],
+        [
+          "coronitas-decorativas",
+          null
+        ],
+        [
+          "tul-con-perlas",
+          null
+        ],
+        [
+          "papel-leche-cortado",
+          null
+        ],
+        [
+          "papel-coreano-impermeable",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "en",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ],
+        [
+          "frases-en-vinil",
+          "catalogo-157"
+        ],
+        [
+          "frases-en-vinil",
+          "catalogo-158"
+        ],
+        [
+          "frases-en-vinil",
+          "catalogo-159"
+        ],
+        [
+          "frases-en-vinil",
+          "catalogo-160"
+        ],
+        [
+          "papel-coreano-impermeable",
+          null
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-luces"
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-guinda"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "verde-militar"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "blanco"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ],
+        [
+          "coronitas-decorativas",
+          "catalogo-071"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-077"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-078"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-079"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-080"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-087"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-088"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-089"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-090"
+        ]
+      ]
+    },
+    {
+      "query": "cintas",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "cintas",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-01"
+        ],
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "cinta satinada",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "cinta satinada",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-01"
+        ],
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "cinta roja",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "cinta roja",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "cinta blanca",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-01"
+        ]
+      ]
+    },
+    {
+      "query": "cinta blanca",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-01"
+        ]
+      ]
+    },
+    {
+      "query": "negro",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-079"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-090"
+        ]
+      ]
+    },
+    {
+      "query": "negro",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "tul-con-perlas",
+          "catalogo-079"
+        ],
+        [
+          "papel-leche-cortado",
+          "catalogo-090"
+        ]
+      ]
+    },
+    {
+      "query": "limpiapipas",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "verde-militar"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "blanco"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ]
+      ]
+    },
+    {
+      "query": "limpiapipas",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "verde-militar"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "blanco"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ]
+      ]
+    },
+    {
+      "query": "limpiapipas rosado",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ]
+      ]
+    },
+    {
+      "query": "limpiapipas rosado",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ]
+      ]
+    },
+    {
+      "query": "limpiapipas azul eléctrico",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ]
+      ]
+    },
+    {
+      "query": "limpiapipas azul eléctrico",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ]
+      ]
+    },
+    {
+      "query": "xs-13",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ]
+      ]
+    },
+    {
+      "query": "xs-13",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ]
+      ]
+    },
+    {
+      "query": "sát-02",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "sát-02",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "coronas",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "coronitas-decorativas",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "coronas",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "coronitas-decorativas",
+          "catalogo-071"
+        ]
+      ]
+    },
+    {
+      "query": "papeles de abejita",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "papel-coreano-impermeable",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "papeles de abejita",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "papel-coreano-impermeable",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "papel coreano",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "papel-coreano-impermeable",
+          null
+        ],
+        [
+          "qa-papel-dorado",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "papel coreano",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "papel-coreano-impermeable",
+          null
+        ],
+        [
+          "qa-papel-dorado",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "papeles de moños",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "papeles de moños",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "moño",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ],
+        [
+          "qa-luces-almacen",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "moño",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ],
+        [
+          "qa-luces-almacen",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "moños",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ],
+        [
+          "qa-luces-almacen",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "moños",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-papel-dorado",
+          null
+        ],
+        [
+          "qa-luces-almacen",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "minis",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-luces-tienda",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "minis",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-luces-tienda",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "guirnalda luz",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-luces-tienda",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "guirnalda luz",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-luces-tienda",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "luces",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-luces-almacen",
+          null
+        ],
+        [
+          "qa-luces-tienda",
+          null
+        ],
+        [
+          "qa-luces-sucursal",
+          null
+        ],
+        [
+          "qa-algebra",
+          null
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-luces"
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-guinda"
+        ]
+      ]
+    },
+    {
+      "query": "luces",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-luces-almacen",
+          null
+        ],
+        [
+          "qa-luces-tienda",
+          null
+        ],
+        [
+          "qa-luces-sucursal",
+          null
+        ],
+        [
+          "qa-algebra",
+          null
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-luces"
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-guinda"
+        ]
+      ]
+    },
+    {
+      "query": "luz",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-luces-almacen",
+          null
+        ],
+        [
+          "qa-luces-tienda",
+          null
+        ],
+        [
+          "qa-luces-sucursal",
+          null
+        ],
+        [
+          "qa-algebra",
+          null
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-luces"
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-guinda"
+        ]
+      ]
+    },
+    {
+      "query": "luz",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-luces-almacen",
+          null
+        ],
+        [
+          "qa-luces-tienda",
+          null
+        ],
+        [
+          "qa-luces-sucursal",
+          null
+        ],
+        [
+          "qa-algebra",
+          null
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-luces"
+        ],
+        [
+          "qa-accesorios",
+          "qa-variante-guinda"
+        ]
+      ]
+    },
+    {
+      "query": "álgebra",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-algebra",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "álgebra",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-algebra",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "regalos personalizados",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "qa-algebra",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "regalos personalizados",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "qa-algebra",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "rojo <b>pasión</b>",
+      "expandFamilyMatches": false,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "rojo <b>pasión</b>",
+      "expandFamilyMatches": true,
+      "expected": [
+        [
+          "cinta-satinada-100m",
+          "qa-sat-02"
+        ]
+      ]
+    },
+    {
+      "query": "verde fosforescente",
+      "expandFamilyMatches": false,
+      "expected": []
+    },
+    {
+      "query": "verde fosforescente",
+      "expandFamilyMatches": true,
+      "expected": []
+    },
+    {
+      "query": "xyz",
+      "expandFamilyMatches": false,
+      "expected": []
+    },
+    {
+      "query": "xyz",
+      "expandFamilyMatches": true,
+      "expected": []
+    },
+    {
+      "query": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expandFamilyMatches": false,
+      "expected": []
+    },
+    {
+      "query": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expandFamilyMatches": true,
+      "expected": []
+    }
+  ],
+  "familyNames": [
+    {
+      "id": "limpiapipas-premium-8mm",
+      "expected": "Limpiapipas"
+    },
+    {
+      "id": "coronitas-decorativas",
+      "expected": "CORONITA 3 CM · DORADO"
+    },
+    {
+      "id": "tul-con-perlas",
+      "expected": "TUL CON PERLAS"
+    },
+    {
+      "id": "papel-leche-cortado",
+      "expected": "PAPEL LECHE CORTADO"
+    },
+    {
+      "id": "frases-en-vinil",
+      "expected": "FRASES EN VINIL"
+    },
+    {
+      "id": "ramo-clasico-6-rosas",
+      "expected": "RAMO CLÁSICO DE 6 ROSAS"
+    },
+    {
+      "id": "cinta-satinada-100m",
+      "expected": "Cinta satinada"
+    },
+    {
+      "id": "papel-coreano-impermeable",
+      "expected": "Papel Coreano"
+    },
+    {
+      "id": "qa-papel-dorado",
+      "expected": "Papel Coreano"
+    },
+    {
+      "id": "qa-luces-tienda",
+      "expected": "LUZ"
+    },
+    {
+      "id": "qa-luces-almacen",
+      "expected": "LUZ"
+    },
+    {
+      "id": "qa-algebra",
+      "expected": "ÁLGEBRA"
+    },
+    {
+      "id": "qa-luces-sucursal",
+      "expected": "LUZ"
+    },
+    {
+      "id": "qa-familia-privada",
+      "expected": "LUZ NO VISIBLE"
+    },
+    {
+      "id": "qa-accesorios",
+      "expected": "ACCESORIO"
+    }
+  ],
+  "variantNames": [
+    {
+      "variant": {
+        "id": "qa-normal",
+        "name": "SIN NUMERACIÓN · VERDE",
+        "sku": null,
+        "isActive": true,
+        "attributes": {}
+      },
+      "expected": "SIN NUMERACIÓN · VERDE"
+    },
+    {
+      "variant": {
+        "id": "qa-paleta",
+        "name": "N.°1 · AZUL ELÉCTRICO",
+        "sku": null,
+        "isActive": true,
+        "attributes": {
+          "paletteNumber": "1"
+        }
+      },
+      "expected": "AZUL ELÉCTRICO"
+    },
+    {
+      "variant": {
+        "id": "qa-sin-separador",
+        "name": "SIN SEPARADOR",
+        "sku": null,
+        "isActive": true,
+        "attributes": {
+          "paletteNumber": "2"
+        }
+      },
+      "expected": "SIN SEPARADOR"
+    },
+    {
+      "variant": {
+        "id": "qa-separador-final",
+        "name": "SEPARADOR FINAL·",
+        "sku": null,
+        "isActive": true,
+        "attributes": {
+          "paletteNumber": "3"
+        }
+      },
+      "expected": "SEPARADOR FINAL·"
+    }
+  ],
+  "familyFilters": [
+    {
+      "query": "",
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "verde-militar"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "negro"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "blanco"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ],
+        [
+          "qa-luces-almacen",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "limpiapipas azul",
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "azul-electrico"
+        ]
+      ]
+    },
+    {
+      "query": "xs-13",
+      "expected": [
+        [
+          "limpiapipas-premium-8mm",
+          "rosado-bebe"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "rojo"
+        ],
+        [
+          "limpiapipas-premium-8mm",
+          "marron"
+        ]
+      ]
+    },
+    {
+      "query": "LUZ",
+      "expected": [
+        [
+          "qa-luces-almacen",
+          null
+        ]
+      ]
+    },
+    {
+      "query": "txt",
+      "expected": []
+    }
+  ],
+  "defaults": {
+    "maxQueryLength": 80,
+    "pageSize": 24,
+    "inputFilterDebounceMs": 450
+  }
+}
