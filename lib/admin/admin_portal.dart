@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -30,6 +29,7 @@ import '../data/customer_account_repository.dart';
 import '../security/input_sanitizer.dart';
 import '../security/rate_limiter.dart';
 import 'admin_ui.dart';
+import 'catalog_image_picker.dart';
 
 class AdminPortalApp extends StatelessWidget {
   const AdminPortalApp({super.key, required this.client});
@@ -1748,6 +1748,7 @@ class _AdminHeroEditorDialogState extends State<_AdminHeroEditorDialog> {
   Uint8List? _imageBytes;
   String? _imageName;
   String? _imageContentType;
+  bool _pickingImage = false;
   bool _saving = false;
   String? _error;
 
@@ -1798,37 +1799,35 @@ class _AdminHeroEditorDialogState extends State<_AdminHeroEditorDialog> {
   }
 
   Future<void> _pickImage() async {
-    const types = XTypeGroup(
-      label: 'Imágenes',
-      extensions: ['jpg', 'jpeg', 'png', 'webp'],
-    );
-    final file = await openFile(acceptedTypeGroups: const [types]);
-    if (file == null) return;
-    final extension = file.name.split('.').last.toLowerCase();
-    final contentType = switch (extension) {
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      _ => 'image/jpeg',
-    };
+    if (_saving || _pickingImage) return;
+    setState(() => _pickingImage = true);
     try {
-      final bytes = await file.readAsBytes();
+      final file = await pickCatalogImage(
+        maximumBytes: AdminCatalogRepository.maximumCatalogImageBytes,
+      );
+      if (file == null || !mounted) return;
+      final contentType = AdminCatalogRepository.catalogImageContentType(
+        file.name,
+      );
       AdminCatalogRepository.validateCatalogImageUpload(
-        bytes: bytes,
+        bytes: file.bytes,
         contentType: contentType,
       );
-      if (!mounted) return;
       setState(() {
-        _imageBytes = bytes;
+        _imageBytes = file.bytes;
         _imageName = file.name;
         _imageContentType = contentType;
         _error = null;
       });
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
+    } finally {
+      if (mounted) setState(() => _pickingImage = false);
     }
   }
 
   Future<void> _save() async {
+    if (_pickingImage) return;
     if (_saving ||
         _title.text.trim().isEmpty ||
         _subtitle.text.trim().isEmpty ||
@@ -1922,7 +1921,7 @@ class _AdminHeroEditorDialogState extends State<_AdminHeroEditorDialog> {
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
-                onPressed: _saving ? null : _pickImage,
+                onPressed: _saving || _pickingImage ? null : _pickImage,
                 icon: const Icon(Icons.image_outlined),
                 label: Text(
                   _imageName == null
@@ -1971,7 +1970,7 @@ class _AdminHeroEditorDialogState extends State<_AdminHeroEditorDialog> {
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
-                  onPressed: _saving ? null : _save,
+                  onPressed: _saving || _pickingImage ? null : _save,
                   icon: _saving
                       ? const SizedBox.square(
                           dimension: 18,
@@ -2969,30 +2968,23 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
   }
 
   Future<void> _pickImage({_VariantDraft? variant}) async {
-    const imageTypes = XTypeGroup(
-      label: 'Imágenes',
-      extensions: ['jpg', 'jpeg', 'png', 'webp'],
-    );
-    final file = await openFile(acceptedTypeGroups: const [imageTypes]);
-    if (file == null || _uploadingImage) return;
+    if (_saving || _uploadingImage) return;
     setState(() {
       _uploadingImage = true;
       _error = null;
     });
     try {
-      final extension = file.name.split('.').last.toLowerCase();
-      final contentType = switch (extension) {
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'image/jpeg',
-      };
+      final file = await pickCatalogImage(
+        maximumBytes: AdminCatalogRepository.maximumCatalogImageBytes,
+      );
+      if (file == null || !mounted) return;
       final folderId =
           widget.product?.id ??
           AdminCatalogRepository.normalizedDocumentId(_name.text);
       final upload = await widget.repository.uploadCatalogImageSet(
-        bytes: await file.readAsBytes(),
+        bytes: file.bytes,
         fileName: file.name,
-        contentType: contentType,
+        contentType: AdminCatalogRepository.catalogImageContentType(file.name),
         folder: variant == null
             ? 'products/$folderId'
             : 'products/$folderId/variants',
