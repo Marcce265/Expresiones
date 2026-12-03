@@ -16,6 +16,7 @@ const run = (command, args, cwd, options = {}) =>
 
 for (const check of ['format:check', 'lint', 'check', 'test:unit'])
   run('pnpm', [check], app);
+run('bash', ['docs/migracion/fixtures/fase-4/verify.sh'], root);
 const status = JSON.parse(
   run(supabase, [...prefix, 'status', '--output', 'json'], root, {
     stdio: ['ignore', 'pipe', 'ignore'],
