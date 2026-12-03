@@ -1,6 +1,6 @@
 # Fase 6. Catálogo público y caché
 
-`GET /api/catalog` pide el snapshot público v1 a Supabase con una clave publicable de staging. Valida los datos, calcula el precio en céntimos y publica las fichas, con un máximo de 256 KiB y un timeout de origen de 2,5 segundos. El navegador obtiene un `ETag` de `contentVersion`. Con la versión vigente, el servidor devuelve `304` con un cuerpo vacío.
+`GET /api/catalog` pide el snapshot público v1 a Supabase con una clave publicable de staging. Valida los datos, calcula el precio en céntimos y publica las fichas, con un máximo de 256 KiB y un timeout de origen de 2,5 segundos. El navegador obtiene un `ETag` de `contentVersion`. Cloudflare puede añadir el prefijo `W/` al comprimir el JSON. Con la versión vigente, el servidor devuelve `304` con un cuerpo vacío. [ETag y Cloudflare](https://developers.cloudflare.com/cache/reference/etag-headers/)
 
 Cloudflare guarda el resultado por hostname. Durante 60 segundos lo usa directamente. Después lo sirve mientras revalida en segundo plano. Conserva una versión válida por hasta 24 horas ante un fallo de Supabase. La función agrupa solicitudes concurrentes del mismo isolate e interrumpe los reintentos de origen por 10 segundos tras un fallo. El navegador carga el catálogo cuando su cuadrícula entra en pantalla o durante una búsqueda, agrupa solicitudes y revalida al volver a la pestaña o vencer el plazo.
 

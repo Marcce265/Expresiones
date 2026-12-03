@@ -226,8 +226,10 @@ async function verifyPages(base) {
     }
     assert.equal(response.status, 200);
     const tag = response.headers.get('ETag');
-    assert.match(tag ?? '', /^"catalog-v1-\d+"$/u);
     const document = await response.json();
+    assert.ok(Number.isSafeInteger(document.version) && document.version >= 0);
+    const versionTag = `"catalog-v1-${document.version}"`;
+    assert.equal(tag?.replace(/^W\//u, ''), versionTag);
     const product = document.items.find(
       ({ id }) => id === 'fase6-muestra-catalogo',
     );
@@ -237,6 +239,10 @@ async function verifyPages(base) {
     });
     assert.equal(unchanged.status, 304);
     assert.equal(await unchanged.text(), '');
+    assert.equal(
+      unchanged.headers.get('ETag')?.replace(/^W\//u, ''),
+      versionTag,
+    );
     assert.equal(unchanged.headers.get('X-Catalog-Cache'), 'hit');
     for (const path of [product.thumbnail, product.detail]) {
       assert.match(path, /^\/media\/catalog\/products\/fase6-qa\//u);
