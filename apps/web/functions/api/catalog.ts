@@ -14,7 +14,11 @@ import {
 
 const retention = 86_400;
 const staleRetry = 10_000;
-const recoveries = new Map<string, Promise<Response | null>>();
+interface FreshCatalog {
+  payload: string;
+  etag: string;
+}
+const recoveries = new Map<string, Promise<FreshCatalog | null>>();
 const recentFailures = new Map<string, number>();
 
 function unavailable() {
@@ -29,11 +33,11 @@ function cacheKey(request: Request): Request {
 }
 
 function reply(
-  stored: Response,
+  body: BodyInit | null,
+  etag: string,
   request: Request,
   source: 'miss' | 'hit' | 'stale',
 ) {
-  const etag = stored.headers.get('ETag')!;
   const match = request.headers
     .get('If-None-Match')
     ?.split(',')
@@ -51,7 +55,7 @@ function reply(
     'X-Catalog-Cache': source,
     ETag: etag,
   });
-  return new Response(match ? null : stored.body, {
+  return new Response(match ? null : body, {
     status: match ? 304 : 200,
     headers,
   });
@@ -61,7 +65,7 @@ function refresh(
   context: CatalogContext,
   cache: Cache | undefined,
   key: Request,
-): Promise<Response | null> {
+): Promise<FreshCatalog | null> {
   const active = recoveries.get(key.url);
   if (active) return active;
   if ((recentFailures.get(key.url) ?? 0) > Date.now())
@@ -91,15 +95,16 @@ function refresh(
     const payload = JSON.stringify(catalog);
     if (new TextEncoder().encode(payload).byteLength > maximumCatalogBytes)
       throw new RangeError('Catálogo proyectado demasiado grande.');
+    const etag = `"catalog-v1-${catalog.version}"`;
     const result = new Response(payload, {
       headers: {
-        ETag: `"catalog-v1-${catalog.version}"`,
+        ETag: etag,
         'Cache-Control': `public, max-age=${retention}`,
         'X-Catalog-Validated-At': String(Date.now()),
       },
     });
-    await remember(cache, key, result.clone());
-    return result;
+    await remember(cache, key, result);
+    return { payload, etag };
   })()
     .catch(() => {
       recentFailures.set(key.url, Date.now() + staleRetry);
@@ -117,12 +122,16 @@ export async function onRequestGet(context: CatalogContext) {
   const cache = edgeCache();
   const stored = await cached(cache, key);
   if (stored) {
+    const etag = stored.headers.get('ETag')!;
     const age =
       Date.now() - Number(stored.headers.get('X-Catalog-Validated-At'));
-    if (age < catalogLifetime) return reply(stored, context.request, 'hit');
+    if (age < catalogLifetime)
+      return reply(stored.body, etag, context.request, 'hit');
     context.waitUntil(refresh(context, cache, key));
-    return reply(stored, context.request, 'stale');
+    return reply(stored.body, etag, context.request, 'stale');
   }
   const fresh = await refresh(context, cache, key);
-  return fresh ? reply(fresh.clone(), context.request, 'miss') : unavailable();
+  return fresh
+    ? reply(fresh.payload, fresh.etag, context.request, 'miss')
+    : unavailable();
 }

@@ -146,6 +146,34 @@ describe('API de catálogo pública', () => {
     expect(cache.size).toBe(0);
   });
 
+  it('sirve el catálogo local aun sin Cache API y rechaza una clave privilegiada', async () => {
+    vi.stubGlobal('caches', undefined);
+    expect(
+      (
+        await onRequestGet(
+          context(
+            '/api/catalog',
+            {},
+            { ...valid, CATALOG_PUBLISHABLE_KEY: 'sb_secret_fixture' },
+          ),
+        )
+      ).status,
+    ).toBe(503);
+    expect(upstreamFetch).not.toHaveBeenCalled();
+    const response = await onRequestGet(
+      context(
+        '/api/catalog',
+        {},
+        {
+          CATALOG_SUPABASE_URL: 'http://127.0.0.1:54321',
+          CATALOG_PUBLISHABLE_KEY: 'eyTestAnon',
+        },
+      ),
+    );
+    expect(response.status).toBe(200);
+    expect(readCatalog(await response.json()).version).toBe(7);
+  });
+
   it('rechaza redirecciones del origen en el catálogo y las imágenes', async () => {
     upstreamFetch.mockImplementation(async (_input, init) => {
       expect(init?.redirect).toBe('manual');

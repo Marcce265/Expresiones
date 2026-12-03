@@ -17,6 +17,7 @@ En staging, GitHub pasa `CATALOG_STAGING_PUBLISHABLE_KEY` como variable al proce
 ```bash
 pnpm -C apps/web build
 pnpm -C apps/web verify:bundle
+node --test apps/web/tests/integration/catalog-runtime.test.mjs
 pnpm -C apps/web test:unit
 pnpm -C apps/web test:e2e
 pnpm -C apps/web test:visual
@@ -24,4 +25,4 @@ pnpm -C apps/web test:a11y
 pnpm -C apps/web test:lighthouse
 ```
 
-La fila de `scripts/supabase/fase6-staging.sql` y sus dos archivos del bucket se reservan para staging. El pipeline comprueba que la API real entrega 200 y 304, que la última respuesta viene de caché y que ambos WebP son válidos e inmutables. El rollback consiste en seleccionar el despliegue anterior de Cloudflare. Esta fase no necesita migrar el esquema.
+La prueba local de Pages usa un origen de prueba en el puerto 54321 y comprueba que diez solicitudes simultáneas necesiten una sola lectura al origen. La fila de `scripts/supabase/fase6-staging.sql` y sus dos archivos del bucket se reservan para staging. El pipeline comprueba que la API real entrega 200 y 304, que la última respuesta viene de caché y que ambos WebP son válidos e inmutables. El rollback consiste en seleccionar el despliegue anterior de Cloudflare. Esta fase no necesita migrar el esquema.

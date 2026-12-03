@@ -142,6 +142,8 @@ jobs:
       - run: pnpm -C apps/web install --frozen-lockfile
       - run: pnpm -C apps/web build
       - run: pnpm -C apps/web verify:bundle
+      - name: Probar concurrencia y caché del catálogo en Pages local
+        run: node --test apps/web/tests/integration/catalog-runtime.test.mjs
       - name: Auditar secretos en el artefacto
         run: |
           scanner=$(mktemp -d "${RUNNER_TEMP}/expresiones-gitleaks.XXXXXX")
