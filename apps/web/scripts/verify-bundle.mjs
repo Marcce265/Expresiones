@@ -49,6 +49,15 @@ for (const page of ['index.html', 'admin/index.html', '404.html']) {
   );
   assert.ok(!html.includes('dart.js'), `Runtime Flutter en ${page}.`);
 }
+const routeConfig = JSON.parse(
+  await readFile(join(dist, '_routes.json'), 'utf8'),
+);
+for (const route of ['/api/catalog', '/api/consent', '/media/catalog/*']) {
+  assert.ok(
+    routeConfig.include.includes(route),
+    `Falta la ruta de Pages Functions ${route}.`,
+  );
+}
 console.log(
   `Artefacto verificado: ${files.length} archivos, ${javascriptBytes} B de JavaScript gzip.`,
 );
