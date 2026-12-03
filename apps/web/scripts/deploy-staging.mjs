@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,10 +83,7 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
     'Falta la clave pública de Supabase de staging.',
   );
   const app = fileURLToPath(new URL('../', import.meta.url));
-  const configDirectory = mkdtempSync(
-    join(tmpdir(), 'expresiones-pages-config-'),
-  );
-  const config = join(configDirectory, 'wrangler.json');
+  const config = join(app, 'wrangler.json');
   const vars = {
     CATALOG_SUPABASE_URL: 'https://clvxfpvkufuixfraqwil.supabase.co',
     CATALOG_PUBLISHABLE_KEY: catalogKey,
@@ -94,7 +97,7 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
       vars,
       env: { preview: { vars }, production: { vars } },
     }),
-    { mode: 0o600 },
+    { mode: 0o600, flag: 'wx' },
   );
   let output;
   try {
@@ -108,8 +111,6 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
         directory,
         '--project-name',
         project,
-        '--config',
-        config,
         '--branch',
         targetBranch,
         '--commit-hash',
@@ -124,7 +125,7 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
       },
     );
   } finally {
-    rmSync(configDirectory, { recursive: true, force: true });
+    unlinkSync(config);
   }
   const deploymentUrl = output.match(
     /(?:Take a peek over at|Visit your deployment at) (https:\/\/[a-z0-9.-]+\.pages\.dev)/i,
