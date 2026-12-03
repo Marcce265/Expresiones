@@ -71,6 +71,11 @@ jobs:
           flutter-version: '3.47.7'
           cache: true
       - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - name: Regenerar y cotejar las referencias Dart del dominio
+        run: |
+          command -v pdftotext >/dev/null || sudo apt-get install -y --no-install-recommends poppler-utils
+          bash docs/migracion/fixtures/fase-4/verify.sh
       - run: supabase db reset --local --version 202612010001
       - name: Restaurar el respaldo del esquema anterior
         env:
@@ -86,6 +91,10 @@ jobs:
           dart docs/migracion/fixtures/verify_models.dart
       - run: supabase db reset --local
       - run: supabase test db supabase/tests
+      - name: Probar la reversión de las proyecciones del catálogo y calendario
+        env:
+          PGPASSWORD: postgres
+        run: psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres -f scripts/supabase/fase4-rollback-check.sql
       - run: supabase db lint --local --schema public,storefront_private --level error --fail-on error
       - run: node scripts/supabase/fase3-snapshot-benchmark.mjs
       - name: Comprobar tipos TypeScript generados desde PostgreSQL local
@@ -201,6 +210,7 @@ jobs:
       (github.ref == 'refs/heads/migracion/fase-1-base-web' ||
        github.ref == 'refs/heads/migracion/fase-2-backups-supabase' ||
        github.ref == 'refs/heads/migracion/fase-3-contratos-supabase' ||
+       github.ref == 'refs/heads/migracion/fase-4-dominio-typescript' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15

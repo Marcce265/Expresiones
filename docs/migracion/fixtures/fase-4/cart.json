@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "storageKey": "flutter.expresiones.quote.v1",
+  "products": [
+    {
+      "id": "familia-qa",
+      "name": "FAMILIA-QA",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "rojo",
+          "name": "ROJO",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "azul",
+          "name": "AZUL",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "pocos",
+      "name": "POCOS",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": 2,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": []
+    },
+    {
+      "id": "inactiva",
+      "name": "INACTIVA",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": false,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": []
+    },
+    {
+      "id": "cinta-satinada-100m",
+      "name": "CINTA-SATINADA-100M",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "satin-01",
+          "name": "SATIN-01",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "satin-54",
+          "name": "SATIN-54",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "limpiapipas-premium-8mm",
+      "name": "LIMPIAPIPAS-PREMIUM-8MM",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "marron",
+          "name": "MARRON",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "coronitas-decorativas",
+      "name": "CORONITAS-DECORATIVAS",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "catalogo-071",
+          "name": "CATALOGO-071",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "corona-perlada-plateada",
+      "name": "CORONA-PERLADA-PLATEADA",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "catalogo-065",
+          "name": "CATALOGO-065",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "corona-dorada-perlada-5cm",
+      "name": "CORONA-DORADA-PERLADA-5CM",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "catalogo-075",
+          "name": "CATALOGO-075",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "corona-dorada-perlada-7cm",
+      "name": "CORONA-DORADA-PERLADA-7CM",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 210,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "catalogo-076",
+          "name": "CATALOGO-076",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    }
+  ],
+  "restore": {
+    "inputStorageValue": "\"[{\\\"productId\\\":\\\"cinta-satinada-100m\\\",\\\"variantId\\\":\\\"catalogo-018\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"QA cinta\\\"},{\\\"productId\\\":\\\"cinta-satinada-100m\\\",\\\"variantId\\\":\\\"catalogo-043\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"QA cinta\\\"},{\\\"productId\\\":\\\"cinta-satinada-100m\\\",\\\"variantId\\\":\\\"satin-54\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"QA cinta\\\"},{\\\"productId\\\":\\\"cinta-satinada-100m\\\",\\\"variantId\\\":\\\"catalogo-062\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"cinta-satinada-100m\\\",\\\"variantId\\\":\\\"catalogo-999\\\",\\\"quantity\\\":6,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"limpiapipas-premium-8mm\\\",\\\"variantId\\\":\\\"catalogo-042\\\",\\\"quantity\\\":3,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-063\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-065\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-074\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-072\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-071\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-075\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-076\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"inexistente\\\",\\\"quantity\\\":8,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"no-existe\\\",\\\"variantId\\\":null,\\\"quantity\\\":4,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"inactiva\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":1,\\\"customization\\\":\\\" QA \\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"QA\\\"}]\"",
+    "result": {
+      "lines": [
+        {
+          "productId": "cinta-satinada-100m",
+          "variantId": "satin-54",
+          "quantity": 6,
+          "customization": "QA cinta"
+        },
+        {
+          "productId": "cinta-satinada-100m",
+          "variantId": "satin-01",
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "limpiapipas-premium-8mm",
+          "variantId": "marron",
+          "quantity": 3,
+          "customization": ""
+        },
+        {
+          "productId": "corona-perlada-plateada",
+          "variantId": "catalogo-065",
+          "quantity": 2,
+          "customization": ""
+        },
+        {
+          "productId": "coronitas-decorativas",
+          "variantId": "catalogo-071",
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "corona-dorada-perlada-5cm",
+          "variantId": "catalogo-075",
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "corona-dorada-perlada-7cm",
+          "variantId": "catalogo-076",
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "pocos",
+          "variantId": null,
+          "quantity": 2,
+          "customization": "QA"
+        }
+      ],
+      "lineKeys": [
+        "cinta-satinada-100m::satin-54::QA cinta",
+        "cinta-satinada-100m::satin-01::",
+        "limpiapipas-premium-8mm::marron::",
+        "corona-perlada-plateada::catalogo-065::",
+        "coronitas-decorativas::catalogo-071::",
+        "corona-dorada-perlada-5cm::catalogo-075::",
+        "corona-dorada-perlada-7cm::catalogo-076::",
+        "pocos::::QA"
+      ],
+      "quantity": 17,
+      "storageValue": "\"[{\\\"productId\\\":\\\"cinta-satinada-100m\\\",\\\"variantId\\\":\\\"satin-54\\\",\\\"quantity\\\":6,\\\"customization\\\":\\\"QA cinta\\\"},{\\\"productId\\\":\\\"cinta-satinada-100m\\\",\\\"variantId\\\":\\\"satin-01\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"limpiapipas-premium-8mm\\\",\\\"variantId\\\":\\\"marron\\\",\\\"quantity\\\":3,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"corona-perlada-plateada\\\",\\\"variantId\\\":\\\"catalogo-065\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"coronitas-decorativas\\\",\\\"variantId\\\":\\\"catalogo-071\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"corona-dorada-perlada-5cm\\\",\\\"variantId\\\":\\\"catalogo-075\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"corona-dorada-perlada-7cm\\\",\\\"variantId\\\":\\\"catalogo-076\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"QA\\\"}]\""
+    }
+  },
+  "mutations": [
+    {
+      "type": "add",
+      "productId": "familia-qa",
+      "variantId": "rojo",
+      "quantity": 0,
+      "customization": "  <b>Rosa</b>\tQA  ",
+      "added": true,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Rosa QA"
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA"
+        ],
+        "quantity": 1,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Rosa QA\\\"}]\""
+      }
+    },
+    {
+      "type": "add",
+      "productId": "familia-qa",
+      "variantId": "rojo",
+      "quantity": 4,
+      "customization": "Rosa QA",
+      "added": true,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 5,
+            "customization": "Rosa QA"
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA"
+        ],
+        "quantity": 5,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":5,\\\"customization\\\":\\\"Rosa QA\\\"}]\""
+      }
+    },
+    {
+      "type": "add",
+      "productId": "familia-qa",
+      "variantId": "rojo",
+      "quantity": 1,
+      "customization": "Otro nombre",
+      "added": true,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 5,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre"
+        ],
+        "quantity": 6,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":5,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"}]\""
+      }
+    },
+    {
+      "type": "add",
+      "productId": "familia-qa",
+      "variantId": "azul",
+      "quantity": 2,
+      "customization": "Rosa QA",
+      "added": true,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 5,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA"
+        ],
+        "quantity": 8,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":5,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"}]\""
+      }
+    },
+    {
+      "type": "add",
+      "productId": "pocos",
+      "variantId": null,
+      "quantity": 3,
+      "customization": "",
+      "added": false,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 5,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA"
+        ],
+        "quantity": 8,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":5,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"}]\""
+      }
+    },
+    {
+      "type": "add",
+      "productId": "pocos",
+      "variantId": null,
+      "quantity": 2,
+      "customization": "",
+      "added": true,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 5,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "pocos",
+            "variantId": null,
+            "quantity": 2,
+            "customization": ""
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA",
+          "pocos::::"
+        ],
+        "quantity": 10,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":5,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"}]\""
+      }
+    },
+    {
+      "type": "add",
+      "productId": "inactiva",
+      "variantId": null,
+      "quantity": 1,
+      "customization": "",
+      "added": false,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 5,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "pocos",
+            "variantId": null,
+            "quantity": 2,
+            "customization": ""
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA",
+          "pocos::::"
+        ],
+        "quantity": 10,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":5,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"}]\""
+      }
+    },
+    {
+      "type": "update",
+      "line": {
+        "productId": "familia-qa",
+        "variantId": "rojo",
+        "quantity": 5,
+        "customization": "Rosa QA"
+      },
+      "quantity": 550,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 500,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "pocos",
+            "variantId": null,
+            "quantity": 2,
+            "customization": ""
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA",
+          "pocos::::"
+        ],
+        "quantity": 505,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":500,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"}]\""
+      }
+    },
+    {
+      "type": "add",
+      "productId": "familia-qa",
+      "variantId": "rojo",
+      "quantity": 1,
+      "customization": "Rosa QA",
+      "added": false,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 500,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "pocos",
+            "variantId": null,
+            "quantity": 2,
+            "customization": ""
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA",
+          "pocos::::"
+        ],
+        "quantity": 505,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":500,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"}]\""
+      }
+    },
+    {
+      "type": "update",
+      "line": {
+        "productId": "familia-qa",
+        "variantId": "rojo",
+        "quantity": 500,
+        "customization": "Rosa QA"
+      },
+      "quantity": 500,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 500,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "pocos",
+            "variantId": null,
+            "quantity": 2,
+            "customization": ""
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Rosa QA",
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA",
+          "pocos::::"
+        ],
+        "quantity": 505,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":500,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"}]\""
+      }
+    },
+    {
+      "type": "update",
+      "line": {
+        "productId": "familia-qa",
+        "variantId": "rojo",
+        "quantity": 500,
+        "customization": "Rosa QA"
+      },
+      "quantity": 0,
+      "result": {
+        "lines": [
+          {
+            "productId": "familia-qa",
+            "variantId": "rojo",
+            "quantity": 1,
+            "customization": "Otro nombre"
+          },
+          {
+            "productId": "familia-qa",
+            "variantId": "azul",
+            "quantity": 2,
+            "customization": "Rosa QA"
+          },
+          {
+            "productId": "pocos",
+            "variantId": null,
+            "quantity": 2,
+            "customization": ""
+          }
+        ],
+        "lineKeys": [
+          "familia-qa::rojo::Otro nombre",
+          "familia-qa::azul::Rosa QA",
+          "pocos::::"
+        ],
+        "quantity": 5,
+        "storageValue": "\"[{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"rojo\\\",\\\"quantity\\\":1,\\\"customization\\\":\\\"Otro nombre\\\"},{\\\"productId\\\":\\\"familia-qa\\\",\\\"variantId\\\":\\\"azul\\\",\\\"quantity\\\":2,\\\"customization\\\":\\\"Rosa QA\\\"},{\\\"productId\\\":\\\"pocos\\\",\\\"variantId\\\":null,\\\"quantity\\\":2,\\\"customization\\\":\\\"\\\"}]\""
+      }
+    }
+  ]
+}

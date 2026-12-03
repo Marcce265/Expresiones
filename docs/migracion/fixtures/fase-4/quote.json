@@ -1,0 +1,636 @@
+{
+  "instant": "2026-12-03T02:10:00.000Z",
+  "products": [
+    {
+      "id": "papel-qa",
+      "name": "PAPEL DE PRUEBA",
+      "category": "materials",
+      "description": "",
+      "unitLabel": "PAQUETE",
+      "basePrice": 5.0,
+      "startingAt": false,
+      "priceIsEstimate": false,
+      "priceTiers": [
+        {
+          "minQuantity": 12,
+          "unitPrice": 4.0,
+          "label": "DOCENA"
+        }
+      ],
+      "variants": [
+        {
+          "id": "azul",
+          "name": "AZUL",
+          "priceTiers": [],
+          "stockStatus": "check_availability",
+          "isActive": true
+        },
+        {
+          "id": "crema",
+          "name": "CREMA",
+          "priceOverride": 6.0,
+          "priceTiers": [
+            {
+              "minQuantity": 12,
+              "unitPrice": 4.5,
+              "label": "DOCENA"
+            }
+          ],
+          "stockStatus": "check_availability",
+          "isActive": true
+        }
+      ],
+      "stockStatus": "check_availability",
+      "productionPoints": 0,
+      "isActive": true,
+      "isFeatured": false,
+      "sortOrder": 0,
+      "tags": []
+    },
+    {
+      "id": "tarjeta-qa",
+      "name": "TARJETA DE PRUEBA",
+      "category": "materials",
+      "description": "",
+      "unitLabel": "UNIDAD",
+      "basePrice": 2.5,
+      "startingAt": false,
+      "priceIsEstimate": false,
+      "priceTiers": [],
+      "variants": [],
+      "stockStatus": "check_availability",
+      "productionPoints": 0,
+      "isActive": true,
+      "isFeatured": false,
+      "sortOrder": 0,
+      "tags": []
+    }
+  ],
+  "cases": [
+    {
+      "id": "COT-261202-CF78",
+      "lines": [
+        {
+          "productId": "papel-qa",
+          "variantId": "azul",
+          "quantity": 6,
+          "customization": "  Caja rosa  "
+        },
+        {
+          "productId": "papel-qa",
+          "variantId": "azul",
+          "quantity": 6,
+          "customization": "  Caja rosa  "
+        },
+        {
+          "productId": "tarjeta-qa",
+          "variantId": null,
+          "quantity": 2,
+          "customization": "Para ti"
+        }
+      ],
+      "details": {
+        "name": "  Persona de prueba  ",
+        "phone": "  900000001  ",
+        "deliveryMethod": "pickup",
+        "destination": "",
+        "desiredDate": "2026-12-08",
+        "note": "  Entrega por confirmar  ",
+        "customFields": {
+          "Nombre": "Duplicado",
+          "Color": "  Rosa  ",
+          "Ignorar": " "
+        }
+      },
+      "message": "Resumen de cotización - COT-261202-CF78\n\n• PAPEL DE PRUEBA · 1 docena (12 paquetes) · S/ 48.00\n  Precio de docena: S/ 4.00 c/u\n  - 12 × AZUL\n    Detalle: Caja rosa\n\n• TARJETA DE PRUEBA · 2 × UNIDAD · S/ 5.00\n  S/ 2.50 c/u\n    Detalle: Para ti\n\nSubtotal de productos: S/ 53.00\nEntrega: Recojo en Huancayo (gratis)\nTotal: S/ 53.00\n\nNombres y apellidos: Persona de prueba\nTeléfono: 900000001\nFecha deseada: 08/12/2026\nColor: Rosa\nNota: Entrega por confirmar\n\n¿Me confirman la disponibilidad y la fecha, por favor? ¡Gracias!",
+      "intro": "Hola, ya preparé mi cotización COT-261202-CF78 en Expresiones. Soy Persona de prueba. ¿Me ayudan a confirmar stock y entrega?",
+      "spreadsheet": {
+        "sheetName": "Cotización",
+        "rows": [
+          [
+            "EXPRESIONES",
+            null,
+            "Cotización",
+            "COT-261202-CF78"
+          ],
+          [
+            "Cotización de productos",
+            null,
+            "Generada",
+            "02/12/2026 21:10"
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Producto",
+            "Cantidad",
+            "Precio unitario",
+            "Importe"
+          ],
+          [
+            "PAPEL DE PRUEBA · AZUL\nCaja rosa",
+            6,
+            4,
+            24
+          ],
+          [
+            "PAPEL DE PRUEBA · AZUL\nCaja rosa",
+            6,
+            4,
+            24
+          ],
+          [
+            "TARJETA DE PRUEBA\nPara ti",
+            2,
+            2.5,
+            5
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            "Subtotal",
+            53
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Nombres y apellidos",
+            "Persona de prueba",
+            null,
+            null
+          ],
+          [
+            "Teléfono",
+            "900000001",
+            null,
+            null
+          ],
+          [
+            "Entrega",
+            "Recojo en Huancayo",
+            null,
+            null
+          ],
+          [
+            "Fecha deseada",
+            "08/12/2026",
+            null,
+            null
+          ],
+          [
+            "Color",
+            "Rosa",
+            null,
+            null
+          ],
+          [
+            "Nota",
+            "Entrega por confirmar",
+            null,
+            null
+          ]
+        ]
+      },
+      "pdfText": "Página 1 de 1 Resumen de cotización - COT-261202-CF78 02/12/2026 21:10 · Cotización comercial sin valor tributario Descripción Unidad Cantidad Precio unitario Importe PAPEL DE PRUEBA · AZUL Caja rosa PAQUETE 6 S/ 4.00 S/ 24.00 PAPEL DE PRUEBA · AZUL Caja rosa PAQUETE 6 S/ 4.00 S/ 24.00 TARJETA DE PRUEBA Para ti UNIDAD 2 S/ 2.50 S/ 5.00 Subtotal de productos S/ 53.00 Entrega Recojo gratis Total S/ 53.00 Coordinación Nombres y apellidos Persona de prueba Teléfono 900000001 Fecha deseada 08/12/2026 Color Rosa Nota Entrega por confirmar"
+    },
+    {
+      "id": "COT-261202-CF78",
+      "lines": [
+        {
+          "productId": "papel-qa",
+          "variantId": "crema",
+          "quantity": 6,
+          "customization": ""
+        },
+        {
+          "productId": "papel-qa",
+          "variantId": "azul",
+          "quantity": 6,
+          "customization": ""
+        },
+        {
+          "productId": "tarjeta-qa",
+          "variantId": null,
+          "quantity": 1,
+          "customization": ""
+        }
+      ],
+      "details": {
+        "name": "Persona sintética",
+        "phone": "900000002",
+        "deliveryMethod": "shalom",
+        "destination": "Ignorada con agencia",
+        "agency": {
+          "id": "agencia-qa",
+          "name": "Agencia de prueba",
+          "locality": "Distrito de prueba",
+          "address": "Avenida de prueba 100",
+          "coordinates": [
+            -12.125,
+            -75.5
+          ]
+        },
+        "desiredDate": "2027-01-04",
+        "note": "",
+        "customFields": {}
+      },
+      "message": "Resumen de cotización - COT-261202-CF78\n\n• PAPEL DE PRUEBA · 12 × PAQUETE · S/ 66.00\n  - 6 × CREMA · S/ 6.00 c/u\n  - 6 × AZUL · S/ 5.00 c/u\n\n• TARJETA DE PRUEBA · 1 × UNIDAD · S/ 2.50\n\nSubtotal de productos: S/ 68.50\nTransporte y embalaje: S/ 5.00\nTotal: S/ 73.50\n\nNombres y apellidos: Persona sintética\nTeléfono: 900000002\nEntrega: Envío por Shalom\nAgencia Shalom: Agencia de prueba\nUbicación: Distrito de prueba\nDirección: Avenida de prueba 100\nFecha deseada: 04/01/2027\n\n¿Me confirman la disponibilidad y la fecha, por favor? ¡Gracias!",
+      "intro": "Hola, ya preparé mi cotización COT-261202-CF78 en Expresiones. Soy Persona sintética. ¿Me ayudan a confirmar stock y entrega?",
+      "spreadsheet": {
+        "sheetName": "Cotización",
+        "rows": [
+          [
+            "EXPRESIONES",
+            null,
+            "Cotización",
+            "COT-261202-CF78"
+          ],
+          [
+            "Cotización de productos",
+            null,
+            "Generada",
+            "02/12/2026 21:10"
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Producto",
+            "Cantidad",
+            "Precio unitario",
+            "Importe"
+          ],
+          [
+            "PAPEL DE PRUEBA · CREMA",
+            6,
+            6,
+            36
+          ],
+          [
+            "PAPEL DE PRUEBA · AZUL",
+            6,
+            5,
+            30
+          ],
+          [
+            "TARJETA DE PRUEBA",
+            1,
+            2.5,
+            2.5
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            "Subtotal",
+            68.5
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Nombres y apellidos",
+            "Persona sintética",
+            null,
+            null
+          ],
+          [
+            "Teléfono",
+            "900000002",
+            null,
+            null
+          ],
+          [
+            "Entrega",
+            "Envío por Shalom",
+            null,
+            null
+          ],
+          [
+            "Agencia Shalom",
+            "Agencia de prueba",
+            null,
+            null
+          ],
+          [
+            "Ubicación",
+            "Distrito de prueba",
+            null,
+            null
+          ],
+          [
+            "Dirección",
+            "Avenida de prueba 100",
+            null,
+            null
+          ],
+          [
+            "Geolocalización",
+            "https://www.google.com/maps/search/?api=1&query=-12.125,-75.5",
+            null,
+            null
+          ],
+          [
+            "Fecha deseada",
+            "04/01/2027",
+            null,
+            null
+          ]
+        ]
+      },
+      "pdfText": "Página 1 de 1 Resumen de cotización - COT-261202-CF78 02/12/2026 21:10 · Cotización comercial sin valor tributario Descripción Unidad Cantidad Precio unitario Importe PAPEL DE PRUEBA · CREMA PAQUETE 6 S/ 6.00 S/ 36.00 PAPEL DE PRUEBA · AZUL PAQUETE 6 S/ 5.00 S/ 30.00 TARJETA DE PRUEBA UNIDAD 1 S/ 2.50 S/ 2.50 Subtotal de productos S/ 68.50 Transporte y embalaje S/ 5.00 Total S/ 73.50 Coordinación Nombres y apellidos Persona sintética Teléfono 900000002 Entrega Envío por Shalom Agencia Agencia de prueba Ubicación Distrito de prueba Dirección Avenida de prueba 100 Fecha deseada 04/01/2027"
+    },
+    {
+      "id": "COT-261202-CF78",
+      "lines": [
+        {
+          "productId": "papel-qa",
+          "variantId": null,
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "papel-qa",
+          "variantId": "azul",
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "tarjeta-qa",
+          "variantId": null,
+          "quantity": 98,
+          "customization": ""
+        }
+      ],
+      "details": {
+        "name": "",
+        "phone": "",
+        "deliveryMethod": "shalom",
+        "destination": "  Lima  ",
+        "desiredDate": null,
+        "note": "",
+        "customFields": {}
+      },
+      "message": "Resumen de cotización - COT-261202-CF78\n\n• PAPEL DE PRUEBA · 2 × PAQUETE · S/ 10.00\n  S/ 5.00 c/u\n  - 1 × PAQUETE\n  - 1 × AZUL\n\n• TARJETA DE PRUEBA · 98 × UNIDAD · S/ 245.00\n  S/ 2.50 c/u\n\nSubtotal de productos: S/ 255.00\nTransporte y embalaje: S/ 7.00\nTotal: S/ 262.00\n\nNombres y apellidos: \nTeléfono: \nEntrega: Envío por Shalom a Lima\nFecha deseada: no registrada\n\n¿Me confirman la disponibilidad y la fecha, por favor? ¡Gracias!",
+      "intro": "Hola, ya preparé mi cotización COT-261202-CF78 en Expresiones. ¿Me ayudan a confirmar stock y entrega?",
+      "spreadsheet": {
+        "sheetName": "Cotización",
+        "rows": [
+          [
+            "EXPRESIONES",
+            null,
+            "Cotización",
+            "COT-261202-CF78"
+          ],
+          [
+            "Cotización de productos",
+            null,
+            "Generada",
+            "02/12/2026 21:10"
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Producto",
+            "Cantidad",
+            "Precio unitario",
+            "Importe"
+          ],
+          [
+            "PAPEL DE PRUEBA",
+            1,
+            5,
+            5
+          ],
+          [
+            "PAPEL DE PRUEBA · AZUL",
+            1,
+            5,
+            5
+          ],
+          [
+            "TARJETA DE PRUEBA",
+            98,
+            2.5,
+            245
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            "Subtotal",
+            255
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Nombres y apellidos",
+            "",
+            null,
+            null
+          ],
+          [
+            "Teléfono",
+            "",
+            null,
+            null
+          ],
+          [
+            "Entrega",
+            "Envío por Shalom a Lima",
+            null,
+            null
+          ],
+          [
+            "Fecha deseada",
+            "No registrada",
+            null,
+            null
+          ]
+        ]
+      },
+      "pdfText": "Página 1 de 1 Resumen de cotización - COT-261202-CF78 02/12/2026 21:10 · Cotización comercial sin valor tributario Descripción Unidad Cantidad Precio unitario Importe PAPEL DE PRUEBA PAQUETE 1 S/ 5.00 S/ 5.00 PAPEL DE PRUEBA · AZUL PAQUETE 1 S/ 5.00 S/ 5.00 TARJETA DE PRUEBA UNIDAD 98 S/ 2.50 S/ 245.00 Subtotal de productos S/ 255.00 Transporte y embalaje S/ 7.00 Total S/ 262.00 Coordinación Nombres y apellidos — Teléfono — Entrega Envío por Shalom a Lima Fecha deseada No registrada"
+    },
+    {
+      "id": "COT-261202-CF78",
+      "lines": [],
+      "details": {
+        "name": "",
+        "phone": "",
+        "deliveryMethod": "shalom",
+        "destination": "",
+        "agency": {
+          "id": "solo-id",
+          "name": "",
+          "locality": "",
+          "address": ""
+        },
+        "desiredDate": null,
+        "note": "",
+        "customFields": {
+          "Etiqueta QA": "Nota de ejemplo"
+        }
+      },
+      "message": "Resumen de cotización - COT-261202-CF78\n\nSubtotal de productos: S/ 0.00\nTransporte y embalaje: S/ 0.00\nTotal: S/ 0.00\n\nNombres y apellidos: \nTeléfono: \nEntrega: Envío por Shalom\nAgencia Shalom: \nUbicación: \nDirección: \nFecha deseada: no registrada\nEtiqueta QA: Nota de ejemplo\n\n¿Me confirman la disponibilidad y la fecha, por favor? ¡Gracias!",
+      "intro": "Hola, ya preparé mi cotización COT-261202-CF78 en Expresiones. ¿Me ayudan a confirmar stock y entrega?",
+      "spreadsheet": {
+        "sheetName": "Cotización",
+        "rows": [
+          [
+            "EXPRESIONES",
+            null,
+            "Cotización",
+            "COT-261202-CF78"
+          ],
+          [
+            "Cotización de productos",
+            null,
+            "Generada",
+            "02/12/2026 21:10"
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Producto",
+            "Cantidad",
+            "Precio unitario",
+            "Importe"
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            "Subtotal",
+            0
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "Nombres y apellidos",
+            "",
+            null,
+            null
+          ],
+          [
+            "Teléfono",
+            "",
+            null,
+            null
+          ],
+          [
+            "Entrega",
+            "Envío por Shalom",
+            null,
+            null
+          ],
+          [
+            "Agencia Shalom",
+            "",
+            null,
+            null
+          ],
+          [
+            "Ubicación",
+            "",
+            null,
+            null
+          ],
+          [
+            "Dirección",
+            "",
+            null,
+            null
+          ],
+          [
+            "Fecha deseada",
+            "No registrada",
+            null,
+            null
+          ],
+          [
+            "Etiqueta QA",
+            "Nota de ejemplo",
+            null,
+            null
+          ]
+        ]
+      },
+      "pdfText": "Página 1 de 1 Resumen de cotización - COT-261202-CF78 02/12/2026 21:10 · Cotización comercial sin valor tributario Descripción Unidad Cantidad Precio unitario Importe Subtotal de productos S/ 0.00 Transporte y embalaje S/ 0.00 Total S/ 0.00 Coordinación Nombres y apellidos — Teléfono — Entrega Envío por Shalom Agencia — Ubicación — Dirección — Fecha deseada No registrada Etiqueta QA Nota de ejemplo"
+    }
+  ]
+}

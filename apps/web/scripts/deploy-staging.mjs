@@ -20,6 +20,7 @@ assert.ok(
     'migracion/fase-1-base-web',
     'migracion/fase-2-backups-supabase',
     'migracion/fase-3-contratos-supabase',
+    'migracion/fase-4-dominio-typescript',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
