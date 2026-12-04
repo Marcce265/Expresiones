@@ -521,6 +521,18 @@ async function verifyPages(base) {
   );
 }
 
+async function waitForFunctionRoute(url, options = {}) {
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const response = await fetch(url, options);
+    if (attempt === 12 || ![404, 405].includes(response.status))
+      return response;
+    await response.body?.cancel();
+    if (attempt === 1)
+      console.log(`Esperando propagación de la ruta ${url.pathname}.`);
+    await delay(2500);
+  }
+}
+
 async function verifyCoordination(base, product) {
   const page = await fetch(new URL('/coordinar/', base), {
     signal: AbortSignal.timeout(5000),
@@ -559,7 +571,7 @@ async function verifyCoordination(base, product) {
     ],
   ]);
   const send = (selection) =>
-    fetch(new URL('/api/coordination', base), {
+    waitForFunctionRoute(new URL('/api/coordination', base), {
       method: 'POST',
       headers: {
         Origin: new URL(base).origin,
@@ -607,12 +619,14 @@ async function verifyCoordination(base, product) {
 async function verifyConsentAvailability(base) {
   const url = new URL('/api/consent', base);
   const enabled = url.origin === stagingUrl;
-  const config = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  const config = await waitForFunctionRoute(url, {
+    signal: AbortSignal.timeout(5000),
+  });
   assert.equal(config.status, enabled ? 200 : 403);
   if (!enabled) return;
   const { sitekey } = await config.json();
   assert.match(sitekey, /^0x[\w-]+$/u);
-  const invalid = await fetch(url, {
+  const invalid = await waitForFunctionRoute(url, {
     method: 'POST',
     signal: AbortSignal.timeout(10_000),
     headers: { Origin: url.origin, 'Content-Type': 'application/json' },
