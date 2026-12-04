@@ -154,6 +154,22 @@ test('valida aceptación y guarda una cotización de recojo con salidas para Wha
   await page.getByRole('button', { name: 'Compartir mensaje' }).click();
   await expect(page.getByText(/El mensaje está seleccionado/u)).toHaveCount(0);
   await page.evaluate(() =>
+    Object.defineProperty(navigator, 'share', {
+      value: async (shared: ShareData) => {
+        document.body.dataset['sharedQuote'] = shared.text;
+      },
+    }),
+  );
+  await page.getByRole('button', { name: 'Compartir mensaje' }).click();
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-shared-quote',
+    await summary.inputValue(),
+  );
+  await expect(
+    page.getByRole('link', { name: 'Abrir WhatsApp' }),
+  ).not.toHaveAttribute('target', '_blank');
+
+  await page.evaluate(() =>
     Object.defineProperty(navigator, 'share', { value: undefined }),
   );
   await page.getByRole('button', { name: 'Compartir mensaje' }).click();
