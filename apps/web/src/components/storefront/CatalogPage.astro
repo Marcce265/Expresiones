@@ -1,0 +1,71 @@
+---
+import PublicPage from './PublicPage.astro';
+import { modules, productPath } from '../../lib/routes';
+import { seoCatalog } from '../../lib/catalog/seo-snapshot';
+
+interface Props {
+  module?: keyof typeof modules;
+}
+const slug = Astro.props.module;
+const selected = slug && modules[slug];
+const title = selected?.name ?? 'Catálogo';
+const cards = selected
+  ? seoCatalog.items.filter((product) => product.category === selected.category)
+  : seoCatalog.items;
+---
+
+<PublicPage
+  title={title}
+  description={
+    selected
+      ? `Explora ${selected.name.toLowerCase()} en el catálogo de Expresiones.`
+      : 'Catálogo de materiales, ramos y regalos personalizados de Expresiones.'
+  }
+  path={slug ? `/catalogo/${slug}/` : '/catalogo/'}
+  parent={selected ? { name: 'Catálogo', href: '/catalogo/' } : undefined}
+>
+  <nav class="module-links" aria-label="Módulos del catálogo">
+    {Object.entries(modules).map(([id, { name }]) => (
+      <a
+        class="quick-chip"
+        href={`/catalogo/${id}/`}
+        aria-current={id === slug ? 'page' : undefined}
+      >
+        {name}
+      </a>
+    ))}
+  </nav>
+  {cards.length ? (
+    <div class="product-grid">
+      {cards.map((card) => (
+        <article class="product-card">
+          {card.thumbnail && (
+            <div class="product-media">
+              <img
+                width="480"
+                height="480"
+                src={card.thumbnail}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          )}
+          <div class="product-copy">
+            <h2>
+              <a class="catalog-link" href={productPath(card.id)}>
+                {card.caption}
+              </a>
+            </h2>
+            <p>
+              {card.label === card.caption ? `Por ${card.unit}` : card.label}
+            </p>
+            <p class="product-price">S/ {(card.priceCents / 100).toFixed(2)}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <p>Por el momento no hay productos publicados en este módulo.</p>
+  )}
+</PublicPage>

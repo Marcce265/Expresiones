@@ -35,7 +35,9 @@ test('El teclado permite saltar al contenido y manejar el diálogo @e2e', async 
   await expect(
     dialog.getByRole('button', { name: 'Cerrar guía de Jashy' }),
   ).toBeFocused();
-  await dialog.getByRole('button', { name: 'Siguiente' }).press('Enter');
+  const next = dialog.getByRole('button', { name: 'Siguiente' });
+  await expect(next).toBeEnabled();
+  await next.press('Enter');
   await expect(dialog.getByRole('heading', { name: 'Inicio' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Atrás' }).press('Enter');
   await expect(

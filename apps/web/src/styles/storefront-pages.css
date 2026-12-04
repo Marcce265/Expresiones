@@ -1,0 +1,72 @@
+.storefront-page {
+  padding-block: 1.5rem 3rem;
+  min-height: 50vh;
+}
+
+.storefront-page h1 {
+  overflow-wrap: anywhere;
+}
+
+.storefront-page .breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.65rem;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  list-style: none;
+}
+
+.breadcrumbs li + li::before {
+  content: '/';
+  margin-inline-end: 0.65rem;
+}
+
+.storefront-copy {
+  max-width: 68ch;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.storefront-copy h2 {
+  margin-block: 1.5rem 0.4rem;
+}
+
+.module-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem 1.5rem;
+}
+
+.catalog-link {
+  color: inherit;
+  font-weight: 600;
+}
+
+.catalog-detail {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.catalog-detail figure {
+  margin: 0;
+}
+
+.catalog-detail img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.catalog-detail .store-button {
+  width: fit-content;
+}
+
+@media (min-width: 620px) {
+  .catalog-detail:has(figure) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

@@ -9,11 +9,13 @@ interface Props {
 const { placement } = Astro.props;
 
 const destinations = [
-  { label: 'Inicio', icon: 'home', href: '/', active: true },
-  { label: 'Catálogo', icon: 'grid', href: '/#catalogo', active: false },
-  { label: 'Carrito', icon: 'cart', href: '/#carrito', active: false },
-  { label: 'Ayuda', icon: 'help', href: '/#ayuda', active: false },
+  { label: 'Inicio', icon: 'home', href: '/' },
+  { label: 'Catálogo', icon: 'grid', href: '/catalogo/' },
+  { label: 'Carrito', icon: 'cart', href: '/carrito/' },
+  { label: 'Ayuda', icon: 'help', href: '/ayuda/' },
 ] as const;
+const current = (href: string) =>
+  Astro.url.pathname === href ? 'page' : undefined;
 ---
 
 {placement !== 'bottom' && (
@@ -24,7 +26,12 @@ const destinations = [
       </a>
       <nav aria-label="Principal">
         {destinations.slice(1).map(({ label, icon, href }) => (
-          <a class="icon-button" href={href} aria-label={label}>
+          <a
+            class="icon-button"
+            href={href}
+            aria-label={label}
+            aria-current={current(href)}
+          >
             <Icon name={icon} />
           </a>
         ))}
@@ -41,22 +48,28 @@ const destinations = [
         />
       </a>
       <nav aria-label="Principal">
-        <a href="/" aria-current="page">
+        <a href="/" aria-current={current('/')}>
           <Icon name="home" size={19} /> Inicio
         </a>
         <div class="nav-divider">PARA EMPRENDER</div>
-        <a href="/#catalogo" data-filter="materials">
+        <a
+          href="/catalogo/materiales/"
+          aria-current={current('/catalogo/materiales/')}
+        >
           <Icon name="sparkles" size={19} /> Materiales
         </a>
-        <a href="/#catalogo" data-filter="korean_paper">
+        <a
+          href="/catalogo/papel-coreano/"
+          aria-current={current('/catalogo/papel-coreano/')}
+        >
           <Icon name="layers" size={19} /> Papel Coreano
         </a>
         <div class="nav-divider">MI PEDIDO</div>
-        <a href="/#carrito">
+        <a href="/carrito/" aria-current={current('/carrito/')}>
           <Icon name="cart" size={19} /> Carrito
         </a>
         <div class="nav-divider">SOPORTE</div>
-        <a href="/#ayuda">
+        <a href="/ayuda/" aria-current={current('/ayuda/')}>
           <Icon name="help" size={19} /> Ayuda
         </a>
       </nav>
@@ -70,8 +83,8 @@ const destinations = [
 )}
 {placement === 'bottom' && (
   <nav class="store-tablet-nav" aria-label="Principal">
-    {destinations.map(({ label, icon, href, active }) => (
-      <a href={href} aria-current={active ? 'page' : undefined}>
+    {destinations.map(({ label, icon, href }) => (
+      <a href={href} aria-current={current(href)}>
         <span>
           <Icon name={icon} />
         </span>

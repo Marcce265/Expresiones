@@ -215,6 +215,7 @@ jobs:
        github.ref == 'refs/heads/migracion/fase-4-dominio-typescript' ||
        github.ref == 'refs/heads/migracion/fase-5-paridad-visual' ||
        github.ref == 'refs/heads/migracion/fase-6-catalogo-cache' ||
+       github.ref == 'refs/heads/migracion/fase-7-rutas-seo' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -233,8 +234,15 @@ jobs:
       - name: Construir y auditar el artefacto
         env:
           APP_STAGE: ${{ github.ref_name == 'migracion/astro-web' && 'staging' || 'preview' }}
+          CATALOG_STAGING_PUBLISHABLE_KEY: ${{ secrets.CATALOG_STAGING_PUBLISHABLE_KEY }}
         run: |
-          pnpm -C apps/web build
+          if [[ "$APP_STAGE" == 'staging' ]]; then
+            node apps/web/scripts/build-catalog-seo.mjs
+            test -f apps/web/dist/producto/fase6-muestra-catalogo/index.html
+          else
+            pnpm -C apps/web build
+            test ! -e apps/web/dist/producto/fase6-muestra-catalogo/index.html
+          fi
           pnpm -C apps/web verify:bundle
       - name: Publicar y verificar el despliegue aislado
         env:

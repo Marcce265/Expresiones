@@ -5,6 +5,7 @@ import ProductCard from '../components/storefront/ProductCard.astro';
 import StoreFooter from '../components/storefront/StoreFooter.astro';
 import StoreDialog from '../components/storefront/StoreDialog.astro';
 import JashyGuide from '../components/storefront/JashyGuide.astro';
+import { productPath } from '../lib/routes';
 import heroSmall from '../assets/storefront/hero-440.webp';
 import heroLarge from '../assets/storefront/hero-760.webp';
 import logo from '../assets/storefront/logo.webp';
@@ -18,6 +19,7 @@ import papel from '../assets/storefront/papel.webp';
 
 const products = [
   {
+    slug: 'limpiapipas-premium-8mm',
     label: 'VERDE MILITAR',
     caption: 'LIMPIAPIPAS PREMIUM 8 MM',
     unit: 'PAQUETE',
@@ -26,6 +28,7 @@ const products = [
     category: 'materials',
   },
   {
+    slug: 'cinta-satinada-100m',
     label: 'N.°1 BLANCO',
     caption: 'CINTA SATINADA 100 M',
     unit: 'ROLLO',
@@ -34,6 +37,7 @@ const products = [
     category: 'materials',
   },
   {
+    slug: 'coronitas-decorativas',
     label: 'CORONITA 3 CM · DORADO',
     caption: 'CORONITA 3 CM · DORADO',
     unit: 'UNIDAD',
@@ -42,6 +46,7 @@ const products = [
     category: 'materials',
   },
   {
+    slug: 'corona-perlada-plateada',
     label: 'CORONA PERLADA · PLATEADO',
     caption: 'CORONA PERLADA · PLATEADO',
     unit: 'UNIDAD',
@@ -50,6 +55,7 @@ const products = [
     category: 'materials',
   },
   {
+    slug: 'corona-dorada-perlada-5cm',
     label: 'CORONA PERLADA 5 CM · DORADO',
     caption: 'CORONA PERLADA 5 CM · DORADO',
     unit: 'UNIDAD',
@@ -58,6 +64,7 @@ const products = [
     category: 'materials',
   },
   {
+    slug: 'papel-leche-cortado',
     label: 'PAPEL LECHE CORTADO',
     caption: 'PAPEL COREANO',
     unit: 'PAQUETE',
@@ -89,6 +96,8 @@ const benefits = [
   title="Expresiones"
   description="Materiales para manualidades y cotizaciones de Expresiones."
   layout="store"
+  path="/"
+  image={heroLarge.src}
 >
   <div class="store-width home-content">
     <div class="tablet-home-header">
@@ -177,14 +186,14 @@ const benefits = [
           </h2>
           <p>Los favoritos de nuestros artesanos y decoradores</p>
         </div>
-        <a href="#catalogo" data-filter="all" class="store-button">
+        <a href="/catalogo/" class="store-button">
           <Icon name="grid" size={17} /> Ver todo el catálogo
         </a>
       </div>
       <p id="catalog-status" class="visually-hidden" role="status"></p>
       <div class="product-grid">
         {products.map((product) => (
-          <ProductCard {...product} />
+          <ProductCard {...product} href={productPath(product.slug)} />
         ))}
       </div>
       <div class="empty-state" hidden>
@@ -195,35 +204,15 @@ const benefits = [
     </section>
   </div>
   <StoreFooter />
-  <a href="#jashy" class="jashy-launcher" aria-label="Abrir guía de Jashy">
+  <a
+    href="/ayuda/#guia"
+    data-dialog="jashy"
+    class="jashy-launcher"
+    aria-label="Abrir guía de Jashy"
+  >
     <img src={jashy.src} width="76" height="70" alt="" />
   </a>
   <JashyGuide />
-  <StoreDialog id="carrito" title="Carrito">
-    <div class="empty-state">
-      <Icon name="cart" size={32} />
-      <h3>Tu carrito está vacío</h3>
-      <p>Explora el catálogo y elige tus materiales.</p>
-      <a class="store-button" href="#catalogo" data-filter="all">
-        Ver catálogo
-      </a>
-    </div>
-  </StoreDialog>
-  <StoreDialog id="ayuda" title="Ayuda">
-    <p>
-      Coordina tu cotización para recojo en Huancayo o envío a una agencia
-      Shalom.
-    </p>
-    <a class="store-button" href="https://wa.me/51956744914">
-      Contáctanos
-    </a>
-  </StoreDialog>
-  <StoreDialog id="privacidad" title="Política de privacidad">
-    <p>
-      La tienda funciona sin cuentas de clientes. Los datos de coordinación se
-      usan para atender tu cotización.
-    </p>
-  </StoreDialog>
   <StoreDialog id="producto" title="Producto">
     <div class="dialog-product"></div>
   </StoreDialog>
@@ -384,13 +373,20 @@ const benefits = [
         photo.src = product.dataset['detail'];
         photo.addEventListener('error', () => photo.remove(), { once: true });
       }
-      body?.replaceChildren(...(photo ? [photo, price] : [price]));
+      const details = document.createElement('a');
+      details.href = product.dataset['href'] ?? '/catalogo/';
+      details.textContent = 'Ver ficha del producto';
+      body?.replaceChildren(
+        ...(photo ? [photo, price, details] : [price, details]),
+      );
       open(articleDialog);
       return;
     }
     const link = event.target.closest<HTMLAnchorElement>('a[href*="#"]');
     if (!link) return;
-    const dialog = document.getElementById(link.hash.slice(1));
+    const dialog = document.getElementById(
+      link.dataset['dialog'] ?? link.hash.slice(1),
+    );
     if (dialog instanceof HTMLDialogElement) {
       event.preventDefault();
       open(dialog);

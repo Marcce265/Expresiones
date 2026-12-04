@@ -9,6 +9,7 @@ interface Props {
   price: string;
   image: ImageMetadata;
   category: string;
+  href: string;
   crop?: 'contain' | 'cover';
 }
 const {
@@ -18,11 +19,17 @@ const {
   price,
   image,
   category,
+  href,
   crop = 'cover',
 } = Astro.props;
 ---
 
-<article class="product-card" data-product data-category={category}>
+<article
+  class="product-card"
+  data-product
+  data-category={category}
+  data-href={href}
+>
   <div
     class:list={[
       'product-media',
@@ -53,6 +60,9 @@ const {
   <div class="product-copy">
     <p class="product-caption">{caption}</p>
     <h3>{label}</h3>
+    <noscript>
+      <a href={href}>Ver ficha del producto</a>
+    </noscript>
     <p class="product-unit">Por {unit}</p>
     <div class="product-price">
       <span>{price}</span>

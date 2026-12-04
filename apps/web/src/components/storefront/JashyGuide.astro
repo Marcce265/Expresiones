@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import JashyControls from './JashyControls.svelte';
 import assistant from '../../assets/storefront/jashy.webp';
 import book from '../../assets/storefront/jashy-book.webp';
 import writing from '../../assets/storefront/jashy-writing.webp';
@@ -44,7 +45,7 @@ const steps = [
       <button class="guide-link" type="button" data-guide-back hidden>
         Atrás
       </button>
-      <button class="store-button" type="button" data-guide-next>
+      <button class="store-button" type="button" data-guide-next disabled>
         Siguiente
       </button>
     </form>
@@ -65,51 +66,5 @@ const steps = [
       ></span>
     ))}
   </template>
+  <JashyControls client:visible />
 </dialog>
-
-<script>
-  const guide = document.querySelector<HTMLDialogElement>('#jashy');
-  const steps = guide
-    ?.querySelector('template')
-    ?.content.querySelectorAll<HTMLElement>('span');
-  const counter = guide?.querySelector('.guide-step');
-  const title = guide?.querySelector('#jashy-title');
-  const message = guide?.querySelector('.guide-message');
-  const portrait = guide?.querySelector<HTMLImageElement>('.guide-portrait');
-  const back = guide?.querySelector<HTMLButtonElement>('[data-guide-back]');
-  const next = guide?.querySelector<HTMLButtonElement>('[data-guide-next]');
-  let index = 0;
-
-  function show(step: number) {
-    const current = steps?.[step];
-    if (
-      !current ||
-      !steps ||
-      !counter ||
-      !title ||
-      !message ||
-      !portrait ||
-      !back ||
-      !next
-    )
-      return;
-    index = step;
-    counter.textContent = `Jashy · Guía ${index + 1}/${steps.length}`;
-    title.textContent = current.dataset['title'] ?? '';
-    message.textContent = current.dataset['message'] ?? '';
-    const src = current.dataset['portrait'];
-    if (src && portrait.getAttribute('src') !== src) portrait.src = src;
-    back.hidden = step === 0;
-    next.textContent = step + 1 === steps.length ? 'Listo' : 'Siguiente';
-  }
-
-  back?.addEventListener('click', () => {
-    show(index - 1);
-    if (!index) next?.focus();
-  });
-  next?.addEventListener('click', () => {
-    if (index + 1 === steps?.length) guide?.close();
-    else show(index + 1);
-  });
-  guide?.addEventListener('close', () => show(0));
-</script>

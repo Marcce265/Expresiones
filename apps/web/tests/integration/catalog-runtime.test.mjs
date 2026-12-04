@@ -118,5 +118,37 @@ test(
     assert.ok(lifetime > 0 && lifetime <= 50_000);
     assert.equal(await unchanged.text(), '');
     assert.equal(reads, 1);
+
+    const product = new URL('/producto/papel-qa/', url);
+    const answer = await fetch(product);
+    assert.equal(answer.status, 200, logs);
+    assert.match(answer.headers.get('X-Robots-Tag') ?? '', /noindex/u);
+    const article = await answer.text();
+    assert.match(
+      article,
+      /<link rel="canonical" href="https:\/\/expresiones-astro-staging\.pages\.dev\/producto\/papel-qa\/"/u,
+    );
+    assert.match(article, /<h1>[^<]+<\/h1>/u);
+    assert.match(article, /"@type":"Product"/u);
+    assert.doesNotMatch(
+      article,
+      /SEO_PRODUCT_|ficha-del-catalogo|aggregateRating|InStock/u,
+    );
+    const head = await fetch(product, { method: 'HEAD' });
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), '');
+    const missing = await fetch(new URL('/producto/inexistente-qa/', url));
+    assert.equal(missing.status, 404);
+    assert.match(await missing.text(), /Producto no disponible/u);
+    const template = await fetch(new URL('/plantilla-interna/producto/', url));
+    assert.equal(template.status, 404);
+    assert.doesNotMatch(await template.text(), /SEO_PRODUCT_/u);
+
+    const sitemap = await fetch(new URL('/sitemap.xml', url));
+    const xml = await sitemap.text();
+    assert.match(xml, /\/producto\/papel-qa\/<\/loc>/u);
+    assert.match(xml, /\/producto\/cinta-satinada-100m\/<\/loc>/u);
+    assert.doesNotMatch(xml, /\/admin\//u);
+    assert.equal(reads, 1);
   },
 );

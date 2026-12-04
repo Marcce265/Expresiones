@@ -31,6 +31,7 @@ assert.ok(
     'migracion/fase-4-dominio-typescript',
     'migracion/fase-5-paridad-visual',
     'migracion/fase-6-catalogo-cache',
+    'migracion/fase-7-rutas-seo',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -288,6 +289,59 @@ async function verifyPages(base) {
     console.log('Miniatura y detalle WebP verificados con caché inmutable.');
     break;
   }
+
+  for (const [path, needle] of [
+    ['/ayuda/', 'Guía de Jashy'],
+    ['/privacidad/', 'Política de Privacidad'],
+    ['/producto/cinta-satinada-100m/', 'application/ld+json'],
+    ['/producto/fase6-muestra-catalogo/', 'Cinta de prueba del catálogo'],
+    ['/sitemap.xml', '/producto/fase6-muestra-catalogo/'],
+  ]) {
+    for (let attempt = 1; attempt <= 12; attempt++) {
+      const page = await fetch(new URL(path, base), {
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!page.ok && attempt < 12) {
+        await page.body?.cancel();
+        await delay(5000);
+        continue;
+      }
+      assert.equal(page.status, 200, path);
+      const body = await page.text();
+      assert.ok(body.toLowerCase().includes(needle.toLowerCase()), path);
+      if (path === '/sitemap.xml') {
+        assert.ok(
+          !body.includes('/admin/'),
+          'Administración apareció en el sitemap.',
+        );
+      } else {
+        assert.match(page.headers.get('X-Robots-Tag') ?? '', /noindex/u);
+        assert.ok(
+          body.includes(
+            `<link rel="canonical" href="https://expresiones-astro-staging.pages.dev${path}"`,
+          ),
+          path,
+        );
+      }
+      break;
+    }
+  }
+  const unavailable = await fetch(
+    new URL('/producto/producto-que-no-existe-qa/', base),
+  );
+  assert.equal(unavailable.status, 404);
+  const legacy = await fetch(new URL('/privacy.html', base), {
+    redirect: 'manual',
+  });
+  assert.equal(legacy.status, 301);
+  assert.equal(
+    new URL(legacy.headers.get('Location'), base).pathname,
+    '/privacidad/',
+  );
+  console.log(
+    `Rutas, ficha nueva, sitemap, 404 y compatibilidad legal verificados en ${base}`,
+  );
 }
 
 // El primer preview de un proyecto vacío puede llegar antes que su certificado wildcard.

@@ -1,0 +1,57 @@
+---
+import PublicPage from './PublicPage.astro';
+import {
+  productDescription,
+  productSchema,
+} from '../../lib/catalog/product-page';
+import type { CatalogCard } from '../../lib/catalog/document';
+import { contactUrl, productPath } from '../../lib/routes';
+
+interface Props {
+  card: CatalogCard;
+  template?: boolean;
+}
+const { card, template } = Astro.props;
+const site = Astro.site!;
+const path = productPath(card.id);
+const image = card.detail || card.thumbnail;
+---
+
+<PublicPage
+  title={card.caption}
+  description={productDescription(card)}
+  path={path}
+  parent={{ name: 'Catálogo', href: '/catalogo/' }}
+  image={image ?? undefined}
+  product
+>
+  <div class="catalog-detail">
+    {image && (
+      <figure data-product-photo>
+        <img
+          src={image}
+          width="1200"
+          height="1200"
+          alt={card.caption}
+          decoding="async"
+        />
+      </figure>
+    )}
+    <div class="storefront-copy">
+      {card.label !== card.caption && <p data-product-label>{card.label}</p>}
+      <p data-product-price>
+        <strong>S/ {(card.priceCents / 100).toFixed(2)}</strong> · Por{' '}
+        {card.unit}
+      </p>
+      <a class="store-button" href={contactUrl}>
+        Consultar por WhatsApp
+      </a>
+    </div>
+  </div>
+  <script
+    type="application/ld+json"
+    data-product-schema
+    set:html={productSchema(card, site)}
+  />
+  {template && <span hidden data-product-template></span>}
+</PublicPage>

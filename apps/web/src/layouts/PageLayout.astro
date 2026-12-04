@@ -4,14 +4,21 @@ import SiteNavigation from '../components/storefront/SiteNavigation.astro';
 import headingFont from '../assets/fonts/lora-medium.woff2?url';
 import accentFont from '../assets/fonts/lora-italic.woff2?url';
 import bodyFont from '../assets/fonts/montserrat-regular.woff2?url';
+import logo from '../assets/storefront/logo.webp';
 
 interface Props {
   title: string;
   description: string;
   layout?: 'store' | 'admin';
+  path?: string;
+  image?: string | undefined;
+  privatePage?: boolean;
+  product?: boolean;
 }
 
-const { title, description, layout } = Astro.props;
+const { title, description, layout, path, privatePage, product } = Astro.props;
+const canonical = path && new URL(path, Astro.site).href;
+const image = new URL(Astro.props.image || logo.src, Astro.site).href;
 ---
 
 <!doctype html>
@@ -21,6 +28,23 @@ const { title, description, layout } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
+    {privatePage && <meta name="googlebot" content="noindex, nofollow" />}
+    {canonical && (
+      <>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:site_name" content="Expresiones" />
+        <meta property="og:locale" content="es_PE" />
+        <meta property="og:type" content={product ? 'product' : 'website'} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={image} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={image} />
+      </>
+    )}
     {layout === 'store' && (
       <>
         <link
