@@ -2,6 +2,7 @@ interface ConsentBindings {
   CONSENT_STAGING_SUPABASE_URL?: string;
   CONSENT_STAGING_SUPABASE_SECRET?: string;
   CONSENT_TURNSTILE_SECRET?: string;
+  CONSENT_TURNSTILE_SITE_KEY?: string;
   CONSENT_HASH_SECRET?: string;
 }
 
@@ -90,6 +91,17 @@ async function hashClient(address: string, secret: string) {
   ).join('');
 }
 
+export function onRequestGet({ request, env }: ConsentContext) {
+  if (new URL(request.url).origin !== origin) return response(403);
+  const sitekey = env.CONSENT_TURNSTILE_SITE_KEY;
+  if (!sitekey || !/^0x[\w-]+$/u.test(sitekey)) return response(503);
+
+  return Response.json(
+    { sitekey },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
 export async function onRequestPost({ request, env }: ConsentContext) {
   if (
     new URL(request.url).origin !== origin ||
@@ -112,7 +124,7 @@ export async function onRequestPost({ request, env }: ConsentContext) {
   if (
     supabase !== stagingSupabase ||
     !apiKey?.startsWith('sb_secret_') ||
-    !turnstile ||
+    !turnstile?.startsWith('0x') ||
     !hashSecret ||
     hashSecret.length < 32
   ) {
@@ -141,7 +153,7 @@ export async function onRequestPost({ request, env }: ConsentContext) {
           remoteip: address,
           idempotency_key: body.id,
         }),
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(4000),
       },
     );
@@ -168,7 +180,7 @@ export async function onRequestPost({ request, env }: ConsentContext) {
           consent_context: body.context,
           client_hash: await hashClient(address, hashSecret),
         }),
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(5000),
       },
     );

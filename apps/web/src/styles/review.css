@@ -1,0 +1,73 @@
+#quote-review [hidden] {
+  display: none;
+}
+#quote-review h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+#quote-review p {
+  overflow-wrap: anywhere;
+}
+.review-items {
+  padding: 0;
+  list-style: none;
+}
+.review-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.8rem;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid #e3dcd8;
+  overflow-wrap: anywhere;
+}
+.review-items li small {
+  grid-column: 1 / -1;
+}
+.review-amounts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.8rem;
+}
+.review-amounts dd {
+  text-align: right;
+}
+.review-details dd {
+  margin-bottom: 0.65rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.review-legal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.review-legal input {
+  margin: 0.15rem 0;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.review-legal a {
+  grid-column: 2;
+}
+#review-actions details {
+  margin-top: 1rem;
+}
+#review-actions textarea {
+  margin-top: 0.35rem;
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+}
+#review-actions details label {
+  display: block;
+  margin-top: 0.5rem;
+}
+.review-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+#review-status:not(:empty) {
+  font-weight: 650;
+}

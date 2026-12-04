@@ -6,34 +6,19 @@ import {
   type CoordinationOptions,
 } from '../../src/lib/coordination/protocol';
 import { deliveryOptions } from '../../src/lib/coordination/schedule';
-import { MAX_CART_LINES, MAX_LINE_QUANTITY } from '../../src/lib/domain/cart';
 import { parseStorefrontSnapshot } from '../../src/lib/domain/catalog';
 import { canRequest, resolveQuoteLines } from '../../src/lib/domain/pricing';
-import { productSlug } from '../../src/lib/routes';
 import { readPublicSnapshot, type CatalogContext } from '../catalog-runtime';
+import {
+  deliverySelection,
+  priceSignature,
+  quotedLines,
+} from '../quote/request';
 
-const identifier = z.string().max(100).regex(productSlug);
 const bodySchema = z.strictObject({
-  signature: z.string().max(30_000),
-  lines: z
-    .array(
-      z.strictObject({
-        productId: identifier,
-        variantId: identifier.nullable(),
-        quantity: z.int().min(1).max(MAX_LINE_QUANTITY),
-      }),
-    )
-    .min(1)
-    .max(MAX_CART_LINES),
-  selection: z
-    .strictObject({
-      version: z.int().nonnegative(),
-      method: z.enum(['pickup', 'shalom']),
-      date: z.string().length(10),
-      slot: z.string().max(100),
-      agencyId: z.string().max(100),
-    })
-    .optional(),
+  signature: priceSignature,
+  lines: quotedLines,
+  selection: deliverySelection.optional(),
 });
 
 function reply(status: number, body: unknown) {
@@ -58,7 +43,15 @@ export async function onRequestPost({ request, env }: CatalogContext) {
   if (!parsed.success)
     return reply(400, { message: 'La solicitud contiene datos inválidos.' });
 
-  const { lines, signature, selection } = parsed.data;
+  const { checked } = await checkCoordination(parsed.data, env);
+  return checked;
+}
+
+export async function checkCoordination(
+  input: z.output<typeof bodySchema>,
+  env: CatalogContext['env'],
+) {
+  const { lines, signature, selection } = input;
   try {
     const origin = await readPublicSnapshot(env);
     if (!origin) throw new Error();
@@ -99,10 +92,12 @@ export async function onRequestPost({ request, env }: CatalogContext) {
           ),
       )
     )
-      return reply(409, {
-        message:
-          'El carrito cambió. Revisa los precios y la disponibilidad antes de continuar.',
-      });
+      return {
+        checked: reply(409, {
+          message:
+            'El carrito cambió. Revisa los precios y la disponibilidad antes de continuar.',
+        }),
+      };
 
     const points = rows.reduce((total, row) => total + row.productionPoints, 0);
     const lead = Math.max(
@@ -120,8 +115,11 @@ export async function onRequestPost({ request, env }: CatalogContext) {
       dates,
       fields: settings.checkoutFields,
       pickupLocation: settings.pickupLocation,
+      ...(settings.whatsappNumber
+        ? { whatsappNumber: settings.whatsappNumber }
+        : {}),
     };
-    if (!selection) return reply(200, options);
+    if (!selection) return { checked: reply(200, options) };
 
     const { date, method, slot, agencyId } = selection;
     const available = dates[method].find((option) => option.date === date);
@@ -132,15 +130,23 @@ export async function onRequestPost({ request, env }: CatalogContext) {
         ? agencyId !== '' || !available.slots.includes(slot)
         : slot !== '' || !agenciesById.has(agencyId))
     )
-      return reply(409, {
-        message:
-          'La fecha, el horario o la agencia ya no están disponibles. Vuelve a elegir.',
-        options,
-      });
-    return reply(200, { validated: true });
+      return {
+        checked: reply(409, {
+          message:
+            'La fecha, el horario o la agencia ya no están disponibles. Vuelve a elegir.',
+          options,
+        }),
+      };
+    return {
+      checked: reply(200, { validated: true }),
+      rows,
+      pickupLocation: options.pickupLocation,
+    };
   } catch {
-    return reply(503, {
-      message: 'No pudimos comprobar la disponibilidad. Inténtalo de nuevo.',
-    });
+    return {
+      checked: reply(503, {
+        message: 'No pudimos comprobar la disponibilidad. Inténtalo de nuevo.',
+      }),
+    };
   }
 }

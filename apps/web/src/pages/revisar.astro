@@ -1,37 +1,129 @@
 ---
+import QuoteFlowScript from '../components/storefront/QuoteFlowScript.astro';
 import PublicPage from '../components/storefront/PublicPage.astro';
 import '../styles/coordination.css';
+import '../styles/review.css';
+
+Astro.csp?.insertDirective('frame-src https://challenges.cloudflare.com');
+Astro.csp?.insertScriptResource("'self'");
+Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
 ---
 
 <PublicPage
   title="Revisar cotización"
-  description="Consulta la fecha y el método de entrega que coordinaste."
+  description="Comprueba los productos, tus datos y la entrega antes de compartir tu cotización."
   path="/revisar/"
   privatePage
 >
-  <section class="coord-panel" aria-label="Entrega coordinada" hidden>
-    <dl>
-      <dt>Entrega</dt>
-      <dd data-review="method"></dd>
-      <dt>Lugar</dt>
-      <dd data-review="destination"></dd>
-      <dt>Fecha</dt>
-      <dd data-review="date"></dd>
-      <dt>Horario</dt>
-      <dd data-review="slot"></dd>
-    </dl>
-    <a class="store-button" href="/coordinar/">
-      Editar coordinación
-    </a>
-  </section>
-  <section id="coord-missing">
-    <p>Coordina la entrega para revisar tu cotización.</p>
-    <a class="store-button" href="/coordinar/">
-      Coordinar entrega
-    </a>
-  </section>
+  <div id="quote-review">
+    <section
+      class="coord-panel"
+      aria-label="Último recibo"
+      id="review-receipt"
+      hidden
+    >
+      <h2>Cotización preparada</h2>
+      <p id="review-reference"></p>
+      <p>Expresiones confirma el pedido cuando responde por WhatsApp.</p>
+      <button class="coord-link" id="review-clear" type="button">
+        Borrar último recibo
+      </button>
+    </section>
+    <div id="review-current" hidden>
+      <p>Comprueba los productos, tus datos y la entrega.</p>
+      <section class="coord-panel" aria-label="Productos de la cotización">
+        <h2>Productos</h2>
+        <ul class="review-items" id="review-items"></ul>
+        <dl class="review-amounts">
+          <dt>Subtotal de productos</dt>
+          <dd id="review-subtotal"></dd>
+          <dt id="review-charge-label">Entrega</dt>
+          <dd id="review-charge"></dd>
+          <dt>
+            <strong>Total estimado</strong>
+          </dt>
+          <dd id="review-total"></dd>
+        </dl>
+        <p id="review-freight" hidden>
+          La agencia Shalom confirma el costo del flete.
+        </p>
+        <a href="/carrito/">Editar productos</a>
+      </section>
+      <section class="coord-panel" aria-label="Entrega coordinada">
+        <h2>Entrega y contacto</h2>
+        <dl class="review-details" id="review-details"></dl>
+        <a href="/coordinar/">Editar coordinación</a>
+      </section>
+      <form class="coord-panel" id="review-consent">
+        <h2>Antes de compartir</h2>
+        <div class="review-legal">
+          <input id="review-terms" type="checkbox" required />{' '}
+          <label for="review-terms">Acepto los términos y condiciones.</label>
+          <a href="/terminos/" target="_blank" rel="noopener">
+            Leer términos y condiciones
+          </a>
+          <input id="review-privacy" type="checkbox" required />{' '}
+          <label for="review-privacy">Acepto la política de privacidad.</label>
+          <a href="/privacidad/" target="_blank" rel="noopener">
+            Leer política de privacidad
+          </a>
+        </div>
+        <div id="review-challenge"></div>
+        <button type="submit" class="store-button">
+          Guardar cotización
+        </button>
+      </form>
+      <section
+        class="coord-panel"
+        id="review-actions"
+        aria-label="Compartir cotización"
+        hidden
+      >
+        <h2>Compartir cotización</h2>
+        <p id="review-long" hidden>
+          Si el mensaje no cabe en el enlace, copia el resumen y pégalo en
+          WhatsApp.
+        </p>
+        <a
+          id="review-whatsapp"
+          class="store-button"
+          rel="noreferrer"
+          href="https://wa.me/"
+        >
+          Abrir WhatsApp
+        </a>
+        <details>
+          <summary>Ver y copiar mensaje</summary>
+          <label for="review-message">Mensaje de cotización</label>
+          <textarea id="review-message" readonly rows="9"></textarea>
+          <button class="coord-link" id="review-copy" type="button">
+            Copiar mensaje
+          </button>
+          <button class="coord-link" id="review-share" type="button">
+            Compartir mensaje
+          </button>
+        </details>
+        <div class="review-files">
+          <button class="coord-link" id="review-pdf" type="button">
+            Descargar PDF
+          </button>
+          <button class="coord-link" id="review-xlsx" type="button">
+            Descargar Excel
+          </button>
+        </div>
+      </section>
+    </div>
+    <p id="review-status" aria-live="polite" tabindex="-1"></p>
+    <section id="review-missing">
+      <p>Coordina la entrega para revisar tu cotización.</p>
+      <a class="store-button" href="/coordinar/">
+        Coordinar entrega
+      </a>
+    </section>
+    <p>
+      <a href="/ayuda/">Ayuda con tu cotización</a>
+    </p>
+  </div>
 </PublicPage>
 
-<script>
-  import '../scripts/coordination';
-</script>
+<QuoteFlowScript />

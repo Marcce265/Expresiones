@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -236,5 +236,43 @@ test(
       4,
       'Cada comprobación leyó el origen y no la caché del catálogo',
     );
+    const exportBody = {
+      ...body,
+      selection,
+      issuedAt: Date.now(),
+      customization: ['Detalle sintético'],
+      contacts: {
+        name: 'Ana',
+        surname: 'Pruebas',
+        phone: '900000000',
+        dni: '',
+        note: 'Cotización sintética',
+        customFields: {},
+      },
+    };
+    for (const format of ['pdf', 'xlsx']) {
+      const file = await fetch(
+        new URL('/api/quote-file?format=' + format, url),
+        {
+          method: 'POST',
+          headers: { Origin: url, 'Content-Type': 'application/json' },
+          body: JSON.stringify(exportBody),
+        },
+      );
+      assert.equal(file.status, 200, logs);
+      assert.equal(file.headers.get('Cache-Control'), 'no-store, private');
+      const content = Buffer.from(await file.arrayBuffer());
+      if (format === 'pdf') {
+        const written = execFileSync('pdftotext', ['-', '-'], {
+          input: content,
+          encoding: 'utf8',
+        });
+        assert.match(written, /Cotización sintética/u);
+        assert.match(written, /Recojo gratis/u);
+      } else {
+        assert.equal(content.subarray(0, 4).toString('hex'), '504b0304');
+      }
+    }
+    assert.equal(reads, 6);
   },
 );

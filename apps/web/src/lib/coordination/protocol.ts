@@ -11,6 +11,7 @@ export interface DeliveryOption {
 
 export interface CoordinationOptions {
   version: number;
+  whatsappNumber?: string;
   pickupLocation: Settings['pickupLocation'];
   fields: Settings['checkoutFields'];
   dates: Record<DeliveryMethod, readonly DeliveryOption[]>;

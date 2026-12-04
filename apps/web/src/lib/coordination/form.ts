@@ -62,11 +62,16 @@ export function readContacts(
       surname: sanitizeText(surname),
       phone: normalizePeruvianPhone(phone),
       dni,
-      note: sanitizeText(note, { maxLength: 500, allowNewlines: true }),
+      note: sanitizeText(note, {
+        maxLength: 500,
+        allowNewlines: true,
+        neutralizeFormula: false,
+      }),
       customFields: sanitizeCustomFields(
         Object.fromEntries(
           fields.map(({ id, label }) => [label, text('extra-' + id)]),
         ),
+        false,
       ),
     },
   };

@@ -51,12 +51,17 @@ export function validateSafeSlug(
 
 export function sanitizeCustomFields(
   input: Readonly<Record<string, string>>,
+  neutralizeFormula = true,
 ): Readonly<Record<string, string>> {
   const entries = new Map<string, string>();
   for (const [key, value] of Object.entries(input)) {
     if (entries.size === 20) break;
     const label = sanitizeText(key, { maxLength: 80 });
-    const text = sanitizeText(value, { maxLength: 300, allowNewlines: true });
+    const text = sanitizeText(value, {
+      maxLength: 300,
+      allowNewlines: true,
+      neutralizeFormula,
+    });
     if (label && text) entries.set(label, text);
   }
   return Object.freeze(Object.fromEntries(entries));

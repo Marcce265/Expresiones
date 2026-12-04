@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onRequestPost } from '../../functions/api/consent';
+import { onRequestGet, onRequestPost } from '../../functions/api/consent';
 
 const origin = 'https://expresiones-astro-staging.pages.dev';
 const env = {
   CONSENT_STAGING_SUPABASE_URL: 'https://clvxfpvkufuixfraqwil.supabase.co',
   CONSENT_STAGING_SUPABASE_SECRET: 'sb_secret_fixture',
-  CONSENT_TURNSTILE_SECRET: 'fixture',
+  CONSENT_TURNSTILE_SECRET: '0xFixture',
   CONSENT_HASH_SECRET: 'a'.repeat(32),
 };
 const claim = {
@@ -219,4 +219,26 @@ describe('pasarela en fallo', () => {
       ).status,
     ).toBe(403);
   });
+});
+
+it('solo expone la clave pública en el staging configurado', async () => {
+  const consent = new Request(origin + '/api/consent');
+  const bindings = { ...env, CONSENT_TURNSTILE_SITE_KEY: '0xFixture' };
+  expect(
+    onRequestGet({
+      request: new Request('https://preview.example.invalid/api/consent'),
+      env: bindings,
+    }).status,
+  ).toBe(403);
+  expect(onRequestGet({ request: consent, env }).status).toBe(503);
+  expect(
+    onRequestGet({
+      request: consent,
+      env: { ...bindings, CONSENT_TURNSTILE_SITE_KEY: 'invalida' },
+    }).status,
+  ).toBe(503);
+  const response = onRequestGet({ request: consent, env: bindings });
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(await response.json()).toEqual({ sitekey: '0xFixture' });
 });

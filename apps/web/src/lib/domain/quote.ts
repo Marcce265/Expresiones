@@ -11,6 +11,8 @@ import { spreadsheetText } from './validation';
 export interface CoordinationDetails {
   readonly name: string;
   readonly phone: string;
+  readonly dni?: string;
+  readonly pickupSlot?: string;
   readonly deliveryMethod: QuoteDeliveryMethod;
   readonly destination?: string;
   readonly agency?: {
@@ -97,6 +99,9 @@ function coordinationRows(
     'Fecha deseada',
     details.desiredDate ? writtenDate(details.desiredDate) : fallbackDate,
   ]);
+  if (shalom && details.dni) fields.push(['DNI', details.dni]);
+  if (!shalom && details.pickupSlot)
+    fields.push(['Horario de recojo', details.pickupSlot]);
   for (const [label, value] of Object.entries(details.customFields ?? {})) {
     if (value.trim() && !legacyNames.has(label.trim().toLowerCase()))
       fields.push([label, value.trim()]);
