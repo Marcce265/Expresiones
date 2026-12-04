@@ -43,8 +43,8 @@ export function readContacts(
     validateName(surname, 'surname'),
     validatePhone(phone),
     method === 'shalom' ? validateDni(dni) : null,
-    note.length > 300 || containsUnsafeText(note)
-      ? 'Escribe una nota válida, de hasta 300 caracteres.'
+    note.length > 500 || containsUnsafeText(note)
+      ? 'Escribe una nota válida, de hasta 500 caracteres.'
       : null,
     ...fields.map((field) => {
       const error = validateCheckoutField(
@@ -62,7 +62,7 @@ export function readContacts(
       surname: sanitizeText(surname),
       phone: normalizePeruvianPhone(phone),
       dni,
-      note: sanitizeText(note, { maxLength: 300, allowNewlines: true }),
+      note: sanitizeText(note, { maxLength: 500, allowNewlines: true }),
       customFields: sanitizeCustomFields(
         Object.fromEntries(
           fields.map(({ id, label }) => [label, text('extra-' + id)]),

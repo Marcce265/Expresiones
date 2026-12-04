@@ -125,7 +125,7 @@ it('aplica ámbito, reglas de campos de admin y requisitos de contacto por méto
     'Escribe tu nombre.',
     'Escribe tus apellidos.',
     'Escribe tu número de teléfono.',
-    'Escribe una nota válida, de hasta 300 caracteres.',
+    'Escribe una nota válida, de hasta 500 caracteres.',
     'Código interno. Escribe solo números.',
   ]);
   values.set('name', 'Ana');

@@ -1,4 +1,7 @@
-#coordination,
+#coordination {
+  container-type: inline-size;
+  width: min(100%, 68rem);
+}
 .coord-panel {
   width: min(100%, 48rem);
 }
@@ -106,4 +109,13 @@
 }
 #coord-fields:not(:empty) {
   margin-block: 0.75rem;
+}
+
+@container (min-width: 56.25rem) {
+  .coord-details {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 1.125rem;
+  }
 }

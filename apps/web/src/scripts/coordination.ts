@@ -211,6 +211,9 @@ function startCoordination(form: HTMLFormElement) {
 
   function refreshForm(selection?: DeliverySelection) {
     const pickup = method === 'pickup';
+    element('calendar').textContent = pickup
+      ? 'Fecha de recojo'
+      : 'Fecha de envío';
     for (const key of ['shalom', 'dni']) element(key).hidden = pickup;
     for (const key of ['pickup', 'slot']) element(key).hidden = !pickup;
     element('pickup').textContent = [

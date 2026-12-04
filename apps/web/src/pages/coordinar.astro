@@ -29,7 +29,8 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
     </button>
     <form hidden novalidate>
       <fieldset>
-        <legend>Método de entrega</legend>
+        <legend>Forma de entrega</legend>
+        <p>Elige recojo en Huancayo o una agencia Shalom de destino.</p>
         <div class="coord-pairs">
           <label class="coord-radio">
             <input type="radio" name="method" value="pickup" checked /> Recojo
@@ -77,22 +78,8 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
         </div>
       </fieldset>
       <fieldset>
-        <legend>Fecha y horario</legend>
-        <p>Las fechas y los horarios corresponden a Lima, Perú.</p>
-        <p id="coord-no-dates" role="status" hidden>
-          No hay fechas disponibles para este método de entrega.
-        </p>
-        <div class="coord-pairs">
-          <label>
-            Fecha<select name="date" required></select>
-          </label>
-          <label id="coord-slot">
-            Horario de recojo<select name="slot" required disabled></select>
-          </label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Datos de contacto</legend>
+        <legend>Tus datos de contacto</legend>
+        <p>Usaremos estos datos solo para coordinar tu cotización.</p>
         <div class="coord-pairs">
           <label>
             Nombre
@@ -128,11 +115,31 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
           </label>
         </div>
         <div class="coord-pairs" id="coord-fields"></div>
-        <label>
-          Notas (opcional)
-          <textarea name="note" maxlength="300" rows="2"></textarea>
-        </label>
       </fieldset>
+      <div class="coord-details">
+        <fieldset>
+          <legend id="coord-calendar">Fecha de recojo</legend>
+          <p>Las fechas y los horarios corresponden a Lima, Perú.</p>
+          <p id="coord-no-dates" role="status" hidden>
+            No hay fechas disponibles para este método de entrega.
+          </p>
+          <div class="coord-pairs">
+            <label>
+              Fecha<select name="date" required></select>
+            </label>
+            <label id="coord-slot">
+              Horario de recojo<select name="slot" required disabled></select>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Detalles finales</legend>
+          <label>
+            Notas (opcional)
+            <textarea name="note" maxlength="500" rows="4"></textarea>
+          </label>
+        </fieldset>
+      </div>
       <button class="store-button" type="submit">
         Continuar a revisión
       </button>

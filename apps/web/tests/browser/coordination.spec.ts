@@ -293,9 +293,10 @@ test('el formulario completo conserva orden y ancho en los cuatro tamaños @visu
   await expect(page.getByLabel('Departamento')).toBeEnabled();
   const titles = page.locator('form legend');
   await expect(titles).toHaveText([
-    'Método de entrega',
-    'Fecha y horario',
-    'Datos de contacto',
+    'Forma de entrega',
+    'Tus datos de contacto',
+    'Fecha de envío',
+    'Detalles finales',
   ]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     page.viewportSize()!.width,
