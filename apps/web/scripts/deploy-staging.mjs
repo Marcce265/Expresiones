@@ -175,7 +175,8 @@ async function configureStagingConsent() {
   return widget.sitekey;
 }
 
-const stagingSitekey = await configureStagingConsent();
+const stagingSitekey =
+  branch === stagingBranch ? await configureStagingConsent() : null;
 
 function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
   assert.ok(
@@ -200,8 +201,12 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
         production: {
           vars: {
             ...vars,
-            CONSENT_STAGING_SUPABASE_URL: stagingDatabase,
-            CONSENT_TURNSTILE_SITE_KEY: stagingSitekey,
+            ...(stagingSitekey
+              ? {
+                  CONSENT_STAGING_SUPABASE_URL: stagingDatabase,
+                  CONSENT_TURNSTILE_SITE_KEY: stagingSitekey,
+                }
+              : {}),
           },
         },
       },
@@ -658,6 +663,7 @@ if (
 
 const deploymentUrl = upload();
 await verifyPages(deploymentUrl);
+if (branch !== stagingBranch) await configureStagingConsent();
 
 if (branch === stagingBranch) {
   const readyDeployment = async (url) => {
