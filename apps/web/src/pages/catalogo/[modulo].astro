@@ -1,0 +1,13 @@
+---
+import CatalogPage from '../../components/storefront/CatalogPage.astro';
+import { modules } from '../../lib/routes';
+
+export function getStaticPaths() {
+  return Object.keys(modules).map((modulo) => ({
+    params: { modulo },
+    props: { module: modulo as keyof typeof modules },
+  }));
+}
+---
+
+<CatalogPage module={Astro.props.module} />

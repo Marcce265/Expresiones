@@ -1,0 +1,14 @@
+---
+import ProductPage from '../../components/storefront/ProductPage.astro';
+import { seoCatalog } from '../../lib/catalog/seo-snapshot';
+import { distinctProduct } from '../../lib/catalog/product-page';
+
+export function getStaticPaths() {
+  return seoCatalog.items.map((card) => ({
+    params: { slug: card.id },
+    props: { card: distinctProduct(card, seoCatalog.items) },
+  }));
+}
+---
+
+<ProductPage card={Astro.props.card} />

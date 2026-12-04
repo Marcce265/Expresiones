@@ -1,0 +1,17 @@
+---
+import ProductPage from '../../components/storefront/ProductPage.astro';
+
+const card = {
+  id: 'ficha-del-catalogo',
+  label: 'SEO_PRODUCT_LABEL',
+  caption: 'SEO_PRODUCT_NAME',
+  unit: 'SEO_PRODUCT_UNIT',
+  priceCents: 999_999_999,
+  category: 'materials',
+  terms: '',
+  thumbnail: '/assets/images/seo-product-image.webp',
+  detail: '/assets/images/seo-product-image.webp',
+};
+---
+
+<ProductPage card={card} template />

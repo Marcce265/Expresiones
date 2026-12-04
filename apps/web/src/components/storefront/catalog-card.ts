@@ -1,4 +1,5 @@
 import type { CatalogCard } from '../../lib/catalog/document';
+import { productPath } from '../../lib/routes';
 
 export function renderCatalogCard(
   cardTemplate: Node | undefined,
@@ -9,6 +10,7 @@ export function renderCatalogCard(
   element.dataset['category'] = item.category;
   element.dataset['terms'] = item.terms;
   element.dataset['detail'] = item.detail ?? '';
+  element.dataset['href'] = productPath(item.id);
   const fields = {
     h3: item.label,
     '.product-caption': item.caption,

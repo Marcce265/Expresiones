@@ -52,10 +52,29 @@ for (const page of ['index.html', 'admin/index.html', '404.html']) {
 const routeConfig = JSON.parse(
   await readFile(join(dist, '_routes.json'), 'utf8'),
 );
-for (const route of ['/api/catalog', '/api/consent', '/media/catalog/*']) {
+for (const route of [
+  '/api/catalog',
+  '/api/consent',
+  '/media/catalog/*',
+  '/producto/*',
+  '/sitemap.xml',
+  '/plantilla-interna/*',
+]) {
   assert.ok(
     routeConfig.include.includes(route),
     `Falta la ruta de Pages Functions ${route}.`,
+  );
+}
+const admin = await readFile(join(dist, 'admin/index.html'), 'utf8');
+const adminChunk = /\/[^" ]*AdminAccess[^" ]*\.js/u.exec(admin)?.[0];
+assert.ok(adminChunk, 'No se encontró el chunk administrativo.');
+for (const file of files.filter(({ name }) => name.endsWith('.html'))) {
+  const path = join(file.parentPath, file.name);
+  if (relative(dist, path).startsWith('admin/')) continue;
+  const html = await readFile(path, 'utf8');
+  assert.ok(
+    !html.includes(adminChunk),
+    `Chunk administrativo en ${relative(dist, path)}.`,
   );
 }
 console.log(

@@ -1,0 +1,38 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import StoreFooter from './StoreFooter.astro';
+import '../../styles/storefront-pages.css';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  parent?: { name: string; href: string } | undefined;
+  image?: string | undefined;
+  product?: boolean;
+  privatePage?: boolean;
+}
+
+const { title, parent, ...page } = Astro.props;
+---
+
+<PageLayout {...page} layout="store" title={`${title} | Expresiones`}>
+  <div class="store-width storefront-page">
+    <nav aria-label="Ruta de navegación">
+      <ol class="breadcrumbs">
+        <li>
+          <a href="/">Inicio</a>
+        </li>
+        {parent && (
+          <li>
+            <a href={parent.href}>{parent.name}</a>
+          </li>
+        )}
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+    <h1>{title}</h1>
+    <slot />
+  </div>
+  <StoreFooter />
+</PageLayout>

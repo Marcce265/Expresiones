@@ -1,0 +1,31 @@
+---
+import PublicPage from '../components/storefront/PublicPage.astro';
+import { legalPages } from '../lib/routes';
+
+const documents = import.meta.glob<string>('../content/legal/*.html', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+
+export function getStaticPaths() {
+  return Object.entries(legalPages).map(([documento, title]) => ({
+    params: { documento },
+    props: { title },
+  }));
+}
+
+const { documento } = Astro.params;
+const { title } = Astro.props;
+const html = documents[`../content/legal/${documento}.html`];
+if (!html) throw new Error(`Falta el documento ${documento}.`);
+---
+
+<PublicPage
+  title={title}
+  description={`${title} de Expresiones en Perú.`}
+  path={`/${documento}/`}
+  parent={{ name: 'Ayuda', href: '/ayuda/' }}
+>
+  <article class="storefront-copy" set:html={html} />
+</PublicPage>
