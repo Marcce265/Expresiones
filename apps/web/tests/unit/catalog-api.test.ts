@@ -69,14 +69,14 @@ describe('API de catálogo pública', () => {
     );
     for (const response of responses) {
       expect(response.status).toBe(200);
-      expect(response.headers.get('ETag')).toBe('"catalog-v1-7"');
+      expect(response.headers.get('ETag')).toBe('"catalog-v2-7"');
       expect(
         readCatalog(await response.json()).items.map((card) => card.id),
       ).toContain('papel-qa');
     }
     const hit = await onRequestGet(
       context('/api/catalog', {
-        'If-None-Match': ' "other", W/"catalog-v1-7"',
+        'If-None-Match': ' "other", W/"catalog-v2-7"',
       }),
     );
     expect(hit.status).toBe(304);
@@ -92,7 +92,7 @@ describe('API de catálogo pública', () => {
     expect(initial.headers.get('X-Catalog-Fresh-For-Ms')).toBe('50000');
     clock.mockReturnValue(now + 49_000);
     const expiring = await onRequestGet(
-      context('/api/catalog', { 'If-None-Match': '"catalog-v1-7"' }),
+      context('/api/catalog', { 'If-None-Match': '"catalog-v2-7"' }),
     );
     expect(expiring.status).toBe(304);
     expect(expiring.headers.get('X-Catalog-Fresh-For-Ms')).toBe('1000');
@@ -101,17 +101,17 @@ describe('API de catálogo pública', () => {
       Response.json({ ...fixture.input, contentVersion: 8 }),
     );
     const stale = await onRequestGet(
-      context('/api/catalog', { 'If-None-Match': '"catalog-v1-7"' }),
+      context('/api/catalog', { 'If-None-Match': '"catalog-v2-7"' }),
     );
     expect(stale.status).toBe(304);
     expect(stale.headers.get('X-Catalog-Cache')).toBe('stale');
     expect(stale.headers.get('X-Catalog-Fresh-For-Ms')).toBe('0');
     await Promise.all(tasks);
     const refreshed = await onRequestGet(
-      context('/api/catalog', { 'If-None-Match': '"catalog-v1-7"' }),
+      context('/api/catalog', { 'If-None-Match': '"catalog-v2-7"' }),
     );
     expect(refreshed.status).toBe(200);
-    expect(refreshed.headers.get('ETag')).toBe('"catalog-v1-8"');
+    expect(refreshed.headers.get('ETag')).toBe('"catalog-v2-8"');
   });
 
   it.each([429, 500])(

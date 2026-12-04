@@ -4,7 +4,7 @@ import { createCatalogClient } from '../../src/lib/catalog/browser';
 import { catalogLifetime, readCatalog } from '../../src/lib/catalog/document';
 
 const sample = { version: 5, items: [] };
-const etag = '"catalog-v1-5"';
+const etag = '"catalog-v2-5"';
 const fixtureDB = 'expresiones-catalogo';
 let network: ReturnType<typeof vi.fn<typeof fetch>>;
 

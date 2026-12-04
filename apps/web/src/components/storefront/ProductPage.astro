@@ -5,16 +5,26 @@ import {
   productSchema,
 } from '../../lib/catalog/product-page';
 import type { CatalogCard } from '../../lib/catalog/document';
+import type { CatalogProduct } from '../../lib/domain/catalog';
+import {
+  productJson,
+  productRenderKey,
+  productView,
+} from '../../lib/catalog/product-view';
 import { contactUrl, productPath } from '../../lib/routes';
 
 interface Props {
   card: CatalogCard;
   template?: boolean;
+  item?: CatalogProduct | undefined;
+  related?: CatalogCard[] | undefined;
+  version?: number;
 }
-const { card, template } = Astro.props;
+const { card, template, item, related, version } = Astro.props;
 const site = Astro.site!;
 const path = productPath(card.id);
-const image = card.detail || card.thumbnail;
+const view = item && productView(item, null);
+const image = view?.photo || card.detail || card.thumbnail;
 ---
 
 <PublicPage
@@ -25,27 +35,48 @@ const image = card.detail || card.thumbnail;
   image={image ?? undefined}
   product
 >
-  <div class="catalog-detail">
-    {image && (
-      <figure data-product-photo>
+  <div
+    class="catalog-detail"
+    data-product-details
+    data-item-id={card.id}
+    data-initial-option={
+      view?.variant?.id ?? (template ? 'SEO_PRODUCT_OPTION' : '')
+    }
+    data-render-key={
+      item ? productRenderKey(item, null) : template ? 'SEO_PRODUCT_KEY' : ''
+    }
+    data-catalog-version={template ? 'SEO_PRODUCT_VERSION' : (version ?? 0)}
+  >
+    <figure data-product-photo hidden={!image}>
+      {image && (
         <img
           src={image}
           width="1200"
           height="1200"
-          alt={card.caption}
+          alt={view?.label ?? card.label}
           decoding="async"
         />
-      </figure>
-    )}
+      )}
+    </figure>
     <div class="storefront-copy">
-      {card.label !== card.caption && <p data-product-label>{card.label}</p>}
-      <p data-product-price>
-        <strong>S/ {(card.priceCents / 100).toFixed(2)}</strong> · Por{' '}
-        {card.unit}
+      <p
+        data-product-label
+        hidden={!template && (view?.label ?? card.label) === card.caption}
+      >
+        {view?.label ?? card.label}
       </p>
-      <a class="store-button" href={contactUrl}>
-        Consultar por WhatsApp
-      </a>
+      <p data-product-description hidden={!item?.description && !template}>
+        {item?.description ?? (template ? 'SEO_PRODUCT_DESCRIPTION' : '')}
+      </p>
+      <div data-product-options>
+        <p data-product-price>
+          <strong>S/ {(card.priceCents / 100).toFixed(2)}</strong> · Por{' '}
+          {card.unit}
+        </p>
+        <a class="store-button" href={contactUrl}>
+          Consultar por WhatsApp
+        </a>
+      </div>
     </div>
   </div>
   <script
@@ -53,5 +84,30 @@ const image = card.detail || card.thumbnail;
     data-product-schema
     set:html={productSchema(card, site)}
   />
+  <script
+    type="application/json"
+    data-detail-data
+    set:html={productJson(item ?? null)}
+  />
+  {(related?.length || template) && (
+    <section
+      class="related-products"
+      data-related-products
+      hidden={!related?.length}
+    >
+      <h2>Productos relacionados</h2>
+      <ul>
+        {related?.map((product) => (
+          <li>
+            <a href={productPath(product.id)}>{product.caption}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
   {template && <span hidden data-product-template></span>}
 </PublicPage>
+
+<script>
+  import './product-client';
+</script>

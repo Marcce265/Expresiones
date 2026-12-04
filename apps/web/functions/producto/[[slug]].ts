@@ -8,6 +8,11 @@ import {
 } from '../../src/lib/catalog/product-page';
 import { productSlug } from '../../src/lib/routes';
 import { siteOrigin } from '../../site-origin.mjs';
+import {
+  productJson,
+  productRenderKey,
+  productView,
+} from '../../src/lib/catalog/product-view';
 
 interface ProductContext extends CatalogContext {
   next(): Promise<Response>;
@@ -31,9 +36,10 @@ function escapeHtml(value: string) {
 export async function onRequest(context: ProductContext) {
   const url = new URL(context.request.url);
   const slug = /^\/producto\/([a-z0-9-]{1,150})\/?$/u.exec(url.pathname)?.[1];
+  const requested = url.searchParams.get('opcion');
   const asset = await context.next();
   if (
-    asset.status !== 404 ||
+    (asset.status !== 404 && !(asset.ok && requested)) ||
     !slug ||
     !productSlug.test(slug) ||
     !['GET', 'HEAD'].includes(context.request.method)
@@ -47,7 +53,19 @@ export async function onRequest(context: ProductContext) {
     ...context,
     request: new Request(new URL('/api/catalog', url)),
   });
+  const seed = async () => {
+    const response = await context.env.ASSETS.fetch(
+      new Request(new URL('/catalog-fallback.json', url)),
+    );
+    return response.ok ? readCatalog(await readBoundedJson(response)) : null;
+  };
   if (!catalogResponse.ok) {
+    if (asset.ok) {
+      const fallback = await seed();
+      if (fallback?.products?.some(({ id }) => id === slug))
+        return renderDetail(context, asset, url, slug, requested, fallback);
+      return asset;
+    }
     return new Response(context.request.method === 'HEAD' ? null : asset.body, {
       status: 503,
       headers: {
@@ -58,9 +76,42 @@ export async function onRequest(context: ProductContext) {
       },
     });
   }
-  const snapshot = readCatalog(await readBoundedJson(catalogResponse));
+  let snapshot = readCatalog(await readBoundedJson(catalogResponse));
+  if (asset.ok && !snapshot.items.some(({ id }) => id === slug)) {
+    const fallback = await seed();
+    if (!fallback?.products?.some(({ id }) => id === slug)) return asset;
+    snapshot = fallback;
+  }
+  return renderDetail(context, asset, url, slug, requested, snapshot);
+}
+
+async function renderDetail(
+  context: ProductContext,
+  asset: Response,
+  url: URL,
+  slug: string,
+  requested: string | null,
+  snapshot: ReturnType<typeof readCatalog>,
+) {
   const product = snapshot.items.find((item) => item.id === slug);
-  const card = product && distinctProduct(product, snapshot.items);
+  const item = snapshot.products?.find((row) => row.id === slug);
+  const view = item && productView(item, requested);
+  const card =
+    product &&
+    distinctProduct(
+      {
+        ...product,
+        ...(view
+          ? {
+              label: view.label,
+              priceCents: view.cents,
+              detail: view.photo,
+              thumbnail: view.preview,
+            }
+          : {}),
+      },
+      snapshot.items,
+    );
 
   const templateUrl = new URL(
     card ? '/plantilla-interna/producto/' : '/plantilla-interna/no-disponible/',
@@ -92,6 +143,10 @@ export async function onRequest(context: ProductContext) {
     SEO_PRODUCT_NAME: escapeHtml(card.caption),
     SEO_PRODUCT_LABEL: escapeHtml(card.label),
     SEO_PRODUCT_UNIT: escapeHtml(card.unit),
+    SEO_PRODUCT_OPTION: view?.variant?.id ?? '',
+    SEO_PRODUCT_KEY: item ? productRenderKey(item, requested) : '',
+    SEO_PRODUCT_VERSION: String(snapshot.version),
+    SEO_PRODUCT_DESCRIPTION: escapeHtml(item?.description ?? ''),
     'ficha-del-catalogo': slug,
     '9999999.99': (card.priceCents / 100).toFixed(2),
   };
@@ -104,7 +159,7 @@ export async function onRequest(context: ProductContext) {
   if (!image)
     html = html.replace(
       /<figure\s+data-product-photo[^>]*>.*?<\/figure>/su,
-      '',
+      '<figure data-product-photo hidden></figure>',
     );
   if (!image)
     html = html.replace(
@@ -112,7 +167,7 @@ export async function onRequest(context: ProductContext) {
       '',
     );
   html = html.replace(
-    /Consulta SEO_PRODUCT_NAME en el catálogo de Expresiones\.|SEO_PRODUCT_(?:NAME|LABEL|UNIT)|ficha-del-catalogo|9999999\.99/gu,
+    /Consulta SEO_PRODUCT_NAME en el catálogo de Expresiones\.|SEO_PRODUCT_(?:NAME|LABEL|UNIT|OPTION|DESCRIPTION|KEY|VERSION)|ficha-del-catalogo|9999999\.99/gu,
     (field) => fields[field]!,
   );
   html = html.replace(
@@ -120,5 +175,26 @@ export async function onRequest(context: ProductContext) {
     (_, open: string, close: string) =>
       open + productSchema(card, new URL(siteOrigin)) + close,
   );
+  html = html.replace(
+    /(<script\b[^>]*data-detail-data[^>]*>).*?(<\/script>)/su,
+    (_, open: string, close: string) =>
+      open + productJson(item ?? null) + close,
+  );
+  const related = snapshot.items
+    .filter(({ id, category }) => id !== card.id && category === card.category)
+    .slice(0, 4);
+  if (related.length) {
+    const links = related
+      .map(
+        ({ id, caption }) =>
+          `<li><a href="/producto/${id}/">${escapeHtml(caption)}</a></li>`,
+      )
+      .join('');
+    html = html.replace(
+      /(<section[^>]*data-related-products) hidden([^>]*>.*?<ul>).*?(<\/ul>)/su,
+      (_, before: string, after: string, close: string) =>
+        before + after + links + close,
+    );
+  }
   return new Response(html, { status: 200, headers });
 }

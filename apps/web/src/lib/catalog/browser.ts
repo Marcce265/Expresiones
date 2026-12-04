@@ -64,8 +64,11 @@ async function save(record: SavedCatalog) {
   }
 }
 
+export type CatalogStatus = 'loading' | 'ready' | 'offline' | 'error';
+
 export function createCatalogClient(
   publish: (catalog: CatalogDocument) => void,
+  status?: (state: CatalogStatus) => void,
 ) {
   let current: SavedCatalog | null = null;
   let pending: Promise<void> | null = null;
@@ -85,6 +88,7 @@ export function createCatalogClient(
     if (Date.now() - checkedAt < retryAfter) return Promise.resolve();
     pending = (async () => {
       try {
+        if (!current) status?.('loading');
         const previous =
           current ??
           (await Promise.race([
@@ -107,18 +111,26 @@ export function createCatalogClient(
           : catalogLifetime;
         if (response.status === 304 && previous) {
           update(previous);
+          status?.('ready');
           return;
         }
         if (!response.ok) throw new Error('Catálogo sin conexión.');
         const document = readCatalog(await readBoundedJson(response));
         if (previous && previous.document.version > document.version) {
           update(previous);
+          status?.('ready');
           return;
         }
         const incoming = { document, etag: response.headers.get('ETag') };
         update(incoming);
+        status?.('ready');
         void save(incoming).catch(() => undefined);
       } catch {
+        status?.(
+          typeof navigator !== 'undefined' && !navigator.onLine
+            ? 'offline'
+            : 'error',
+        );
         if (current) return;
         const restored = await Promise.race([
           disk,
@@ -154,3 +166,12 @@ export function createCatalogClient(
 }
 
 export { renderCatalogCard } from '../../components/storefront/catalog-card';
+export {
+  availableTiles,
+  featuredTiles,
+  homeProducts,
+  tileCard,
+  tileHref,
+} from './tiles';
+export { renderHomeCards, updateHomeContent } from './home-browser';
+export { normalizeSearchText } from '../domain/search';

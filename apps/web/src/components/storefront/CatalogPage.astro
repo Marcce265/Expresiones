@@ -2,6 +2,8 @@
 import PublicPage from './PublicPage.astro';
 import { modules, productPath } from '../../lib/routes';
 import { seoCatalog } from '../../lib/catalog/seo-snapshot';
+import { availableTiles, tileCard } from '../../lib/catalog/tiles';
+import { catalogSearchDefaults } from '../../lib/domain/search';
 
 interface Props {
   module?: keyof typeof modules;
@@ -9,9 +11,8 @@ interface Props {
 const slug = Astro.props.module;
 const selected = slug && modules[slug];
 const title = selected?.name ?? 'Catálogo';
-const cards = selected
-  ? seoCatalog.items.filter((product) => product.category === selected.category)
-  : seoCatalog.items;
+const initial = availableTiles(seoCatalog.products, '', selected?.category);
+const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
 ---
 
 <PublicPage
@@ -35,8 +36,34 @@ const cards = selected
       </a>
     ))}
   </nav>
-  {cards.length ? (
-    <div class="product-grid">
+  <section
+    data-catalog-browser
+    data-module={selected?.category ?? ''}
+    data-version={seoCatalog.version}
+  >
+    <form
+      role="search"
+      class="search-bar"
+      action={slug ? `/catalogo/${slug}/` : '/catalogo/'}
+    >
+      <label class="visually-hidden" for="buscar-catalogo">
+        Buscar en el catálogo
+      </label>
+      <input
+        id="buscar-catalogo"
+        type="search"
+        name="q"
+        maxlength="80"
+        placeholder={
+          seoCatalog.home?.catalogHint || 'Buscar por material, color o SKU'
+        }
+      />
+      <button class="store-button" type="submit">
+        Buscar
+      </button>
+    </form>
+    <p class="catalog-notice" role="status" data-catalog-status hidden></p>
+    <div class="product-grid" data-catalog-grid>
       {cards.map((card) => (
         <article class="product-card">
           {card.thumbnail && (
@@ -65,7 +92,32 @@ const cards = selected
         </article>
       ))}
     </div>
-  ) : (
-    <p>Por el momento no hay productos publicados en este módulo.</p>
-  )}
+    <p data-catalog-empty hidden={cards.length > 0}>
+      Por el momento no hay productos publicados en este módulo.
+    </p>
+    <button
+      class="store-button"
+      type="button"
+      data-catalog-more
+      hidden={initial.length <= cards.length}
+    >
+      Cargar más
+    </button>
+    <template data-catalog-card>
+      <article class="product-card">
+        <div class="product-media" data-card-media></div>
+        <div class="product-copy">
+          <h2>
+            <a class="catalog-link"></a>
+          </h2>
+          <p data-card-caption></p>
+          <p class="product-price"></p>
+        </div>
+      </article>
+    </template>
+  </section>
 </PublicPage>
+
+<script>
+  import './catalog-page-client';
+</script>
