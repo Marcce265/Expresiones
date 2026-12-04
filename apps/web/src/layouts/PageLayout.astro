@@ -26,6 +26,7 @@ const image = new URL(Astro.props.image || logo.src, Astro.site).href;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {path === '/' && <link rel="icon" href={logo.src} type="image/webp" />}
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
     {privatePage && <meta name="googlebot" content="noindex, nofollow" />}

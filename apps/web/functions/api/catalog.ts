@@ -30,7 +30,7 @@ function unavailable() {
 }
 
 function cacheKey(request: Request): Request {
-  return new Request(new URL('/api/catalog?edge=v1', request.url));
+  return new Request(new URL('/api/catalog?edge=v2', request.url));
 }
 
 function reply(
@@ -98,7 +98,7 @@ function refresh(
     const payload = JSON.stringify(catalog);
     if (new TextEncoder().encode(payload).byteLength > maximumCatalogBytes)
       throw new RangeError('Catálogo proyectado demasiado grande.');
-    const etag = `"catalog-v1-${catalog.version}"`;
+    const etag = `"catalog-v2-${catalog.version}"`;
     const result = new Response(payload, {
       headers: {
         ETag: etag,

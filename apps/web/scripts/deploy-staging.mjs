@@ -32,6 +32,7 @@ assert.ok(
     'migracion/fase-5-paridad-visual',
     'migracion/fase-6-catalogo-cache',
     'migracion/fase-7-rutas-seo',
+    'migracion/fase-8-escaparate',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -229,13 +230,29 @@ async function verifyPages(base) {
     assert.equal(response.status, 200);
     const tag = response.headers.get('ETag');
     const document = await response.json();
+    if (!Array.isArray(document.products) && attempt < 12) {
+      await delay(5000);
+      continue;
+    }
     assert.ok(Number.isSafeInteger(document.version) && document.version >= 0);
-    const versionTag = `"catalog-v1-${document.version}"`;
+    const versionTag = `"catalog-v2-${document.version}"`;
     assert.equal(tag?.replace(/^W\//u, ''), versionTag);
     const product = document.items.find(
       ({ id }) => id === 'fase6-muestra-catalogo',
     );
     assert.ok(product);
+    const item = document.products.find(({ id }) => id === product.id);
+    assert.ok(item);
+    assert.deepEqual(
+      item.variants.map(({ id }) => id),
+      ['marfil', 'vinotinto'],
+    );
+    assert.ok(
+      item.variants[1].priceTiers.some(
+        ({ minQuantity, unitPriceCents }) =>
+          minQuantity === 12 && unitPriceCents === 1075,
+      ),
+    );
     const unchanged = await fetch(catalogUrl, {
       headers: { 'If-None-Match': tag },
       redirect: 'error',
@@ -328,6 +345,31 @@ async function verifyPages(base) {
       }
       break;
     }
+  }
+  const deepLink = new URL(
+    '/producto/fase6-muestra-catalogo/?opcion=vinotinto',
+    base,
+  );
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const variantPage = await fetch(deepLink, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    const variantHtml = await variantPage.text();
+    if (
+      (variantPage.status !== 200 ||
+        !variantHtml.includes('data-initial-option="vinotinto"')) &&
+      attempt < 12
+    ) {
+      await delay(5000);
+      continue;
+    }
+    assert.equal(variantPage.status, 200);
+    assert.match(variantHtml, /data-initial-option="vinotinto"/u);
+    assert.match(variantHtml, /data-render-key="[0-9a-f]+"/u);
+    assert.match(variantHtml, /<strong>S\/ 12\.50<\/strong>/u);
+    assert.doesNotMatch(variantHtml, /retirado-qa/u);
+    break;
   }
   await Promise.all(
     [

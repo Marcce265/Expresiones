@@ -216,6 +216,7 @@ jobs:
        github.ref == 'refs/heads/migracion/fase-5-paridad-visual' ||
        github.ref == 'refs/heads/migracion/fase-6-catalogo-cache' ||
        github.ref == 'refs/heads/migracion/fase-7-rutas-seo' ||
+       github.ref == 'refs/heads/migracion/fase-8-escaparate' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15

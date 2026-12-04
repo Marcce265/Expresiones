@@ -110,7 +110,7 @@ test(
       ).length >= 2,
     );
     const unchanged = await fetch(catalog, {
-      headers: { 'If-None-Match': `"catalog-v1-${input.contentVersion}"` },
+      headers: { 'If-None-Match': `"catalog-v2-${input.contentVersion}"` },
     });
     assert.equal(unchanged.status, 304);
     assert.equal(unchanged.headers.get('X-Catalog-Cache'), 'hit');
@@ -133,6 +133,18 @@ test(
     assert.doesNotMatch(
       article,
       /SEO_PRODUCT_|ficha-del-catalogo|aggregateRating|InStock/u,
+    );
+    const variant = await fetch(
+      new URL('/producto/papel-qa/?opcion=azul', url),
+    );
+    assert.equal(variant.status, 200);
+    const selected = await variant.text();
+    assert.match(selected, /data-initial-option="azul"/u);
+    assert.match(selected, /data-render-key="[0-9a-f]+"/u);
+    assert.match(selected, /src="\/media\/catalog\/demo\/azul\.webp"/u);
+    assert.doesNotMatch(
+      selected,
+      /src="\/media\/catalog\/demo\/amarillo\.webp"/u,
     );
     const head = await fetch(product, { method: 'HEAD' });
     assert.equal(head.status, 200);

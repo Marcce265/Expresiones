@@ -4,13 +4,14 @@ import { productPath } from '../../lib/routes';
 export function renderCatalogCard(
   cardTemplate: Node | undefined,
   item: CatalogCard,
+  href = productPath(item.id),
 ) {
   const element = cardTemplate?.cloneNode(true);
   if (!(element instanceof HTMLElement)) return null;
   element.dataset['category'] = item.category;
   element.dataset['terms'] = item.terms;
   element.dataset['detail'] = item.detail ?? '';
-  element.dataset['href'] = productPath(item.id);
+  element.dataset['href'] = href;
   const fields = {
     h3: item.label,
     '.product-caption': item.caption,

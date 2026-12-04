@@ -6,9 +6,18 @@ import { distinctProduct } from '../../lib/catalog/product-page';
 export function getStaticPaths() {
   return seoCatalog.items.map((card) => ({
     params: { slug: card.id },
-    props: { card: distinctProduct(card, seoCatalog.items) },
+    props: {
+      card: distinctProduct(card, seoCatalog.items),
+      version: seoCatalog.version,
+      item: seoCatalog.products.find(({ id }) => id === card.id),
+      related: seoCatalog.items
+        .filter(
+          (entry) => entry.id !== card.id && entry.category === card.category,
+        )
+        .slice(0, 4),
+    },
   }));
 }
 ---
 
-<ProductPage card={Astro.props.card} />
+<ProductPage {...Astro.props} />

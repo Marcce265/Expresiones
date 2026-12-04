@@ -12,12 +12,20 @@ const snapshot = snapshotFile
 
 export const seoCatalog = {
   version: snapshot.version,
+  home: snapshot.home,
   items: [
     ...new Map(
       [...fallbackCatalog.items, ...snapshot.items].map((item) => [
         item.id,
         item,
       ]),
+    ).values(),
+  ],
+  products: [
+    ...new Map(
+      [...(fallbackCatalog.products ?? []), ...(snapshot.products ?? [])].map(
+        (product) => [product.id, product],
+      ),
     ).values(),
   ],
 };

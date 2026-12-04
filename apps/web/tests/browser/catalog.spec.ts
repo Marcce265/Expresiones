@@ -12,7 +12,7 @@ const item = {
   detail: null,
 };
 const envelope = { version: 34, items: [item] };
-const etag = '"catalog-v1-34"';
+const etag = '"catalog-v2-34"';
 
 test('conserva el marco si una imagen es lenta o corrupta y evita Realtime @e2e', async ({
   page,
@@ -57,7 +57,7 @@ test('una sola solicitud fría, copia local tras 304 y revalidación por versió
     if (requests.length === 3) {
       await route.fulfill({
         json: { version: 35, items: [{ ...item, priceCents: 1100 }] },
-        headers: { ETag: '"catalog-v1-35"' },
+        headers: { ETag: '"catalog-v2-35"' },
       });
     } else {
       await route.fulfill(

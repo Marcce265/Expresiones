@@ -6,6 +6,7 @@ import StoreFooter from '../components/storefront/StoreFooter.astro';
 import StoreDialog from '../components/storefront/StoreDialog.astro';
 import JashyGuide from '../components/storefront/JashyGuide.astro';
 import { productPath } from '../lib/routes';
+import { seoCatalog } from '../lib/catalog/seo-snapshot';
 import heroSmall from '../assets/storefront/hero-440.webp';
 import heroLarge from '../assets/storefront/hero-760.webp';
 import logo from '../assets/storefront/logo.webp';
@@ -90,6 +91,11 @@ const benefits = [
     'Recojo en nuestro local de Huancayo o envío seguro a todo el Perú.',
   ],
 ] as const;
+const home = seoCatalog.home;
+const customHero =
+  home?.hero && home.hero !== '/assets/images/catalog_hero.webp'
+    ? home.hero
+    : undefined;
 ---
 
 <PageLayout
@@ -97,7 +103,7 @@ const benefits = [
   description="Materiales para manualidades y cotizaciones de Expresiones."
   layout="store"
   path="/"
-  image={heroLarge.src}
+  image={customHero ?? heroLarge.src}
 >
   <div class="store-width home-content">
     <div class="tablet-home-header">
@@ -116,11 +122,19 @@ const benefits = [
     <section class="store-intro" aria-labelledby="home-heading">
       <div class="intro-copy">
         <h1 id="home-heading">
-          Encuentra lo que necesitas para <em>crear y expresar</em> más.
+          {home?.title &&
+          home.title !==
+            'Encuentra lo que necesitas para crear y expresar más.' ? (
+            home.title
+          ) : (
+            <>
+              Encuentra lo que necesitas para <em>crear y expresar</em> más.
+            </>
+          )}
         </h1>
         <p>
-          Limpiapipas premium, cintas finas, coronas y envolturas seleccionadas.
-          Prepara tu lista y cotiza al instante sin registros engorrosos.
+          {home?.subtitle ||
+            'Limpiapipas premium, cintas finas, coronas y envolturas seleccionadas. Prepara tu lista y cotiza al instante sin registros engorrosos.'}
         </p>
         <form class="search-bar" role="search" action="#catalogo">
           <Icon name="search" size={19} />
@@ -131,7 +145,9 @@ const benefits = [
             type="search"
             id="buscar"
             name="q"
-            placeholder="Buscar por material, color o modelo"
+            placeholder={
+              home?.searchHint || 'Buscar por material, color o modelo'
+            }
             maxlength="80"
           />
           <button type="submit" class="store-button">
@@ -153,9 +169,14 @@ const benefits = [
       </div>
       <div class="intro-photo" data-geometry="hero">
         <picture>
-          <source media="(min-width: 620px)" srcset={heroLarge.src} />
+          <source
+            media="(min-width: 620px)"
+            srcset={customHero ?? heroLarge.src}
+          />
           <img
-            src={heroSmall.src}
+            src={customHero ?? heroSmall.src}
+            data-fallback={customHero ? heroSmall.src : undefined}
+            data-fallback-large={customHero ? heroLarge.src : undefined}
             width={heroSmall.width}
             height={heroSmall.height}
             alt="Estantería con materiales de manualidades organizados por color"
@@ -182,7 +203,13 @@ const benefits = [
         <div>
           <p class="eyebrow">Destacados</p>
           <h2 id="featured-heading">
-            Más <em>consultados</em>
+            {home?.featuredTitle && home.featuredTitle !== 'Más consultados' ? (
+              home.featuredTitle
+            ) : (
+              <>
+                Más <em>consultados</em>
+              </>
+            )}
           </h2>
           <p>Los favoritos de nuestros artesanos y decoradores</p>
         </div>
@@ -201,6 +228,9 @@ const benefits = [
         <h3>No encontramos resultados</h3>
         <p>Prueba con otro material, color o modelo.</p>
       </div>
+      <button class="store-button" type="button" data-home-more hidden>
+        Cargar más
+      </button>
     </section>
   </div>
   <StoreFooter />
@@ -219,46 +249,70 @@ const benefits = [
 </PageLayout>
 
 <script>
-  import { atom } from 'nanostores';
   import type { CatalogDocument } from '../lib/catalog/document';
-  import { normalizeSearchText } from '../lib/domain/search';
 
   let articles = [...document.querySelectorAll<HTMLElement>('[data-product]')];
   const cardTemplate = articles[0]?.cloneNode(true);
   const input = document.querySelector<HTMLInputElement>('#buscar');
   const list = document.querySelector<HTMLElement>('.featured');
   const grid = list?.querySelector('.product-grid');
-  const filters = atom<{ query: string; category: string } | null>(null);
+  let selected = { query: '', category: 'all' };
+  let filtered = false;
+  const hero = document.querySelector<HTMLImageElement>('img[data-fallback]');
+  if (hero) {
+    const restore = () => {
+      const wide = hero.parentElement?.querySelector('source');
+      if (wide) wide.srcset = hero.dataset['fallbackLarge']!;
+      hero.src = hero.dataset['fallback']!;
+    };
+    if (hero.complete && !hero.naturalWidth) restore();
+    else hero.addEventListener('error', restore, { once: true });
+  }
+  const more = document.querySelector<HTMLButtonElement>('[data-home-more]');
+  type HomeRuntime = typeof import('../lib/catalog/browser');
+  let pages = 1;
+  let normalize: HomeRuntime['normalizeSearchText'] | undefined;
+  let snapshot:
+    | { catalog: CatalogDocument; render: HomeRuntime['renderHomeCards'] }
+    | undefined;
 
   function filter(
     selection: { query: string; category: string },
     scroll: boolean,
   ) {
+    if (!normalize) return;
     const { query, category } = selection;
-    const terms = normalizeSearchText(query).split(' ').filter(Boolean);
+    const count = snapshot?.catalog.products
+      ? rebuild(snapshot, query, category)
+      : null;
+    const terms = normalize(query).split(' ').filter(Boolean);
     let visible = 0;
     for (const article of articles) {
       const haystack =
-        article.dataset['terms'] ??
-        normalizeSearchText(article.textContent ?? '');
+        article.dataset['terms'] ?? normalize(article.textContent ?? '');
       const matchesText = terms.every((term) => haystack.includes(term));
       const matchesCategory =
         category === 'all' || article.dataset['category'] === category;
-      article.hidden = !matchesText || !matchesCategory;
+      article.hidden = count === null && (!matchesText || !matchesCategory);
       if (!article.hidden) visible += 1;
     }
     if (scroll) list?.classList.add('featured-filtered');
     const empty = list?.querySelector<HTMLElement>('.empty-state');
     const status = document.querySelector('#catalog-status');
+    visible = count ?? visible;
+    if (more) more.hidden = visible <= pages * 24;
     if (empty) empty.hidden = visible > 0;
     if (status)
       status.textContent =
         visible === 1 ? '1 resultado' : `${visible} resultados`;
     if (scroll) list?.scrollIntoView({ block: 'start' });
   }
-  filters.listen((selection) => {
-    if (selection) filter(selection, true);
-  });
+  function pick(selection: typeof selected) {
+    pages = 1;
+    selected = selection;
+    filtered = true;
+    filter(selected, true);
+  }
 
   function loadPhoto(media: Element) {
     const template = media.querySelector('template');
@@ -288,20 +342,30 @@ const benefits = [
   for (const frame of document.querySelectorAll('.product-media'))
     photography.observe(frame);
 
-  function publishCatalog(
-    catalog: CatalogDocument,
-    renderCard: typeof import('../lib/catalog/browser').renderCatalogCard,
+  function rebuild(
+    { catalog, render }: NonNullable<typeof snapshot>,
+    query: string,
+    category: string,
   ) {
-    if (!grid) return;
+    if (!grid) return 0;
     photography.disconnect();
-    articles = catalog.items
-      .map((card) => renderCard(cardTemplate, card))
-      .filter((element) => element !== null);
+    const { cards, count } = render(
+      cardTemplate,
+      catalog,
+      query,
+      category,
+      pages,
+    );
+    articles = cards.filter((element) => element !== null);
     grid.replaceChildren(...articles);
     for (const frame of grid.querySelectorAll('.product-media'))
       photography.observe(frame);
-    filter(filters.get() ?? { query: '', category: 'all' }, false);
+    return count;
   }
+  more?.addEventListener('click', () => {
+    pages++;
+    filter(selected, false);
+  });
   let client:
     | Promise<
         ReturnType<typeof import('../lib/catalog/browser').createCatalogClient>
@@ -309,10 +373,21 @@ const benefits = [
     | undefined;
   function refreshCatalog() {
     client ??= import('../lib/catalog/browser').then(
-      ({ createCatalogClient, renderCatalogCard }) =>
-        createCatalogClient((catalog) =>
-          publishCatalog(catalog, renderCatalogCard),
-        ),
+      ({
+        createCatalogClient,
+        renderHomeCards,
+        updateHomeContent,
+        normalizeSearchText,
+      }) => {
+        normalize = normalizeSearchText;
+        if (filtered) filter(selected, true);
+        return createCatalogClient((catalog) => {
+          snapshot = { catalog, render: renderHomeCards };
+          if (!catalog.products) rebuild(snapshot, '', 'all');
+          updateHomeContent(catalog.home);
+          filter(selected, false);
+        });
+      },
     );
     void client
       .then((service) => service.refresh())
@@ -326,6 +401,9 @@ const benefits = [
     refreshCatalog();
   });
   if (grid) entries.observe(grid);
+  window.setTimeout(() => {
+    if (!document.hidden) refreshCatalog();
+  }, 8_000);
   window.addEventListener('focus', () => {
     if (client) refreshCatalog();
   });
@@ -347,7 +425,7 @@ const benefits = [
   input?.form?.addEventListener('submit', (event) => {
     event.preventDefault();
     refreshCatalog();
-    filters.set({ query: input.value, category: 'all' });
+    pick({ query: input.value, category: 'all' });
   });
 
   document.addEventListener('click', (event) => {
@@ -400,7 +478,7 @@ const benefits = [
       const openDialog =
         document.querySelector<HTMLDialogElement>('dialog[open]');
       openDialog?.close();
-      filters.set({ query, category: link.dataset['filter'] ?? 'all' });
+      pick({ query, category: link.dataset['filter'] ?? 'all' });
     }
   });
 </script>

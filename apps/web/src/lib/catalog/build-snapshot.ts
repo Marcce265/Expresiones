@@ -37,6 +37,12 @@ export function fallbackAssetPaths() {
       thumbnail,
       detail,
     ]),
+    ...(fallbackCatalog.products ?? []).flatMap((product) =>
+      product.variants.flatMap(({ imageUrl, thumbnailUrl }) => [
+        imageUrl,
+        thumbnailUrl,
+      ]),
+    ),
     ...families
       .flatMap(({ cover_path, cover_thumb_path, cover_detail_path }) => [
         cover_path,
