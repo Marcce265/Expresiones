@@ -33,6 +33,7 @@ assert.ok(
     'migracion/fase-6-catalogo-cache',
     'migracion/fase-7-rutas-seo',
     'migracion/fase-8-escaparate',
+    'migracion/fase-9-carrito-cotizacion',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -310,6 +311,8 @@ async function verifyPages(base) {
   for (const [path, status, needle] of [
     ['/ayuda/', 200, 'Guía de Jashy'],
     ['/privacidad/', 200, 'Política de Privacidad'],
+    ['/carrito/', 200, 'Cargando el carrito'],
+    ['/cotizacion/', 200, 'Cargando el carrito'],
     ['/producto/cinta-satinada-100m/', 200, 'application/ld+json'],
     ['/producto/fase6-muestra-catalogo/', 200, 'Cinta de prueba del catálogo'],
     ['/sitemap.xml', 200, '/producto/fase6-muestra-catalogo/'],

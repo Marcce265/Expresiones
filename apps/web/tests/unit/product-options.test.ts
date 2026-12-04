@@ -9,6 +9,45 @@ const base = fallbackCatalog.products!.find(
   ({ id }) => id === 'cinta-satinada-100m',
 )!;
 
+test('añade la variante y personalización de la ficha, y anuncia un fallo recuperable', async () => {
+  const variant = base.variants[1]!;
+  const item = { ...base, category: 'bouquets' as const, variants: [variant] };
+  const add = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Bloqueado'))
+    .mockResolvedValueOnce('Añadido al carrito.');
+  render(ProductOptions, {
+    props: {
+      model: atom(item),
+      initialOption: variant.id,
+      select: vi.fn(),
+      add,
+    },
+  });
+  await fireEvent.input(screen.getByRole('spinbutton'), {
+    target: { value: '4' },
+  });
+  await fireEvent.input(screen.getByLabelText('Personalización (opcional)'), {
+    target: { value: '  Para María  ' },
+  });
+  const button = screen.getByRole('button', { name: 'Añadir al carrito' });
+  await fireEvent.click(button);
+  expect(
+    await screen.findByText(
+      'El carrito no pudo actualizarse. Intenta nuevamente.',
+    ),
+  ).toBeTruthy();
+  await fireEvent.click(button);
+  expect(
+    await screen.findByRole('link', { name: 'Ir al carrito' }),
+  ).toBeTruthy();
+  expect(add).toHaveBeenLastCalledWith({
+    variantId: variant.id,
+    quantity: 4,
+    customization: 'Para María',
+  });
+});
+
 test('la ficha actualiza variante, escalas, stock, total y personalización sin perder la cantidad', async () => {
   const [white, cream] = base.variants;
   const item = {

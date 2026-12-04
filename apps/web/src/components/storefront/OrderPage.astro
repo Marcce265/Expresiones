@@ -1,5 +1,7 @@
 ---
 import PublicPage from './PublicPage.astro';
+import CartWorkspace from './CartWorkspace.svelte';
+import '../../styles/cart.css';
 
 interface Props {
   step: 'carrito' | 'cotizacion' | 'coordinar' | 'revisar';
@@ -42,10 +44,16 @@ const { title, description, action, href } = pages[step];
   path={`/${step}/`}
   privatePage
 >
-  <div class="storefront-copy">
-    <p>{description}</p>
-    <a href={href} class="store-button">
-      {action}
-    </a>
-  </div>
+  {step === 'carrito' || step === 'cotizacion' ? (
+    <CartWorkspace client:only="svelte" mode={step}>
+      <p slot="fallback">Cargando el carrito…</p>
+    </CartWorkspace>
+  ) : (
+    <div class="storefront-copy">
+      <p>{description}</p>
+      <a href={href} class="store-button">
+        {action}
+      </a>
+    </div>
+  )}
 </PublicPage>

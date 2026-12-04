@@ -195,6 +195,24 @@ h3 {
 .store-mobile .icon-button {
   min-inline-size: 44px;
 }
+.cart-badge {
+  border-radius: var(--radius-pill);
+  background: var(--rose-deep);
+  color: white;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+.store-mobile nav a,
+.store-tablet-nav a {
+  position: relative;
+}
+.store-mobile .cart-badge,
+.store-tablet-nav .cart-badge {
+  position: absolute;
+  inset: 0 0 auto auto;
+  pointer-events: none;
+}
 
 .store-rail {
   position: fixed;

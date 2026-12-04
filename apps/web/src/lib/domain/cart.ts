@@ -120,7 +120,7 @@ const oldSatinPalette = new Map([
   [70, 32],
 ]);
 
-function migrateCartLine(line: QuoteLine): QuoteLine | null {
+export function migrateCartLine(line: QuoteLine): QuoteLine | null {
   const { productId, variantId } = line;
   if (
     productId === 'cinta-satinada-100m' &&

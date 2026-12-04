@@ -9,17 +9,21 @@
   import { variantDisplayName } from '../../lib/domain/search';
   import { priceText, productView } from '../../lib/catalog/product-view';
   import { contactUrl } from '../../lib/routes';
+  import type { QuoteLine } from '../../lib/domain/pricing';
 
   interface Props {
     model: ReadableAtom<CatalogProduct>;
     initialOption: string | null;
     select: (option: string | null) => void;
+    add?: (line: Omit<QuoteLine, 'productId'>) => Promise<string>;
   }
-  let { model, initialOption, select }: Props = $props();
+  let { model, initialOption, select, add }: Props = $props();
   let initial = $derived($model);
   let option = $state(untrack(() => initialOption));
   let quantity = $state<number | undefined>(1);
   let customization = $state('');
+  let adding = $state(false);
+  let added = $state('');
   let units = $derived(
     Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.trunc(quantity ?? 1))),
   );
@@ -37,6 +41,22 @@
     made_to_order: 'A pedido',
     check_availability: 'Consultar disponibilidad',
   };
+
+  async function addCurrent() {
+    if (!add || adding) return;
+    adding = true;
+    try {
+      added = await add({
+        variantId: view.variant?.id ?? null,
+        quantity: units,
+        customization: note,
+      });
+    } catch {
+      added = 'El carrito no pudo actualizarse. Intenta nuevamente.';
+    } finally {
+      adding = false;
+    }
+  }
 </script>
 
 {#if initial.variants.length}
@@ -131,3 +151,15 @@
     Consulta disponibilidad para esta cantidad.
   </p>{/if}
 <a class="store-button" href={whatsapp}>Consultar por WhatsApp</a>
+{#if add}
+  <button
+    class="store-button"
+    type="button"
+    disabled={!view.available || adding}
+    onclick={addCurrent}
+  >
+    Añadir al carrito
+  </button>
+  <p class="cart-add-status" role="status">{added}</p>
+  {#if added.startsWith('Añadido')}<a href="/carrito/">Ir al carrito</a>{/if}
+{/if}

@@ -251,6 +251,21 @@ const customHero =
 <script>
   import type { CatalogDocument } from '../lib/catalog/document';
 
+  const badge = () => void import('../components/storefront/cart-badge');
+  try {
+    if (
+      localStorage.getItem('expresiones.cart.units') ||
+      localStorage.getItem('flutter.expresiones.quote.v1')
+    )
+      badge();
+  } catch {
+    badge();
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'expresiones.cart.units') badge();
+  });
+  window.setTimeout(badge, 10000);
+
   let articles = [...document.querySelectorAll<HTMLElement>('[data-product]')];
   const cardTemplate = articles[0]?.cloneNode(true);
   const input = document.querySelector<HTMLInputElement>('#buscar');
