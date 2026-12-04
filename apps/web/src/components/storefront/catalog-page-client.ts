@@ -2,6 +2,8 @@ import { createCatalogClient } from '../../lib/catalog/browser';
 import type { CatalogDocument } from '../../lib/catalog/document';
 import { availableTiles, tileCard, tileHref } from '../../lib/catalog/tiles';
 import { catalogSearchDefaults } from '../../lib/domain/search';
+import { canRequest } from '../../lib/domain/pricing';
+import type { CatalogProduct } from '../../lib/domain/catalog';
 
 const page = document.querySelector<HTMLElement>('[data-catalog-browser]');
 const grid = page?.querySelector('[data-catalog-grid]');
@@ -10,11 +12,28 @@ const search = form?.querySelector('input');
 const notice = page?.querySelector<HTMLElement>('[data-catalog-status]');
 const empty = page?.querySelector<HTMLElement>('[data-catalog-empty]');
 const next = page?.querySelector<HTMLButtonElement>('[data-catalog-more]');
+const addStatus = page?.querySelector('[data-catalog-add-status]');
 const template = page?.querySelector('template')?.content.firstElementChild;
 let data: CatalogDocument | undefined;
 let shown = 1;
 let query = new URLSearchParams(location.search).get('q')?.slice(0, 80) ?? '';
 let timer: ReturnType<typeof setTimeout>;
+
+function enableQuickAdd(
+  card: Element,
+  product: CatalogProduct,
+  option: string | null,
+  label: string,
+) {
+  const button = card.querySelector<HTMLButtonElement>('[data-quick-add]');
+  if (!button) return;
+  const active = product.variants.filter(({ isActive }) => isActive);
+  const selected = option ?? (active.length === 1 ? active[0]!.id : null);
+  button.hidden =
+    (!selected && active.length > 1) || !canRequest(product, 1, selected);
+  button.dataset['option'] = selected ?? '';
+  button.setAttribute('aria-label', `Añadir ${label} al carrito`);
+}
 
 function paint() {
   if (!grid || !template || !data?.products) return;
@@ -23,6 +42,7 @@ function paint() {
   const cards = matches.slice(0, limit).map((tile) => {
     const card = tileCard(tile);
     const element = template.cloneNode(true) as HTMLElement;
+    element.dataset['quickProduct'] = tile.product.id;
     if (card.thumbnail) {
       const image = document.createElement('img');
       image.width = image.height = 480;
@@ -41,6 +61,7 @@ function paint() {
       : `Por ${card.unit}`;
     element.querySelector('.product-price')!.textContent =
       `S/ ${(card.priceCents / 100).toFixed(2)}`;
+    enableQuickAdd(element, tile.product, tile.variant?.id ?? null, card.label);
     return element;
   });
   grid.replaceChildren(...cards);
@@ -64,6 +85,15 @@ const client = createCatalogClient(
       catalog.version !== Number(page?.dataset['version'])
     )
       paint();
+    else
+      for (const card of grid?.querySelectorAll<HTMLElement>(
+        '[data-quick-product]',
+      ) ?? []) {
+        const item = catalog.products?.find(
+          ({ id }) => id === card.dataset['quickProduct'],
+        );
+        if (item) enableQuickAdd(card, item, null, item.name);
+      }
   },
   (status) => {
     if (!notice) return;
@@ -109,6 +139,34 @@ search?.addEventListener('input', () => {
 next?.addEventListener('click', () => {
   shown++;
   paint();
+});
+grid?.addEventListener('click', async (event) => {
+  if (
+    !(event.target instanceof HTMLButtonElement) ||
+    !event.target.matches('[data-quick-add]')
+  )
+    return;
+  const button = event.target;
+  const id = button.closest<HTMLElement>('[data-quick-product]')?.dataset[
+    'quickProduct'
+  ];
+  const product = data?.products?.find((item) => item.id === id);
+  if (!product || !addStatus) return;
+  button.disabled = true;
+  addStatus.textContent = '';
+  try {
+    const { addSelection } = await import('../../stores/cart');
+    addStatus.textContent = await addSelection(product, {
+      quantity: 1,
+      variantId: button.dataset['option'] || null,
+      customization: '',
+    });
+  } catch {
+    addStatus.textContent =
+      'El carrito no pudo actualizarse. Intenta nuevamente.';
+  } finally {
+    button.disabled = false;
+  }
 });
 window.addEventListener('popstate', () => apply(false));
 window.addEventListener('online', () => void client.refresh());

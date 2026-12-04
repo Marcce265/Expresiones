@@ -63,9 +63,10 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
       </button>
     </form>
     <p class="catalog-notice" role="status" data-catalog-status hidden></p>
+    <p class="visually-hidden" role="status" data-catalog-add-status></p>
     <div class="product-grid" data-catalog-grid>
       {cards.map((card) => (
-        <article class="product-card">
+        <article class="product-card" data-quick-product={card.id}>
           {card.thumbnail && (
             <div class="product-media">
               <img
@@ -88,6 +89,9 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
               {card.label === card.caption ? `Por ${card.unit}` : card.label}
             </p>
             <p class="product-price">S/ {(card.priceCents / 100).toFixed(2)}</p>
+            <button class="quick-chip" data-quick-add type="button" hidden>
+              Añadir
+            </button>
           </div>
         </article>
       ))}
@@ -104,7 +108,7 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
       Cargar más
     </button>
     <template data-catalog-card>
-      <article class="product-card">
+      <article class="product-card" data-quick-product>
         <div class="product-media" data-card-media></div>
         <div class="product-copy">
           <h2>
@@ -112,6 +116,9 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
           </h2>
           <p data-card-caption></p>
           <p class="product-price"></p>
+          <button class="quick-chip" data-quick-add type="button" hidden>
+            Añadir
+          </button>
         </div>
       </article>
     </template>

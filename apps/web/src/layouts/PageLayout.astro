@@ -1,6 +1,7 @@
 ---
 import '../styles/site.css';
 import SiteNavigation from '../components/storefront/SiteNavigation.astro';
+import CartBadgeScript from '../components/storefront/CartBadgeScript.astro';
 import headingFont from '../assets/fonts/lora-medium.woff2?url';
 import accentFont from '../assets/fonts/lora-italic.woff2?url';
 import bodyFont from '../assets/fonts/montserrat-regular.woff2?url';
@@ -86,5 +87,6 @@ const image = new URL(Astro.props.image || logo.src, Astro.site).href;
       <slot />
     </main>
     {layout === 'store' && <SiteNavigation placement="bottom" />}
+    {layout === 'store' && path !== '/' && <CartBadgeScript />}
   </body>
 </html>

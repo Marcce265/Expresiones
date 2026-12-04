@@ -2,6 +2,7 @@ import { mount } from 'svelte';
 import { atom } from 'nanostores';
 import ProductOptions from './ProductOptions.svelte';
 import { isPublicProduct } from '../../lib/catalog/document';
+import type { QuoteLine } from '../../lib/domain/pricing';
 import { productRenderKey, productView } from '../../lib/catalog/product-view';
 
 const details = document.querySelector<HTMLElement>('[data-product-details]');
@@ -80,6 +81,10 @@ if (raw && details && controls && figure && label) {
         model,
         initialOption: selected,
         select: (option: string | null) => update(option, true),
+        add: async (line: Omit<QuoteLine, 'productId'>) => {
+          const { addSelection } = await import('../../stores/cart');
+          return addSelection(model.get(), line);
+        },
       },
     });
     let version = Number(details.dataset['catalogVersion']);
