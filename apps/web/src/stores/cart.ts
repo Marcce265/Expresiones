@@ -63,6 +63,6 @@ export async function addSelection(
   if (!changed)
     return 'No se pudo añadir. Revisa la disponibilidad y los límites de 40 líneas y 500 unidades por línea.';
   return repository.state.get().persistence === 'memory'
-    ? 'Añadido al carrito de esta pestaña. El navegador no pudo guardar los cambios.'
+    ? 'Añadido en esta página. El navegador no pudo guardar el carrito para otra página o recarga.'
     : 'Añadido al carrito.';
 }

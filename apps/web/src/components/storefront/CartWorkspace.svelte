@@ -181,8 +181,8 @@
     <p>Cargando el carrito…</p>
   {:else}
     {#if persistence === 'memory'}<p class="cart-notice">
-        El navegador no pudo guardar el carrito. Tus cambios están disponibles
-        en esta pestaña.
+        El navegador no pudo guardar el carrito. Los cambios se conservan
+        mientras esta página siga abierta.
       </p>{/if}
     {#if draft.lines.length === 0}
       <p>Tu carrito está vacío.</p>
