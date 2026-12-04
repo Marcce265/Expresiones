@@ -21,6 +21,11 @@ export default defineConfig({
           codeSplitting: {
             groups: [
               {
+                name: 'browser-runtime',
+                priority: 30,
+                test: /vite\/preload-helper\.js$|\/src\/lib\/cart\/keys\.ts$/,
+              },
+              {
                 name: 'catalog-client',
                 priority: 20,
                 test: /\/src\/(?:lib\/(?:catalog\/(?:browser|document|home-browser)|domain\/(?:search|validation))\.ts$|components\/storefront\/CatalogPage\.astro\?astro)/,
