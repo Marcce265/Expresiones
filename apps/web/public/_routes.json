@@ -3,6 +3,7 @@
   "include": [
     "/api/consent",
     "/api/catalog",
+    "/api/coordination",
     "/media/catalog/*",
     "/producto/*",
     "/sitemap.xml",

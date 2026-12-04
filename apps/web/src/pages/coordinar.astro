@@ -1,5 +1,149 @@
 ---
-import OrderPage from '../components/storefront/OrderPage.astro';
+import PublicPage from '../components/storefront/PublicPage.astro';
+import '../styles/coordination.css';
+Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
 ---
 
-<OrderPage step="coordinar" />
+<PublicPage
+  title="Coordinar entrega"
+  description="Coordina el recojo en Huancayo o un envío por Shalom."
+  path="/coordinar/"
+  privatePage
+>
+  <div id="coordination">
+    <section
+      id="coord-error"
+      tabindex="-1"
+      role="alert"
+      aria-labelledby="coord-error-title"
+      hidden
+    >
+      <h2 id="coord-error-title">Revisa los datos de entrega</h2>
+      <ul></ul>
+    </section>
+    <p id="coord-status" role="status">
+      Abriendo la coordinación…
+    </p>
+    <button id="coord-retry" type="button" class="store-button" hidden>
+      Reintentar
+    </button>
+    <form hidden novalidate>
+      <fieldset>
+        <legend>Método de entrega</legend>
+        <div class="coord-pairs">
+          <label class="coord-radio">
+            <input type="radio" name="method" value="pickup" checked /> Recojo
+            en Huancayo
+          </label>
+          <label class="coord-radio">
+            <input type="radio" name="method" value="shalom" /> Envío por Shalom
+          </label>
+        </div>
+        <p id="coord-pickup"></p>
+        <div id="coord-shalom" hidden>
+          <button type="button" id="coord-locate" class="coord-link" disabled>
+            Usar mi ubicación
+          </button>
+          <p id="coord-locator" role="status"></p>
+          <button type="button" id="coord-again" class="coord-link" hidden>
+            Reintentar agencias
+          </button>
+          <div class="coord-pairs">
+            <label>
+              Departamento<select name="region" disabled></select>
+            </label>
+            <label>
+              Provincia<select name="province" disabled></select>
+            </label>
+            <label>
+              Distrito<select name="district" disabled></select>
+            </label>
+            <label>
+              Agencia Shalom<select name="agencyId" required disabled></select>
+            </label>
+          </div>
+          <p id="coord-address"></p>
+        </div>
+        <div id="coord-map" hidden>
+          <div class="coord-map-actions">
+            <button type="button" class="coord-link" aria-expanded="false">
+              Ver mapa
+            </button>
+            <a target="_blank" rel="noopener noreferrer">
+              Abrir en OpenStreetMap
+            </a>
+          </div>
+          <div class="coord-map-frame"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Fecha y horario</legend>
+        <p>Las fechas y los horarios corresponden a Lima, Perú.</p>
+        <p id="coord-no-dates" role="status" hidden>
+          No hay fechas disponibles para este método de entrega.
+        </p>
+        <div class="coord-pairs">
+          <label>
+            Fecha<select name="date" required></select>
+          </label>
+          <label id="coord-slot">
+            Horario de recojo<select name="slot" required disabled></select>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Datos de contacto</legend>
+        <div class="coord-pairs">
+          <label>
+            Nombre
+            <input
+              name="name"
+              autocomplete="given-name"
+              maxlength="120"
+              required
+            />
+          </label>
+          <label>
+            Apellidos
+            <input
+              name="surname"
+              autocomplete="family-name"
+              maxlength="120"
+              required
+            />
+          </label>
+          <label>
+            Teléfono
+            <input
+              name="phone"
+              type="tel"
+              autocomplete="tel"
+              maxlength="24"
+              required
+            />
+          </label>
+          <label id="coord-dni" hidden>
+            DNI
+            <input name="dni" inputmode="numeric" maxlength="8" required />
+          </label>
+        </div>
+        <div class="coord-pairs" id="coord-fields"></div>
+        <label>
+          Notas (opcional)
+          <textarea name="note" maxlength="300" rows="2"></textarea>
+        </label>
+      </fieldset>
+      <button class="store-button" type="submit">
+        Continuar a revisión
+      </button>
+      <span id="coord-checking" role="status"></span>
+    </form>
+    <p>
+      <a href="/cotizacion/">Volver a la cotización</a>
+    </p>
+  </div>
+</PublicPage>
+
+<script>
+  import '../scripts/coordination';
+</script>

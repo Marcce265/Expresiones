@@ -1,0 +1,109 @@
+#coordination,
+.coord-panel {
+  width: min(100%, 48rem);
+}
+#coordination fieldset,
+.coord-panel,
+#coord-error {
+  border: 1px solid var(--store-border, #d7e1d9);
+  border-radius: 0.85rem;
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem 1rem;
+  min-width: 0;
+}
+#coordination legend,
+.coord-panel dt {
+  font-weight: 700;
+}
+#coordination legend {
+  padding-inline: 0.3rem;
+}
+#coordination p {
+  margin-block: 0.3rem 0.8rem;
+}
+.coord-panel dd {
+  margin: 0.2rem 0 0.8rem;
+}
+.coord-pairs {
+  display: grid;
+  gap: 0.75rem;
+}
+#coordination label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  min-width: 0;
+}
+#coordination label > :is(input:not([type='radio']), select, textarea) {
+  min-height: 2.75rem;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  padding: 0.5rem;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #768478;
+  border-radius: 0.45rem;
+}
+#coordination label > textarea {
+  resize: vertical;
+}
+#coordination .coord-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.coord-radio input {
+  accent-color: #245c39;
+}
+.coord-map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+}
+.coord-link {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#coord-error {
+  color: #8b2527;
+  background: #fff3f2;
+}
+#coord-error h2 {
+  font-size: 1rem;
+  margin-block: 0;
+}
+#coord-error ul {
+  margin-block: 0.4rem 0;
+}
+#coordination fieldset > .coord-pairs + label {
+  margin-top: 0.75rem;
+}
+.coord-map-frame iframe {
+  width: 100%;
+  height: 18rem;
+  border: 1px solid #768478;
+  border-radius: 0.45rem;
+}
+@media (min-width: 38rem) {
+  .coord-pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#coordination [hidden],
+.coord-panel[hidden] {
+  display: none;
+}
+#coord-fields:not(:empty) {
+  margin-block: 0.75rem;
+}

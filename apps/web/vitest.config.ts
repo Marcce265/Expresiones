@@ -14,6 +14,7 @@ export default defineConfig({
         'scripts/environment.mjs',
         'functions/api/consent.ts',
         'functions/api/catalog.ts',
+        'functions/api/coordination.ts',
         'functions/catalog-runtime.ts',
         'functions/media/catalog/*.ts',
       ],

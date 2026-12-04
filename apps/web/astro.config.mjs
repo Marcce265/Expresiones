@@ -13,6 +13,26 @@ export default defineConfig({
     inlineStylesheets: 'never',
   },
   integrations: [svelte()],
+  vite: {
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'ordering',
+                test: /\/node_modules\/nanostores\/|\/src\/(?:stores\/cart|lib\/(?:cart\/(?:draft|repository)|domain\/(?:cart|pricing)|catalog\/product-view))\.ts$/,
+              },
+              {
+                name: 'catalog-client',
+                test: /\/src\/lib\/(?:catalog\/(?:browser|document)|domain\/(?:search|validation))\.ts$/,
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
   markdown: { syntaxHighlight: false },
   security: {
     csp: {

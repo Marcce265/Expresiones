@@ -34,6 +34,7 @@ assert.ok(
     'migracion/fase-7-rutas-seo',
     'migracion/fase-8-escaparate',
     'migracion/fase-9-carrito-cotizacion',
+    'migracion/fase-10-coordinacion',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -244,6 +245,8 @@ async function verifyPages(base) {
     assert.ok(product);
     const item = document.products.find(({ id }) => id === product.id);
     assert.ok(item);
+    await verifyCoordination(base, item);
+
     assert.deepEqual(
       item.variants.map(({ id }) => id),
       ['marfil', 'vinotinto'],
@@ -404,6 +407,89 @@ async function verifyPages(base) {
   );
   console.log(
     `Rutas, ficha nueva, sitemap, 404 y compatibilidad legal verificados en ${base}`,
+  );
+}
+
+async function verifyCoordination(base, product) {
+  const page = await fetch(new URL('/coordinar/', base), {
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(page.status, 200);
+  assert.match(
+    page.headers.get('permissions-policy') ?? '',
+    /geolocation=\(self\)/u,
+  );
+  assert.doesNotMatch(
+    page.headers.get('permissions-policy') ?? '',
+    /geolocation=\(\)/u,
+  );
+  const html = await page.text();
+  assert.match(html, /frame-src https:\/\/www\.openstreetmap\.org/u);
+  assert.doesNotMatch(html, /<iframe|src="[^"]*map\.[^"]+\.js"/u);
+
+  const agencyResponse = await fetch(new URL('/data/shalom.json', base), {
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(agencyResponse.status, 200);
+  const agencies = await agencyResponse.json();
+  assert.ok(agencies.length > 0);
+
+  const variant = product.variants[1];
+  const line = { productId: product.id, variantId: variant.id, quantity: 1 };
+  const signature = JSON.stringify([
+    [
+      product.id,
+      variant.id,
+      1,
+      product.name + ' · ' + variant.name,
+      variant.sku ?? product.sku,
+      product.unitLabel,
+      variant.priceOverrideCents ?? product.basePriceCents,
+    ],
+  ]);
+  const send = (selection) =>
+    fetch(new URL('/api/coordination', base), {
+      method: 'POST',
+      headers: {
+        Origin: new URL(base).origin,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ lines: [line], signature, selection }),
+      signal: AbortSignal.timeout(5000),
+    });
+  const response = await send();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  const options = await response.json();
+  const pickup = options.dates.pickup[0];
+  const shalom = options.dates.shalom[0];
+  assert.ok(
+    pickup && shalom,
+    'El catálogo sintético requiere fechas de ambos métodos.',
+  );
+  const recojo = {
+    version: options.version,
+    date: pickup.date,
+    method: 'pickup',
+    slot: pickup.slots[0],
+    agencyId: '',
+  };
+  const envio = {
+    version: options.version,
+    date: shalom.date,
+    method: 'shalom',
+    slot: '',
+    agencyId: agencies[0].id,
+  };
+  for (const selection of [recojo, envio]) {
+    const validated = await send(selection);
+    assert.equal(validated.status, 200);
+    assert.deepEqual(await validated.json(), { validated: true });
+  }
+  const rejected = await send({ ...envio, agencyId: 'retirada-qa' });
+  assert.equal(rejected.status, 409);
+  console.log(
+    'Coordinación verificada en Pages con Supabase staging: recojo, Shalom, headers y agencia inválida.',
   );
 }
 

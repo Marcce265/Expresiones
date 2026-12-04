@@ -1,5 +1,37 @@
 ---
-import OrderPage from '../components/storefront/OrderPage.astro';
+import PublicPage from '../components/storefront/PublicPage.astro';
+import '../styles/coordination.css';
 ---
 
-<OrderPage step="revisar" />
+<PublicPage
+  title="Revisar cotización"
+  description="Consulta la fecha y el método de entrega que coordinaste."
+  path="/revisar/"
+  privatePage
+>
+  <section class="coord-panel" aria-label="Entrega coordinada" hidden>
+    <dl>
+      <dt>Entrega</dt>
+      <dd data-review="method"></dd>
+      <dt>Lugar</dt>
+      <dd data-review="destination"></dd>
+      <dt>Fecha</dt>
+      <dd data-review="date"></dd>
+      <dt>Horario</dt>
+      <dd data-review="slot"></dd>
+    </dl>
+    <a class="store-button" href="/coordinar/">
+      Editar coordinación
+    </a>
+  </section>
+  <section id="coord-missing">
+    <p>Coordina la entrega para revisar tu cotización.</p>
+    <a class="store-button" href="/coordinar/">
+      Coordinar entrega
+    </a>
+  </section>
+</PublicPage>
+
+<script>
+  import '../scripts/coordination';
+</script>

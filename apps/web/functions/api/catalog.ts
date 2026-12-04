@@ -2,14 +2,13 @@ import {
   catalogFreshnessHeader,
   catalogLifetime,
   maximumCatalogBytes,
-  readBoundedJson,
 } from '../../src/lib/catalog/document';
 import { projectCatalog } from '../../src/lib/catalog/project';
 import {
   cached,
   edgeCache,
   remember,
-  upstream,
+  readPublicSnapshot,
   type CatalogContext,
 } from '../catalog-runtime';
 
@@ -75,26 +74,10 @@ function refresh(
     return Promise.resolve(null);
   recentFailures.delete(key.url);
   const pending = (async () => {
-    const base = upstream(context.env);
-    const apiKey = context.env.CATALOG_PUBLISHABLE_KEY;
-    if (
-      !base ||
-      !apiKey ||
-      (!apiKey.startsWith('sb_publishable_') &&
-        !(base.startsWith('http:') && apiKey.startsWith('ey')))
-    ) {
-      return null;
-    }
-    const response = await fetch(
-      base + '/rest/v1/rpc/get_public_storefront_snapshot_v1',
-      {
-        headers: { apikey: apiKey, Accept: 'application/json' },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(2_500),
-      },
-    );
-    if (!response.ok) throw new Error('Origen de catálogo no disponible.');
-    const catalog = projectCatalog(await readBoundedJson(response), base);
+    const snapshot = await readPublicSnapshot(context.env);
+    if (!snapshot) return null;
+    const { base, data } = snapshot;
+    const catalog = projectCatalog(data, base);
     const payload = JSON.stringify(catalog);
     if (new TextEncoder().encode(payload).byteLength > maximumCatalogBytes)
       throw new RangeError('Catálogo proyectado demasiado grande.');

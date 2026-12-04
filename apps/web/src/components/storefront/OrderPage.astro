@@ -4,38 +4,20 @@ import CartWorkspace from './CartWorkspace.svelte';
 import '../../styles/cart.css';
 
 interface Props {
-  step: 'carrito' | 'cotizacion' | 'coordinar' | 'revisar';
+  step: 'carrito' | 'cotizacion';
 }
 const { step } = Astro.props;
 const pages = {
   carrito: {
     title: 'Carrito',
     description: 'Revisa los materiales de tu cotización.',
-    action: 'Ver el catálogo',
-    href: '/catalogo/',
   },
   cotizacion: {
     title: 'Cotización',
     description: 'Consulta tu lista de materiales en el carrito.',
-    action: 'Abrir el carrito',
-    href: '/carrito/',
-  },
-  coordinar: {
-    title: 'Coordinar entrega',
-    description:
-      'Puedes coordinar el recojo en Huancayo o un envío a una agencia Shalom.',
-    action: 'Consultar las opciones de entrega',
-    href: '/ayuda/',
-  },
-  revisar: {
-    title: 'Revisar cotización',
-    description:
-      'Vuelve a tu cotización para revisar los materiales seleccionados.',
-    action: 'Abrir la cotización',
-    href: '/cotizacion/',
   },
 };
-const { title, description, action, href } = pages[step];
+const { title, description } = pages[step];
 ---
 
 <PublicPage
@@ -44,16 +26,7 @@ const { title, description, action, href } = pages[step];
   path={`/${step}/`}
   privatePage
 >
-  {step === 'carrito' || step === 'cotizacion' ? (
-    <CartWorkspace client:only="svelte" mode={step}>
-      <p slot="fallback">Cargando el carrito…</p>
-    </CartWorkspace>
-  ) : (
-    <div class="storefront-copy">
-      <p>{description}</p>
-      <a href={href} class="store-button">
-        {action}
-      </a>
-    </div>
-  )}
+  <CartWorkspace client:only="svelte" mode={step}>
+    <p slot="fallback">Cargando el carrito…</p>
+  </CartWorkspace>
 </PublicPage>
