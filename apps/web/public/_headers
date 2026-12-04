@@ -10,3 +10,10 @@
 
 /admin/*
   Cache-Control: no-store
+
+/coordinar/
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+
+/data/shalom.json
+  Cache-Control: public, max-age=3600

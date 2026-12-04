@@ -279,6 +279,11 @@ export function normalizeCapacitySnapshot(
         overridesByDate[date] = overrideFor(value);
       }
     }
+  } else if (Array.isArray(input['closedDates'])) {
+    for (const value of input['closedDates']) {
+      const date = parseCivilDate(value);
+      if (date !== null) overridesByDate[date] = { isClosed: true };
+    }
   }
   const horizonDays = Math.min(
     maximumHorizonDays,
@@ -378,6 +383,7 @@ export function isDeliveryDateSelectable(
   const today = limaDateTime(now).date;
   return (
     date >= today &&
+    !snapshot.overridesByDate[date]?.isClosed &&
     (earliestDate === undefined || date >= earliestDate) &&
     date <= addCivilDays(today, snapshot.horizonDays) &&
     deliveryWeekdaysFor(snapshot, method).includes(civilWeekday(date)) &&

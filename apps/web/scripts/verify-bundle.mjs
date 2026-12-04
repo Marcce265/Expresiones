@@ -54,6 +54,7 @@ const routeConfig = JSON.parse(
 );
 for (const route of [
   '/api/catalog',
+  '/api/coordination',
   '/api/consent',
   '/media/catalog/*',
   '/producto/*',

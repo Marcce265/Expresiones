@@ -1,3 +1,5 @@
+import { readBoundedJson } from '../src/lib/catalog/document';
+
 export interface CatalogBindings {
   CATALOG_SUPABASE_URL?: string;
   CATALOG_PUBLISHABLE_KEY?: string;
@@ -36,4 +38,26 @@ export async function remember(
   response: Response,
 ) {
   await cache?.put(key, response).catch(() => undefined);
+}
+
+export async function readPublicSnapshot(env: CatalogBindings) {
+  const base = upstream(env);
+  const apiKey = env.CATALOG_PUBLISHABLE_KEY;
+  if (
+    !base ||
+    !apiKey ||
+    (!apiKey.startsWith('sb_publishable_') &&
+      !(base.startsWith('http:') && apiKey.startsWith('ey')))
+  )
+    return null;
+  const response = await fetch(
+    base + '/rest/v1/rpc/get_public_storefront_snapshot_v1',
+    {
+      headers: { apikey: apiKey, Accept: 'application/json' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(2_500),
+    },
+  );
+  if (!response.ok) throw new Error('Origen de catálogo no disponible.');
+  return { base, data: await readBoundedJson(response) };
 }

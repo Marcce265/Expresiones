@@ -21,7 +21,7 @@ const { input } = JSON.parse(
 );
 
 test(
-  'Pages entrega diez respuestas de catálogo con una sola lectura de origen',
+  'Pages verifica caché del catálogo y revalidación de coordinación en origen',
   { timeout: 40_000 },
   async (t) => {
     let reads = 0;
@@ -162,5 +162,79 @@ test(
     assert.match(xml, /\/producto\/cinta-satinada-100m\/<\/loc>/u);
     assert.doesNotMatch(xml, /\/admin\//u);
     assert.equal(reads, 1);
+
+    const page = await fetch(new URL('/coordinar/', url));
+    assert.equal(page.status, 200);
+    assert.match(
+      page.headers.get('permissions-policy') ?? '',
+      /geolocation=\(self\)/u,
+    );
+    assert.doesNotMatch(
+      page.headers.get('permissions-policy') ?? '',
+      /geolocation=\(\)/u,
+    );
+    const home = await fetch(url);
+    assert.match(
+      home.headers.get('permissions-policy') ?? '',
+      /geolocation=\(\)/u,
+    );
+
+    const latest = await (await fetch(catalog)).json();
+    const material = latest.products.find(({ id }) => id === 'papel-qa');
+    const azul = material.variants.find(({ id }) => id === 'azul');
+    const tiers = azul.priceTiers.length
+      ? azul.priceTiers
+      : material.priceTiers;
+    const unitPrice =
+      tiers.find(({ minQuantity }) => minQuantity === 1)?.unitPriceCents ??
+      azul.priceOverrideCents ??
+      material.basePriceCents;
+    const body = {
+      lines: [{ productId: material.id, variantId: azul.id, quantity: 1 }],
+      signature: JSON.stringify([
+        [
+          material.id,
+          azul.id,
+          1,
+          material.name + ' · ' + azul.name,
+          azul.sku ?? material.sku,
+          material.unitLabel,
+          unitPrice,
+        ],
+      ]),
+    };
+    const coordination = new URL('/api/coordination', url);
+    const post = (value) =>
+      fetch(coordination, {
+        method: 'POST',
+        headers: { Origin: url, 'Content-Type': 'application/json' },
+        body: JSON.stringify(value),
+      });
+    const first = await post(body);
+    assert.equal(first.status, 200, logs);
+    assert.equal(first.headers.get('Cache-Control'), 'no-store');
+    const options = await first.json();
+    const date = options.dates.pickup[0];
+    assert.ok(date);
+    const selection = {
+      version: options.version,
+      method: 'pickup',
+      date: date.date,
+      slot: date.slots[0],
+      agencyId: '',
+    };
+    assert.deepEqual(await (await post({ ...body, selection })).json(), {
+      validated: true,
+    });
+    assert.equal(
+      (await post({ ...body, selection: { ...selection, slot: '00:00' } }))
+        .status,
+      409,
+    );
+    assert.equal(
+      reads,
+      4,
+      'Cada comprobación leyó el origen y no la caché del catálogo',
+    );
   },
 );
