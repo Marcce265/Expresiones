@@ -521,9 +521,12 @@ async function verifyPages(base) {
   );
 }
 
-async function waitForFunctionRoute(url, options = {}) {
+async function waitForFunctionRoute(url, options = {}, timeoutMs = 5000) {
   for (let attempt = 1; attempt <= 12; attempt++) {
-    const response = await fetch(url, options);
+    const response = await fetch(url, {
+      ...options,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     if (attempt === 12 || ![404, 405].includes(response.status))
       return response;
     await response.body?.cancel();
@@ -578,7 +581,6 @@ async function verifyCoordination(base, product) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ lines: [line], signature, selection }),
-      signal: AbortSignal.timeout(5000),
     });
   const response = await send();
   assert.equal(response.status, 200);
@@ -619,25 +621,26 @@ async function verifyCoordination(base, product) {
 async function verifyConsentAvailability(base) {
   const url = new URL('/api/consent', base);
   const enabled = url.origin === stagingUrl;
-  const config = await waitForFunctionRoute(url, {
-    signal: AbortSignal.timeout(5000),
-  });
+  const config = await waitForFunctionRoute(url);
   assert.equal(config.status, enabled ? 200 : 403);
   if (!enabled) return;
   const { sitekey } = await config.json();
   assert.match(sitekey, /^0x[\w-]+$/u);
-  const invalid = await waitForFunctionRoute(url, {
-    method: 'POST',
-    signal: AbortSignal.timeout(10_000),
-    headers: { Origin: url.origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      id: crypto.randomUUID(),
-      context: 'checkout_coordination',
-      token: 'token-invalido-de-prueba',
-      termsAccepted: true,
-      privacyAccepted: true,
-    }),
-  });
+  const invalid = await waitForFunctionRoute(
+    url,
+    {
+      method: 'POST',
+      headers: { Origin: url.origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: crypto.randomUUID(),
+        context: 'checkout_coordination',
+        token: 'token-invalido-de-prueba',
+        termsAccepted: true,
+        privacyAccepted: true,
+      }),
+    },
+    10_000,
+  );
   assert.equal(invalid.status, 403);
   console.log('Turnstile real rechazó un token inválido en staging.');
 }
