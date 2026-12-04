@@ -15,17 +15,24 @@ export default defineConfig({
   integrations: [svelte()],
   vite: {
     build: {
+      target: 'es2022',
       rolldownOptions: {
         output: {
           codeSplitting: {
             groups: [
               {
-                name: 'ordering',
-                test: /\/node_modules\/nanostores\/|\/src\/(?:stores\/cart|lib\/(?:cart\/(?:draft|repository)|domain\/(?:cart|pricing)|catalog\/product-view))\.ts$/,
+                name: 'browser-runtime',
+                priority: 30,
+                test: /vite\/preload-helper\.js$|\/src\/lib\/cart\/keys\.ts$/,
               },
               {
                 name: 'catalog-client',
-                test: /\/src\/lib\/(?:catalog\/(?:browser|document)|domain\/(?:search|validation))\.ts$/,
+                priority: 20,
+                test: /\/src\/(?:lib\/(?:catalog\/(?:browser|document|home-browser)|domain\/(?:search|validation))\.ts$|components\/storefront\/CatalogPage\.astro\?astro)/,
+              },
+              {
+                name: 'quote-flow',
+                test: /\/node_modules\/(?:nanostores|svelte)\/|\/src\/(?:scripts\/(?:coordination|review)\.ts|stores\/cart\.ts|lib\/(?:cart\/(?:draft|repository)|domain\/(?:cart|pricing|quote)|catalog\/product-view|coordination\/(?:form|protocol|request|session)|review\/(?:details|consent))\.ts|components\/storefront\/(?:CartWorkspace\.svelte|ProductOptions\.svelte|product-client\.ts))$/,
               },
             ],
           },

@@ -1,4 +1,5 @@
 ---
+import QuoteFlowScript from '../components/storefront/QuoteFlowScript.astro';
 import PublicPage from '../components/storefront/PublicPage.astro';
 import '../styles/coordination.css';
 Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
@@ -151,6 +152,4 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
   </div>
 </PublicPage>
 
-<script>
-  import '../scripts/coordination';
-</script>
+<QuoteFlowScript />

@@ -1,4 +1,4 @@
-import { quoteFor, type CartDraft } from '../lib/cart/draft';
+import type { CartDraft } from '../lib/cart/draft';
 import type { Agency } from '../lib/coordination/directory';
 import {
   activeFields,
@@ -6,74 +6,16 @@ import {
   readContacts,
 } from '../lib/coordination/form';
 import {
-  quoteSignature,
   type CoordinationOptions,
   type DeliverySelection,
 } from '../lib/coordination/protocol';
+import { dateLabel, handoff, type Handoff } from '../lib/coordination/session';
 import type { DeliveryMethod } from '../lib/domain/capacity';
 import { cartStore } from '../stores/cart';
-
-type Handoff = {
-  cart: string;
-  selection: DeliverySelection;
-  contacts: ReturnType<typeof readContacts>['contacts'];
-  destination: string;
-  agency?: Agency;
-  validatedAt: number;
-};
+import { lookup } from '../lib/coordination/request';
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById('coord-' + id) as T;
-const calendar = new Intl.DateTimeFormat('es-PE', {
-  dateStyle: 'full',
-  timeZone: 'UTC',
-});
-const dateLabel = (date: string) =>
-  calendar.format(new Date(date + 'T12:00:00Z'));
-
-function handoff(): Handoff | null {
-  try {
-    const saved = JSON.parse(
-      sessionStorage.getItem(coordinationSessionKey) ?? 'null',
-    ) as Handoff | null;
-    if (!saved) return null;
-    const age = Date.now() - saved.validatedAt;
-    if (saved.selection && saved.contacts && age >= 0 && age < 900_000)
-      return saved;
-    sessionStorage.removeItem(coordinationSessionKey);
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function startReview() {
-  const panel = document.querySelector<HTMLElement>('.coord-panel')!;
-  cartStore().state.subscribe(({ draft, persistence }) => {
-    const saved = handoff();
-    const matches =
-      persistence !== 'loading' && saved?.cart === JSON.stringify(draft);
-    panel.hidden = !matches;
-    element('missing').hidden = matches;
-    if (!matches) return;
-    const { method, date, slot } = saved.selection;
-    const values = {
-      method: method === 'pickup' ? 'Recojo en Huancayo' : 'Envío por Shalom',
-      date: dateLabel(date),
-      destination: saved.destination,
-      slot,
-    };
-    for (const [key, value] of Object.entries(values)) {
-      const node = panel.querySelector<HTMLElement>(
-        '[data-review="' + key + '"]',
-      )!;
-      node.textContent = value;
-      node.hidden = !value;
-      (node.previousElementSibling as HTMLElement).hidden = !value;
-    }
-  });
-}
-
 function startCoordination(form: HTMLFormElement) {
   const select = (name: string) =>
     form.elements.namedItem(name) as HTMLSelectElement;
@@ -266,30 +208,6 @@ function startCoordination(form: HTMLFormElement) {
     );
   }
 
-  async function lookup(draft: CartDraft, selection?: DeliverySelection) {
-    const { resolved } = quoteFor(draft);
-    const response = await fetch('/api/coordination', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(5_000),
-      body: JSON.stringify({
-        signature: quoteSignature(resolved),
-        selection,
-        lines: draft.lines.map(({ productId, variantId, quantity }) => ({
-          productId,
-          variantId,
-          quantity,
-        })),
-      }),
-    });
-    const data = (await response.json()) as CoordinationOptions & {
-      validated?: boolean;
-      message?: string;
-      options?: CoordinationOptions;
-    };
-    return { data, ok: response.ok };
-  }
-
   async function loadOptions() {
     const key = cart;
     const status = element('status');
@@ -460,6 +378,9 @@ function startCoordination(form: HTMLFormElement) {
         contacts,
         destination,
         validatedAt: Date.now(),
+        ...(options.whatsappNumber
+          ? { whatsappNumber: options.whatsappNumber }
+          : {}),
         ...(agency ? { agency } : {}),
       };
       try {
@@ -498,4 +419,3 @@ function startCoordination(form: HTMLFormElement) {
 
 const form = document.querySelector<HTMLFormElement>('#coordination form');
 if (form) startCoordination(form);
-else startReview();

@@ -35,6 +35,7 @@ assert.ok(
     'migracion/fase-8-escaparate',
     'migracion/fase-9-carrito-cotizacion',
     'migracion/fase-10-coordinacion',
+    'migracion/fase-11-revision-exportaciones',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -80,6 +81,102 @@ assert.ok(
 const subdomain = result.result.subdomain;
 assert.match(subdomain, /^[a-z0-9-]+\.pages\.dev$/);
 const stagingUrl = `https://${subdomain}`;
+const stagingDatabase = 'https://clvxfpvkufuixfraqwil.supabase.co';
+
+async function configureStagingConsent() {
+  const deployment = result.result.deployment_configs.production;
+  const names = [
+    'CONSENT_STAGING_SUPABASE_URL',
+    'CONSENT_STAGING_SUPABASE_SECRET',
+    'CONSENT_TURNSTILE_SITE_KEY',
+    'CONSENT_TURNSTILE_SECRET',
+    'CONSENT_HASH_SECRET',
+  ];
+  if (names.every((name) => deployment.env_vars?.[name])) {
+    const sitekey = deployment.env_vars.CONSENT_TURNSTILE_SITE_KEY.value;
+    assert.match(sitekey, /^0x[\w-]+$/u);
+    return sitekey;
+  }
+
+  const {
+    CONSENT_STAGING_SUPABASE_SECRET: databaseKey,
+    CONSENT_HASH_SECRET: hashSecret,
+  } = process.env;
+  assert.ok(
+    databaseKey?.startsWith('sb_secret_') && hashSecret?.length >= 32,
+    'Faltan los bindings de consentimiento de staging en GitHub.',
+  );
+  const turnstileEndpoint = `https://api.cloudflare.com/client/v4/accounts/${account}/challenges/widgets`;
+  const turnstileHeaders = {
+    ...headers,
+    Authorization: `Bearer ${process.env.CONSENT_CLOUDFLARE_API_TOKEN || token}`,
+  };
+  async function callWidget(path, options = {}) {
+    const request = await fetch(turnstileEndpoint + path, {
+      ...options,
+      headers: turnstileHeaders,
+      signal: AbortSignal.timeout(8000),
+    });
+    const body = await request.json();
+    assert.ok(
+      request.ok && body.success,
+      `Cloudflare rechazó la gestión de Turnstile para staging (HTTP ${request.status}). Se requiere Turnstile Sites Write.`,
+    );
+    return body.result;
+  }
+  const label = 'Expresiones staging - cotizaciones';
+  const widgets = await callWidget(
+    '?filter=' + encodeURIComponent('name:' + label),
+  );
+  const existing = widgets.find((item) => item.name === label);
+  const widget = existing
+    ? await callWidget('/' + encodeURIComponent(existing.sitekey))
+    : await callWidget('', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: label,
+          domains: [subdomain],
+          mode: 'managed',
+        }),
+      });
+  assert.deepEqual(widget.domains, [subdomain]);
+  assert.equal(widget.mode, 'managed');
+  assert.ok(
+    widget.sitekey?.startsWith('0x') && widget.secret?.startsWith('0x'),
+  );
+
+  const plain = (value) => ({ type: 'plain_text', value });
+  const secret = (value) => ({ type: 'secret_text', value });
+  const envVars = {
+    CONSENT_STAGING_SUPABASE_URL: plain(stagingDatabase),
+    CONSENT_TURNSTILE_SITE_KEY: plain(widget.sitekey),
+    CONSENT_STAGING_SUPABASE_SECRET: secret(databaseKey),
+    CONSENT_TURNSTILE_SECRET: secret(widget.secret),
+    CONSENT_HASH_SECRET: secret(hashSecret),
+  };
+  const patch = await fetch(projectUrl, {
+    method: 'PATCH',
+    headers,
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      deployment_configs: {
+        production: {
+          env_vars: envVars,
+          wrangler_config_hash: deployment.wrangler_config_hash,
+        },
+      },
+    }),
+  });
+  assert.ok(
+    patch.ok && (await patch.json()).success,
+    `Cloudflare rechazó los bindings de staging (HTTP ${patch.status}).`,
+  );
+  console.log('Turnstile y bindings configurados para el dominio de staging.');
+  return widget.sitekey;
+}
+
+const stagingSitekey =
+  branch === stagingBranch ? await configureStagingConsent() : null;
 
 function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
   assert.ok(
@@ -99,7 +196,20 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
       pages_build_output_dir: resolve(app, directory),
       compatibility_date: '2026-11-30',
       vars,
-      env: { preview: { vars }, production: { vars } },
+      env: {
+        preview: { vars },
+        production: {
+          vars: {
+            ...vars,
+            ...(stagingSitekey
+              ? {
+                  CONSENT_STAGING_SUPABASE_URL: stagingDatabase,
+                  CONSENT_TURNSTILE_SITE_KEY: stagingSitekey,
+                }
+              : {}),
+          },
+        },
+      },
     }),
     { mode: 0o600, flag: 'wx' },
   );
@@ -246,6 +356,7 @@ async function verifyPages(base) {
     const item = document.products.find(({ id }) => id === product.id);
     assert.ok(item);
     await verifyCoordination(base, item);
+    await verifyConsentAvailability(base);
 
     assert.deepEqual(
       item.variants.map(({ id }) => id),
@@ -410,6 +521,21 @@ async function verifyPages(base) {
   );
 }
 
+async function waitForFunctionRoute(url, options = {}, timeoutMs = 5000) {
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const response = await fetch(url, {
+      ...options,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (attempt === 12 || ![404, 405].includes(response.status))
+      return response;
+    await response.body?.cancel();
+    if (attempt === 1)
+      console.log(`Esperando propagación de la ruta ${url.pathname}.`);
+    await delay(2500);
+  }
+}
+
 async function verifyCoordination(base, product) {
   const page = await fetch(new URL('/coordinar/', base), {
     signal: AbortSignal.timeout(5000),
@@ -448,14 +574,13 @@ async function verifyCoordination(base, product) {
     ],
   ]);
   const send = (selection) =>
-    fetch(new URL('/api/coordination', base), {
+    waitForFunctionRoute(new URL('/api/coordination', base), {
       method: 'POST',
       headers: {
         Origin: new URL(base).origin,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ lines: [line], signature, selection }),
-      signal: AbortSignal.timeout(5000),
     });
   const response = await send();
   assert.equal(response.status, 200);
@@ -493,6 +618,33 @@ async function verifyCoordination(base, product) {
   );
 }
 
+async function verifyConsentAvailability(base) {
+  const url = new URL('/api/consent', base);
+  const enabled = url.origin === stagingUrl;
+  const config = await waitForFunctionRoute(url);
+  assert.equal(config.status, enabled ? 200 : 403);
+  if (!enabled) return;
+  const { sitekey } = await config.json();
+  assert.match(sitekey, /^0x[\w-]+$/u);
+  const invalid = await waitForFunctionRoute(
+    url,
+    {
+      method: 'POST',
+      headers: { Origin: url.origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: crypto.randomUUID(),
+        context: 'checkout_coordination',
+        token: 'token-invalido-de-prueba',
+        termsAccepted: true,
+        privacyAccepted: true,
+      }),
+    },
+    10_000,
+  );
+  assert.equal(invalid.status, 403);
+  console.log('Turnstile real rechazó un token inválido en staging.');
+}
+
 // El primer preview de un proyecto vacío puede llegar antes que su certificado wildcard.
 if (
   branch !== stagingBranch &&
@@ -528,6 +680,7 @@ if (
 
 const deploymentUrl = upload();
 await verifyPages(deploymentUrl);
+if (branch !== stagingBranch) await configureStagingConsent();
 
 if (branch === stagingBranch) {
   const readyDeployment = async (url) => {

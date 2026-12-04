@@ -4,6 +4,7 @@
     "/api/consent",
     "/api/catalog",
     "/api/coordination",
+    "/api/quote-file",
     "/media/catalog/*",
     "/producto/*",
     "/sitemap.xml",
