@@ -290,26 +290,27 @@ async function verifyPages(base) {
     break;
   }
 
-  for (const [path, needle] of [
-    ['/ayuda/', 'Guía de Jashy'],
-    ['/privacidad/', 'Política de Privacidad'],
-    ['/producto/cinta-satinada-100m/', 'application/ld+json'],
-    ['/producto/fase6-muestra-catalogo/', 'Cinta de prueba del catálogo'],
-    ['/sitemap.xml', '/producto/fase6-muestra-catalogo/'],
+  for (const [path, status, needle] of [
+    ['/ayuda/', 200, 'Guía de Jashy'],
+    ['/privacidad/', 200, 'Política de Privacidad'],
+    ['/producto/cinta-satinada-100m/', 200, 'application/ld+json'],
+    ['/producto/fase6-muestra-catalogo/', 200, 'Cinta de prueba del catálogo'],
+    ['/sitemap.xml', 200, '/producto/fase6-muestra-catalogo/'],
+    ['/producto/producto-que-no-existe-qa/', 404, 'Producto no disponible'],
   ]) {
     for (let attempt = 1; attempt <= 12; attempt++) {
       const page = await fetch(new URL(path, base), {
         redirect: 'error',
         signal: AbortSignal.timeout(5000),
       });
-      if (!page.ok && attempt < 12) {
-        await page.body?.cancel();
+      const body = (await page.text()).toLowerCase();
+      const matchingPage = body.includes(needle.toLowerCase());
+      if ((page.status !== status || !matchingPage) && attempt < 12) {
         await delay(5000);
         continue;
       }
-      assert.equal(page.status, 200, path);
-      const body = await page.text();
-      assert.ok(body.toLowerCase().includes(needle.toLowerCase()), path);
+      assert.equal(page.status, status, path);
+      assert.ok(matchingPage, path);
       if (path === '/sitemap.xml') {
         assert.ok(
           !body.includes('/admin/'),
@@ -317,27 +318,44 @@ async function verifyPages(base) {
         );
       } else {
         assert.match(page.headers.get('X-Robots-Tag') ?? '', /noindex/u);
-        assert.ok(
-          body.includes(
-            `<link rel="canonical" href="https://expresiones-astro-staging.pages.dev${path}"`,
-          ),
-          path,
-        );
+        if (status === 200)
+          assert.ok(
+            body.includes(
+              `<link rel="canonical" href="https://expresiones-astro-staging.pages.dev${path}"`,
+            ),
+            path,
+          );
       }
       break;
     }
   }
-  const unavailable = await fetch(
-    new URL('/producto/producto-que-no-existe-qa/', base),
-  );
-  assert.equal(unavailable.status, 404);
-  const legacy = await fetch(new URL('/privacy.html', base), {
-    redirect: 'manual',
-  });
-  assert.equal(legacy.status, 301);
-  assert.equal(
-    new URL(legacy.headers.get('Location'), base).pathname,
-    '/privacidad/',
+  await Promise.all(
+    [
+      ['/privacy.html', '/privacidad/'],
+      ['/terms.html', '/terminos/'],
+      ['/refunds.html', '/reembolsos/'],
+      ['/cookies.html', '/cookies/'],
+      ['/claims.html', '/libro-de-reclamaciones/'],
+    ].map(async ([previous, destination]) => {
+      for (let attempt = 1; attempt <= 12; attempt++) {
+        const legacy = await fetch(new URL(previous, base), {
+          redirect: 'manual',
+          signal: AbortSignal.timeout(5000),
+        });
+        await legacy.body?.cancel();
+        if (legacy.status === 404 && attempt < 12) {
+          await delay(5000);
+          continue;
+        }
+        assert.equal(legacy.status, 301, previous);
+        assert.equal(
+          new URL(legacy.headers.get('Location'), base).href,
+          new URL(destination, base).href,
+          previous,
+        );
+        break;
+      }
+    }),
   );
   console.log(
     `Rutas, ficha nueva, sitemap, 404 y compatibilidad legal verificados en ${base}`,
