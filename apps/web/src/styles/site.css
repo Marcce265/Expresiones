@@ -804,6 +804,9 @@ h3 {
   line-height: 1.32;
   margin-block: 4px 24px;
 }
+.admin-card code {
+  overflow-wrap: anywhere;
+}
 .admin-card form {
   display: grid;
   gap: 14px;

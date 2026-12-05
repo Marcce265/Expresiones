@@ -3,6 +3,7 @@
   "include": [
     "/api/consent",
     "/api/catalog",
+    "/api/admin/session",
     "/api/coordination",
     "/api/quote-file",
     "/media/catalog/*",

@@ -21,18 +21,18 @@ export default defineConfig({
           codeSplitting: {
             groups: [
               {
+                name: 'svelte-runtime',
+                priority: 50,
+                test: /\/node_modules\/svelte\//,
+              },
+              {
                 name: 'browser-runtime',
                 priority: 30,
                 test: /vite\/preload-helper\.js$|\/src\/lib\/cart\/keys\.ts$/,
               },
               {
-                name: 'catalog-client',
-                priority: 20,
-                test: /\/src\/(?:lib\/(?:catalog\/(?:browser|document|home-browser)|domain\/(?:search|validation))\.ts$|components\/storefront\/CatalogPage\.astro\?astro)/,
-              },
-              {
                 name: 'quote-flow',
-                test: /\/node_modules\/(?:nanostores|svelte)\/|\/src\/(?:scripts\/(?:coordination|review)\.ts|stores\/cart\.ts|lib\/(?:cart\/(?:draft|repository)|domain\/(?:cart|pricing|quote)|catalog\/product-view|coordination\/(?:form|protocol|request|session)|review\/(?:details|consent))\.ts|components\/storefront\/(?:CartWorkspace\.svelte|ProductOptions\.svelte|product-client\.ts))$/,
+                test: /\/src\/(?:lib\/(?:catalog\/(?:browser|document|home-browser)|domain\/(?:search|validation))\.ts$|components\/storefront\/CatalogPage\.astro\?astro)|\/node_modules\/nanostores\/|\/src\/(?:scripts\/(?:coordination|review)\.ts|stores\/cart\.ts|lib\/(?:cart\/(?:draft|repository)|domain\/(?:cart|pricing|quote)|catalog\/product-view|coordination\/(?:form|protocol|request|session)|review\/(?:details|consent))\.ts|components\/storefront\/(?:CartWorkspace\.svelte|ProductOptions\.svelte|product-client\.ts))$/,
               },
             ],
           },
