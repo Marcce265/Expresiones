@@ -119,7 +119,7 @@ export type Database = {
           created_by: string | null;
           description: string;
           id: string;
-          kind: Database["public"]["Enums"]["product_kind"];
+          kind: Database['public']['Enums']['product_kind'];
           name: string;
           slug: string;
           sort_order: number;
@@ -133,7 +133,7 @@ export type Database = {
           created_by?: string | null;
           description?: string;
           id?: string;
-          kind: Database["public"]["Enums"]["product_kind"];
+          kind: Database['public']['Enums']['product_kind'];
           name: string;
           slug: string;
           sort_order?: number;
@@ -146,7 +146,7 @@ export type Database = {
           created_by?: string | null;
           description?: string;
           id?: string;
-          kind?: Database["public"]["Enums"]["product_kind"];
+          kind?: Database['public']['Enums']['product_kind'];
           name?: string;
           slug?: string;
           sort_order?: number;
@@ -169,7 +169,7 @@ export type Database = {
           description: string;
           featured: boolean;
           id: string;
-          kind: Database["public"]["Enums"]["product_kind"];
+          kind: Database['public']['Enums']['product_kind'];
           name: string;
           prep_days: number;
           price_is_reference: boolean;
@@ -180,7 +180,7 @@ export type Database = {
           sort_order: number;
           starting_at: boolean;
           stock_count: number | null;
-          stock_status: Database["public"]["Enums"]["catalog_stock_status"];
+          stock_status: Database['public']['Enums']['catalog_stock_status'];
           tags: string[];
           updated_at: string;
           updated_by: string | null;
@@ -199,7 +199,7 @@ export type Database = {
           description?: string;
           featured?: boolean;
           id?: string;
-          kind?: Database["public"]["Enums"]["product_kind"];
+          kind?: Database['public']['Enums']['product_kind'];
           name: string;
           prep_days?: number;
           price_is_reference?: boolean;
@@ -210,7 +210,7 @@ export type Database = {
           sort_order?: number;
           starting_at?: boolean;
           stock_count?: number | null;
-          stock_status?: Database["public"]["Enums"]["catalog_stock_status"];
+          stock_status?: Database['public']['Enums']['catalog_stock_status'];
           tags?: string[];
           updated_at?: string;
           updated_by?: string | null;
@@ -228,7 +228,7 @@ export type Database = {
           description?: string;
           featured?: boolean;
           id?: string;
-          kind?: Database["public"]["Enums"]["product_kind"];
+          kind?: Database['public']['Enums']['product_kind'];
           name?: string;
           prep_days?: number;
           price_is_reference?: boolean;
@@ -239,18 +239,18 @@ export type Database = {
           sort_order?: number;
           starting_at?: boolean;
           stock_count?: number | null;
-          stock_status?: Database["public"]["Enums"]["catalog_stock_status"];
+          stock_status?: Database['public']['Enums']['catalog_stock_status'];
           tags?: string[];
           updated_at?: string;
           updated_by?: string | null;
         };
         Relationships: [
           {
-            foreignKeyName: "families_category_id_fkey";
-            columns: ["category_id"];
+            foreignKeyName: 'families_category_id_fkey';
+            columns: ['category_id'];
             isOneToOne: false;
-            referencedRelation: "categories";
-            referencedColumns: ["id"];
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -291,11 +291,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "family_price_tiers_family_id_fkey";
-            columns: ["family_id"];
+            foreignKeyName: 'family_price_tiers_family_id_fkey';
+            columns: ['family_id'];
             isOneToOne: false;
-            referencedRelation: "families";
-            referencedColumns: ["id"];
+            referencedRelation: 'families';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -367,11 +367,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "product_popularity_product_slug_fkey";
-            columns: ["product_slug"];
+            foreignKeyName: 'product_popularity_product_slug_fkey';
+            columns: ['product_slug'];
             isOneToOne: true;
-            referencedRelation: "families";
-            referencedColumns: ["slug"];
+            referencedRelation: 'families';
+            referencedColumns: ['slug'];
           },
         ];
       };
@@ -434,11 +434,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "variant_price_tiers_variant_id_fkey";
-            columns: ["variant_id"];
+            foreignKeyName: 'variant_price_tiers_variant_id_fkey';
+            columns: ['variant_id'];
             isOneToOne: false;
-            referencedRelation: "variants";
-            referencedColumns: ["id"];
+            referencedRelation: 'variants';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -462,7 +462,7 @@ export type Database = {
           slug: string;
           sort_order: number;
           stock_count: number | null;
-          stock_status: Database["public"]["Enums"]["catalog_stock_status"];
+          stock_status: Database['public']['Enums']['catalog_stock_status'];
           thumb_path: string | null;
           updated_at: string;
           updated_by: string | null;
@@ -487,7 +487,7 @@ export type Database = {
           slug: string;
           sort_order?: number;
           stock_count?: number | null;
-          stock_status?: Database["public"]["Enums"]["catalog_stock_status"];
+          stock_status?: Database['public']['Enums']['catalog_stock_status'];
           thumb_path?: string | null;
           updated_at?: string;
           updated_by?: string | null;
@@ -511,18 +511,18 @@ export type Database = {
           slug?: string;
           sort_order?: number;
           stock_count?: number | null;
-          stock_status?: Database["public"]["Enums"]["catalog_stock_status"];
+          stock_status?: Database['public']['Enums']['catalog_stock_status'];
           thumb_path?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
         Relationships: [
           {
-            foreignKeyName: "variants_family_id_fkey";
-            columns: ["family_id"];
+            foreignKeyName: 'variants_family_id_fkey';
+            columns: ['family_id'];
             isOneToOne: false;
-            referencedRelation: "families";
-            referencedColumns: ["id"];
+            referencedRelation: 'families';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -556,10 +556,7 @@ export type Database = {
           slug: string;
         }[];
       };
-      admin_get_catalog_v1: {
-        Args: { family_slug: string };
-        Returns: Json;
-      };
+      admin_get_catalog_v1: { Args: { family_slug: string }; Returns: Json };
       admin_save_catalog_family: {
         Args: { payload: Json };
         Returns: {
@@ -621,12 +618,12 @@ export type Database = {
     };
     Enums: {
       catalog_stock_status:
-        | "in_stock"
-        | "low_stock"
-        | "out_of_stock"
-        | "made_to_order"
-        | "check_availability";
-      product_kind: "material" | "bouquet" | "gift";
+        | 'in_stock'
+        | 'low_stock'
+        | 'out_of_stock'
+        | 'made_to_order'
+        | 'check_availability';
+      product_kind: 'material' | 'bouquet' | 'gift';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -634,36 +631,36 @@ export type Database = {
   };
 };
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<
   keyof Database,
-  "public"
+  'public'
 >];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -672,22 +669,22 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I;
       }
       ? I
@@ -696,22 +693,22 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U;
       }
       ? U
@@ -720,48 +717,48 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
     : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
+    | keyof DefaultSchema['CompositeTypes']
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
     : never;
 
 export const Constants = {
   public: {
     Enums: {
       catalog_stock_status: [
-        "in_stock",
-        "low_stock",
-        "out_of_stock",
-        "made_to_order",
-        "check_availability",
+        'in_stock',
+        'low_stock',
+        'out_of_stock',
+        'made_to_order',
+        'check_availability',
       ],
-      product_kind: ["material", "bouquet", "gift"],
+      product_kind: ['material', 'bouquet', 'gift'],
     },
   },
 } as const;
