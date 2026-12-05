@@ -42,13 +42,19 @@ main{padding-block:1.5rem 4rem}h1,h2,p{margin:0 0 .8rem}h1{font-size:clamp(1.6re
 nav,form.filters,.actions,.checks{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
 nav{margin-block:1rem}nav a,.button,button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border:1px solid #bda5ad;border-radius:.55rem;background:#fff;color:#79203c;padding:.45rem .8rem;text-decoration:none;cursor:pointer}
 nav a[aria-current=page],.primary{background:#8a2848;color:#fff;border-color:#8a2848}button:disabled{opacity:.54;cursor:auto}
-.filters{padding:1rem;background:white;border:1px solid #e3d4d8;border-radius:.8rem}.filters label:first-child{flex:1;min-width:min(100%,12rem)}
+.filters{margin-top:1rem;padding:1rem;background:white;border:1px solid #e3d4d8;border-radius:.8rem}.filters label:first-child{flex:1;min-width:min(100%,12rem)}
 label{display:grid;gap:.25rem;font-weight:600}input,textarea,select{width:100%;min-width:0;min-height:44px;border:1px solid #ad939b;border-radius:.45rem;background:white;color:inherit;padding:.45rem}.checks label{display:flex;align-items:center;gap:.35rem}input[type=checkbox]{width:1.3rem;min-height:auto;height:1.3rem}
 textarea{min-height:6rem;resize:vertical}.note{color:#604d54;font-size:.9rem}.danger{color:#8a1f30}.message{padding:.75rem;border-left:4px solid #8a2848;background:#fff;margin-bottom:1rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem}
 fieldset{margin:1rem 0 0;padding:1rem;min-width:0;border:1px solid #e3d4d8;border-radius:.8rem;background:#fff}legend{font-weight:750;padding-inline:.5rem}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.7rem;align-items:end;padding:.6rem 0}
 table{width:100%;border-collapse:collapse;background:#fff}caption{text-align:left;margin-block:1rem .5rem}th,td{padding:.7rem;text-align:left;border-bottom:1px solid #e3d4d8;overflow-wrap:anywhere}tbody th{font-weight:650}
 .table{overflow:auto;max-width:100%;margin-top:1rem}.table table{min-width:40rem}td>form{margin:0}
+@media(max-width:42rem){
+.table{overflow:visible}.table table{display:block;min-width:0;background:none}.table caption{display:block}
+.table thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+.table tbody{display:block}.table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .7rem;padding:.75rem;margin-block-end:.6rem;background:#fff;border:1px solid #e3d4d8;border-radius:.65rem}
+.table tbody :is(th,td){padding:0;border:0}.table tbody :is(th,td:last-child){grid-column:1/-1}
+}
 .editor-actions{margin-block:1rem}.variant{margin-bottom:1rem}details>summary{cursor:pointer;min-height:44px;padding:.5rem 0}.wide{grid-column:1/-1}
 small{display:block;color:#604d54;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
 `;
@@ -219,17 +225,17 @@ ${select('status', 'Visibilidad', visibility, status)}${button('Buscar productos
 }
 ${
   items.length
-    ? `<div class="table" tabindex="0" role="region" aria-label="Productos del módulo"><table>
+    ? `<div class="table" tabindex="0" role="region" aria-label="Productos del módulo"><table role="table">
 <caption>${items.length} ${items.length === 1 ? 'producto' : 'productos'}</caption>
-<thead><tr><th scope="col">Producto</th><th scope="col">Precio base</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-<tbody>${items
+<thead role="rowgroup"><tr role="row"><th scope="col">Producto</th><th scope="col">Precio base</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+<tbody role="rowgroup">${items
         .map(
           (
             item,
             index,
-          ) => `<tr><th scope="row">${escape(item.name)}<small>${escape(item.sku ?? item.id)} · ${item.variants.length} variantes</small></th>
-<td>${escape(soles.format(item.price))}</td><td>${item.active ? 'Activo' : 'Oculto'}<small>${states[item.stockStatus]}</small></td>
-<td>${rowActions(snapshot, item, index, items.length, reorder)}</td></tr>`,
+          ) => `<tr role="row"><th scope="row" role="rowheader">${escape(item.name)}<small>${escape(item.sku ?? item.id)} · ${item.variants.length} ${item.variants.length === 1 ? 'variante' : 'variantes'}</small></th>
+<td role="cell">${escape(soles.format(item.price))}</td><td role="cell">${item.active ? 'Activo' : 'Oculto'}<small>${states[item.stockStatus]}</small></td>
+<td role="cell">${rowActions(snapshot, item, index, items.length, reorder)}</td></tr>`,
         )
         .join('')}</tbody></table></div>`
     : '<p class="message">No hay productos con estos filtros.</p>'
