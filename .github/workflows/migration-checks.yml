@@ -269,6 +269,7 @@ jobs:
        github.ref == 'refs/heads/migracion/fase-13-catalogo-admin' ||
        github.ref == 'refs/heads/migracion/fase-14-imagenes-admin' ||
        github.ref == 'refs/heads/migracion/fase-15-ajustes-admin' ||
+       github.ref == 'refs/heads/migracion/fase-16-admin-publico' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15

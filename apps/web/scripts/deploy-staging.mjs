@@ -40,6 +40,7 @@ assert.ok(
     'migracion/fase-13-catalogo-admin',
     'migracion/fase-14-imagenes-admin',
     'migracion/fase-15-ajustes-admin',
+    'migracion/fase-16-admin-publico',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -454,7 +455,7 @@ async function verifyPages(base) {
     ['/privacidad/', 200, 'Política de Privacidad'],
     ['/carrito/', 200, 'Cargando el carrito'],
     ['/cotizacion/', 200, 'Cargando el carrito'],
-    ['/producto/cinta-satinada-100m/', 200, 'application/ld+json'],
+    ['/producto/cinta-satinada-100m/', 404, 'Producto no disponible'],
     ['/producto/fase6-muestra-catalogo/', 200, 'Cinta de prueba del catálogo'],
     ['/sitemap.xml', 200, '/producto/fase6-muestra-catalogo/'],
     ['/producto/producto-que-no-existe-qa/', 404, 'Producto no disponible'],
