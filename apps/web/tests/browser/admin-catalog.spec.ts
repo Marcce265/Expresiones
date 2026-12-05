@@ -70,6 +70,14 @@ async function fixture() {
       products.set(saved.id, saved);
       return Response.json([{ slug: saved.id, content_version: ++version }]);
     }
+    if (url.pathname.endsWith('/admin_set_family_order_v1')) {
+      const ordered = (body.family_slugs as string[]).map((slug) =>
+        products.get(slug)!,
+      );
+      products.clear();
+      for (const item of ordered) products.set(item.id, item);
+      return Response.json(++version);
+    }
     if (url.pathname.endsWith('/admin_change_catalog_state_v1')) {
       const saved = products.get(body.family_slug)!;
       products.set(saved.id, {
@@ -230,6 +238,46 @@ test('catálogo y editor administrativo pasan axe @a11y', async ({ page }) => {
     expect(await page.locator('body').evaluate((el) => el.scrollWidth)).toBe(
       320,
     );
+  } finally {
+    server.close();
+  }
+});
+
+test('reordena productos con teclado y conserva el orden al recargar @e2e', async ({
+  page,
+}) => {
+  const server = await fixture();
+  try {
+    for (const [id, name] of [
+      ['a', 'Primero'],
+      ['b', 'Segundo'],
+      ['c', 'Tercero'],
+    ]) {
+      await page.goto(server.url + '?view=new');
+      await page.getByLabel('Nombre', { exact: true }).fill(name!);
+      await page.getByLabel('Identificador (slug)').fill(id!);
+      await page.getByLabel('Precio base (S/)').fill('4');
+      await page
+        .getByRole('button', { name: 'Guardar producto' })
+        .press('Enter');
+      await expect(page.getByRole('alert')).toHaveText('Producto guardado.');
+    }
+    await page.goto(server.url + '?view=order');
+    const rows = page.getByRole('rowheader');
+    const move = async (product: string, direction: string, index: number) => {
+      await page
+        .getByRole('row')
+        .filter({ hasText: product })
+        .getByRole('button', { name: direction, exact: true })
+        .press('Enter');
+      await expect(page.getByRole('alert')).toHaveText('Orden guardado.');
+      await expect(rows.nth(index)).toContainText(product);
+    };
+    await move('Tercero', 'Inicio', 0);
+    await move('Tercero', 'Bajar', 1);
+    await move('Tercero', 'Final', 2);
+    await page.reload();
+    await expect(rows.nth(2)).toContainText('Tercero');
   } finally {
     server.close();
   }
