@@ -11,6 +11,7 @@ const site = 'https://expresiones-astro-staging.pages.dev';
 const repo = fileURLToPath(new URL('../../../../', import.meta.url));
 const app = fileURLToPath(new URL('../../', import.meta.url));
 const local = process.env.ADMIN_SMOKE_LOCAL_FUNCTION === '1';
+const catalog = process.env.ADMIN_SMOKE_CATALOG === '1';
 
 function cli(args) {
   return execFileSync('npx', ['--offline', 'supabase', ...args], {
@@ -131,12 +132,21 @@ if (local) {
     CATALOG_PUBLISHABLE_KEY: publishable,
     CONSENT_HASH_SECRET: randomBytes(32).toString('hex'),
   };
-  dispatch = (req) =>
-    (req.method === 'POST' ? onRequestPost : onRequestGet)({
-      request: req,
-      env,
-      waitUntil() {},
-    });
+  const catalogRoutes = catalog
+    ? await vite.ssrLoadModule('/functions/api/admin/catalog.ts')
+    : undefined;
+  dispatch = (req) => {
+    const routes = new URL(req.url).pathname.endsWith('/catalog')
+      ? catalogRoutes
+      : { onRequestGet, onRequestPost };
+    return (req.method === 'POST' ? routes.onRequestPost : routes.onRequestGet)(
+      {
+        request: req,
+        env,
+        waitUntil() {},
+      },
+    );
+  };
 } else {
   const id = process.env.CF_ACCESS_CLIENT_ID;
   const secret = process.env.CF_ACCESS_CLIENT_SECRET;
@@ -153,19 +163,27 @@ if (local) {
 
 function browser() {
   const cookies = new Map();
-  return async (command, status = 200, expected) => {
-    const req = new Request(site + '/api/admin/session', {
-      method: command ? 'POST' : 'GET',
-      redirect: 'error',
-      signal: AbortSignal.timeout(12000),
-      headers: {
-        Origin: site,
-        'Content-Type': 'application/json',
-        Cookie: Array.from(cookies, ([k, v]) => k + '=' + v).join('; '),
-      },
-      ...(command ? { body: JSON.stringify(command) } : {}),
-    });
-    const res = await dispatch(req);
+  function request(path, body, contentType) {
+    return dispatch(
+      new Request(site + path, {
+        method: body ? 'POST' : 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          Origin: site,
+          'Content-Type': contentType,
+          Cookie: Array.from(cookies, ([k, v]) => k + '=' + v).join('; '),
+        },
+        ...(body ? { body } : {}),
+      }),
+    );
+  }
+  const session = async (command, status = 200, expected) => {
+    const res = await request(
+      '/api/admin/session',
+      command ? JSON.stringify(command) : undefined,
+      'application/json',
+    );
     assert.equal(res.status, status, (command?.action ?? 'GET') + ' HTTP');
     assert.equal(res.headers.get('Cache-Control'), 'no-store, private');
     for (const cookie of res.headers.getSetCookie()) {
@@ -188,6 +206,13 @@ function browser() {
     if (expected) assert.equal(data.step, expected);
     return data;
   };
+  session.catalog = (query = '', form) =>
+    request(
+      '/api/admin/catalog' + query,
+      form,
+      'application/x-www-form-urlencoded',
+    );
+  return session;
 }
 
 const login = ({ email, password }) => ({ action: 'login', email, password });
@@ -218,54 +243,188 @@ async function enroll(send, checkExpired = false) {
   return factor;
 }
 
-test('Staging real: dos administradores, exclusión, recuperación y contraseña', async (t) => {
-  try {
-    const primary = await createAccount(t, true);
-    const secondary = await createAccount(t, true);
-    const visitor = await createAccount(t, false);
+if (catalog) {
+  test('Staging real: crea, coteja campos, impide pisar revisiones y borra un fixture oculto', async (t) => {
+    t.after(async () => {
+      await vite?.close();
+    });
+    const current = await createAccount(t, true);
+    const other = await createAccount(t, true);
     const first = browser();
     const second = browser();
-    await first(undefined, 200, 'login');
-    await first({ ...login(primary), password: 'Contraseña incorrecta' }, 401);
-    await first(login(visitor), 403, 'login');
-    await first(login(primary), 200, 'enroll');
-    const factor = await enroll(first, true);
-    await first(undefined, 200, 'ready');
-    await second(login(secondary), 200, 'enroll');
-    await enroll(second);
-    await second(undefined, 200, 'ready');
-    const recovery = await adminAuth(
-      '/users/' + primary.id + '/factors/' + factor,
-      'DELETE',
-    );
-    assert.ok(
-      recovery !== undefined,
-      'El procedimiento de recuperación eliminó el factor sintético.',
-    );
-    await first(undefined, 200, 'enroll');
-    await first({ action: 'logout' }, 200, 'login');
-    await first(login(primary), 200, 'enroll');
+    const slug = 'fase13-' + randomBytes(8).toString('hex');
+    const name = 'Fixture catálogo ' + slug;
+    t.after(() => {
+      sql(
+        "delete from public.admin_audit_logs where resource_label='" +
+          name +
+          "'; delete from public.families where slug='" +
+          slug +
+          "'",
+      );
+    });
+    const readVersion = (html) => {
+      const revision = html.match(/name="version" value="(\d+)"/u)?.[1];
+      assert.ok(revision, 'Se mostró una revisión del editor.');
+      return Number(revision);
+    };
+    const dashboard = await first.catalog();
+    assert.equal(dashboard.status, 401);
+    await first(login(current), 200, 'enroll');
+    await second(login(other), 200, 'enroll');
+    assert.equal((await first.catalog()).status, 403);
     await enroll(first);
-    const newPassword = randomPassword();
-    await first(
-      {
-        action: 'password',
-        current: primary.password,
-        password: 'solo-letras',
-      },
+    await enroll(second);
+    const fresh = async (sender, query) => {
+      const response = await sender.catalog(query);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'no-store, private');
+      return response.text();
+    };
+    const start = readVersion(
+      await fresh(first, '?view=new&category=materials'),
+    );
+    const form = new URLSearchParams({
+      action: 'save',
+      version: String(start),
+      'f.id': slug,
+      'f.name': name,
+      'f.category': 'materials',
+      'f.sku': slug.toUpperCase(),
+      'f.unitLabel': 'rollo',
+      'f.basePrice': '12,75',
+      'f.description': 'Descripción de prueba',
+      'f.stock': '13',
+      'f.stockStatus': 'in_stock',
+      'f.isActive': 'true',
+      'f.isFeatured': 'true',
+      'f.leadDays': '3',
+      'f.productionPoints': '6',
+      'f.attributes': '{"acabado":"mate"}',
+      'f.tags': 'papel',
+      't.count': '1',
+      't.0.minQuantity': '12',
+      't.0.unitPrice': '11',
+      'v.count': '1',
+      'v.0.name': 'Marfil',
+      'v.0.id': 'marfil',
+      'v.0.sku': slug.toUpperCase() + '-V',
+      'v.0.stockStatus': 'in_stock',
+      'v.0.isActive': 'true',
+      'v.0.attributes': '{"acabado":"liso"}',
+      'v.0.t.count': '0',
+    });
+    const saved = await first.catalog('', form);
+    assert.equal(saved.status, 303);
+    assert.equal(
+      saved.headers.get('location'),
+      '/api/admin/catalog?edit=' + slug + '&notice=saved',
+    );
+    const reloaded = await fresh(first, '?edit=' + slug);
+    for (const fragment of [
+      'value="12.75"',
+      'value="13"',
+      'value="3"',
+      'value="rollo"',
+      'value="Marfil"',
+      'Descripción de prueba',
+      '&quot;acabado&quot;: &quot;mate&quot;',
+      'value="11"',
+    ])
+      assert.ok(reloaded.includes(fragment), 'Campo recargado: ' + fragment);
+    const next = readVersion(reloaded);
+    assert.equal(next, start + 1);
+    const stale = await second.catalog('', form);
+    assert.equal(stale.status, 409);
+    assert.match(await stale.text(), /Otra sesión cambió/u);
+    const change = (version, action, confirmation = '') =>
+      new URLSearchParams({
+        action,
+        version: String(version),
+        id: slug,
+        category: 'materials',
+        confirmation,
+      });
+    assert.equal((await first.catalog('', change(next, 'hide'))).status, 303);
+    const hidden = await fresh(first, '?edit=' + slug);
+    assert.equal(readVersion(hidden), next + 1);
+    assert.match(hidden, /Restaurar producto/u);
+    assert.equal(
+      (await first.catalog('', change(next + 1, 'delete', 'no-confirmado')))
+        .status,
       422,
     );
-    await first(
-      { action: 'password', current: primary.password, password: newPassword },
-      200,
-      'login',
+    assert.equal(
+      (await first.catalog('', change(next + 1, 'restore'))).status,
+      303,
     );
-    await first(login(primary), 401);
-    await first(login({ ...primary, password: newPassword }), 200, 'verify');
-    await first({ action: 'logout' }, 200, 'login');
-    await second({ action: 'logout' }, 200, 'login');
-    await first(undefined, 200, 'login');
-  } finally {
-    await vite?.close();
-  }
-});
+    assert.equal(
+      (await first.catalog('', change(next + 2, 'hide'))).status,
+      303,
+    );
+    assert.equal(
+      (await first.catalog('', change(next + 3, 'delete', slug))).status,
+      303,
+    );
+    assert.equal((await first.catalog('?edit=' + slug)).status, 404);
+  });
+} else {
+  test('Staging real: dos administradores, exclusión, recuperación y contraseña', async (t) => {
+    try {
+      const primary = await createAccount(t, true);
+      const secondary = await createAccount(t, true);
+      const visitor = await createAccount(t, false);
+      const first = browser();
+      const second = browser();
+      await first(undefined, 200, 'login');
+      await first(
+        { ...login(primary), password: 'Contraseña incorrecta' },
+        401,
+      );
+      await first(login(visitor), 403, 'login');
+      await first(login(primary), 200, 'enroll');
+      const factor = await enroll(first, true);
+      await first(undefined, 200, 'ready');
+      await second(login(secondary), 200, 'enroll');
+      await enroll(second);
+      await second(undefined, 200, 'ready');
+      const recovery = await adminAuth(
+        '/users/' + primary.id + '/factors/' + factor,
+        'DELETE',
+      );
+      assert.ok(
+        recovery !== undefined,
+        'El procedimiento de recuperación eliminó el factor sintético.',
+      );
+      await first(undefined, 200, 'enroll');
+      await first({ action: 'logout' }, 200, 'login');
+      await first(login(primary), 200, 'enroll');
+      await enroll(first);
+      const newPassword = randomPassword();
+      await first(
+        {
+          action: 'password',
+          current: primary.password,
+          password: 'solo-letras',
+        },
+        422,
+      );
+      await first(
+        {
+          action: 'password',
+          current: primary.password,
+          password: newPassword,
+        },
+        200,
+        'login',
+      );
+      await first(login(primary), 401);
+      await first(login({ ...primary, password: newPassword }), 200, 'verify');
+      await first({ action: 'logout' }, 200, 'login');
+      await second({ action: 'logout' }, 200, 'login');
+      await first(undefined, 200, 'login');
+    } finally {
+      await vite?.close();
+    }
+  });
+}
