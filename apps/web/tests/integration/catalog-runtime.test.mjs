@@ -25,6 +25,12 @@ test(
   { timeout: 40_000 },
   async (t) => {
     let reads = 0;
+    input.settings.texts['home.title'] = 'Tienda <sol> & flores';
+    input.settings.texts['home.heroImage'] = 'demo/portada.webp';
+    input.settings.texts['help.contactButton'] = 'Contacto QA';
+    input.settings.texts['quote.emptyTitle'] = 'Carrito sin flores';
+    input.settings.whatsappNumber = '51900000001';
+    input.capacity.minimumLeadDays = 5;
     const source = createServer(async (request, response) => {
       if (request.url !== '/rest/v1/rpc/get_public_storefront_snapshot_v1') {
         response.writeHead(404).end();
@@ -179,7 +185,23 @@ test(
       /geolocation=\(\)/u,
     );
 
+    assert.match(await home.text(), /Tienda &lt;sol&gt; &amp; flores/u);
+    const help = await fetch(new URL('/ayuda/', url));
+    assert.match(
+      await help.text(),
+      /href="https:\/\/wa\.me\/51900000001"[^>]*>Contacto QA<\/a>/u,
+    );
+    const cart = await fetch(new URL('/carrito/', url));
+    assert.match(
+      await cart.text(),
+      /data-order-copy="[^"]*Carrito sin flores/u,
+    );
+    // Serving edited HTML reuses the same cached snapshot.
+    assert.equal(reads, 1);
+
     const latest = await (await fetch(catalog)).json();
+    assert.equal(latest.home.hero, '/media/catalog/demo/portada.webp');
+    assert.equal(latest.home['home.heroImage'], undefined);
     const material = latest.products.find(({ id }) => id === 'papel-qa');
     const azul = material.variants.find(({ id }) => id === 'azul');
     const tiers = azul.priceTiers.length
@@ -216,6 +238,10 @@ test(
     const options = await first.json();
     const date = options.dates.pickup[0];
     assert.ok(date);
+    const today = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'America/Lima',
+    }).format();
+    assert.ok(Date.parse(date.date) - Date.parse(today) >= 5 * 86_400_000);
     const selection = {
       version: options.version,
       method: 'pickup',

@@ -30,18 +30,32 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
     </button>
     <form hidden novalidate>
       <fieldset>
-        <legend>Forma de entrega</legend>
-        <p>Elige recojo en Huancayo o una agencia Shalom de destino.</p>
+        <legend data-store-copy="coordination.deliveryTitle">
+          Forma de entrega
+        </legend>
+        <p data-store-copy="coordination.deliveryBody">
+          Elige recojo en Huancayo o una agencia Shalom de destino.
+        </p>
         <div class="coord-pairs">
           <label class="coord-radio">
-            <input type="radio" name="method" value="pickup" checked /> Recojo
-            en Huancayo
+            <input type="radio" name="method" value="pickup" checked />{' '}
+            <span data-store-copy="coordination.pickupTitle">
+              Recojo en Huancayo
+            </span>
           </label>
           <label class="coord-radio">
-            <input type="radio" name="method" value="shalom" /> Envío por Shalom
+            <input type="radio" name="method" value="shalom" />{' '}
+            <span data-store-copy="coordination.shalomTitle">
+              Envío por Shalom
+            </span>
           </label>
         </div>
         <p id="coord-pickup"></p>
+        <p
+          data-store-copy="coordination.pickupBody"
+          data-store-optional
+          hidden
+        ></p>
         <div id="coord-shalom" hidden>
           <button type="button" id="coord-locate" class="coord-link" disabled>
             Usar mi ubicación
@@ -65,6 +79,11 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
             </label>
           </div>
           <p id="coord-address"></p>
+          <p
+            data-store-copy="coordination.shalomBody"
+            data-store-optional
+            hidden
+          ></p>
         </div>
         <div id="coord-map" hidden>
           <div class="coord-map-actions">
@@ -79,8 +98,12 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
         </div>
       </fieldset>
       <fieldset>
-        <legend>Tus datos de contacto</legend>
-        <p>Usaremos estos datos solo para coordinar tu cotización.</p>
+        <legend data-store-copy="coordination.contactTitle">
+          Tus datos de contacto
+        </legend>
+        <p data-store-copy="coordination.contactBody">
+          Usaremos estos datos solo para coordinar tu cotización.
+        </p>
         <div class="coord-pairs">
           <label>
             Nombre
@@ -120,8 +143,20 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
       <div class="coord-details">
         <fieldset>
           <legend id="coord-calendar">Fecha de recojo</legend>
-          <p>Las fechas y los horarios corresponden a Lima, Perú.</p>
-          <p id="coord-no-dates" role="status" hidden>
+          <p
+            data-store-copy="coordination.dateTitle"
+            data-store-optional
+            hidden
+          ></p>
+          <p data-store-copy="coordination.dateBody">
+            Las fechas y los horarios corresponden a Lima, Perú.
+          </p>
+          <p
+            id="coord-no-dates"
+            data-store-copy="coordination.capacityTitle"
+            role="status"
+            hidden
+          >
             No hay fechas disponibles para este método de entrega.
           </p>
           <div class="coord-pairs">
@@ -134,10 +169,22 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
           </div>
         </fieldset>
         <fieldset>
-          <legend>Detalles finales</legend>
+          <legend data-store-copy="coordination.detailsTitle">
+            Detalles finales
+          </legend>
+          <p
+            data-store-copy="coordination.detailsBody"
+            data-store-optional
+            hidden
+          ></p>
           <label>
             Notas (opcional)
-            <textarea name="note" maxlength="500" rows="4"></textarea>
+            <textarea
+              data-store-placeholder="coordination.detailsHint"
+              name="note"
+              maxlength="500"
+              rows="4"
+            ></textarea>
           </label>
         </fieldset>
       </div>

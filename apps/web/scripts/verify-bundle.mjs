@@ -96,6 +96,7 @@ for (const route of [
   '/api/admin/session',
   '/api/admin/catalog',
   '/api/admin/images',
+  '/api/admin/settings',
   '/admin/imaging/*',
   '/api/quote-file',
   '/api/consent',

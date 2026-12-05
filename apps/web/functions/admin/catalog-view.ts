@@ -54,6 +54,7 @@ table{width:100%;border-collapse:collapse;background:#fff}caption{text-align:lef
 .table thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
 .table tbody{display:block}.table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .7rem;padding:.75rem;margin-block-end:.6rem;background:#fff;border:1px solid #e3d4d8;border-radius:.65rem}
 .table tbody :is(th,td){padding:0;border:0}.table tbody :is(th,td:last-child){grid-column:1/-1}
+.audit-table tbody td:nth-child(4){grid-column:1/-1}
 }
 .image-form{max-width:34rem}.image-form button{margin-top:.35rem}.admin-image-preview{display:block;max-width:100%;height:auto;max-height:20rem;object-fit:contain;object-position:left center}.editor-actions{margin-block:1rem}.variant{margin-bottom:1rem}details>summary{cursor:pointer;min-height:44px;padding:.5rem 0}.wide{grid-column:1/-1}
 small{display:block;color:#604d54;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
@@ -66,7 +67,8 @@ if(form){
  form.addEventListener('input',()=>{dirty=true});
  form.addEventListener('submit',()=>{dirty=false});
  addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
- document.querySelector('[role=alert]')?.focus();
+ const alert=document.querySelector('[role=alert]');
+ alert?.focus();
 }
 `;
 
@@ -76,6 +78,7 @@ export function page(
   cookies: string[],
   editor = false,
   images = false,
+  title = 'Catálogo administrativo',
 ) {
   const nonce = crypto.randomUUID();
   const headers = new Headers({
@@ -97,7 +100,7 @@ export function page(
   for (const cookie of cookies) headers.append('Set-Cookie', cookie);
   return new Response(
     `<!doctype html><html lang="es-PE"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo administrativo | Expresiones</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Expresiones</title>
 <style nonce="${nonce}">${style}</style></head><body><header><div><strong>Expresiones</strong><a href="/admin/">Mi sesión</a></div></header>
 <main id="contenido">${content}</main>${editor ? `<script nonce="${nonce}">${warning}</script>` : ''}
 ${images ? '<script type="module" src="/admin/imaging/controller.mjs"></script>' : ''}</body></html>`,
@@ -111,11 +114,11 @@ export function alert(message: string) {
     : '';
 }
 
-function hidden(name: string, value: unknown) {
+export function hidden(name: string, value: unknown) {
   return `<input type="hidden" name="${name}" value="${escape(value)}">`;
 }
 
-function button(
+export function button(
   label: string,
   action: string,
   { primary = false, disabled = false, formNoValidate = false } = {},
@@ -123,7 +126,7 @@ function button(
   return `<button name="action" value="${action}"${primary ? ' class="primary"' : ''}${disabled ? ' disabled' : ''}${formNoValidate ? ' formnovalidate' : ''}>${label}</button>`;
 }
 
-function input(
+export function input(
   name: string,
   label: string,
   value: string | undefined,
@@ -136,11 +139,11 @@ function check(name: string, label: string, value: string | undefined) {
   return `<label><input type="checkbox" name="${name}" value="true"${value === 'true' ? ' checked' : ''}>${label}</label>`;
 }
 
-function area(name: string, label: string, value: string | undefined) {
+export function area(name: string, label: string, value: string | undefined) {
   return `<label>${label}<textarea name="${name}">${escape(value)}</textarea></label>`;
 }
 
-function select(
+export function select(
   name: string,
   label: string,
   options: [string, string][],
@@ -220,7 +223,7 @@ export function dashboard(
   return `<h1>Catálogo administrativo</h1>${alert(message)}
 <nav aria-label="Módulos del catálogo">${modules.map(({ id, name }) => `<a href="${escape(catalogLink({ category: id }))}"${category === id ? ' aria-current="page"' : ''}>${escape(name)}</a>`).join('')}</nav>
 <div class="actions"><a class="button primary" href="${escape(catalogLink({ view: 'new', category }))}">Nuevo producto</a>
-<a class="button" href="${escape(catalogLink(reorder ? { category } : { category, view: 'order' }))}">${reorder ? 'Terminar de ordenar' : 'Reordenar productos'}</a><a class="button" href="/api/admin/images">Mantenimiento de imágenes</a></div>
+<a class="button" href="${escape(catalogLink(reorder ? { category } : { category, view: 'order' }))}">${reorder ? 'Terminar de ordenar' : 'Reordenar productos'}</a><a class="button" href="/api/admin/images">Mantenimiento de imágenes</a><a class="button" href="/api/admin/settings">Configuración y auditoría</a></div>
 ${
   reorder
     ? '<p class="note">Usa los botones para mover un producto dentro del módulo. Cada movimiento se guarda al pulsarlo.</p>'

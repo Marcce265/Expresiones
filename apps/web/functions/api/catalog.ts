@@ -29,7 +29,7 @@ function unavailable() {
 }
 
 function cacheKey(request: Request): Request {
-  return new Request(new URL('/api/catalog?edge=v2', request.url));
+  return new Request(new URL('/api/catalog?edge=v2-copy', request.url));
 }
 
 function reply(

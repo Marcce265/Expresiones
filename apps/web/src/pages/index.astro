@@ -121,7 +121,7 @@ const customHero =
     </div>
     <section class="store-intro" aria-labelledby="home-heading">
       <div class="intro-copy">
-        <h1 id="home-heading">
+        <h1 id="home-heading" data-store-copy="home.title">
           {home?.title &&
           home.title !==
             'Encuentra lo que necesitas para crear y expresar más.' ? (
@@ -132,7 +132,7 @@ const customHero =
             </>
           )}
         </h1>
-        <p>
+        <p data-store-copy="home.subtitle">
           {home?.subtitle ||
             'Limpiapipas premium, cintas finas, coronas y envolturas seleccionadas. Prepara tu lista y cotiza al instante sin registros engorrosos.'}
         </p>
@@ -144,6 +144,7 @@ const customHero =
           <input
             type="search"
             id="buscar"
+            data-store-placeholder="home.searchHint"
             name="q"
             placeholder={
               home?.searchHint || 'Buscar por material, color o modelo'
@@ -175,8 +176,8 @@ const customHero =
           />
           <img
             src={customHero ?? heroSmall.src}
-            data-fallback={customHero ? heroSmall.src : undefined}
-            data-fallback-large={customHero ? heroLarge.src : undefined}
+            data-fallback={heroSmall.src}
+            data-fallback-large={heroLarge.src}
             width={heroSmall.width}
             height={heroSmall.height}
             alt="Estantería con materiales de manualidades organizados por color"
@@ -201,8 +202,10 @@ const customHero =
     <section id="catalogo" class="featured" aria-labelledby="featured-heading">
       <div class="featured-heading">
         <div>
-          <p class="eyebrow">Destacados</p>
-          <h2 id="featured-heading">
+          <p class="eyebrow" data-store-copy="home.eyebrow">
+            Destacados
+          </p>
+          <h2 id="featured-heading" data-store-copy="home.featuredTitle">
             {home?.featuredTitle && home.featuredTitle !== 'Más consultados' ? (
               home.featuredTitle
             ) : (
@@ -225,8 +228,10 @@ const customHero =
       </div>
       <div class="empty-state" hidden>
         <Icon name="box" size={32} />
-        <h3>No encontramos resultados</h3>
-        <p>Prueba con otro material, color o modelo.</p>
+        <h3 data-store-copy="catalog.emptyTitle">No encontramos resultados</h3>
+        <p data-store-copy="catalog.emptyBody">
+          Prueba con otro material, color o modelo.
+        </p>
       </div>
       <button class="store-button" type="button" data-home-more hidden>
         Cargar más

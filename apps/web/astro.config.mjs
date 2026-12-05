@@ -28,7 +28,7 @@ export default defineConfig({
               {
                 name: 'browser-runtime',
                 priority: 30,
-                test: /vite\/preload-helper\.js$|\/src\/lib\/cart\/keys\.ts$/,
+                test: /vite\/preload-helper\.js$|rolldown:runtime|\/src\/(?:lib\/cart\/keys|components\/storefront\/cart-badge)\.ts$/,
               },
               {
                 name: 'quote-flow',

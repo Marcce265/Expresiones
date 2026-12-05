@@ -25,6 +25,7 @@ if (!html) throw new Error(`Falta el documento ${documento}.`);
   title={title}
   description={`${title} de Expresiones en Perú.`}
   path={`/${documento}/`}
+  copyKey={documento === 'privacidad' ? 'privacy.title' : undefined}
   parent={{ name: 'Ayuda', href: '/ayuda/' }}
 >
   <article class="storefront-copy" set:html={html} />

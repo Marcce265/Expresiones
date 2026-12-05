@@ -7,21 +7,26 @@ import { contactUrl, legalPages } from '../lib/routes';
   title="Ayuda"
   description="Cómo preparar una cotización, coordinar el recojo en Huancayo o el envío por Shalom y contactar con Expresiones."
   path="/ayuda/"
+  copyKey="help.title"
 >
   <div class="storefront-copy">
-    <h2>Cotizaciones y entregas</h2>
-    <p>
+    <h2 data-store-copy="help.eyebrow">Cotizaciones y entregas</h2>
+    <p data-store-copy="help.body">
       Consulta el <a href="/catalogo/">catálogo</a> y prepara tu cotización sin
       registrarte. Puedes coordinar el recojo en Huancayo o el envío a una
       agencia Shalom.
     </p>
     <p>
-      <a href={contactUrl}>Escribir a Expresiones por WhatsApp</a>
+      <a href={contactUrl} data-store-copy="help.contactButton">
+        Escribir a Expresiones por WhatsApp
+      </a>
     </p>
     <section id="guia">
-      <h2>Guía de Jashy</h2>
+      <h2 data-store-copy="help.bannerTitle">Guía de Jashy</h2>
       <ol>
-        <li>Encuentra materiales, colores y precios en el catálogo.</li>
+        <li data-store-copy="help.bannerBody">
+          Encuentra materiales, colores y precios en el catálogo.
+        </li>
         <li>Revisa tus productos y cantidades en el carrito.</li>
         <li>
           Consulta las opciones de entrega o escríbenos si necesitas ayuda.
@@ -32,7 +37,14 @@ import { contactUrl, legalPages } from '../lib/routes';
     <ul>
       {Object.entries(legalPages).map(([slug, label]) => (
         <li>
-          <a href={`/${slug}/`}>{label}</a>
+          <a
+            href={`/${slug}/`}
+            data-store-copy={
+              slug === 'privacidad' ? 'help.privacyButton' : undefined
+            }
+          >
+            {label}
+          </a>
         </li>
       ))}
     </ul>

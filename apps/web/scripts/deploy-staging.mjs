@@ -39,6 +39,7 @@ assert.ok(
     'migracion/fase-12-autenticacion-admin',
     'migracion/fase-13-catalogo-admin',
     'migracion/fase-14-imagenes-admin',
+    'migracion/fase-15-ajustes-admin',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -689,6 +690,10 @@ async function verifyAdminAvailability(base) {
   assert.equal(catalog.status, 403);
   const images = await waitForFunctionRoute(new URL('/api/admin/images', base));
   assert.equal(images.status, 403);
+  const settings = await waitForFunctionRoute(
+    new URL('/api/admin/settings', base),
+  );
+  assert.equal(settings.status, 403);
   const encoder = await waitForFunctionRoute(
     new URL('/admin/imaging/webp_enc.wasm', base),
   );

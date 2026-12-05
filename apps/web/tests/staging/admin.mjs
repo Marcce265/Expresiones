@@ -14,6 +14,7 @@ const app = fileURLToPath(new URL('../../', import.meta.url));
 const local = process.env.ADMIN_SMOKE_LOCAL_FUNCTION === '1';
 const catalog = process.env.ADMIN_SMOKE_CATALOG === '1';
 const images = process.env.ADMIN_SMOKE_IMAGES === '1';
+const settings = process.env.ADMIN_SMOKE_SETTINGS === '1';
 
 function cli(args) {
   return execFileSync('npx', ['--offline', 'supabase', ...args], {
@@ -141,6 +142,10 @@ if (local) {
     routesByPath['/api/admin/catalog'] = await vite.ssrLoadModule(
       '/functions/api/admin/catalog.ts',
     );
+  if (settings)
+    routesByPath['/api/admin/settings'] = await vite.ssrLoadModule(
+      '/functions/api/admin/settings.ts',
+    );
   if (images)
     routesByPath['/api/admin/images'] = await vite.ssrLoadModule(
       '/functions/api/admin/images.ts',
@@ -220,6 +225,12 @@ function browser() {
       form,
       'application/x-www-form-urlencoded',
     );
+  session.settings = (section, form) =>
+    request(
+      '/api/admin/settings?section=' + section,
+      form,
+      'application/x-www-form-urlencoded',
+    );
   session.images = (query, body, type = 'application/octet-stream') =>
     request('/api/admin/images' + query, body, type);
   session.storage = (path, method = 'DELETE', body) =>
@@ -264,7 +275,192 @@ async function enroll(send, checkExpired = false) {
   return factor;
 }
 
-if (images) {
+if (settings) {
+  test('Staging real: valida, publica, audita y restaura portada, cotización y calendario', async (t) => {
+    t.after(async () => {
+      await vite?.close();
+    });
+    const a = await createAccount(t, true);
+    const b = await createAccount(t, true);
+    const first = browser(),
+      second = browser();
+    assert.equal((await first.settings('settings')).status, 401);
+    await first(login(a), 200, 'enroll');
+    await second(login(b), 200, 'enroll');
+    assert.equal((await first.settings('audit')).status, 403);
+    await enroll(first);
+    await enroll(second);
+    const read = (query) =>
+      JSON.parse(
+        cli([
+          'db',
+          'query',
+          '--remote=' + project,
+          '--read-only',
+          '--output',
+          'json',
+          query,
+        ]),
+      ).rows[0];
+    const {
+      settings: oldSettings,
+      capacity: oldCapacity,
+      version,
+    } = read(`select
+      (select data from public.site_settings where id='public') as settings,
+      (select data from public.availability where id='public') as capacity,
+      (select version from public.catalog_metadata where id='public') as version`);
+    const accountID = [a.id, b.id].map((id) => "'" + id + "'::uuid").join(',');
+    const sqlJson = (value) =>
+      "convert_from(decode('" +
+      Buffer.from(JSON.stringify(value)).toString('hex') +
+      "','hex'),'UTF8')::jsonb";
+    const baseForm = (revision, fields) =>
+      new URLSearchParams({
+        version: String(revision),
+        action: 'save',
+        ...fields,
+      });
+    const title = 'Portada QA ' + randomBytes(6).toString('hex');
+    const form = (name) =>
+      baseForm(version, {
+        whatsapp: '51900000001',
+        'home.title': name,
+        'home.heroImage': 'products/fase6-qa/2026120301-detalle.webp',
+        name: 'Local QA',
+        address: 'Dirección de ensayo',
+        latitude: '-12',
+        longitude: '-75',
+      });
+    try {
+      const state = await first.settings('settings');
+      assert.equal(state.status, 200);
+      assert.match(
+        await state.text(),
+        new RegExp('name="version" value="' + version + '"', 'u'),
+      );
+      const conflict = await Promise.all([
+        first.settings('settings', form(title)),
+        second.settings('settings', form(title)),
+      ]);
+      assert.deepEqual(
+        conflict.map(({ status }) => status).sort((x, y) => x - y),
+        [303, 409],
+      );
+      const duplicate = baseForm(version + 1, {
+        count: '2',
+        id0: 'detalle',
+        id1: 'Detalle',
+        label0: 'Detalle',
+        label1: 'Duplicado',
+        enabled0: 'yes',
+        enabled1: 'yes',
+        scope0: 'pickup',
+        scope1: 'shalom',
+        inputType0: 'any',
+        inputType1: 'any',
+      });
+      const rejected = await first.settings('checkout', duplicate);
+      assert.equal(rejected.status, 422);
+      assert.match(await rejected.text(), /Revisa los textos públicos/u);
+      const checkout = baseForm(version + 1, {
+        count: '1',
+        id0: 'detalle',
+        label0: 'Información de prueba',
+        scope0: 'pickup',
+        inputType0: 'any',
+        required0: 'yes',
+        enabled0: 'yes',
+      });
+      assert.equal((await first.settings('checkout', checkout)).status, 303);
+      const closed = read(
+        "select ((now() at time zone 'America/Lima')::date+7)::text as date",
+      ).date;
+      const calendar = (slots) =>
+        baseForm(version + 2, {
+          horizon: '45',
+          lead: '4',
+          slots,
+          count: '1',
+          date0: closed,
+          closed0: 'yes',
+          reason0: 'Motivo QA privado',
+          ...Object.fromEntries(
+            Array.from({ length: 7 }, (_, i) => ['points' + i, '24']),
+          ),
+        });
+      const invalid = await second.settings(
+        'capacity',
+        calendar('23:00 - 01:00'),
+      );
+      assert.equal(invalid.status, 422);
+      const capacity = calendar('07:00 - 08:00');
+      for (const key of ['pickup', 'shalom'])
+        for (const day of ['1', '2', '3', '4', '5', '6'])
+          capacity.append(key, day);
+      assert.equal((await second.settings('capacity', capacity)).status, 303);
+      const auditResponse = await first.settings('audit');
+      assert.equal(auditResponse.status, 200);
+      const audit = await auditResponse.text();
+      assert.ok(audit.includes(a.email) && audit.includes(b.email));
+      const snapshot = await fetch(
+        rest + '/rest/v1/rpc/get_public_storefront_snapshot_v1',
+        { headers: { apikey: publishable } },
+      ).then((response) => response.json());
+      assert.equal(snapshot.contentVersion, version + 3);
+      assert.equal(
+        snapshot.settings.checkoutFields[0].label,
+        'Información de prueba',
+      );
+      assert.equal(snapshot.capacity.minimumLeadDays, 4);
+      assert.ok(snapshot.capacity.closedDates.includes(closed));
+      assert.doesNotMatch(
+        JSON.stringify(snapshot),
+        /Motivo QA privado|reservedPointsByDate|example\.com/u,
+      );
+      if (!local) {
+        const started = Date.now();
+        let page;
+        while (Date.now() - started < 60_000) {
+          const [home, catalog] = await Promise.all([
+            fetch(site + '/', { signal: AbortSignal.timeout(6000) }),
+            fetch(site + '/api/catalog', { signal: AbortSignal.timeout(6000) }),
+          ]);
+          page = await home.text();
+          const data = await catalog.json();
+          if (page.includes(title) && data.version === version + 3) break;
+          await delay(2000);
+        }
+        assert.ok(
+          page?.includes(title),
+          'La portada debe reflejar el cambio en 60 segundos.',
+        );
+        assert.match(
+          page,
+          /src="\/media\/catalog\/products\/fase6-qa\/2026120301-detalle\.webp"/u,
+        );
+        const help = await fetch(site + '/ayuda/').then((response) =>
+          response.text(),
+        );
+        assert.match(help, /href="https:\/\/wa\.me\/51900000001"/u);
+        console.log(
+          'Propagación del HTML público y el catálogo: ' +
+            (Date.now() - started) +
+            ' ms.',
+        );
+      }
+    } finally {
+      sql(`update public.site_settings set data=${sqlJson(oldSettings)} where id='public';
+        update public.availability set data=${sqlJson(oldCapacity)} where id='public';
+        delete from public.admin_audit_logs where actor_id in (${accountID})`);
+      const current = read(
+        "select (select data from public.site_settings where id='public') as settings,(select data from public.availability where id='public') as capacity",
+      );
+      assert.deepEqual(current.settings, oldSettings);
+      assert.deepEqual(current.capacity, oldCapacity);
+    }
+  });
+} else if (images) {
   test('Staging real: acceso, reemplazos simultáneos, recuperación y limpieza de imágenes', async (t) => {
     t.after(async () => {
       await vite?.close();
