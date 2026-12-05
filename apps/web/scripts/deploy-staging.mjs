@@ -39,6 +39,7 @@ assert.ok(
     'migracion/fase-12-autenticacion-admin',
     'migracion/fase-13-catalogo-admin',
     'migracion/fase-14-imagenes-admin',
+    'migracion/fase-15-ajustes-admin',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
