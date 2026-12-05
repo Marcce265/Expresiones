@@ -531,9 +531,30 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_change_catalog_state_v1: {
+        Args: {
+          confirmation: string;
+          expected_version: number;
+          family_slug: string;
+          operation: string;
+        };
+        Returns: number;
+      };
       admin_delete_catalog_family: {
         Args: { family_slug: string };
         Returns: boolean;
+      };
+      admin_edit_catalog_v1: {
+        Args: { expected_version: number; payload: Json; previous_slug: string };
+        Returns: {
+          content_version: number;
+          id: string;
+          slug: string;
+        }[];
+      };
+      admin_get_catalog_v1: {
+        Args: { family_slug: string };
+        Returns: Json;
       };
       admin_save_catalog_family: {
         Args: { payload: Json };
