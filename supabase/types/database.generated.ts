@@ -531,6 +531,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_catalog_image_batch_v1: {
+        Args: { batch_id: string; operation: string };
+        Returns: boolean;
+      };
       admin_change_catalog_state_v1: {
         Args: {
           confirmation: string;
@@ -556,7 +560,15 @@ export type Database = {
           slug: string;
         }[];
       };
+      admin_get_catalog_image_v1: {
+        Args: { family_slug: string; variant_slug: string };
+        Returns: Json;
+      };
       admin_get_catalog_v1: { Args: { family_slug: string }; Returns: Json };
+      admin_prune_catalog_images_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
       admin_save_catalog_family: {
         Args: { payload: Json };
         Returns: {
@@ -576,6 +588,15 @@ export type Database = {
         Args: { expected_version: number; payload: Json; target: string };
         Returns: number;
       };
+      admin_set_catalog_images_v1: {
+        Args: {
+          batch_id: string;
+          expected_version: number;
+          family_slug: string;
+          variant_slug: string;
+        };
+        Returns: number;
+      };
       admin_set_family_order_v1: {
         Args: {
           category_slug: string;
@@ -589,6 +610,10 @@ export type Database = {
         Returns: boolean;
       };
       can_admin_write: { Args: Record<PropertyKey, never>; Returns: boolean };
+      can_manage_catalog_image_v1: {
+        Args: { object_path: string; operation: string };
+        Returns: boolean;
+      };
       get_public_storefront_snapshot_v1: {
         Args: Record<PropertyKey, never>;
         Returns: Json;

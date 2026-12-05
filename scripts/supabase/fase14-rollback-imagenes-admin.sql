@@ -1,0 +1,11 @@
+drop policy catalog_managed_images_insert on storage.objects;
+drop policy catalog_managed_images_immutable on storage.objects;
+drop policy catalog_managed_images_delete on storage.objects;
+drop function public.admin_prune_catalog_images_v1();
+drop function public.admin_set_catalog_images_v1(bigint,text,text,text);
+drop function public.admin_get_catalog_image_v1(text,text);
+drop function public.admin_catalog_image_batch_v1(text,text);
+drop function public.can_manage_catalog_image_v1(text,text);
+drop function storefront_private.catalog_image_reference(text);
+drop function storefront_private.catalog_image_path(text,text);
+drop table storefront_private.catalog_image_batches;
