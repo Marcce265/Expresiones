@@ -562,6 +562,10 @@ export type Database = {
         };
         Returns: number;
       };
+      admin_totp_unused_v1: {
+        Args: { p_consume: boolean; p_digest: string };
+        Returns: boolean;
+      };
       can_admin_write: { Args: Record<PropertyKey, never>; Returns: boolean };
       get_public_storefront_snapshot_v1: {
         Args: Record<PropertyKey, never>;
