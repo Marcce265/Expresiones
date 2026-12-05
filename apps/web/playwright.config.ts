@@ -27,6 +27,14 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'webkit-images',
+      testMatch: 'admin-images.spec.ts',
+      use: {
+        ...devices['Desktop Safari'],
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
       name: 'chromium-desktop',
       use: {
         ...devices['Desktop Chrome'],

@@ -224,7 +224,11 @@ test('rechaza AAL1 y origen ajeno, conserva edición ante 409 y solo redirige al
       ? Response.json(snapshot)
       : Response.json([{ slug: 'prueba', content_version: 43 }]),
   );
-  vi.mocked(authorizeAdmin).mockResolvedValue({ cookies: [], rpc });
+  vi.mocked(authorizeAdmin).mockResolvedValue({
+    cookies: [],
+    rpc,
+    storage: { upload: vi.fn(), remove: vi.fn() },
+  });
   const stale = await call('', form('save', 41));
   expect(stale.status).toBe(409);
   expect(await stale.text()).toContain('Producto &lt;sintético&gt;');
@@ -276,7 +280,11 @@ function mockRpc(
   const rpc = vi.fn(async (name: string) =>
     name === 'admin_get_catalog_v1' ? Response.json(doc) : next.clone(),
   );
-  vi.mocked(authorizeAdmin).mockResolvedValue({ cookies: [], rpc });
+  vi.mocked(authorizeAdmin).mockResolvedValue({
+    cookies: [],
+    rpc,
+    storage: { upload: vi.fn(), remove: vi.fn() },
+  });
   return rpc;
 }
 
@@ -440,6 +448,7 @@ test('conserva el borrador con errores del proveedor y rechaza solicitudes invá
   vi.mocked(authorizeAdmin).mockResolvedValueOnce({
     cookies: [],
     rpc: async () => new Response(null, { status: 500 }),
+    storage: { upload: vi.fn(), remove: vi.fn() },
   });
   expect((await call()).status).toBe(503);
 });

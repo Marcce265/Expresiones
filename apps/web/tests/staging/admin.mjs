@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 
@@ -12,6 +13,7 @@ const repo = fileURLToPath(new URL('../../../../', import.meta.url));
 const app = fileURLToPath(new URL('../../', import.meta.url));
 const local = process.env.ADMIN_SMOKE_LOCAL_FUNCTION === '1';
 const catalog = process.env.ADMIN_SMOKE_CATALOG === '1';
+const images = process.env.ADMIN_SMOKE_IMAGES === '1';
 
 function cli(args) {
   return execFileSync('npx', ['--offline', 'supabase', ...args], {
@@ -132,13 +134,19 @@ if (local) {
     CATALOG_PUBLISHABLE_KEY: publishable,
     CONSENT_HASH_SECRET: randomBytes(32).toString('hex'),
   };
-  const catalogRoutes = catalog
-    ? await vite.ssrLoadModule('/functions/api/admin/catalog.ts')
-    : undefined;
+  const routesByPath = {
+    '/api/admin/session': { onRequestGet, onRequestPost },
+  };
+  if (catalog)
+    routesByPath['/api/admin/catalog'] = await vite.ssrLoadModule(
+      '/functions/api/admin/catalog.ts',
+    );
+  if (images)
+    routesByPath['/api/admin/images'] = await vite.ssrLoadModule(
+      '/functions/api/admin/images.ts',
+    );
   dispatch = (req) => {
-    const routes = new URL(req.url).pathname.endsWith('/catalog')
-      ? catalogRoutes
-      : { onRequestGet, onRequestPost };
+    const routes = routesByPath[new URL(req.url).pathname];
     return (req.method === 'POST' ? routes.onRequestPost : routes.onRequestGet)(
       {
         request: req,
@@ -212,6 +220,19 @@ function browser() {
       form,
       'application/x-www-form-urlencoded',
     );
+  session.images = (query, body, type = 'application/octet-stream') =>
+    request('/api/admin/images' + query, body, type);
+  session.storage = (path, method = 'DELETE', body) =>
+    fetch(rest + path, {
+      method,
+      headers: {
+        apikey: publishable,
+        Authorization: 'Bearer ' + cookies.get('__Secure-exp-admin'),
+        'Content-Type': 'application/json',
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(8000),
+    });
   return session;
 }
 
@@ -243,7 +264,174 @@ async function enroll(send, checkExpired = false) {
   return factor;
 }
 
-if (catalog) {
+if (images) {
+  test('Staging real: acceso, reemplazos simultáneos, recuperación y limpieza de imágenes', async (t) => {
+    t.after(async () => {
+      await vite?.close();
+    });
+    const primary = await createAccount(t, true);
+    const secondary = await createAccount(t, true);
+    const first = browser();
+    const second = browser();
+    const slug = 'fase14-' + randomBytes(8).toString('hex');
+    const name = 'Fixture imágenes ' + slug;
+    const owners = "'" + primary.id + "','" + secondary.id + "'";
+    const params = '?family=' + slug;
+    const bytes = readFileSync(
+      new URL('../fixtures/imaging/derivado.webp', import.meta.url),
+    );
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(bytes.length);
+    const payload = Buffer.concat([length, bytes, bytes]);
+    const read = (query) =>
+      JSON.parse(
+        cli([
+          'db',
+          'query',
+          '--remote=' + project,
+          '--read-only',
+          '--output',
+          'json',
+          query,
+        ]),
+      ).rows;
+    const paths = () =>
+      read(
+        "select name from storage.objects where bucket_id='catalog' and name like 'admin-images/v1/%' and owner_id in (" +
+          owners +
+          ')',
+      ).map(({ name }) => name);
+    sql(`insert into public.families(slug,name,category_id,cover_path,cover_detail_path,cover_thumb_path)
+      select '${slug}','${name}',category_id,cover_path,cover_detail_path,cover_thumb_path
+      from public.families where slug='fase6-muestra-catalogo';
+      insert into public.variants(family_id,slug,name)
+      select id,'marfil','Marfil' from public.families where slug='${slug}'`);
+    try {
+      assert.equal((await first.images(params)).status, 401);
+      await first(login(primary), 200, 'enroll');
+      await second(login(secondary), 200, 'enroll');
+      assert.equal((await first.images(params)).status, 403);
+      await enroll(first);
+      await enroll(second);
+      const state = await first.images(params);
+      assert.equal(state.status, 200);
+      const html = await state.text();
+      const previous = html.match(/(\/media\/catalog\/[^"]+)"/u)?.[1];
+      assert.ok(previous, 'La familia de prueba hereda una imagen válida.');
+      const version = Number(html.match(/version=(\d+)"/u)?.[1]);
+      assert.ok(Number.isSafeInteger(version));
+      const write = params + '&version=' + version;
+      const simultaneous = await Promise.all([
+        first.images(write, payload),
+        second.images(write, payload),
+      ]);
+      const statuses = simultaneous
+        .map(({ status }) => status)
+        .sort((a, b) => a - b);
+      assert.deepEqual(statuses, [200, 409]);
+      const success = simultaneous.find(({ status }) => status === 200);
+      const stored = await success.json();
+      assert.match(
+        stored.detail,
+        /^admin-images\/v1\/\d{13}-[a-f0-9-]{36}\/detail\.webp$/u,
+      );
+      assert.deepEqual(
+        paths().sort(),
+        [stored.detail, stored.thumbnail].sort(),
+      );
+      const live = await (await first.images(params)).text();
+      assert.ok(live.includes(stored.detail));
+      assert.ok(live.includes('version=' + (version + 1) + '"'));
+      const mediaBase = local
+        ? rest + '/storage/v1/object/public/catalog/'
+        : site + '/media/catalog/';
+      for (const key of [stored.detail, stored.thumbnail]) {
+        const photo = await fetch(mediaBase + key, {
+          signal: AbortSignal.timeout(5000),
+        });
+        assert.equal(photo.status, 200);
+        assert.equal(photo.headers.get('content-type'), 'image/webp');
+        if (!local)
+          assert.equal(
+            photo.headers.get('cache-control'),
+            'public, max-age=31536000, immutable',
+          );
+        assert.deepEqual(Buffer.from(await photo.arrayBuffer()), bytes);
+      }
+      const removedLive = await first.storage(
+        '/storage/v1/object/catalog',
+        'DELETE',
+        { prefixes: [stored.detail] },
+      );
+      assert.ok(
+        removedLive.status >= 400 || (await removedLive.json()).length === 0,
+      );
+      assert.deepEqual(
+        paths().sort(),
+        [stored.detail, stored.thumbnail].sort(),
+      );
+      const old = await fetch(
+        local
+          ? rest +
+              '/storage/v1/object/public/catalog/' +
+              previous.slice('/media/catalog/'.length)
+          : site + previous,
+      );
+      assert.equal(old.status, 200);
+      await old.body?.cancel();
+      const variant = params + '&variant=marfil';
+      const variantBefore = await first.images(variant);
+      assert.equal(variantBefore.status, 200);
+      assert.match(await variantBefore.text(), /Imagen de variante/u);
+      const variantSaved = await second.images(
+        variant + '&version=' + (version + 1),
+        payload,
+      );
+      assert.equal(variantSaved.status, 200);
+      const variantPaths = await variantSaved.json();
+      assert.notEqual(variantPaths.detail, stored.detail);
+      assert.match(
+        await (await first.images(variant)).text(),
+        new RegExp(variantPaths.detail, 'u'),
+      );
+      assert.deepEqual(
+        paths().sort(),
+        [
+          stored.detail,
+          stored.thumbnail,
+          variantPaths.detail,
+          variantPaths.thumbnail,
+        ].sort(),
+      );
+      console.log(
+        'Una sola pareja se guardó. El conflicto se compensó y la imagen anterior sigue disponible.',
+      );
+    } finally {
+      sql(`delete from public.admin_audit_logs where resource_label='${name}';
+        delete from public.families where slug='${slug}';`);
+      const remove = paths();
+      if (remove.length) {
+        const deletion = await fetch(rest + '/storage/v1/object/catalog', {
+          method: 'DELETE',
+          headers: { apikey: server, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prefixes: remove }),
+          signal: AbortSignal.timeout(8000),
+        });
+        assert.equal(
+          deletion.status,
+          200,
+          'Storage retiró exclusivamente los fixtures.',
+        );
+      }
+      sql(
+        'delete from storefront_private.catalog_image_batches where owner in (' +
+          owners +
+          ')',
+      );
+      assert.deepEqual(paths(), []);
+    }
+  });
+} else if (catalog) {
   test('Staging real: crea, coteja campos, impide pisar revisiones y borra un fixture oculto', async (t) => {
     t.after(async () => {
       await vite?.close();

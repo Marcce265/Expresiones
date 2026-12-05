@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;background:#fff}caption{text-align:lef
 .table tbody{display:block}.table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .7rem;padding:.75rem;margin-block-end:.6rem;background:#fff;border:1px solid #e3d4d8;border-radius:.65rem}
 .table tbody :is(th,td){padding:0;border:0}.table tbody :is(th,td:last-child){grid-column:1/-1}
 }
-.editor-actions{margin-block:1rem}.variant{margin-bottom:1rem}details>summary{cursor:pointer;min-height:44px;padding:.5rem 0}.wide{grid-column:1/-1}
+.image-form{max-width:34rem}.image-form button{margin-top:.35rem}.admin-image-preview{display:block;max-width:100%;height:auto;max-height:20rem;object-fit:contain;object-position:left center}.editor-actions{margin-block:1rem}.variant{margin-bottom:1rem}details>summary{cursor:pointer;min-height:44px;padding:.5rem 0}.wide{grid-column:1/-1}
 small{display:block;color:#604d54;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
 `;
 
@@ -75,6 +75,7 @@ export function page(
   status: number,
   cookies: string[],
   editor = false,
+  images = false,
 ) {
   const nonce = crypto.randomUUID();
   const headers = new Headers({
@@ -85,7 +86,10 @@ export function page(
       nonce +
       "'; script-src 'nonce-" +
       nonce +
-      "'",
+      "'" +
+      (images
+        ? " 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' blob:"
+        : ''),
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
     'X-Robots-Tag': 'noindex, nofollow',
@@ -95,7 +99,8 @@ export function page(
     `<!doctype html><html lang="es-PE"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo administrativo | Expresiones</title>
 <style nonce="${nonce}">${style}</style></head><body><header><div><strong>Expresiones</strong><a href="/admin/">Mi sesión</a></div></header>
-<main id="contenido">${content}</main>${editor ? `<script nonce="${nonce}">${warning}</script>` : ''}</body></html>`,
+<main id="contenido">${content}</main>${editor ? `<script nonce="${nonce}">${warning}</script>` : ''}
+${images ? '<script type="module" src="/admin/imaging/controller.mjs"></script>' : ''}</body></html>`,
     { status, headers },
   );
 }
@@ -215,7 +220,7 @@ export function dashboard(
   return `<h1>Catálogo administrativo</h1>${alert(message)}
 <nav aria-label="Módulos del catálogo">${modules.map(({ id, name }) => `<a href="${escape(catalogLink({ category: id }))}"${category === id ? ' aria-current="page"' : ''}>${escape(name)}</a>`).join('')}</nav>
 <div class="actions"><a class="button primary" href="${escape(catalogLink({ view: 'new', category }))}">Nuevo producto</a>
-<a class="button" href="${escape(catalogLink(reorder ? { category } : { category, view: 'order' }))}">${reorder ? 'Terminar de ordenar' : 'Reordenar productos'}</a></div>
+<a class="button" href="${escape(catalogLink(reorder ? { category } : { category, view: 'order' }))}">${reorder ? 'Terminar de ordenar' : 'Reordenar productos'}</a><a class="button" href="/api/admin/images">Mantenimiento de imágenes</a></div>
 ${
   reorder
     ? '<p class="note">Usa los botones para mover un producto dentro del módulo. Cada movimiento se guarda al pulsarlo.</p>'
@@ -281,8 +286,12 @@ export function editor(
   const saved = snapshot.editor;
   const f = draft.values;
   const back = catalogLink(f['category'] ? { category: f['category'] } : {});
+  const manageImage = (variant?: string) =>
+    '/api/admin/images?' +
+    new URLSearchParams({ family: reference, ...(variant ? { variant } : {}) });
   return `<p><a href="${escape(back)}">Volver al catálogo</a></p><h1>${reference ? 'Editar producto' : 'Nuevo producto'}</h1>
 ${reference ? `<p>${escape(saved?.name ?? reference)}</p>` : ''}${alert(message)}
+${saved && !dirty ? `<p><a href="${escape(manageImage())}">Cambiar imagen principal</a></p>` : ''}
 <form method="post" action="${catalogPath}" novalidate data-editor${dirty ? ' data-dirty' : ''}>
 ${hidden('version', revision)}${hidden('reference', reference)}${hidden('v.count', draft.variants.length)}
 <fieldset><legend>Datos del producto</legend>${common('f.', f)}
@@ -306,6 +315,7 @@ ${hidden(prefix + 'reference', values['reference'])}${common(prefix, values, tru
 <div class="grid">${input(prefix + 'colorHex', 'Código de color', values['colorHex'], 'placeholder="#000000" maxlength="7"')}
 ${area(prefix + 'attributes', 'Atributos de la variante (objeto JSON)', values['attributes'])}</div>
 ${tierFields(prefix + 't.', tiers, String(index))}
+${saved && !dirty && values['reference'] ? `<p><a href="${escape(manageImage(values['id']))}">Cambiar imagen de ${escape(values['name'])}</a></p>` : ''}
 ${values['reference'] ? '' : button('Quitar variante nueva', 'remove-variant.' + index, { formNoValidate: true })}</details>`;
   })
   .join(

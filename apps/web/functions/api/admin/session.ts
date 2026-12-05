@@ -85,12 +85,20 @@ function provider(base: string, key: string) {
       headers: {
         apikey: key,
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        ...(body instanceof Blob
+          ? {
+              'Content-Type': body.type,
+              'x-upsert': 'false',
+              'cache-control': 'max-age=31536000',
+            }
+          : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: 'Bearer ' + token } : {}),
       },
       redirect: 'manual',
       signal: AbortSignal.timeout(5000),
-      ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(body
+        ? { body: body instanceof Blob ? body : JSON.stringify(body) }
+        : {}),
     });
 }
 
@@ -308,6 +316,14 @@ export async function authorizeAdmin(context: CatalogContext) {
     cookies: session.cookies,
     rpc: (name: string, payload: Record<string, unknown>) =>
       api('/rest/v1/rpc/' + name, session.token, 'POST', payload),
+    storage: {
+      upload: (path: string, blob: Blob) =>
+        api('/storage/v1/object/catalog/' + path, session.token, 'POST', blob),
+      remove: (prefixes: string[]) =>
+        api('/storage/v1/object/catalog', session.token, 'DELETE', {
+          prefixes,
+        }),
+    },
   };
 }
 

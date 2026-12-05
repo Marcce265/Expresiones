@@ -117,6 +117,16 @@ jobs:
             echo "select 1 / (to_regprocedure('public.admin_edit_catalog_v1(bigint,text,jsonb)') is null)::int;"
             echo 'rollback;'
           } | psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres
+      - name: Ensayar rollback del pipeline de imágenes
+        env:
+          PGPASSWORD: postgres
+        run: |
+          {
+            echo 'begin;'
+            cat scripts/supabase/fase14-rollback-imagenes-admin.sql
+            echo "select 1 / (to_regprocedure('public.admin_set_catalog_images_v1(bigint,text,text,text)') is null and to_regclass('storefront_private.catalog_image_batches') is null)::int;"
+            echo 'rollback;'
+          } | psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres
       - run: supabase db lint --local --schema public,storefront_private --level error --fail-on error
       - run: node scripts/supabase/fase3-snapshot-benchmark.mjs
       - name: Comprobar tipos TypeScript generados desde PostgreSQL local
@@ -194,7 +204,7 @@ jobs:
           diff -u "$replica/original.sha256" "$replica/replica.sha256"
 
   browser:
-    name: Chromium móvil y escritorio, axe y Lighthouse
+    name: Chromium, WebKit de imágenes, axe y Lighthouse
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -210,8 +220,9 @@ jobs:
           package_json_file: apps/web/package.json
       - run: pnpm -C apps/web install --frozen-lockfile
       - run: pnpm -C apps/web build
-      - run: pnpm -C apps/web exec playwright install --with-deps chromium
+      - run: pnpm -C apps/web exec playwright install --with-deps chromium webkit
       - run: pnpm -C apps/web test:e2e
+      - run: pnpm -C apps/web test:images:webkit
       - run: pnpm -C apps/web test:visual
       - run: pnpm -C apps/web test:a11y
       - run: pnpm -C apps/web test:lighthouse
@@ -246,6 +257,7 @@ jobs:
        github.ref == 'refs/heads/migracion/fase-11-revision-exportaciones' ||
        github.ref == 'refs/heads/migracion/fase-12-autenticacion-admin' ||
        github.ref == 'refs/heads/migracion/fase-13-catalogo-admin' ||
+       github.ref == 'refs/heads/migracion/fase-14-imagenes-admin' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
