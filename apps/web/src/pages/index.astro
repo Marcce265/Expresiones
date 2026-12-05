@@ -7,6 +7,7 @@ import StoreDialog from '../components/storefront/StoreDialog.astro';
 import JashyGuide from '../components/storefront/JashyGuide.astro';
 import { productPath } from '../lib/routes';
 import { seoCatalog } from '../lib/catalog/seo-snapshot';
+import { publicCards } from '../../functions/storefront-cards';
 import heroSmall from '../assets/storefront/hero-440.webp';
 import heroLarge from '../assets/storefront/hero-760.webp';
 import logo from '../assets/storefront/logo.webp';
@@ -92,6 +93,8 @@ const benefits = [
   ],
 ] as const;
 const home = seoCatalog.home;
+const builtCards =
+  seoCatalog.version > 0 ? publicCards(seoCatalog, '/', '') : null;
 const customHero =
   home?.hero && home.hero !== '/assets/images/catalog_hero.webp'
     ? home.hero
@@ -173,6 +176,7 @@ const customHero =
           <source
             media="(min-width: 620px)"
             srcset={customHero ?? heroLarge.src}
+            data-fallback={heroLarge.src}
           />
           <img
             src={customHero ?? heroSmall.src}
@@ -221,12 +225,27 @@ const customHero =
         </a>
       </div>
       <p id="catalog-status" class="visually-hidden" role="status"></p>
-      <div class="product-grid">
-        {products.map((product) => (
-          <ProductCard {...product} href={productPath(product.slug)} />
-        ))}
+      <template data-home-card>
+        <ProductCard
+          label=""
+          caption=""
+          unit=""
+          price=""
+          category=""
+          href=""
+          image={{ ...limpiapipas, src: '' }}
+        />
+      </template>
+      <div class="product-grid" data-home-grid>
+        {builtCards ? (
+          <Fragment set:html={builtCards.html} />
+        ) : (
+          products.map((product) => (
+            <ProductCard {...product} href={productPath(product.slug)} />
+          ))
+        )}
       </div>
-      <div class="empty-state" hidden>
+      <div class="empty-state" hidden={!builtCards || !!builtCards.html}>
         <Icon name="box" size={32} />
         <h3 data-store-copy="catalog.emptyTitle">No encontramos resultados</h3>
         <p data-store-copy="catalog.emptyBody">
@@ -256,23 +275,10 @@ const customHero =
 <script>
   import type { CatalogDocument } from '../lib/catalog/document';
 
-  const badge = () => void import('../components/storefront/cart-badge');
-  try {
-    if (
-      localStorage.getItem('expresiones.cart.units') ||
-      localStorage.getItem('flutter.expresiones.quote.v1')
-    )
-      badge();
-  } catch {
-    badge();
-  }
-  window.addEventListener('storage', (event) => {
-    if (event.key === 'expresiones.cart.units') badge();
-  });
-  window.setTimeout(badge, 10000);
-
   let articles = [...document.querySelectorAll<HTMLElement>('[data-product]')];
-  const cardTemplate = articles[0]?.cloneNode(true);
+  const cardTemplate =
+    document.querySelector<HTMLTemplateElement>('[data-home-card]')?.content
+      .firstElementChild;
   const input = document.querySelector<HTMLInputElement>('#buscar');
   const list = document.querySelector<HTMLElement>('.featured');
   const grid = list?.querySelector('.product-grid');

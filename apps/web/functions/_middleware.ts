@@ -1,6 +1,8 @@
 import { onRequestGet as readCatalog } from './api/catalog';
 import type { CatalogContext } from './catalog-runtime';
 import { contactUrl } from '../src/lib/routes';
+import { readCatalog as parseCatalog } from '../src/lib/catalog/document';
+import { publicCards } from './storefront-cards';
 
 const editedPages = new Set([
   '/',
@@ -22,7 +24,7 @@ type Element = {
   getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): void;
   removeAttribute(name: string): void;
-  setInnerContent(text: string): void;
+  setInnerContent(text: string, options?: { html: boolean }): void;
 };
 declare class HTMLRewriter {
   on(selector: string, handler: { element(element: Element): void }): this;
@@ -32,7 +34,12 @@ type PageContext = CatalogContext & {
   next(request?: Request): Promise<Response>;
 };
 
-function applyCopy(response: Response, copy: Record<string, unknown>) {
+function applySnapshot(
+  response: Response,
+  catalog: ReturnType<typeof parseCatalog>,
+  url: URL,
+) {
+  const copy = catalog.home ?? {};
   const value = (key: string | null) => {
     const text = key && copy[aliases[key] ?? key];
     return typeof text === 'string' ? text.trim() : '';
@@ -83,21 +90,56 @@ function applyCopy(response: Response, copy: Record<string, unknown>) {
           element.setAttribute('href', 'https://wa.me/' + phone);
       },
     });
-  const hero = value('hero');
-  if (/^\/media\/catalog\//u.test(hero)) {
-    rewriter.on('.intro-photo source', {
+  if (url.pathname === '/') {
+    const hero = value('hero');
+    const configured = hero.startsWith('/media/catalog/') ? hero : '';
+    for (const [tag, attribute] of [
+      ['source', 'srcset'],
+      ['img', 'src'],
+    ] as const) {
+      rewriter.on('.intro-photo ' + tag, {
+        element(element) {
+          const path = configured || element.getAttribute('data-fallback');
+          if (path) element.setAttribute(attribute, path);
+        },
+      });
+    }
+  }
+  const cards = publicCards(
+    catalog,
+    url.pathname,
+    url.searchParams.get('q')?.slice(0, 80) ?? '',
+  );
+  if (cards) {
+    rewriter.on(cards.selector, {
       element(element) {
-        element.setAttribute('srcset', hero);
+        element.setInnerContent(cards.html, { html: true });
       },
     });
-    rewriter.on('.intro-photo img', {
-      element(element) {
-        element.setAttribute('src', hero);
-      },
-    });
+    const empty = (element: Element) => {
+      if (cards.html) element.setAttribute('hidden', '');
+      else element.removeAttribute('hidden');
+    };
+    if (url.pathname === '/')
+      rewriter.on('.featured .empty-state', { element: empty });
+    else {
+      rewriter
+        .on('[data-catalog-empty]', { element: empty })
+        .on('[data-catalog-more]', {
+          element(element) {
+            if (cards.more) element.removeAttribute('hidden');
+            else element.setAttribute('hidden', '');
+          },
+        });
+    }
   }
   const headers = new Headers(response.headers);
-  for (const header of ['ETag', 'Last-Modified', 'Content-Length'])
+  for (const header of [
+    'ETag',
+    'Last-Modified',
+    'Content-Length',
+    'Content-Encoding',
+  ])
     headers.delete(header);
   headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
   return rewriter.transform(
@@ -111,7 +153,8 @@ function applyCopy(response: Response, copy: Record<string, unknown>) {
 
 export async function onRequest(context: PageContext) {
   const { request } = context;
-  const pathname = new URL(request.url).pathname;
+  const url = new URL(request.url);
+  const { pathname } = url;
   if (
     request.method !== 'GET' ||
     (!editedPages.has(pathname) && !pathname.startsWith('/catalogo/'))
@@ -133,10 +176,7 @@ export async function onRequest(context: PageContext) {
       request: new Request(new URL('/api/catalog', request.url)),
     });
     if (!catalog.ok) return response;
-    const { home } = (await catalog.json()) as {
-      home?: Record<string, unknown>;
-    };
-    return home ? applyCopy(response, home) : response;
+    return applySnapshot(response, parseCatalog(await catalog.json()), url);
   } catch {
     return response;
   }

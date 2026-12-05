@@ -237,11 +237,12 @@ test('ajustes, calendario y auditoría pasan axe y caben en la pantalla @a11y', 
   }
 });
 
-test('el escaparate no solicita recursos de analítica ni envía popularidad @e2e', async ({
+test('el escaparate no solicita analítica, popularidad ni Realtime @e2e', async ({
   page,
   baseURL,
 }) => {
   const requests: string[] = [];
+  page.on('websocket', (socket) => requests.push(socket.url()));
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (
