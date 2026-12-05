@@ -280,7 +280,7 @@ export async function verifyPublication({
       (revision) => admin.catalog('', productForm(revision)),
     );
     assert.ok(
-      !details(await dbSnapshot(), original),
+      !(await dbSnapshot()).families.some(({ slug }) => slug === original),
       'El borrador se mantiene privado.',
     );
     assert.equal(refs().length, 3);
