@@ -376,10 +376,6 @@ async function verifyPages(base) {
     assert.ok(product);
     const item = document.products.find(({ id }) => id === product.id);
     assert.ok(item);
-    await verifyCoordination(base, item);
-    await verifyConsentAvailability(base);
-    await verifyAdminAvailability(base);
-
     assert.deepEqual(
       item.variants.map(({ id }) => id),
       ['marfil', 'vinotinto'],
@@ -396,10 +392,16 @@ async function verifyPages(base) {
       signal: AbortSignal.timeout(5000),
     });
     const cache = unchanged.headers.get('X-Catalog-Cache');
-    // Pages y la caché pueden terminar de propagarse entre estas dos lecturas.
+    const conditionalTag = unchanged.headers.get('ETag')?.replace(/^W\//u, '');
+    const renewed =
+      unchanged.status === 200 &&
+      /^"catalog-v2-\d+"$/u.test(conditionalTag ?? '') &&
+      conditionalTag !== versionTag;
+    // Al revalidar una copia vencida, el edge puede publicar una revisión nueva entre lecturas.
     if (
       (unchanged.status === 404 ||
-        (unchanged.status === 304 && cache !== 'hit')) &&
+        (unchanged.status === 304 && cache !== 'hit') ||
+        renewed) &&
       attempt < 12
     ) {
       await unchanged.body?.cancel();
@@ -408,10 +410,7 @@ async function verifyPages(base) {
     }
     assert.equal(unchanged.status, 304);
     assert.equal(await unchanged.text(), '');
-    assert.equal(
-      unchanged.headers.get('ETag')?.replace(/^W\//u, ''),
-      versionTag,
-    );
+    assert.equal(conditionalTag, versionTag);
     assert.equal(cache, 'hit');
     const freshFor = Number(unchanged.headers.get('X-Catalog-Fresh-For-Ms'));
     assert.ok(freshFor > 0 && freshFor <= 50_000);
@@ -439,6 +438,9 @@ async function verifyPages(base) {
       const bytes = Buffer.from(await photo.arrayBuffer());
       assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP');
     }
+    await verifyCoordination(base, item);
+    await verifyConsentAvailability(base);
+    await verifyAdminAvailability(base);
     console.log(`Catálogo verificado 200 → 304 ${catalogUrl}`);
     console.log('Miniatura y detalle WebP verificados con caché inmutable.');
     break;
