@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { verifyPublication } from './publication.mjs';
 
 const project = 'clvxfpvkufuixfraqwil';
 const rest = 'https://' + project + '.supabase.co';
@@ -15,6 +16,7 @@ const local = process.env.ADMIN_SMOKE_LOCAL_FUNCTION === '1';
 const catalog = process.env.ADMIN_SMOKE_CATALOG === '1';
 const images = process.env.ADMIN_SMOKE_IMAGES === '1';
 const settings = process.env.ADMIN_SMOKE_SETTINGS === '1';
+const publication = process.env.ADMIN_SMOKE_PUBLICATION === '1';
 
 function cli(args) {
   return execFileSync('npx', ['--offline', 'supabase', ...args], {
@@ -138,15 +140,15 @@ if (local) {
   const routesByPath = {
     '/api/admin/session': { onRequestGet, onRequestPost },
   };
-  if (catalog)
+  if (catalog || publication)
     routesByPath['/api/admin/catalog'] = await vite.ssrLoadModule(
       '/functions/api/admin/catalog.ts',
     );
-  if (settings)
+  if (settings || publication)
     routesByPath['/api/admin/settings'] = await vite.ssrLoadModule(
       '/functions/api/admin/settings.ts',
     );
-  if (images)
+  if (images || publication)
     routesByPath['/api/admin/images'] = await vite.ssrLoadModule(
       '/functions/api/admin/images.ts',
     );
@@ -275,7 +277,45 @@ async function enroll(send, checkExpired = false) {
   return factor;
 }
 
-if (settings) {
+if (publication) {
+  test(
+    'Staging real: recorrido completo desde administración a la tienda y al SEO',
+    { timeout: 840_000 },
+    async (t) => {
+      t.after(async () => {
+        await vite?.close();
+      });
+      const account = await createAccount(t, true);
+      const admin = browser();
+      await admin(login(account), 200, 'enroll');
+      await enroll(admin);
+      const read = (query) =>
+        JSON.parse(
+          cli([
+            'db',
+            'query',
+            '--remote=' + project,
+            '--read-only',
+            '--output',
+            'json',
+            query,
+          ]),
+        ).rows;
+      await verifyPublication({
+        admin,
+        account,
+        app,
+        site,
+        rest,
+        server,
+        publishable,
+        sql,
+        read,
+        local,
+      });
+    },
+  );
+} else if (settings) {
   test('Staging real: valida, publica, audita y restaura portada, cotización y calendario', async (t) => {
     t.after(async () => {
       await vite?.close();

@@ -2,7 +2,7 @@ import type { CatalogCard } from '../../lib/catalog/document';
 import { productPath } from '../../lib/routes';
 
 export function renderCatalogCard(
-  cardTemplate: Node | undefined,
+  cardTemplate: Node | null | undefined,
   item: CatalogCard,
   href = productPath(item.id),
 ) {

@@ -10,7 +10,7 @@ import {
 } from './tiles';
 
 export function renderHomeCards(
-  template: Node | undefined,
+  template: Node | null | undefined,
   catalog: CatalogDocument,
   query: string,
   category: string,

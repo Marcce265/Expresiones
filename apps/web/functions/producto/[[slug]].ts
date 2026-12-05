@@ -15,7 +15,7 @@ import {
 } from '../../src/lib/catalog/product-view';
 
 interface ProductContext extends CatalogContext {
-  next(): Promise<Response>;
+  next(request?: Request): Promise<Response>;
   env: CatalogContext['env'] & {
     ASSETS: { fetch(request: Request): Promise<Response> };
   };
@@ -37,36 +37,37 @@ export async function onRequest(context: ProductContext) {
   const url = new URL(context.request.url);
   const slug = /^\/producto\/([a-z0-9-]{1,150})\/?$/u.exec(url.pathname)?.[1];
   const requested = url.searchParams.get('opcion');
-  const asset = await context.next();
+  const head = context.request.method === 'HEAD';
   if (
-    (asset.status !== 404 && !(asset.ok && requested)) ||
     !slug ||
     !productSlug.test(slug) ||
-    !['GET', 'HEAD'].includes(context.request.method)
+    (!head && context.request.method !== 'GET')
   )
-    return asset;
+    return context.next();
   if (!url.pathname.endsWith('/')) {
     url.pathname += '/';
     return Response.redirect(url, 308);
   }
-  const catalogResponse = await catalog({
-    ...context,
-    request: new Request(new URL('/api/catalog', url)),
-  });
-  const seed = async () => {
-    const response = await context.env.ASSETS.fetch(
-      new Request(new URL('/catalog-fallback.json', url)),
-    );
-    return response.ok ? readCatalog(await readBoundedJson(response)) : null;
-  };
+  const headers = new Headers(context.request.headers);
+  for (const name of [
+    'If-None-Match',
+    'If-Modified-Since',
+    'Range',
+    'If-Range',
+  ])
+    headers.delete(name);
+  const assetRequest = new Request(context.request, { headers, method: 'GET' });
+  const [asset, catalogResponse] = await Promise.all([
+    context.next(assetRequest),
+    catalog({
+      ...context,
+      request: new Request(new URL('/api/catalog', url)),
+    }),
+  ]);
   if (!catalogResponse.ok) {
-    if (asset.ok) {
-      const fallback = await seed();
-      if (fallback?.products?.some(({ id }) => id === slug))
-        return renderDetail(context, asset, url, slug, requested, fallback);
-      return asset;
-    }
-    return new Response(context.request.method === 'HEAD' ? null : asset.body, {
+    if (asset.ok) return staticPage(asset, head, 'stale');
+    if (head) await asset.body?.cancel();
+    return new Response(head ? null : asset.body, {
       status: 503,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -76,13 +77,29 @@ export async function onRequest(context: ProductContext) {
       },
     });
   }
-  let snapshot = readCatalog(await readBoundedJson(catalogResponse));
-  if (asset.ok && !snapshot.items.some(({ id }) => id === slug)) {
-    const fallback = await seed();
-    if (!fallback?.products?.some(({ id }) => id === slug)) return asset;
-    snapshot = fallback;
+  const snapshot = readCatalog(await readBoundedJson(catalogResponse));
+  if (asset.ok && !requested && snapshot.items.some(({ id }) => id === slug)) {
+    const html = await asset.clone().text();
+    const generated = html.match(/data-catalog-version="(\d+)"/u)?.[1];
+    if (Number(generated) === snapshot.version)
+      return staticPage(asset, head, 'static');
   }
   return renderDetail(context, asset, url, slug, requested, snapshot);
+}
+
+async function staticPage(
+  asset: Response,
+  head: boolean,
+  source: 'static' | 'stale',
+) {
+  const headers = new Headers(asset.headers);
+  headers.set('Cache-Control', 'no-store');
+  headers.set('X-Storefront-HTML', source);
+  if (head) await asset.body?.cancel();
+  return new Response(head ? null : asset.body, {
+    status: asset.status,
+    headers,
+  });
 }
 
 async function renderDetail(
@@ -129,6 +146,7 @@ async function renderDetail(
   ])
     headers.delete(header);
   headers.set('Cache-Control', 'no-store');
+  headers.set('X-Storefront-HTML', 'snapshot');
   headers.set('X-Robots-Tag', 'noindex, nofollow');
   if (context.request.method === 'HEAD') {
     await template.body?.cancel();

@@ -195,3 +195,36 @@ test('inicio, catálogo y ficha preservan CLS y descargan solo recursos de tiend
     ),
   ).toEqual([]);
 });
+
+test('una ficha abierta recibe el nombre nuevo y deja de ofrecer un producto oculto @e2e', async ({
+  page,
+}) => {
+  let visible = true;
+  const refreshed = {
+    ...ribbon,
+    name: 'Cinta actualizada QA',
+    description: 'Descripción modificada QA',
+  };
+  await page.route('**/api/catalog', (route) =>
+    route.fulfill({
+      headers: { 'X-Catalog-Fresh-For-Ms': '1000' },
+      json: {
+        version: visible ? 31 : 32,
+        items: [],
+        products: visible ? [refreshed] : [],
+      },
+    }),
+  );
+  await page.goto('/producto/cinta-satinada-100m/');
+  await expect(
+    page.getByRole('heading', { name: 'Cinta actualizada QA' }),
+  ).toBeVisible();
+  await expect(page.getByText('Descripción modificada QA')).toBeVisible();
+  visible = false;
+  await page.clock.setFixedTime(new Date('2026-01-15T12:00:02-05:00'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(
+    page.getByRole('heading', { name: 'Producto no disponible' }),
+  ).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-product-details]')).toBeHidden();
+});

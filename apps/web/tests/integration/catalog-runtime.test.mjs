@@ -22,9 +22,10 @@ const { input } = JSON.parse(
 
 test(
   'Pages verifica caché del catálogo y revalidación de coordinación en origen',
-  { timeout: 40_000 },
+  { timeout: 105_000 },
   async (t) => {
     let reads = 0;
+    let offline = false;
     input.settings.texts['home.title'] = 'Tienda <sol> & flores';
     input.settings.texts['home.heroImage'] = 'demo/portada.webp';
     input.settings.texts['help.contactButton'] = 'Contacto QA';
@@ -37,6 +38,7 @@ test(
         return;
       }
       reads++;
+      if (offline) return response.writeHead(503).end();
       await delay(600);
       response
         .writeHead(200, { 'Content-Type': 'application/json' })
@@ -165,7 +167,21 @@ test(
     const sitemap = await fetch(new URL('/sitemap.xml', url));
     const xml = await sitemap.text();
     assert.match(xml, /\/producto\/papel-qa\/<\/loc>/u);
-    assert.match(xml, /\/producto\/cinta-satinada-100m\/<\/loc>/u);
+    assert.doesNotMatch(xml, /\/producto\/cinta-satinada-100m\/<\/loc>/u);
+    const retired = await fetch(
+      new URL('/producto/cinta-satinada-100m/', url),
+      {
+        headers: { 'If-None-Match': '*', Range: 'bytes=0-30' },
+      },
+    );
+    assert.equal(retired.status, 404);
+    assert.doesNotMatch(await retired.text(), /CINTA SATINADA 100 M/u);
+    const retiredHead = await fetch(
+      new URL('/producto/cinta-satinada-100m/', url),
+      { method: 'HEAD' },
+    );
+    assert.equal(retiredHead.status, 404);
+    assert.equal(await retiredHead.text(), '');
     assert.doesNotMatch(xml, /\/admin\//u);
     assert.equal(reads, 1);
 
@@ -185,7 +201,14 @@ test(
       /geolocation=\(\)/u,
     );
 
-    assert.match(await home.text(), /Tienda &lt;sol&gt; &amp; flores/u);
+    const homepage = await home.text();
+    assert.match(homepage, /Tienda &lt;sol&gt; &amp; flores/u);
+    assert.match(homepage, /data-href="\/producto\/papel-qa\/\?opcion=azul"/u);
+    assert.doesNotMatch(homepage, /CINTA SATINADA 100 M/u);
+    const catalogPage = await fetch(
+      new URL('/catalogo/papel-coreano/?q=PAPEL', url),
+    );
+    assert.match(await catalogPage.text(), /data-quick-product="papel-qa"/u);
     const help = await fetch(new URL('/ayuda/', url));
     assert.match(
       await help.text(),
@@ -300,5 +323,32 @@ test(
       }
     }
     assert.equal(reads, 6);
+
+    // La interrupción vive exclusivamente en este origen sintético. Se deja vencer el TTL real.
+    const expires = Number(
+      (await fetch(catalog)).headers.get('X-Catalog-Fresh-For-Ms'),
+    );
+    offline = true;
+    await delay(expires + 100);
+    const stale = await fetch(catalog);
+    assert.equal(stale.headers.get('X-Catalog-Cache'), 'stale');
+    assert.equal((await stale.json()).version, input.contentVersion);
+    const retained = await fetch(product);
+    assert.equal(retained.status, 200);
+    assert.match(await retained.text(), /data-item-id="papel-qa"/u);
+    const stillUnavailable = await fetch(
+      new URL('/producto/cinta-satinada-100m/', url),
+    );
+    assert.equal(stillUnavailable.status, 404);
+    const conditional = await fetch(catalog, {
+      headers: { 'If-None-Match': unchanged.headers.get('ETag') },
+    });
+    assert.equal(conditional.status, 304);
+    assert.equal(await conditional.text(), '');
+    assert.ok(reads > 6);
+    const sitemapAfterOutage = await fetch(new URL('/sitemap.xml', url)).then(
+      (response) => response.text(),
+    );
+    assert.equal(sitemapAfterOutage, xml);
   },
 );

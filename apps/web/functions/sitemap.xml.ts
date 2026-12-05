@@ -15,13 +15,8 @@ export async function onRequestGet(context: SitemapContext) {
   const response = await catalog({ ...context, request: new Request(url) });
   if (!response.ok) return initial;
   const snapshot = readCatalog(await readBoundedJson(response));
-  const xml = await initial.text();
-  const staticSlugs = [
-    ...xml.matchAll(/\/producto\/([a-z0-9-]+)\/<\/loc>/gu),
-  ].flatMap((match) => match[1] ?? []);
-  const slugs = [
-    ...new Set([...staticSlugs, ...snapshot.items.map(({ id }) => id)]),
-  ];
+  await initial.body?.cancel();
+  const slugs = snapshot.items.map(({ id }) => id);
   return new Response(sitemap(new URL(siteOrigin), slugs), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',

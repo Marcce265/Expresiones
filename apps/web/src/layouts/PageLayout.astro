@@ -87,6 +87,6 @@ const image = new URL(Astro.props.image || logo.src, Astro.site).href;
       <slot />
     </main>
     {layout === 'store' && <SiteNavigation placement="bottom" />}
-    {layout === 'store' && path !== '/' && <CartBadgeScript />}
+    {layout === 'store' && <CartBadgeScript />}
   </body>
 </html>

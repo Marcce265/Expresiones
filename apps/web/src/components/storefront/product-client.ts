@@ -10,7 +10,7 @@ const raw = document.querySelector('[data-detail-data]')?.textContent;
 const controls = details?.querySelector('[data-product-options]');
 const figure = details?.querySelector<HTMLElement>('[data-product-photo]');
 const label = details?.querySelector<HTMLElement>('[data-product-label]');
-const title = document.querySelector('h1')?.textContent;
+const heading = document.querySelector('h1');
 
 if (raw && details && controls && figure && label) {
   const product: unknown = JSON.parse(raw);
@@ -29,7 +29,7 @@ if (raw && details && controls && figure && label) {
       const view = productView(model.get(), option);
       optionId = view.variant?.id ?? null;
       label.textContent = view.label;
-      label.hidden = view.label === title;
+      label.hidden = view.label === heading?.textContent;
       let image = figure.querySelector('img');
       if (view.photo) {
         if (!image) {
@@ -96,11 +96,24 @@ if (raw && details && controls && figure && label) {
             const incoming = catalog.products?.find(
               ({ id }) => id === product.id,
             );
-            if (incoming) {
-              version = catalog.version;
-              model.set(incoming);
-              update(optionId, false);
+            if (!catalog.products) return;
+            version = catalog.version;
+            if (!incoming) {
+              details.hidden = true;
+              if (heading) heading.textContent = 'Producto no disponible';
+              return;
             }
+            details.hidden = false;
+            if (heading) heading.textContent = incoming.name;
+            const description = details.querySelector<HTMLElement>(
+              '[data-product-description]',
+            );
+            if (description) {
+              description.textContent = incoming.description;
+              description.hidden = !incoming.description;
+            }
+            model.set(incoming);
+            update(optionId, false);
           });
           const refresh = () => {
             if (!document.hidden) void client.refresh();
