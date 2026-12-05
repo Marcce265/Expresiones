@@ -36,6 +36,7 @@ assert.ok(
     'migracion/fase-9-carrito-cotizacion',
     'migracion/fase-10-coordinacion',
     'migracion/fase-11-revision-exportaciones',
+    'migracion/fase-12-autenticacion-admin',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -357,6 +358,7 @@ async function verifyPages(base) {
     assert.ok(item);
     await verifyCoordination(base, item);
     await verifyConsentAvailability(base);
+    await verifyAdminAvailability(base);
 
     assert.deepEqual(
       item.variants.map(({ id }) => id),
@@ -643,6 +645,27 @@ async function verifyConsentAvailability(base) {
   );
   assert.equal(invalid.status, 403);
   console.log('Turnstile real rechazó un token inválido en staging.');
+}
+
+async function verifyAdminAvailability(base) {
+  const url = new URL('/api/admin/session', base);
+  const enabled = url.origin === stagingUrl;
+  const response = await waitForFunctionRoute(url);
+  assert.equal(response.status, enabled ? 200 : 403);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store, private');
+  if (enabled) assert.deepEqual(await response.json(), { step: 'login' });
+  const external = await waitForFunctionRoute(url, {
+    method: 'POST',
+    headers: {
+      Origin: 'https://externo.invalid',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action: 'logout' }),
+  });
+  assert.equal(external.status, 403);
+  console.log(
+    'Sesión administrativa anónima y origen externo verificados en Pages.',
+  );
 }
 
 // El primer preview de un proyecto vacío puede llegar antes que su certificado wildcard.

@@ -1,6 +1,5 @@
 ---
 import Icon from './Icon.astro';
-import JashyControls from './JashyControls.svelte';
 import assistant from '../../assets/storefront/jashy.webp';
 import book from '../../assets/storefront/jashy-book.webp';
 import writing from '../../assets/storefront/jashy-writing.webp';
@@ -66,5 +65,10 @@ const steps = [
       ></span>
     ))}
   </template>
-  <JashyControls client:visible />
 </dialog>
+
+<script>
+  import { mountGuide } from './jashy-controls';
+  const guide = document.querySelector<HTMLDialogElement>('#jashy');
+  if (guide) mountGuide(guide);
+</script>

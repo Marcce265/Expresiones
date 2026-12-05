@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { fireEvent, waitFor } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
-import JashyControls from '../../src/components/storefront/JashyControls.svelte';
+import { mountGuide } from '../../src/components/storefront/jashy-controls';
 
 test('la guía avanza, vuelve, termina y reinicia al cerrar', async () => {
   const dialog = document.createElement('dialog');
@@ -17,7 +17,7 @@ test('la guía avanza, vuelve, termina y reinicia al cerrar', async () => {
   const close = vi.fn(() => dialog.dispatchEvent(new Event('close')));
   dialog.close = close;
   document.body.append(dialog);
-  const { unmount } = render(JashyControls, { target: dialog });
+  const unmount = mountGuide(dialog)!;
   const next = dialog.querySelector<HTMLButtonElement>('[data-guide-next]')!;
   const back = dialog.querySelector<HTMLButtonElement>('[data-guide-back]')!;
   const title = dialog.querySelector('h2')!;

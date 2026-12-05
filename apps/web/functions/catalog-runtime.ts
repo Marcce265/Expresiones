@@ -3,6 +3,7 @@ import { readBoundedJson } from '../src/lib/catalog/document';
 export interface CatalogBindings {
   CATALOG_SUPABASE_URL?: string;
   CATALOG_PUBLISHABLE_KEY?: string;
+  CONSENT_HASH_SECRET?: string;
 }
 
 export interface CatalogContext {
