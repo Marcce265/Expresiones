@@ -5,6 +5,8 @@
     "/api/catalog",
     "/api/admin/session",
     "/api/admin/catalog",
+    "/api/admin/images",
+    "/admin/imaging/*",
     "/api/coordination",
     "/api/quote-file",
     "/media/catalog/*",

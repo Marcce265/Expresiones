@@ -11,13 +11,20 @@ const files = (
 assert.ok(files.length > 0, 'No hay archivos en dist.');
 
 let javascriptBytes = 0;
+let imageJavascriptBytes = 0;
+let encoderBytes = 0;
+const imagingFiles = new Set();
 for (const file of files) {
   const path = join(file.parentPath, file.name);
   const name = relative(dist, path);
   const bytes = await readFile(path);
   const content = bytes.toString('utf8');
+  const imaging =
+    /^admin\/imaging\/(?:[\w-]+\.mjs|webp_enc(?:_simd)?\.wasm|LICENSE\.txt)$/u.test(
+      name,
+    );
   assert.ok(
-    !/\.(?:dart\.js|map|wasm)$|canvaskit/iu.test(name),
+    imaging || !/\.(?:dart\.js|map|wasm|mjs)$|canvaskit/iu.test(name),
     `Archivo inesperado: ${name}`,
   );
   assert.ok(
@@ -33,11 +40,42 @@ for (const file of files) {
       `JWT privilegiado en ${name}`,
     );
   }
+  if (imaging) {
+    imagingFiles.add(name);
+    if (name.endsWith('.mjs'))
+      imageJavascriptBytes += gzipSync(bytes).byteLength;
+    if (name.endsWith('.wasm')) {
+      assert.equal(bytes.readUInt32BE(0), 0x0061736d);
+      encoderBytes += bytes.byteLength;
+    }
+  }
   if (name.endsWith('.js')) javascriptBytes += gzipSync(bytes).byteLength;
+  if (!imaging && /\.(?:html|js)$/u.test(name))
+    assert.doesNotMatch(content, /admin\/imaging\/|webp_enc(?:_simd)?\.wasm/u);
 }
 assert.ok(
   javascriptBytes <= 50 * 1024,
   'El JavaScript supera el presupuesto de 50 KiB gzip.',
+);
+
+for (const name of [
+  'controller.mjs',
+  'codec.mjs',
+  'webp_enc.wasm',
+  'webp_enc_simd.wasm',
+  'LICENSE.txt',
+])
+  assert.ok(
+    imagingFiles.has('admin/imaging/' + name),
+    'Falta el artefacto de imágenes: ' + name,
+  );
+assert.ok(
+  imageJavascriptBytes <= 24 * 1024,
+  'El editor de imágenes supera 24 KiB gzip.',
+);
+assert.ok(
+  encoderBytes <= 900 * 1024,
+  'El codificador de imágenes supera 900 KiB.',
 );
 
 for (const page of ['index.html', 'admin/index.html', '404.html']) {
@@ -57,6 +95,8 @@ for (const route of [
   '/api/coordination',
   '/api/admin/session',
   '/api/admin/catalog',
+  '/api/admin/images',
+  '/admin/imaging/*',
   '/api/quote-file',
   '/api/consent',
   '/media/catalog/*',
@@ -82,5 +122,5 @@ for (const file of files.filter(({ name }) => name.endsWith('.html'))) {
   );
 }
 console.log(
-  `Artefacto verificado: ${files.length} archivos, ${javascriptBytes} B de JavaScript gzip.`,
+  `Artefacto verificado: ${files.length} archivos, ${javascriptBytes} B de JavaScript gzip. Editor aislado: ${imageJavascriptBytes} B JS gzip y ${encoderBytes} B WASM.`,
 );

@@ -44,6 +44,7 @@ for (const check of [
   'build',
   'verify:bundle',
   'test:e2e',
+  'test:images:webkit',
   'test:visual',
   'test:a11y',
   'test:lighthouse',
