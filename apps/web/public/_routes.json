@@ -4,6 +4,7 @@
     "/api/consent",
     "/api/catalog",
     "/api/admin/session",
+    "/api/admin/catalog",
     "/api/coordination",
     "/api/quote-file",
     "/media/catalog/*",

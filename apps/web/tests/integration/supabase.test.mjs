@@ -318,6 +318,80 @@ test('sesiones reales AAL1, no-admin y dos admins TOTP, aislamiento y concurrenc
   assert.deepEqual(published[0].attributes, { contenido: 'Prueba' });
 });
 
+test('dos administradores no pisan el orden, el ganador rebalancea y conserva la auditoría', async (t) => {
+  const left = await fixtureUser(t, true);
+  const right = await fixtureUser(t, true);
+  const [leftToken, rightToken] = await Promise.all([
+    login(left).then(elevate),
+    login(right).then(elevate),
+  ]);
+  const category = 'qa-order-' + randomBytes(5).toString('hex');
+  const slugs = ['a', 'b', 'c'].map((letter) => category + '-' + letter);
+  sql(`insert into public.categories(slug,name,kind) values ('${category}','${category}','material');
+    insert into public.families(slug,name,category_id,sort_order)
+    select item.slug,item.slug,c.id, item.position * 10 from public.categories c,
+    unnest(array[${slugs.map((slug) => "'" + slug + "'").join(',')}]) with ordinality item(slug,position)
+    where c.slug='${category}';`);
+  t.after(() =>
+    sql(`delete from public.admin_audit_logs where resource_label like '${category}-%';
+    delete from public.families where category_id=(select id from public.categories where slug='${category}');
+    delete from public.categories where slug='${category}';`),
+  );
+  const initial = (
+    await rpc(
+      'admin_get_catalog_v1',
+      { family_slug: null },
+      { token: leftToken },
+    )
+  ).data.version;
+  const candidateOrders = [
+    [slugs[2], slugs[0], slugs[1]],
+    [...slugs].reverse(),
+  ];
+  const results = await Promise.all(
+    [leftToken, rightToken].map((token, index) =>
+      rpc(
+        'admin_set_family_order_v1',
+        {
+          expected_version: initial,
+          category_slug: category,
+          family_slugs: candidateOrders[index],
+        },
+        { token },
+      ),
+    ),
+  );
+  const winner = results.findIndex(({ status }) => status === 200);
+  assert.ok(winner >= 0);
+  assert.equal(results[1 - winner].data.code, '40001');
+  assert.equal(results[winner].data, initial + 1);
+  const document = (
+    await rpc(
+      'admin_get_catalog_v1',
+      { family_slug: null },
+      { token: leftToken },
+    )
+  ).data;
+  assert.deepEqual(
+    document.items
+      .filter((item) => item.category === category)
+      .map((item) => item.id),
+    candidateOrders[winner],
+  );
+  assert.equal(
+    sql(
+      `select count(*) from public.families where category_id=(select id from public.categories where slug='${category}') and sort_order between 0 and 2`,
+    ),
+    '3',
+  );
+  const actor = claims([leftToken, rightToken][winner]).sub;
+  assert.equal(
+    sql(`select count(*) from public.admin_audit_logs where resource_label like '${category}-%'
+    and actor_id='${actor}' and action='update'`),
+    '3',
+  );
+});
+
 test('consentimiento mínimo protegido, idempotente y con límite transaccional', async (t) => {
   const hash = randomBytes(32).toString('hex');
   const ids = Array.from({ length: 10 }, () => randomUUID());

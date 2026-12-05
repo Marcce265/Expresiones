@@ -245,7 +245,7 @@ async function digestFor(
 const isLocal = (url: URL) =>
   url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname);
 
-async function handle(context: CatalogContext, command?: Command) {
+function environment(context: CatalogContext) {
   const { request, env } = context;
   const url = new URL(request.url);
   const local = isLocal(url);
@@ -253,7 +253,7 @@ async function handle(context: CatalogContext, command?: Command) {
   const key = env.CATALOG_PUBLISHABLE_KEY;
   const hashSecret = env.CONSENT_HASH_SECRET;
   if ((!local && url.origin !== site) || (!local && base?.startsWith('http:')))
-    return respond({ message: 'Origen no autorizado.' }, 403);
+    return { status: 403, message: 'Origen no autorizado.' } as const;
   if (
     !base ||
     !key ||
@@ -261,13 +261,66 @@ async function handle(context: CatalogContext, command?: Command) {
     hashSecret.length < 32 ||
     !(key.startsWith('sb_publishable_') || (local && key.startsWith('ey')))
   )
-    return respond({ message: unavailable }, 503);
+    return { status: 503, message: unavailable } as const;
+  return { local, hashSecret, api: provider(base, key) } as const;
+}
 
-  const api = provider(base, key);
+async function renewAccess(
+  api: Provider,
+  local: boolean,
+  token: string,
+  renewal: string,
+) {
+  if (
+    !renewal ||
+    (token && (readClaims(token).exp ?? 0) > Date.now() / 1000 + 15)
+  )
+    return { token, cookies: [] };
+  const result = await api(
+    '/auth/v1/token?grant_type=refresh_token',
+    undefined,
+    'POST',
+    {
+      refresh_token: renewal,
+    },
+  );
+  if (rejected(result)) return null;
+  if (!result.ok) throw new Error();
+  const updated = tokenSchema.parse(await result.json());
+  return {
+    token: updated.access_token,
+    cookies: sessionCookies(local, updated),
+  };
+}
+
+export async function authorizeAdmin(context: CatalogContext) {
+  const config = environment(context);
+  if ('status' in config) return { status: config.status, cookies: [] };
+  const { api, local } = config;
+  const { token, renewal } = extract(context.request, local);
+  const session = await renewAccess(api, local, token, renewal);
+  if (!session?.token) return { status: 401, cookies: sessionCookies(local) };
+  const user = await getUser(api, session.token);
+  if (!user) return { status: 401, cookies: sessionCookies(local) };
+  if ((await state(api, user, session.token)).step !== 'ready')
+    return { status: 403, cookies: session.cookies };
+  return {
+    cookies: session.cookies,
+    rpc: (name: string, payload: Record<string, unknown>) =>
+      api('/rest/v1/rpc/' + name, session.token, 'POST', payload),
+  };
+}
+
+async function handle(context: CatalogContext, command?: Command) {
+  const config = environment(context);
+  if ('status' in config)
+    return respond({ message: config.message }, config.status);
+  const { api, local, hashSecret } = config;
+  const { request } = context;
   const clear = sessionCookies(local);
   const { token: original, renewal } = extract(request, local);
   let token = original;
-  let cookies: string[] = [];
+  let cookies: string[];
 
   if (command?.action === 'login') {
     if (token || renewal)
@@ -288,22 +341,9 @@ async function handle(context: CatalogContext, command?: Command) {
     token = authenticated.access_token;
     cookies = sessionCookies(local, authenticated);
   } else if (token || renewal) {
-    if (
-      renewal &&
-      (!token || (readClaims(token).exp ?? 0) <= Date.now() / 1000 + 15)
-    ) {
-      const result = await api(
-        '/auth/v1/token?grant_type=refresh_token',
-        undefined,
-        'POST',
-        { refresh_token: renewal },
-      );
-      if (rejected(result)) return respond(noSession, 200, clear);
-      if (!result.ok) throw new Error();
-      const updated = tokenSchema.parse(await result.json());
-      token = updated.access_token;
-      cookies = sessionCookies(local, updated);
-    }
+    const session = await renewAccess(api, local, token, renewal);
+    if (!session) return respond(noSession, 200, clear);
+    ({ token, cookies } = session);
   } else {
     return respond(noSession);
   }

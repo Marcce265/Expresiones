@@ -56,6 +56,7 @@ for (const route of [
   '/api/catalog',
   '/api/coordination',
   '/api/admin/session',
+  '/api/admin/catalog',
   '/api/quote-file',
   '/api/consent',
   '/media/catalog/*',
