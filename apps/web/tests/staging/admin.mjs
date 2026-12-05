@@ -138,7 +138,17 @@ if (local) {
       waitUntil() {},
     });
 } else {
-  dispatch = (req) => fetch(req);
+  const id = process.env.CF_ACCESS_CLIENT_ID;
+  const secret = process.env.CF_ACCESS_CLIENT_SECRET;
+  assert.ok(
+    id && secret,
+    'Configura un token de servicio de Access autorizado en staging para este ensayo.',
+  );
+  dispatch = (req) => {
+    req.headers.set('CF-Access-Client-Id', id);
+    req.headers.set('CF-Access-Client-Secret', secret);
+    return fetch(req);
+  };
 }
 
 function browser() {

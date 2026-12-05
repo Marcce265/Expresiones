@@ -254,6 +254,23 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
   return deploymentUrl;
 }
 
+async function requireAccess(url) {
+  const response = await fetch(url, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(5000),
+  });
+  const location = new URL(response.headers.get('Location') ?? url, url);
+  assert.ok(
+    [301, 302, 303, 307, 308].includes(response.status) &&
+      location.protocol === 'https:' &&
+      (location.hostname.endsWith('.cloudflareaccess.com') ||
+        location.origin === url.origin) &&
+      location.pathname.startsWith('/cdn-cgi/access/login'),
+    `Cloudflare Access debe proteger ${url.pathname} en staging.`,
+  );
+  await response.body?.cancel();
+}
+
 async function verifyPage(url, status, heading) {
   const page = await fetch(url, {
     redirect: 'error',
@@ -290,7 +307,10 @@ async function verifyPages(base) {
   ]) {
     for (let attempt = 1; attempt <= 24; attempt++) {
       try {
-        await verifyPage(new URL(path, base), status, heading);
+        const url = new URL(path, base);
+        if (url.origin === stagingUrl && path === '/admin/')
+          await requireAccess(url);
+        else await verifyPage(url, status, heading);
         break;
       } catch (error) {
         if (attempt === 24) throw error;
@@ -649,11 +669,16 @@ async function verifyConsentAvailability(base) {
 
 async function verifyAdminAvailability(base) {
   const url = new URL('/api/admin/session', base);
-  const enabled = url.origin === stagingUrl;
+  if (url.origin === stagingUrl) {
+    await requireAccess(url);
+    console.log(
+      'Cloudflare Access intercepta la sesión administrativa en staging.',
+    );
+    return;
+  }
   const response = await waitForFunctionRoute(url);
-  assert.equal(response.status, enabled ? 200 : 403);
+  assert.equal(response.status, 403);
   assert.equal(response.headers.get('Cache-Control'), 'no-store, private');
-  if (enabled) assert.deepEqual(await response.json(), { step: 'login' });
   const external = await waitForFunctionRoute(url, {
     method: 'POST',
     headers: {
@@ -699,6 +724,11 @@ if (
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+if (branch === stagingBranch) {
+  for (const path of ['/admin/', '/api/admin/session'])
+    await requireAccess(new URL(path, stagingUrl));
 }
 
 const deploymentUrl = upload();
