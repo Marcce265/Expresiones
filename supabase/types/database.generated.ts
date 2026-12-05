@@ -565,6 +565,11 @@ export type Database = {
         Returns: Json;
       };
       admin_get_catalog_v1: { Args: { family_slug: string }; Returns: Json };
+      admin_get_storefront_document_v1: {
+        Args: { target: string };
+        Returns: Json;
+      };
+      admin_list_audit_v1: { Args: { before_id?: number }; Returns: Json };
       admin_prune_catalog_images_v1: {
         Args: Record<PropertyKey, never>;
         Returns: string[];
