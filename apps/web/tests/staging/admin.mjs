@@ -88,7 +88,7 @@ async function createAccount(t, allowlisted) {
   return { id, email, password };
 }
 
-function totp(secret) {
+function totp(secret, time = Date.now()) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   const bytes = [];
   let buffer = 0;
@@ -104,7 +104,7 @@ function totp(secret) {
     }
   }
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  counter.writeBigUInt64BE(BigInt(Math.floor(time / 30000)));
   const digest = createHmac('sha1', Buffer.from(bytes))
     .update(counter)
     .digest();
@@ -191,7 +191,7 @@ function browser() {
 }
 
 const login = ({ email, password }) => ({ action: 'login', email, password });
-async function enroll(send) {
+async function enroll(send, checkExpired = false) {
   const { factor, image, secret } = await send(
     { action: 'enroll' },
     200,
@@ -201,6 +201,17 @@ async function enroll(send) {
     /^data:image\/svg\+xml;base64,/u.test(image) && secret.length > 10,
     'Se entrega el QR de la inscripción en curso.',
   );
+  if (checkExpired) {
+    const time = Date.now();
+    const accepted = new Set(
+      [-1, 0, 1].map((offset) => totp(secret, time + offset * 30000)),
+    );
+    const expired = Array.from({ length: 10 }, (_, index) =>
+      totp(secret, time - (index + 4) * 30000),
+    ).find((value) => !accepted.has(value));
+    assert.ok(expired);
+    await send({ action: 'verify', factor, code: expired }, 422);
+  }
   const timeLeft = 30000 - (Date.now() % 30000);
   if (timeLeft < 8000) await delay(timeLeft + 100);
   await send({ action: 'verify', factor, code: totp(secret) }, 200, 'ready');
@@ -218,7 +229,7 @@ test('Staging real: dos administradores, exclusión, recuperación y contraseña
     await first({ ...login(primary), password: 'Contraseña incorrecta' }, 401);
     await first(login(visitor), 403, 'login');
     await first(login(primary), 200, 'enroll');
-    const factor = await enroll(first);
+    const factor = await enroll(first, true);
     await first(undefined, 200, 'ready');
     await second(login(secondary), 200, 'enroll');
     await enroll(second);

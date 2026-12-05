@@ -21,7 +21,12 @@ async function simulated(context: BrowserContext, initial = 'login') {
     if (action === 'enroll') {
       step = 'verify';
       await route.fulfill({
-        json: { step, factor, secret: 'JBSWY3DPEHPK3PXP' },
+        json: {
+          step,
+          factor,
+          secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+          image: 'data:image/svg+xml;base64,PHN2Zy8+',
+        },
       });
       return;
     }
@@ -72,6 +77,17 @@ test('admin inicia sesión, inscribe TOTP, reanuda el reto y sale en dos pestañ
   await expect(
     page.getByRole('heading', { name: 'Verifica tu identidad' }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(
+    page.getByRole('img', {
+      name: 'Código QR para vincular tu aplicación autenticadora',
+    }),
+  ).toBeVisible();
+  expect(
+    await page
+      .locator('.admin-card')
+      .evaluate((element) => element.scrollWidth),
+  ).toBeLessThanOrEqual(272);
   await page.reload();
   const code = page.getByLabel('Código del autenticador');
   await code.fill('000000');
