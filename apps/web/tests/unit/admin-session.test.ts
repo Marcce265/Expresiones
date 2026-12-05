@@ -1,5 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { onRequestGet, onRequestPost } from '../../functions/api/admin/session';
+import {
+  authorizeAdmin,
+  onRequestGet,
+  onRequestPost,
+} from '../../functions/api/admin/session';
 import type { CatalogContext } from '../../functions/catalog-runtime';
 
 const site = 'https://expresiones-astro-staging.pages.dev';
@@ -568,4 +572,45 @@ test('una cookie de refresh válida no rota el token antes del umbral', async ()
     waitUntil() {},
   });
   expect(await anonymous.json()).toEqual({ step: 'login' });
+});
+
+test('el catálogo exige una sesión AAL2 verificada y usa el token rotado solo en servidor', async () => {
+  const env = {
+    CATALOG_SUPABASE_URL: origin,
+    CATALOG_PUBLISHABLE_KEY: 'sb_publishable_test',
+    CONSENT_HASH_SECRET: 'synthetic hashing input for fixtures',
+  };
+  const authorize = (host = site, cookie = '') =>
+    authorizeAdmin({
+      request: new Request(host + '/api/admin/catalog', {
+        headers: { Cookie: cookie },
+      }),
+      env,
+      waitUntil() {},
+    });
+  expect(await authorize('https://preview.invalid')).toMatchObject({
+    status: 403,
+  });
+  expect(await authorize()).toMatchObject({ status: 401 });
+  upstream(
+    ['GET', '/auth/v1/user', null, 401],
+    getUser('verified'),
+    ['POST', '/auth/v1/token?grant_type=refresh_token', session(aal2)],
+    getUser('verified'),
+    proof(),
+    ['POST', '/rest/v1/rpc/admin_get_catalog_v1', { version: 42 }],
+  );
+  expect(await authorize(site, '__Secure-exp-admin=' + aal1)).toMatchObject({
+    status: 401,
+  });
+  expect(await authorize(site, '__Secure-exp-admin=' + aal1)).toMatchObject({
+    status: 403,
+  });
+  const admin = await authorize(site, '__Secure-exp-refresh=test-refresh');
+  expect(admin.cookies).toHaveLength(2);
+  expect(
+    await (
+      await admin.rpc?.('admin_get_catalog_v1', { family_slug: null })
+    )?.json(),
+  ).toEqual({ version: 42 });
 });

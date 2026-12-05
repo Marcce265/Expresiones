@@ -37,6 +37,7 @@ assert.ok(
     'migracion/fase-10-coordinacion',
     'migracion/fase-11-revision-exportaciones',
     'migracion/fase-12-autenticacion-admin',
+    'migracion/fase-13-catalogo-admin',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -681,6 +682,10 @@ async function verifyAdminAvailability(base) {
   const response = await waitForFunctionRoute(url);
   assert.equal(response.status, 403);
   assert.equal(response.headers.get('Cache-Control'), 'no-store, private');
+  const catalog = await waitForFunctionRoute(
+    new URL('/api/admin/catalog', base),
+  );
+  assert.equal(catalog.status, 403);
   const external = await waitForFunctionRoute(url, {
     method: 'POST',
     headers: {

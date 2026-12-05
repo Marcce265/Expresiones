@@ -1,0 +1,330 @@
+import { normalizeSearchText } from '../../src/lib/domain/search';
+import {
+  categories,
+  states,
+  type Draft,
+  type Snapshot,
+} from './catalog-fields';
+
+export const catalogPath = '/api/admin/catalog';
+const soles = new Intl.NumberFormat('es-PE', {
+  style: 'currency',
+  currency: 'PEN',
+});
+type Values = Draft['values'];
+
+export function escape(value: unknown) {
+  return String(value ?? '').replace(
+    /[&<>"']/gu,
+    (tag) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[tag]!,
+  );
+}
+
+export function catalogLink(values: Record<string, string> = {}) {
+  const query = new URLSearchParams(values).toString();
+  return catalogPath + (query ? '?' + query : '');
+}
+
+const style = `
+:root{font:16px/1.5 system-ui,sans-serif;color:#292123;background:#faf5f5}
+*{box-sizing:border-box}body{margin:0}a{color:#8f2949}button,select,input,textarea{font:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #8f2949;outline-offset:3px}
+header{border-bottom:1px solid #e3d4d8;background:#fff}header>div,main{width:min(100% - 2rem,72rem);margin:auto}
+header>div{display:flex;justify-content:space-between;align-items:center;min-height:3.5rem;gap:1rem}
+main{padding-block:1.5rem 4rem}h1,h2,p{margin:0 0 .8rem}h1{font-size:clamp(1.6rem,4vw,2.3rem);overflow-wrap:anywhere}
+nav,form.filters,.actions,.checks{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+nav{margin-block:1rem}nav a,.button,button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border:1px solid #bda5ad;border-radius:.55rem;background:#fff;color:#79203c;padding:.45rem .8rem;text-decoration:none;cursor:pointer}
+nav a[aria-current=page],.primary{background:#8a2848;color:#fff;border-color:#8a2848}button:disabled{opacity:.54;cursor:auto}
+.filters{margin-top:1rem;padding:1rem;background:white;border:1px solid #e3d4d8;border-radius:.8rem}.filters label:first-child{flex:1;min-width:min(100%,12rem)}
+label{display:grid;gap:.25rem;font-weight:600}input,textarea,select{width:100%;min-width:0;min-height:44px;border:1px solid #ad939b;border-radius:.45rem;background:white;color:inherit;padding:.45rem}.checks label{display:flex;align-items:center;gap:.35rem}input[type=checkbox]{width:1.3rem;min-height:auto;height:1.3rem}
+textarea{min-height:6rem;resize:vertical}.note{color:#604d54;font-size:.9rem}.danger{color:#8a1f30}.message{padding:.75rem;border-left:4px solid #8a2848;background:#fff;margin-bottom:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem}
+fieldset{margin:1rem 0 0;padding:1rem;min-width:0;border:1px solid #e3d4d8;border-radius:.8rem;background:#fff}legend{font-weight:750;padding-inline:.5rem}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.7rem;align-items:end;padding:.6rem 0}
+table{width:100%;border-collapse:collapse;background:#fff}caption{text-align:left;margin-block:1rem .5rem}th,td{padding:.7rem;text-align:left;border-bottom:1px solid #e3d4d8;overflow-wrap:anywhere}tbody th{font-weight:650}
+.table{overflow:auto;max-width:100%;margin-top:1rem}.table table{min-width:40rem}td>form{margin:0}
+@media(max-width:42rem){
+.table{overflow:visible}.table table{display:block;min-width:0;background:none}.table caption{display:block}
+.table thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+.table tbody{display:block}.table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .7rem;padding:.75rem;margin-block-end:.6rem;background:#fff;border:1px solid #e3d4d8;border-radius:.65rem}
+.table tbody :is(th,td){padding:0;border:0}.table tbody :is(th,td:last-child){grid-column:1/-1}
+}
+.editor-actions{margin-block:1rem}.variant{margin-bottom:1rem}details>summary{cursor:pointer;min-height:44px;padding:.5rem 0}.wide{grid-column:1/-1}
+small{display:block;color:#604d54;overflow-wrap:anywhere}code{overflow-wrap:anywhere}
+`;
+
+const warning = `
+const form=document.querySelector('form[data-editor]');
+if(form){
+ let dirty=form.hasAttribute('data-dirty');
+ form.addEventListener('input',()=>{dirty=true});
+ form.addEventListener('submit',()=>{dirty=false});
+ addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
+ document.querySelector('[role=alert]')?.focus();
+}
+`;
+
+export function page(
+  content: string,
+  status: number,
+  cookies: string[],
+  editor = false,
+) {
+  const nonce = crypto.randomUUID();
+  const headers = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store, private',
+    'Content-Security-Policy':
+      "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'nonce-" +
+      nonce +
+      "'; script-src 'nonce-" +
+      nonce +
+      "'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+    'X-Robots-Tag': 'noindex, nofollow',
+  });
+  for (const cookie of cookies) headers.append('Set-Cookie', cookie);
+  return new Response(
+    `<!doctype html><html lang="es-PE"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo administrativo | Expresiones</title>
+<style nonce="${nonce}">${style}</style></head><body><header><div><strong>Expresiones</strong><a href="/admin/">Mi sesión</a></div></header>
+<main id="contenido">${content}</main>${editor ? `<script nonce="${nonce}">${warning}</script>` : ''}</body></html>`,
+    { status, headers },
+  );
+}
+
+export function alert(message: string) {
+  return message
+    ? `<p class="message" role="alert" tabindex="-1">${escape(message)}</p>`
+    : '';
+}
+
+function hidden(name: string, value: unknown) {
+  return `<input type="hidden" name="${name}" value="${escape(value)}">`;
+}
+
+function button(
+  label: string,
+  action: string,
+  { primary = false, disabled = false, formNoValidate = false } = {},
+) {
+  return `<button name="action" value="${action}"${primary ? ' class="primary"' : ''}${disabled ? ' disabled' : ''}${formNoValidate ? ' formnovalidate' : ''}>${label}</button>`;
+}
+
+function input(
+  name: string,
+  label: string,
+  value: string | undefined,
+  extra = '',
+) {
+  return `<label>${label}<input name="${name}" value="${escape(value)}" ${extra}></label>`;
+}
+
+function check(name: string, label: string, value: string | undefined) {
+  return `<label><input type="checkbox" name="${name}" value="true"${value === 'true' ? ' checked' : ''}>${label}</label>`;
+}
+
+function area(name: string, label: string, value: string | undefined) {
+  return `<label>${label}<textarea name="${name}">${escape(value)}</textarea></label>`;
+}
+
+function select(
+  name: string,
+  label: string,
+  options: [string, string][],
+  value: string | undefined,
+) {
+  return `<label>${label}<select name="${name}">${options
+    .map(
+      ([id, title]) =>
+        `<option value="${escape(id)}"${value === id ? ' selected' : ''}>${escape(title)}</option>`,
+    )
+    .join('')}</select></label>`;
+}
+
+const visibility: [string, string][] = [
+  ['all', 'Todos'],
+  ['active', 'Activos'],
+  ['inactive', 'Ocultos'],
+];
+export function moduleList(snapshot: Snapshot) {
+  return snapshot.categories.filter((entry) => categories.includes(entry.id));
+}
+
+export function visibleItems(
+  snapshot: Snapshot,
+  category: string,
+  query: string,
+  status: string,
+) {
+  const search = normalizeSearchText(query);
+  return snapshot.items.filter((item) => {
+    if (
+      item.merged ||
+      item.category !== category ||
+      (status !== 'all' && item.active !== (status === 'active'))
+    )
+      return false;
+    const searchable = [
+      item.name,
+      item.sku,
+      item.description,
+      ...item.variants.flatMap(({ name, sku }) => [name, sku]),
+    ].join(' ');
+    return normalizeSearchText(searchable).includes(search);
+  });
+}
+
+function rowActions(
+  snapshot: Snapshot,
+  item: Snapshot['items'][number],
+  index: number,
+  length: number,
+  reorder: boolean,
+) {
+  if (reorder) {
+    return `<form method="post" class="actions" action="${catalogPath}">${hidden('version', snapshot.version)}${hidden('id', item.id)}${hidden('category', item.category)}
+${button('Inicio', 'first', { disabled: index === 0 })}${button('Subir', 'up', { disabled: index === 0 })}
+${button('Bajar', 'down', { disabled: index === length - 1 })}${button('Final', 'last', { disabled: index === length - 1 })}</form>`;
+  }
+  return `<a class="button" href="${escape(catalogLink({ edit: item.id }))}" aria-label="Editar ${escape(item.name)}">Editar</a>`;
+}
+
+export function dashboard(
+  snapshot: Snapshot,
+  category: string,
+  query: string,
+  status: string,
+  reorder: boolean,
+  message = '',
+) {
+  const modules = moduleList(snapshot);
+  const items = visibleItems(
+    snapshot,
+    category,
+    reorder ? '' : query,
+    reorder ? 'all' : status,
+  );
+  return `<h1>Catálogo administrativo</h1>${alert(message)}
+<nav aria-label="Módulos del catálogo">${modules.map(({ id, name }) => `<a href="${escape(catalogLink({ category: id }))}"${category === id ? ' aria-current="page"' : ''}>${escape(name)}</a>`).join('')}</nav>
+<div class="actions"><a class="button primary" href="${escape(catalogLink({ view: 'new', category }))}">Nuevo producto</a>
+<a class="button" href="${escape(catalogLink(reorder ? { category } : { category, view: 'order' }))}">${reorder ? 'Terminar de ordenar' : 'Reordenar productos'}</a></div>
+${
+  reorder
+    ? '<p class="note">Usa los botones para mover un producto dentro del módulo. Cada movimiento se guarda al pulsarlo.</p>'
+    : `<form class="filters" method="get" action="${catalogPath}">${hidden('category', category)}
+${input('q', 'Buscar por nombre, SKU o variante', query, 'type="search" maxlength="160"')}
+${select('status', 'Visibilidad', visibility, status)}${button('Buscar productos', 'filter')}</form>`
+}
+${
+  items.length
+    ? `<div class="table" tabindex="0" role="region" aria-label="Productos del módulo"><table role="table">
+<caption>${items.length} ${items.length === 1 ? 'producto' : 'productos'}</caption>
+<thead role="rowgroup"><tr role="row"><th scope="col">Producto</th><th scope="col">Precio base</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+<tbody role="rowgroup">${items
+        .map(
+          (
+            item,
+            index,
+          ) => `<tr role="row"><th scope="row" role="rowheader">${escape(item.name)}<small>${escape(item.sku ?? item.id)} · ${item.variants.length} ${item.variants.length === 1 ? 'variante' : 'variantes'}</small></th>
+<td role="cell">${escape(soles.format(item.price))}</td><td role="cell">${item.active ? 'Activo' : 'Oculto'}<small>${states[item.stockStatus]}</small></td>
+<td role="cell">${rowActions(snapshot, item, index, items.length, reorder)}</td></tr>`,
+        )
+        .join('')}</tbody></table></div>`
+    : '<p class="message">No hay productos con estos filtros.</p>'
+}`;
+}
+
+function common(prefix: string, values: Values, variant = false) {
+  return `<div class="grid">
+${input(prefix + 'name', 'Nombre', values['name'], 'required maxlength="160"')}
+${input(prefix + 'id', 'Identificador (slug)', values['id'], 'required maxlength="160" pattern="[a-z0-9]+(-[a-z0-9]+)*"')}
+${input(prefix + 'sku', 'SKU', values['sku'], 'maxlength="100"')}
+${input(prefix + (variant ? 'priceOverride' : 'basePrice'), variant ? 'Precio propio (S/)' : 'Precio base (S/)', values[variant ? 'priceOverride' : 'basePrice'], variant ? 'inputmode="decimal"' : 'inputmode="decimal" required')}
+${input(prefix + 'stock', 'Stock', values['stock'], 'inputmode="numeric"')}
+${select(prefix + 'stockStatus', 'Disponibilidad', Object.entries(states), values['stockStatus'])}
+${input(prefix + 'leadDays', 'Anticipación (días)', values['leadDays'], 'inputmode="numeric"')}
+${input(prefix + 'productionPoints', 'Puntos de preparación', values['productionPoints'], 'inputmode="numeric"')}
+</div><div class="checks">${check(prefix + 'isActive', 'Visible en tienda', values['isActive'])}
+${check(prefix + 'priceIsEstimate', 'Precio referencial', values['priceIsEstimate'])}</div>`;
+}
+
+function tierFields(prefix: string, tiers: Values[], destination: string) {
+  return `<fieldset><legend>Tramos de precio</legend>${hidden(prefix + 'count', tiers.length)}
+${tiers
+  .map(
+    (tier, index) => `<div class="row">
+${input(prefix + index + '.minQuantity', 'Cantidad mínima', tier['minQuantity'], 'inputmode="numeric"')}
+${input(prefix + index + '.unitPrice', 'Precio por unidad (S/)', tier['unitPrice'], 'inputmode="decimal"')}
+${input(prefix + index + '.label', 'Nombre del tramo', tier['label'], 'maxlength="100"')}
+${button('Quitar tramo', 'remove-tier.' + destination + '.' + index, { formNoValidate: true })}</div>`,
+  )
+  .join('')}
+${button('Añadir tramo', 'add-tier.' + destination, { formNoValidate: true })}</fieldset>`;
+}
+
+export function editor(
+  snapshot: Snapshot,
+  draft: Draft,
+  reference: string,
+  revision: number,
+  message: string,
+  dirty: boolean,
+) {
+  const saved = snapshot.editor;
+  const f = draft.values;
+  const back = catalogLink(f['category'] ? { category: f['category'] } : {});
+  return `<p><a href="${escape(back)}">Volver al catálogo</a></p><h1>${reference ? 'Editar producto' : 'Nuevo producto'}</h1>
+${reference ? `<p>${escape(saved?.name ?? reference)}</p>` : ''}${alert(message)}
+<form method="post" action="${catalogPath}" novalidate data-editor${dirty ? ' data-dirty' : ''}>
+${hidden('version', revision)}${hidden('reference', reference)}${hidden('v.count', draft.variants.length)}
+<fieldset><legend>Datos del producto</legend>${common('f.', f)}
+<div class="grid">${select(
+    'f.category',
+    'Módulo',
+    snapshot.categories.map(({ id, name }) => [id, name]),
+    f['category'],
+  )}
+${input('f.unitLabel', 'Unidad de venta', f['unitLabel'], 'required maxlength="40"')}
+<div class="wide">${area('f.description', 'Descripción', f['description'])}</div></div>
+<div class="checks">${check('f.startingAt', 'Mostrar precio desde', f['startingAt'])}${check('f.isFeatured', 'Destacado', f['isFeatured'])}</div>
+<details><summary>Etiquetas y atributos</summary><div class="grid">${area('f.tags', 'Etiquetas, una por línea', f['tags'])}${area('f.attributes', 'Atributos (objeto JSON)', f['attributes'])}</div></details></fieldset>
+${tierFields('t.', draft.tiers, 'family')}
+<fieldset><legend>Variantes (${draft.variants.length})</legend>
+${draft.variants
+  .map(({ values, tiers }, index) => {
+    const prefix = 'v.' + index + '.';
+    return `<details class="variant"${!values['name'] || dirty ? ' open' : ''}><summary>${escape(values['name'] || 'Variante nueva')} · ${values['isActive'] === 'true' ? 'Visible' : 'Oculta'}</summary>
+${hidden(prefix + 'reference', values['reference'])}${common(prefix, values, true)}
+<div class="grid">${input(prefix + 'colorHex', 'Código de color', values['colorHex'], 'placeholder="#000000" maxlength="7"')}
+${area(prefix + 'attributes', 'Atributos de la variante (objeto JSON)', values['attributes'])}</div>
+${tierFields(prefix + 't.', tiers, String(index))}
+${values['reference'] ? '' : button('Quitar variante nueva', 'remove-variant.' + index, { formNoValidate: true })}</details>`;
+  })
+  .join(
+    '',
+  )}${button('Añadir variante', 'add-variant', { formNoValidate: true })}</fieldset>
+<div class="actions editor-actions">${button('Guardar producto', 'save', { primary: true })}<a href="${escape(back)}">Cancelar edición</a></div>
+</form>
+${
+  saved && !dirty
+    ? `<fieldset><legend>Estado del producto</legend><form action="${catalogPath}" method="post">
+${hidden('version', revision)}${hidden('id', reference)}${hidden('category', saved.category)}
+${saved.isActive ? button('Ocultar producto', 'hide') : button('Restaurar producto', 'restore')}</form>
+${
+  saved.isActive
+    ? ''
+    : `<details><summary class="danger">Eliminar definitivamente</summary><p>Escribe <code>${escape(reference)}</code> para confirmar. Esta acción elimina el producto, sus variantes y sus tramos.</p>
+<form action="${catalogPath}" method="post">${hidden('version', revision)}${hidden('id', reference)}${hidden('category', saved.category)}
+${input('confirmation', 'Identificador para confirmar', '', 'required autocomplete="off"')}${button('Eliminar producto definitivamente', 'delete')}</form></details>`
+}</fieldset>`
+    : ''
+}`;
+}

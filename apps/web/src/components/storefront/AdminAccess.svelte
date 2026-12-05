@@ -14,8 +14,7 @@
   let channel: BroadcastChannel | undefined;
   const endpoint = '/api/admin/session';
   const syncKey = 'expresiones-admin-session';
-  const unavailable =
-    'El acceso está temporalmente indisponible. Inténtalo otra vez.';
+  const unavailable = 'El acceso está temporalmente indisponible.';
 
   async function request(command?: Record<string, string>) {
     const run = async () => {
@@ -253,6 +252,7 @@
   {:else}
     {#if session.step === 'ready'}
       <h2>Sesión administrativa verificada</h2>
+      <a href="/api/admin/catalog">Ver catálogo</a>
       <details>
         <summary>Cambiar contraseña</summary>
         <form method="dialog" onsubmit={formAction}>
