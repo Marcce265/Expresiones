@@ -66,8 +66,7 @@ function redirect(location: string, cookies: string[]) {
   return new Response(null, { status: 303, headers });
 }
 
-async function readForm(request: Request) {
-  const limit = 1024 * 1024;
+export async function readForm(request: Request, limit = 1024 * 1024) {
   if (
     !request.headers
       .get('content-type')

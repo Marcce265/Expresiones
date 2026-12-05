@@ -11,9 +11,10 @@ interface Props {
   image?: string | undefined;
   product?: boolean;
   privatePage?: boolean;
+  copyKey?: string | undefined;
 }
 
-const { title, parent, ...page } = Astro.props;
+const { title, parent, copyKey, ...page } = Astro.props;
 ---
 
 <PageLayout {...page} layout="store" title={`${title} | Expresiones`}>
@@ -31,7 +32,7 @@ const { title, parent, ...page } = Astro.props;
         <li aria-current="page">{title}</li>
       </ol>
     </nav>
-    <h1>{title}</h1>
+    <h1 data-store-copy={copyKey}>{title}</h1>
     <slot />
   </div>
   <StoreFooter />

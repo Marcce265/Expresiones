@@ -47,6 +47,13 @@ export async function onRequestPost({ request, env }: CatalogContext) {
   return checked;
 }
 
+const capacityContract = z.object({
+  capacity: z.object({ minimumLeadDays: z.int().min(0).max(90).optional() }),
+});
+function configuredLeadDays(value: unknown) {
+  return capacityContract.safeParse(value).data?.capacity.minimumLeadDays ?? 0;
+}
+
 export async function checkCoordination(
   input: z.output<typeof bodySchema>,
   env: CatalogContext['env'],
@@ -109,7 +116,13 @@ export async function checkCoordination(
         );
       }),
     );
-    const dates = deliveryOptions(capacity, points, lead, new Date());
+    const configuredLead = configuredLeadDays(origin.data);
+    const dates = deliveryOptions(
+      capacity,
+      points,
+      Math.max(lead, configuredLead),
+      new Date(),
+    );
     const options: CoordinationOptions = {
       version,
       dates,

@@ -26,6 +26,7 @@ const { title, description } = pages[step];
   path={`/${step}/`}
   privatePage
 >
+  <div data-order-copy="{}" hidden></div>
   <CartWorkspace client:only="svelte" mode={step}>
     <p slot="fallback">Cargando el carrito…</p>
   </CartWorkspace>

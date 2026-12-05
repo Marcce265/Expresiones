@@ -13,6 +13,7 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
   title="Revisar cotización"
   description="Comprueba los productos, tus datos y la entrega antes de compartir tu cotización."
   path="/revisar/"
+  copyKey="review.title"
   privatePage
 >
   <div id="quote-review">
@@ -30,7 +31,9 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
       </button>
     </section>
     <div id="review-current" hidden>
-      <p>Comprueba los productos, tus datos y la entrega.</p>
+      <p data-store-copy="review.body">
+        Comprueba los productos, tus datos y la entrega.
+      </p>
       <section class="coord-panel" aria-label="Productos de la cotización">
         <h2>Productos</h2>
         <ul class="review-items" id="review-items"></ul>
@@ -50,7 +53,7 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
         <a href="/carrito/">Editar productos</a>
       </section>
       <section class="coord-panel" aria-label="Entrega coordinada">
-        <h2>Entrega y contacto</h2>
+        <h2 data-store-copy="review.contactTitle">Entrega y contacto</h2>
         <dl class="review-details" id="review-details"></dl>
         <a href="/coordinar/">Editar coordinación</a>
       </section>
@@ -79,8 +82,9 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
         aria-label="Compartir cotización"
         hidden
       >
-        <h2>Compartir cotización</h2>
-        <p id="review-long" hidden>
+        <h2 data-store-copy="review.messageTitle">Compartir cotización</h2>
+        <p data-store-copy="review.paymentNote" data-store-optional hidden></p>
+        <p id="review-long" data-store-copy="review.messageBody" hidden>
           Si el mensaje no cabe en el enlace, copia el resumen y pégalo en
           WhatsApp.
         </p>

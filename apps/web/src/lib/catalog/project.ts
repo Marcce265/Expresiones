@@ -31,17 +31,25 @@ export function projectCatalog(
       imageUrl: publicImage(variant.imageUrl),
     })),
   }));
-  const texts = parsed.settings.texts;
-  const hero = publicImage(
-    catalogImageResolver(origins)(texts['home.heroImage'] ?? null),
-  );
+  const {
+    'home.heroImage': heroPath,
+    'home.title': title,
+    'home.subtitle': subtitle,
+    'home.searchHint': searchHint,
+    'home.featuredTitle': featuredTitle,
+    'catalog.searchHint': catalogHint,
+    ...copy
+  } = parsed.settings.texts;
+  const hero = publicImage(catalogImageResolver(origins)(heroPath ?? null));
   const content = {
-    title: texts['home.title'],
-    subtitle: texts['home.subtitle'],
-    searchHint: texts['home.searchHint'],
-    featuredTitle: texts['home.featuredTitle'],
-    catalogHint: texts['catalog.searchHint'],
+    ...copy,
+    title,
+    subtitle,
+    searchHint,
+    featuredTitle,
+    catalogHint,
     hero,
+    phone: parsed.settings.whatsappNumber,
   };
   return readCatalog({
     version: parsed.version,

@@ -18,6 +18,7 @@ export interface CatalogDocument {
 }
 
 export interface HomeContent {
+  [key: string]: string | undefined;
   title?: string;
   subtitle?: string;
   hero?: string;

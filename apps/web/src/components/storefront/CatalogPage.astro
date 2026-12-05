@@ -51,6 +51,7 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
       </label>
       <input
         id="buscar-catalogo"
+        data-store-placeholder="catalog.searchHint"
         type="search"
         name="q"
         maxlength="80"
@@ -96,7 +97,11 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
         </article>
       ))}
     </div>
-    <p data-catalog-empty hidden={cards.length > 0}>
+    <p
+      data-catalog-empty
+      hidden={cards.length > 0}
+      data-store-copy="catalog.emptyBody"
+    >
       Por el momento no hay productos publicados en este módulo.
     </p>
     <button

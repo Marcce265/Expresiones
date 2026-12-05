@@ -32,6 +32,11 @@
   let source = $state<CatalogStatus>('loading');
   let live = $state<ReadonlyMap<string, CatalogProduct>>(new Map());
   let version = $state(0);
+  const copy = JSON.parse(
+    document
+      .querySelector('[data-order-copy]')
+      ?.getAttribute('data-order-copy') || '{}',
+  ) as Record<string, string | undefined>;
   let feedback = $state('');
   let confirmation: HTMLDialogElement;
   let keepProducts: HTMLButtonElement;
@@ -185,7 +190,8 @@
         mientras esta página siga abierta.
       </p>{/if}
     {#if draft.lines.length === 0}
-      <p>Tu carrito está vacío.</p>
+      <p>{copy['quote.emptyTitle'] || 'Tu carrito está vacío.'}</p>
+      <p class="copy-note">{copy['quote.emptyBody']}</p>
       <a href="/catalogo/" class="store-button">Ver catálogo</a>
     {:else}
       {#if source === 'error' || source === 'offline'}<p class="cart-notice">
@@ -194,7 +200,10 @@
         </p>{/if}
       {#if changes.length || blockers.length}
         <section class="cart-notice" aria-labelledby="changes-heading">
-          <h3 id="changes-heading">Revisa los cambios del catálogo</h3>
+          <h3 id="changes-heading">
+            {copy['quote.noticeTitle'] || 'Revisa los cambios del catálogo'}
+          </h3>
+          <p class="copy-note">{copy['quote.noticeBody']}</p>
           <ul>
             {#each review?.changes ?? [] as change (`${cartLineKey(change.line)}:${change.type}`)}
               <li>
@@ -311,6 +320,7 @@
                 : priceText(prices.total)}
             </span>
           </p>
+          <p class="copy-note">{copy['quote.priceNote']}</p>
           {#if mode === 'carrito'}<a href="/cotizacion/" class="store-button">
               Ver cotización
             </a>
