@@ -346,7 +346,7 @@ test('enruta visibilidad, eliminación y orden usando la misma versión de la vi
     ['restore', '?edit=primero&notice=restored'],
     ['delete', '?category=materials&notice=deleted'],
     ['last', '?category=materials&view=order&notice=reordered'],
-  ]) {
+  ] as const) {
     const edit = new URLSearchParams({
       id: 'primero',
       category: 'materials',
