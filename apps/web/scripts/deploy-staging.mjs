@@ -42,6 +42,7 @@ assert.ok(
     'migracion/fase-15-ajustes-admin',
     'migracion/fase-16-admin-publico',
     'migracion/fase-17-seguridad',
+    'migracion/fase-18-rendimiento',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -194,6 +195,9 @@ function upload({ directory = 'dist', targetBranch = branch, message } = {}) {
   const vars = {
     CATALOG_SUPABASE_URL: 'https://clvxfpvkufuixfraqwil.supabase.co',
     CATALOG_PUBLISHABLE_KEY: catalogKey,
+    ...(process.env.CATALOG_PAUSE_UPLOADS === '1'
+      ? { CATALOG_PAUSE_UPLOADS: '1' }
+      : {}),
   };
   writeFileSync(
     config,

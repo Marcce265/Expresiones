@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const files = (
@@ -13,12 +13,21 @@ assert.ok(files.length > 0, 'No hay archivos en dist.');
 let javascriptBytes = 0;
 let imageJavascriptBytes = 0;
 let encoderBytes = 0;
+let fontBytes = 0;
+let mobileHeroBytes = 0;
+const catalogBytes = brotliCompressSync(
+  await readFile(join(dist, 'catalog-fallback.json')),
+).byteLength;
+assert.ok(catalogBytes <= 75_000, 'El catálogo supera 75 KB Brotli.');
 const imagingFiles = new Set();
 for (const file of files) {
   const path = join(file.parentPath, file.name);
   const name = relative(dist, path);
   const bytes = await readFile(path);
   const content = bytes.toString('utf8');
+  if (name.endsWith('.woff2')) fontBytes += bytes.byteLength;
+  if (/hero-440[.].*[.]webp$/u.test(name)) mobileHeroBytes = bytes.byteLength;
+
   const imaging =
     /^admin\/imaging\/(?:[\w-]+\.mjs|webp_enc(?:_simd)?\.wasm|LICENSE\.txt)$/u.test(
       name,
@@ -59,6 +68,11 @@ for (const file of files) {
   if (!imaging && /\.(?:html|js)$/u.test(name))
     assert.doesNotMatch(content, /admin\/imaging\/|webp_enc(?:_simd)?\.wasm/u);
 }
+assert.ok(fontBytes <= 120_000, 'Las fuentes WOFF2 superan 120 KB.');
+assert.ok(
+  mobileHeroBytes > 0 && mobileHeroBytes <= 180_000,
+  'El hero móvil debe pesar hasta 180 KB.',
+);
 assert.ok(
   javascriptBytes <= 50 * 1024,
   'El JavaScript supera el presupuesto de 50 KiB gzip.',
@@ -136,6 +150,9 @@ for (const file of files.filter(({ name }) => name.endsWith('.html'))) {
     `Chunk administrativo en ${relative(dist, path)}.`,
   );
 }
+console.log(
+  `Catálogo Brotli: ${catalogBytes} B (objetivo 40 KB). Fuentes WOFF2: ${fontBytes} B.`,
+);
 console.log(
   `Artefacto verificado: ${files.length} archivos, ${javascriptBytes} B de JavaScript gzip. Editor aislado: ${imageJavascriptBytes} B JS gzip y ${encoderBytes} B WASM.`,
 );
