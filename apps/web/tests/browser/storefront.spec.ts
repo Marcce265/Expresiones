@@ -80,6 +80,8 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
   await expect(
     page.getByRole('table', { name: 'Precios por volumen' }),
   ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await photo.evaluate((image: HTMLImageElement) => image.decode());
   const frame = await page.locator('[data-product-photo]').boundingBox();
   await option.selectOption('satin-01');
   await expect(photo).toHaveAttribute('src', ribbon.variants[0]!.imageUrl!);

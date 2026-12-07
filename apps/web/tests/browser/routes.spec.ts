@@ -74,10 +74,11 @@ test.describe('ayuda y legales sin JavaScript', () => {
       page.getByRole('link', { name: 'Escribir a Expresiones por WhatsApp' }),
     ).toBeVisible();
     for (const [slug, label] of Object.entries(legalPages)) {
-      await page
-        .getByRole('link', { name: label, exact: true })
-        .first()
-        .click();
+      const link = page
+        .getByRole('main')
+        .getByRole('link', { name: label, exact: true });
+      await expect(link).toHaveAttribute('href', '/' + slug + '/');
+      await link.press('Enter');
       await expect(page).toHaveURL(new RegExp('/' + slug + '/$', 'u'));
       await expect(
         page.getByRole('heading', { level: 1, name: label }),
@@ -87,7 +88,8 @@ test.describe('ayuda y legales sin JavaScript', () => {
       await page
         .getByRole('navigation', { name: 'Ruta de navegación' })
         .getByRole('link', { name: 'Ayuda' })
-        .click();
+        .press('Enter');
+      await expect(page).toHaveURL(/\/ayuda\/$/u);
     }
   });
 });

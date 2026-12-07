@@ -31,7 +31,7 @@ Registrar el commit y el enlace del candidato, fecha, navegador, sistema, tamañ
 | Revisión accesible | En Windows, NVDA con Chrome y teclado. En iPhone o macOS, VoiceOver con Safari. Verificar nombres y orden, diálogos, retorno de foco, errores, anuncios, zoom 200 %, reflujo 400 %, contraste elevado y movimiento reducido. |
 | Revisión visual lado a lado | Comparar Flutter y Astro en 320×568, 390×844, 768×1024 y 1440×900. Anotar diferencias de contenido, orden, recortes, fotos, cifras, mensajes y exportaciones. Registrar la decisión de cada diferencia. |
 
-El preview del PR permite los recorridos públicos. Para operar el panel con el código candidato antes de fusionar el PR, usar una copia del commit candidato en Pages local y Supabase local aislado, con dos credenciales de ensayo y los permisos normales de administrador. El panel del staging canónico mantiene Cloudflare Access y TOTP. Registrar el origen y la revisión probada en cada evidencia.
+El preview del PR permite recorrer el catálogo, carrito y coordinación hasta la pantalla de revisión. El guardado del consentimiento, WhatsApp y las exportaciones con Turnstile se ensayan en el [staging canónico](https://expresiones-astro-staging.pages.dev/). Para operar el panel con el código candidato antes de fusionar el PR, usar una copia del commit en Pages local y Supabase local aislado, con dos credenciales de ensayo y permisos administrativos. Para ensayar la operación bajo Cloudflare Access y TOTP, usar el panel del staging canónico. Registrar el origen y la revisión probada en cada evidencia. Una prueba sobre el staging de la fase anterior se registra con esa revisión.
 
 ### Registro de aprobación
 
