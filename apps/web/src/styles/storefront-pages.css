@@ -3,6 +3,10 @@
   min-height: 50vh;
 }
 
+.storefront-page:has(> [data-order-copy], > #coordination, > #quote-review) {
+  min-block-size: 100svh;
+}
+
 .storefront-page h1 {
   overflow-wrap: anywhere;
 }
