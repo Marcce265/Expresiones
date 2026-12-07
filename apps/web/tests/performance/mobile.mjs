@@ -8,6 +8,34 @@ assert.match(
   target,
   /^https:\/\/(?:[a-f0-9]{8}\.)?expresiones-astro-staging\.pages\.dev$/u,
 );
+const get = async (pathname) => {
+  assert.ok(pathname.startsWith('/') && !pathname.startsWith('//'));
+  const response = await fetch(target + pathname, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
+  });
+  assert.equal(response.status, 200, pathname);
+  return response;
+};
+const catalog = Buffer.from(await (await get('/api/catalog')).arrayBuffer());
+const brotliBytes = brotliCompressSync(catalog).byteLength;
+assert.ok(brotliBytes <= 75_000);
+const product = JSON.parse(catalog.toString()).products.find(
+  ({ id }) => id === 'fase6-muestra-catalogo',
+);
+assert.ok(product, 'Falta el producto de referencia.');
+const draft = {
+  version: 2,
+  products: [product],
+  lines: [
+    {
+      productId: product.id,
+      variantId: 'marfil',
+      quantity: 1,
+      customization: '',
+    },
+  ],
+};
 const routes = [
   { path: '/', interaction: 'search', js: 120_000 },
   { path: '/catalogo/', interaction: 'search', js: 200_000 },
@@ -49,6 +77,14 @@ try {
             ? route.continue()
             : route.abort(),
         );
+        if (path === '/coordinar/' || path === '/cotizacion/') {
+          await page.addInitScript((fixture) => {
+            localStorage.setItem(
+              'expresiones.cart.v2',
+              JSON.stringify(fixture),
+            );
+          }, draft);
+        }
         await page.addInitScript(() => {
           const measures = { lcp: 0, cls: 0, inp: 0, interactions: 0 };
           globalThis.gate18Measures = measures;
@@ -137,7 +173,7 @@ try {
           await input.pressSequentially('cinta');
           await input.press('Enter');
         } else if (interaction === 'delivery') {
-          await page.locator('input[value="shalom"]').check();
+          await page.locator('input[value="shalom"]').check({ timeout: 8000 });
         } else if (await page.locator('a[href="/ayuda/"]').first().count()) {
           const help = page
             .locator('a[href="/ayuda/"]')
@@ -206,22 +242,6 @@ try {
 assert.equal(results.length, routes.length);
 
 if (target === staging) {
-  const get = async (pathname) => {
-    assert.ok(pathname.startsWith('/') && !pathname.startsWith('//'));
-    const response = await fetch(target + pathname, {
-      redirect: 'error',
-      signal: AbortSignal.timeout(8000),
-    });
-    assert.equal(response.status, 200, pathname);
-    return response;
-  };
-  const bytes = Buffer.from(await (await get('/api/catalog')).arrayBuffer());
-  const brotliBytes = brotliCompressSync(bytes).byteLength;
-  assert.ok(brotliBytes <= 75_000);
-  const product = JSON.parse(bytes.toString()).products.find(
-    ({ id }) => id === 'fase6-muestra-catalogo',
-  );
-  assert.ok(product, 'Falta el producto de referencia.');
   const weight = {};
   for (const [label, path, limit] of [
     ['thumbnail', product.thumbnailUrl, 90_000],

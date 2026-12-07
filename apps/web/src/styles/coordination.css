@@ -1,3 +1,7 @@
+.storefront-page:has(> #coordination) {
+  min-block-size: 100svh;
+}
+
 #coordination {
   container-type: inline-size;
   width: min(100%, 68rem);
