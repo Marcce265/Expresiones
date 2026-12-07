@@ -92,6 +92,25 @@ test.describe('ayuda y legales sin JavaScript', () => {
   });
 });
 
+test('la tienda pública cotiza como visitante y retira cuenta, pago y QR de cliente @e2e', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/cotizacion/');
+  await expect(
+    page.getByRole('heading', { name: 'Cotización', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText('Tu carrito está vacío.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver catálogo' })).toBeVisible();
+  await expect(
+    page.getByRole('textbox', { name: /contraseña|correo administrativo/iu }),
+  ).toHaveCount(0);
+  for (const path of ['/cuenta/', '/pedidos/', '/pago/', '/recojo-qr/']) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(404);
+  }
+});
+
 test('el catálogo, la ficha y los documentos pasan axe @a11y', async ({
   page,
 }) => {

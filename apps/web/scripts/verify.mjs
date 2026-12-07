@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const app = fileURLToPath(new URL('../', import.meta.url));
 const useInstalledCli = process.env.CI === 'true';
+const release = process.argv.includes('--release');
 const supabase = useInstalledCli ? 'supabase' : 'npx';
 const prefix = useInstalledCli ? [] : ['--offline', 'supabase'];
 const run = (command, args, cwd, options = {}) =>
@@ -30,7 +31,20 @@ if (
     'La suite requiere una instancia de Supabase local en el puerto 54321.',
   );
 }
-run(supabase, [...prefix, 'db', 'reset', '--local'], root);
+if (release) {
+  try {
+    run(
+      supabase,
+      [...prefix, 'db', 'reset', '--local', '--version', '202612010001'],
+      root,
+    );
+    run('bash', ['scripts/supabase/fase2-backup.sh'], root);
+  } finally {
+    run(supabase, [...prefix, 'db', 'reset', '--local'], root);
+  }
+} else {
+  run(supabase, [...prefix, 'db', 'reset', '--local'], root);
+}
 run(supabase, [...prefix, 'test', 'db', 'supabase/tests'], root);
 run('pnpm', ['test:integration'], app, {
   env: {
@@ -50,4 +64,31 @@ for (const check of [
   'test:lighthouse',
 ]) {
   run('pnpm', [check], app);
+}
+if (release) {
+  run('pnpm', ['test:release:browser'], app);
+  run('gitleaks', ['dir', 'dist', '--redact', '--no-banner'], app);
+  run('node', ['tests/performance/quotas.mjs'], app);
+  run(
+    'node',
+    [
+      'scripts/verify-staging-headers.mjs',
+      'https://expresiones-astro-staging.pages.dev',
+    ],
+    app,
+  );
+  run('node', ['scripts/zap-staging-passive.mjs'], app);
+  run('node', ['tests/performance/mobile.mjs'], app);
+  for (const attempt of [1, 2, 3]) {
+    run(
+      'k6',
+      [
+        'run',
+        '--summary-export',
+        `test-results/k6-release-${attempt}.json`,
+        'tests/performance/staging.k6.js',
+      ],
+      app,
+    );
+  }
 }

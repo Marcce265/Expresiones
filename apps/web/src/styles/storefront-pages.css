@@ -48,6 +48,13 @@
   font-weight: 600;
 }
 
+.related-products a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
 [data-catalog-browser] .search-bar {
   max-width: 38rem;
   margin-block-end: 1.5rem;

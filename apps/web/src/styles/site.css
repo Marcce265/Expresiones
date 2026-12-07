@@ -783,6 +783,7 @@ h3 {
 .admin-main {
   min-block-size: 100svh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: safe center;
   justify-items: center;
   padding: 24px;
@@ -910,6 +911,9 @@ h3 {
 }
 
 @media (max-width: 767px) {
+  html {
+    scroll-padding-block-start: 64px;
+  }
   .store-mobile {
     display: flex;
   }
@@ -987,6 +991,9 @@ h3 {
   }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
+  html {
+    scroll-padding-block-end: calc(72px + env(safe-area-inset-bottom));
+  }
   .store-tablet-nav {
     display: grid;
   }

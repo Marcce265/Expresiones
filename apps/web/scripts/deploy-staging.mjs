@@ -43,6 +43,7 @@ assert.ok(
     'migracion/fase-16-admin-publico',
     'migracion/fase-17-seguridad',
     'migracion/fase-18-rendimiento',
+    'migracion/fase-19-validacion-release',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );

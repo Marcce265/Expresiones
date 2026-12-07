@@ -1,6 +1,6 @@
 const median = (value) => ({ ...value, aggregationMethod: 'median' });
 const base = {
-  'categories:accessibility': ['error', median({ minScore: 0.95 })],
+  'categories:accessibility': ['error', median({ minScore: 0.98 })],
   'first-contentful-paint': ['error', median({ maxNumericValue: 2000 })],
   'largest-contentful-paint': ['error', median({ maxNumericValue: 2500 })],
   'total-blocking-time': ['error', median({ maxNumericValue: 200 })],
