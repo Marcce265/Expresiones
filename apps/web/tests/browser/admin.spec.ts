@@ -128,17 +128,28 @@ test('admin recupera la vista de acceso al expirar durante un cambio de contrase
   await expect(next).toHaveCount(0);
 });
 
-test('reto TOTP y sesión activa pasan axe @a11y', async ({ context, page }) => {
+async function auditAdmin(page: Page) {
+  const report = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(report.violations).toEqual([]);
+}
+
+test('el reto TOTP pasa axe @a11y', async ({ context, page }) => {
   await simulated(context, 'verify');
   await page.goto('/admin/');
-  await expect(page.getByLabel('Código del autenticador')).toBeVisible();
-  const audit = () =>
-    new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-  expect((await audit()).violations).toEqual([]);
-  await page.getByLabel('Código del autenticador').fill('123456');
-  await page.getByRole('button', { name: 'Verificar código' }).click();
+  await expect(
+    page.locator('input[autocomplete="one-time-code"]'),
+  ).toBeVisible();
+  await auditAdmin(page);
+});
+
+test('la sesión activa y el formulario de contraseña pasan axe @a11y', async ({
+  context,
+  page,
+}) => {
+  await simulated(context, 'ready');
+  await page.goto('/admin/');
   await page.getByText('Cambiar contraseña', { exact: true }).click();
-  expect((await audit()).violations).toEqual([]);
+  await auditAdmin(page);
 });

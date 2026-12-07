@@ -118,12 +118,6 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
   const button = page.getByRole('button', { name: 'Continuar a revisión' });
   await expect(button).toBeEnabled();
   expect(lazy).toEqual([]);
-  const violations = (await new AxeBuilder({ page }).analyze()).violations;
-  expect(
-    violations.filter(
-      ({ impact }) => impact === 'critical' || impact === 'serious',
-    ),
-  ).toEqual([]);
   await button.press('Enter');
   const alert = page.getByRole('alert');
   await expect(alert).toBeFocused();
@@ -171,6 +165,22 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
   });
   await page.getByRole('link', { name: 'Editar coordinación' }).click();
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Ana');
+});
+
+test('el formulario de recojo con campos adicionales pasa axe @a11y', async ({
+  page,
+}) => {
+  await page.route('**/api/coordination', (route) =>
+    route.fulfill({ json: available }),
+  );
+  await open(page);
+  await expect(page.locator('#coordination form')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(
+    violations.filter(
+      ({ impact }) => impact === 'critical' || impact === 'serious',
+    ),
+  ).toEqual([]);
 });
 
 test.describe('dispositivo en otra zona horaria', () => {
