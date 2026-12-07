@@ -40,11 +40,8 @@ const routes = [
   { path: '/', interaction: 'search', js: 120_000 },
   { path: '/catalogo/', interaction: 'search', js: 200_000 },
   {
-    path:
-      target === staging
-        ? '/producto/fase6-muestra-catalogo/'
-        : '/producto/cinta-satinada-100m/',
-    interaction: target === staging ? 'variant' : 'navigation',
+    path: '/producto/' + product.id + '/',
+    interaction: 'variant',
     js: 200_000,
   },
   { path: '/terminos/', interaction: 'navigation', js: 120_000 },
