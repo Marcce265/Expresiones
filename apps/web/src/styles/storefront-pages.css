@@ -93,6 +93,9 @@
   margin-block-start: 1rem;
   font-weight: 600;
 }
+.product-options-preview {
+  display: contents;
+}
 [data-product-options] select,
 [data-product-options] textarea,
 [data-product-options] input {
