@@ -11,10 +11,10 @@ const render = (units: unknown) => {
     const link = badge.closest('a');
     if (count)
       link?.setAttribute(
-        'aria-label',
-        `Carrito, ${count} ${count === 1 ? 'unidad' : 'unidades'}`,
+        'aria-description',
+        `${count} ${count === 1 ? 'unidad' : 'unidades'}`,
       );
-    else link?.setAttribute('aria-label', 'Carrito');
+    else link?.removeAttribute('aria-description');
   }
 };
 const load = () =>

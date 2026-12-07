@@ -178,6 +178,7 @@ test('dos pestañas añaden en paralelo y recuperan el carrito con localStorage 
 
 test('el JSON corrupto se recupera y el carrito operativo pasa axe @a11y', async ({
   page,
+  context,
 }) => {
   await page.addInitScript(
     ({ current, legacy }) => {
@@ -189,7 +190,7 @@ test('el JSON corrupto se recupera y el carrito operativo pasa axe @a11y', async
     },
     { current: CART_DRAFT_KEY, legacy: CART_STORAGE_KEY },
   );
-  await page.route('**/api/catalog', (route) =>
+  await context.route('**/api/catalog', (route) =>
     route.fulfill({ json: published }),
   );
   await page.goto('/carrito/');
@@ -198,7 +199,15 @@ test('el JSON corrupto se recupera y el carrito operativo pasa axe @a11y', async
   await page.getByRole('button', { name: 'Añadir al carrito' }).click();
   await page.getByRole('link', { name: 'Ir al carrito' }).click();
   await expect(page.locator('[data-cart-total]')).toHaveText('S/ 29.00');
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Principal' })
+      .getByRole('link', { name: 'Carrito', exact: true }),
+  ).toHaveAccessibleDescription('1 unidad');
+  const auditPage = await context.newPage();
+  await auditPage.goto('/carrito/');
+  await expect(auditPage.locator('[data-cart-total]')).toHaveText('S/ 29.00');
+  const { violations } = await new AxeBuilder({ page: auditPage }).analyze();
   expect(
     violations.filter(
       ({ impact }) => impact === 'critical' || impact === 'serious',

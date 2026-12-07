@@ -1,8 +1,12 @@
 import { expect, test as base } from '@playwright/test';
 
-export const test = base.extend<{ enforceLocalNetwork: void }>({
+export const test = base.extend<{
+  enforceLocalNetwork: void;
+  serveCatalog: boolean;
+}>({
+  serveCatalog: false,
   enforceLocalNetwork: [
-    async ({ context, baseURL, page }, use) => {
+    async ({ context, baseURL, page, serveCatalog }, use) => {
       if (!baseURL) {
         throw new Error('Las pruebas de navegador requieren una URL local.');
       }
@@ -18,9 +22,8 @@ export const test = base.extend<{ enforceLocalNetwork: void }>({
         const requestOrigin = requestURL.origin;
         if (origin === requestOrigin) {
           if (
-            ['/api/catalog', '/catalog-fallback.json'].includes(
-              requestURL.pathname,
-            )
+            requestURL.pathname === '/catalog-fallback.json' ||
+            (requestURL.pathname === '/api/catalog' && !serveCatalog)
           ) {
             await route.fulfill({ status: 503 });
             return;

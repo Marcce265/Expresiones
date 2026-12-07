@@ -34,7 +34,12 @@ const current = (href: string) =>
           >
             <Icon name={icon} />
             {icon === 'cart' && (
-              <span class="cart-badge" data-cart-badge hidden></span>
+              <span
+                class="cart-badge"
+                data-cart-badge
+                aria-hidden="true"
+                hidden
+              ></span>
             )}
           </a>
         ))}
@@ -70,7 +75,12 @@ const current = (href: string) =>
         <div class="nav-divider">MI PEDIDO</div>
         <a href="/carrito/" aria-current={current('/carrito/')}>
           <Icon name="cart" size={19} /> Carrito{' '}
-          <span class="cart-badge" data-cart-badge hidden></span>
+          <span
+            class="cart-badge"
+            data-cart-badge
+            aria-hidden="true"
+            hidden
+          ></span>
         </a>
         <div class="nav-divider">SOPORTE</div>
         <a href="/ayuda/" aria-current={current('/ayuda/')}>
@@ -96,7 +106,12 @@ const current = (href: string) =>
         </span>
         {label}
         {icon === 'cart' && (
-          <span class="cart-badge" data-cart-badge hidden></span>
+          <span
+            class="cart-badge"
+            data-cart-badge
+            aria-hidden="true"
+            hidden
+          ></span>
         )}
       </a>
     ))}

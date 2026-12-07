@@ -73,6 +73,7 @@
 
 .catalog-detail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
 }
@@ -106,6 +107,7 @@
 }
 .product-options-preview {
   display: contents;
+  min-inline-size: 0;
 }
 [data-product-options] select,
 [data-product-options] textarea,
