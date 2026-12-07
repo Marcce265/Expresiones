@@ -203,8 +203,8 @@ h3 {
   font-size: 0.72rem;
   line-height: 1.2;
 }
-.store-mobile nav a,
-.store-tablet-nav a {
+.nav-item {
+  display: grid;
   position: relative;
 }
 .store-mobile .cart-badge,
@@ -311,7 +311,7 @@ h3 {
   font-weight: 600;
   text-decoration: none;
 }
-.store-tablet-nav span {
+.store-tablet-nav a > span {
   display: grid;
   place-items: center;
   inline-size: 62px;

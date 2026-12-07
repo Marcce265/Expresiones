@@ -8,7 +8,7 @@ const render = (units: unknown) => {
   for (const badge of badges) {
     badge.textContent = count > 99 ? '99+' : count ? String(count) : '';
     badge.hidden = count === 0;
-    const link = badge.closest('a');
+    const link = badge.closest('a') ?? badge.previousElementSibling;
     if (count)
       link?.setAttribute(
         'aria-description',

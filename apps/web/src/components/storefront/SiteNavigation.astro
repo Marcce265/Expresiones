@@ -26,13 +26,15 @@ const current = (href: string) =>
       </a>
       <nav aria-label="Principal">
         {destinations.slice(1).map(({ label, icon, href }) => (
-          <a
-            class="icon-button"
-            href={href}
-            aria-label={label}
-            aria-current={current(href)}
-          >
-            <Icon name={icon} />
+          <div class="nav-item">
+            <a
+              class="icon-button"
+              href={href}
+              aria-label={label}
+              aria-current={current(href)}
+            >
+              <Icon name={icon} />
+            </a>
             {icon === 'cart' && (
               <span
                 class="cart-badge"
@@ -41,7 +43,7 @@ const current = (href: string) =>
                 hidden
               ></span>
             )}
-          </a>
+          </div>
         ))}
       </nav>
     </header>
@@ -100,11 +102,13 @@ const current = (href: string) =>
 {placement === 'bottom' && (
   <nav class="store-tablet-nav" aria-label="Principal">
     {destinations.map(({ label, icon, href }) => (
-      <a href={href} aria-current={current(href)}>
-        <span>
-          <Icon name={icon} />
-        </span>
-        {label}
+      <div class="nav-item">
+        <a href={href} aria-current={current(href)}>
+          <span>
+            <Icon name={icon} />
+          </span>
+          {label}
+        </a>
         {icon === 'cart' && (
           <span
             class="cart-badge"
@@ -113,7 +117,7 @@ const current = (href: string) =>
             hidden
           ></span>
         )}
-      </a>
+      </div>
     ))}
   </nav>
 )}
