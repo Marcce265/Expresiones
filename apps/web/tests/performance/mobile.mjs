@@ -49,13 +49,14 @@ const routes = [
   { path: '/coordinar/', interaction: 'delivery', js: 250_000 },
 ];
 const browser = await chromium.launch();
+const samples = 5;
 const percentile = (values, fraction) =>
   [...values].sort((a, b) => a - b)[Math.ceil(values.length * fraction) - 1];
 const results = [];
 try {
   for (const { path, interaction, js } of routes) {
     const series = [];
-    for (let run = 1; run <= 3; run++) {
+    for (let run = 1; run <= samples; run++) {
       const context = await browser.newContext({
         ...devices['Pixel 7'],
         viewport: { width: 390, height: 844 },

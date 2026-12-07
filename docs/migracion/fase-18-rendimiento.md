@@ -20,7 +20,7 @@
 | Catálogo desde caché p95 y tasa de aciertos | <300 ms y >95 % |
 | WebSockets públicos y peticiones prematuras de mapa, exportación o admin | 0 |
 
-Playwright ejecuta tres visitas nuevas por ruta a 390×844, con Chromium, CPU ralentizada 4×, latencia de 80 ms y descarga limitada a 400 KB/s. El reporte registra la ventana inicial de transferencia y las interacciones ensayadas de búsqueda, variante y coordinación. Los percentiles proceden de estas visitas de laboratorio en staging. Se obtienen percentiles de campo cuando haya muestras suficientes de visitantes reales.
+Playwright ejecuta cinco visitas nuevas por ruta a 390×844, con Chromium, CPU ralentizada 4×, latencia de 80 ms y descarga limitada a 400 KB/s. El reporte registra la ventana inicial de transferencia y las interacciones ensayadas de búsqueda, variante y coordinación. Los percentiles proceden de estas visitas de laboratorio en staging. Se obtienen percentiles de campo cuando haya muestras suficientes de visitantes reales.
 
 ## Carga e integridad
 
