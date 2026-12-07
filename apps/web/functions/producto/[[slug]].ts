@@ -67,14 +67,14 @@ export async function onRequest(context: ProductContext) {
   if (!catalogResponse.ok) {
     if (asset.ok) return staticPage(asset, head, 'stale');
     if (head) await asset.body?.cancel();
+    const offlineHeaders = new Headers(asset.headers);
+    offlineHeaders.set('Content-Type', 'text/html; charset=utf-8');
+    offlineHeaders.set('Cache-Control', 'no-store');
+    offlineHeaders.set('Retry-After', '10');
+    offlineHeaders.set('X-Robots-Tag', 'noindex, nofollow');
     return new Response(head ? null : asset.body, {
       status: 503,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'Retry-After': '10',
-        'X-Robots-Tag': 'noindex, nofollow',
-      },
+      headers: offlineHeaders,
     });
   }
   const snapshot = readCatalog(await readBoundedJson(catalogResponse));

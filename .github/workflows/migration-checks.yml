@@ -270,6 +270,7 @@ jobs:
        github.ref == 'refs/heads/migracion/fase-14-imagenes-admin' ||
        github.ref == 'refs/heads/migracion/fase-15-ajustes-admin' ||
        github.ref == 'refs/heads/migracion/fase-16-admin-publico' ||
+       github.ref == 'refs/heads/migracion/fase-17-seguridad' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -285,6 +286,27 @@ jobs:
         with:
           package_json_file: apps/web/package.json
       - run: pnpm -C apps/web install --frozen-lockfile
+      - name: Instalar Chromium para comprobar CSP en Pages
+        if: github.ref_name == 'migracion/fase-17-seguridad' || github.ref_name == 'migracion/astro-web'
+        run: pnpm -C apps/web exec playwright install --with-deps chromium
+      - name: Publicar y probar primero la CSP en modo Report-Only
+        if: github.ref_name == 'migracion/fase-17-seguridad'
+        env:
+          APP_STAGE: preview
+          APP_CSP_REPORT_ONLY: '1'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CONSENT_CLOUDFLARE_API_TOKEN: ${{ secrets.CONSENT_CLOUDFLARE_API_TOKEN }}
+          CONSENT_STAGING_SUPABASE_SECRET: ${{ secrets.CONSENT_STAGING_SUPABASE_SECRET }}
+          CONSENT_HASH_SECRET: ${{ secrets.CONSENT_HASH_SECRET }}
+          CATALOG_STAGING_PUBLISHABLE_KEY: ${{ secrets.CATALOG_STAGING_PUBLISHABLE_KEY }}
+        run: |
+          pnpm -C apps/web build
+          pnpm -C apps/web verify:bundle
+          report_output=$(mktemp "${RUNNER_TEMP}/expresiones-csp-report.XXXXXX")
+          GITHUB_OUTPUT="$report_output" node apps/web/scripts/deploy-staging.mjs
+          report_url=$(sed -n 's/^url=//p' "$report_output")
+          node apps/web/scripts/verify-staging-headers.mjs "$report_url"
       - name: Construir y auditar el artefacto
         env:
           APP_STAGE: ${{ github.ref_name == 'migracion/astro-web' && 'staging' || 'preview' }}
@@ -299,6 +321,7 @@ jobs:
           fi
           pnpm -C apps/web verify:bundle
       - name: Publicar y verificar el despliegue aislado
+        id: publish
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -307,3 +330,16 @@ jobs:
           CONSENT_HASH_SECRET: ${{ secrets.CONSENT_HASH_SECRET }}
           CATALOG_STAGING_PUBLISHABLE_KEY: ${{ secrets.CATALOG_STAGING_PUBLISHABLE_KEY }}
         run: node apps/web/scripts/deploy-staging.mjs
+      - name: Verificar cabeceras y CSP bloqueante en Pages
+        if: github.ref_name == 'migracion/fase-17-seguridad' || github.ref_name == 'migracion/astro-web'
+        env:
+          PREVIEW_URL: ${{ steps.publish.outputs.url }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == 'migracion/astro-web' ]]; then
+            node apps/web/scripts/verify-staging-headers.mjs 'https://expresiones-astro-staging.pages.dev'
+          else
+            node apps/web/scripts/verify-staging-headers.mjs "$PREVIEW_URL"
+          fi
+      - name: Revisar respuestas públicas de staging con ZAP pasivo
+        if: github.ref_name == 'migracion/astro-web'
+        run: node apps/web/scripts/zap-staging-passive.mjs

@@ -49,6 +49,12 @@ for (const file of files) {
       encoderBytes += bytes.byteLength;
     }
   }
+  if (/\.(?:js|mjs|css)$/u.test(name))
+    assert.doesNotMatch(
+      content,
+      /sourceMappingURL\s*=/u,
+      `Referencia a source map en ${name}`,
+    );
   if (name.endsWith('.js')) javascriptBytes += gzipSync(bytes).byteLength;
   if (!imaging && /\.(?:html|js)$/u.test(name))
     assert.doesNotMatch(content, /admin\/imaging\/|webp_enc(?:_simd)?\.wasm/u);
@@ -87,6 +93,14 @@ for (const page of ['index.html', 'admin/index.html', '404.html']) {
   );
   assert.ok(!html.includes('dart.js'), `Runtime Flutter en ${page}.`);
 }
+const headers = await readFile(join(dist, '_headers'), 'utf8');
+assert.match(headers, /Strict-Transport-Security: max-age=31536000/u);
+assert.match(headers, /X-Frame-Options: DENY/u);
+assert.match(
+  headers,
+  /Content-Security-Policy(?:-Report-Only)?: default-src 'self';/u,
+);
+assert.doesNotMatch(headers, /'unsafe-eval'|'unsafe-inline'/u);
 const routeConfig = JSON.parse(
   await readFile(join(dist, '_routes.json'), 'utf8'),
 );

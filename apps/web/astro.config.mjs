@@ -16,6 +16,7 @@ export default defineConfig({
   vite: {
     build: {
       target: 'es2022',
+      sourcemap: false,
       rolldownOptions: {
         output: {
           codeSplitting: {
@@ -45,7 +46,7 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
-        "base-uri 'none'",
+        "base-uri 'self'",
         "object-src 'none'",
         "form-action 'self'",
       ],

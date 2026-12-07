@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/build-admin-images.mjs",
+    "build": "astro build && node scripts/build-security-headers.mjs && node scripts/build-admin-images.mjs",
     "preview": "astro preview",
     "check": "astro check && svelte-check --tsconfig ./tsconfig.json",
     "lint": "eslint .",
