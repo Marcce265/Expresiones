@@ -1,5 +1,8 @@
 ---
+import { atom } from 'nanostores';
+import { render } from 'svelte/server';
 import PublicPage from './PublicPage.astro';
+import ProductOptions from './ProductOptions.svelte';
 import {
   productDescription,
   productSchema,
@@ -25,6 +28,16 @@ const site = Astro.site!;
 const path = productPath(card.id);
 const view = item && productView(item, null);
 const image = view?.photo || card.detail || card.thumbnail;
+const options =
+  item &&
+  render(ProductOptions, {
+    props: {
+      model: atom(item),
+      initialOption: view?.variant?.id ?? null,
+      select() {},
+      add: async () => '',
+    },
+  }).body;
 ---
 
 <PublicPage
@@ -69,13 +82,21 @@ const image = view?.photo || card.detail || card.thumbnail;
         {item?.description ?? (template ? 'SEO_PRODUCT_DESCRIPTION' : '')}
       </p>
       <div data-product-options>
-        <p data-product-price>
-          <strong>S/ {(card.priceCents / 100).toFixed(2)}</strong> · Por{' '}
-          {card.unit}
-        </p>
-        <a class="store-button" href={contactUrl}>
-          Consultar por WhatsApp
-        </a>
+        {options ? (
+          <fieldset class="product-options-preview" disabled>
+            <Fragment set:html={options} />
+          </fieldset>
+        ) : (
+          <>
+            <p data-product-price>
+              <strong>S/ {(card.priceCents / 100).toFixed(2)}</strong> · Por{' '}
+              {card.unit}
+            </p>
+            <a class="store-button" href={contactUrl}>
+              Consultar por WhatsApp
+            </a>
+          </>
+        )}
       </div>
     </div>
   </div>

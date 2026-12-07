@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setTimeout as delay } from 'node:timers/promises';
 import fixture from '../../../../docs/migracion/fixtures/fase-4/catalog.json';
 import { onRequestGet } from '../../functions/api/catalog';
 import { onRequestGet as image } from '../../functions/media/catalog/[[object]]';
@@ -154,6 +155,38 @@ describe('API de catálogo pública', () => {
     expect((await onRequestGet(context())).status).toBe(503);
     expect(cache.size).toBe(0);
   });
+
+  it.each([2000, 5000])(
+    'limita Supabase a 2,5 s con un origen de %s ms y agrupa 50 lecturas',
+    async (latency) => {
+      const ready = await onRequestGet(context());
+      expect(ready.status).toBe(200);
+      await ready.arrayBuffer();
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 51_000);
+      upstreamFetch.mockImplementation(async (_input, init) => {
+        await delay(latency, undefined, { signal: init?.signal ?? undefined });
+        return Response.json({ ...fixture.input, contentVersion: 8 });
+      });
+      const results = await Promise.all(
+        Array.from({ length: 50 }, () => onRequestGet(context())),
+      );
+      expect(
+        results.every(
+          (result) =>
+            result.status === 200 &&
+            result.headers.get('X-Catalog-Cache') === 'stale',
+        ),
+      ).toBe(true);
+      await Promise.all(results.map((result) => result.arrayBuffer()));
+      await Promise.all(tasks);
+      expect(upstreamFetch).toHaveBeenCalledTimes(2);
+      const current = await onRequestGet(context());
+      expect(readCatalog(await current.json()).version).toBe(
+        latency === 2000 ? 8 : 7,
+      );
+    },
+    8000,
+  );
 
   it('sirve el catálogo local aun sin Cache API y rechaza una clave privilegiada', async () => {
     vi.stubGlobal('caches', undefined);

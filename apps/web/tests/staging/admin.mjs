@@ -17,6 +17,7 @@ const catalog = process.env.ADMIN_SMOKE_CATALOG === '1';
 const images = process.env.ADMIN_SMOKE_IMAGES === '1';
 const settings = process.env.ADMIN_SMOKE_SETTINGS === '1';
 const publication = process.env.ADMIN_SMOKE_PUBLICATION === '1';
+const performanceSmoke = process.env.ADMIN_SMOKE_PERFORMANCE === '1';
 
 function cli(args) {
   return execFileSync('npx', ['--offline', 'supabase', ...args], {
@@ -47,6 +48,19 @@ assert.ok(
 function sql(query) {
   cli(['db', 'query', '--remote=' + project, '--yes', query]);
 }
+
+const read = (query) =>
+  JSON.parse(
+    cli([
+      'db',
+      'query',
+      '--remote=' + project,
+      '--read-only',
+      '--output',
+      'json',
+      query,
+    ]),
+  ).rows;
 
 const randomPassword = () => randomBytes(22).toString('hex') + 'R!7';
 async function adminAuth(path, method, payload) {
@@ -140,7 +154,7 @@ if (local) {
   const routesByPath = {
     '/api/admin/session': { onRequestGet, onRequestPost },
   };
-  if (catalog || publication)
+  if (catalog || publication || performanceSmoke)
     routesByPath['/api/admin/catalog'] = await vite.ssrLoadModule(
       '/functions/api/admin/catalog.ts',
     );
@@ -277,7 +291,129 @@ async function enroll(send, checkExpired = false) {
   return factor;
 }
 
-if (publication) {
+if (performanceSmoke) {
+  test(
+    'Staging real: diez guardados AAL2 y conflicto concurrente de revisiones',
+    { timeout: 180_000 },
+    async (t) => {
+      t.after(() => vite?.close());
+      const accounts = [
+        await createAccount(t, true),
+        await createAccount(t, true),
+      ];
+      const admins = accounts.map(() => browser());
+      await Promise.all(
+        admins.map(async (admin, index) => {
+          await admin(login(accounts[index]), 200, 'enroll');
+          await enroll(admin);
+        }),
+      );
+      const slug = 'fase18-' + randomBytes(8).toString('hex');
+      const name = 'Fixture rendimiento ' + slug;
+      const snapshot = async () => {
+        const response = await fetch(
+          rest + '/rest/v1/rpc/get_public_storefront_snapshot_v1',
+          {
+            headers: { apikey: publishable },
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        assert.equal(response.status, 200);
+        const { contentVersion, ...data } = await response.json();
+        return { version: contentVersion, data };
+      };
+      const before = await snapshot();
+      const save = (admin, version, description, reference = slug) =>
+        admin.catalog(
+          '',
+          new URLSearchParams({
+            action: 'save',
+            version: String(version),
+            reference,
+            'f.id': slug,
+            'f.name': name,
+            'f.category': 'materials',
+            'f.sku': slug.toUpperCase(),
+            'f.unitLabel': 'rollo',
+            'f.basePrice': '12.75',
+            'f.description': description,
+            'f.stock': '13',
+            'f.stockStatus': 'in_stock',
+            'f.isActive': '',
+            'f.leadDays': '0',
+            'f.productionPoints': '0',
+            'f.attributes': '{}',
+            't.count': '0',
+            'v.count': '0',
+          }),
+        );
+      try {
+        assert.equal(
+          (await save(admins[0], before.version, 'Inicial', '')).status,
+          303,
+        );
+        const timings = [];
+        let conflictTime;
+        for (let number = 1; number <= 10; number++) {
+          const selected = number === 5 ? admins : [admins[number % 2]];
+          const attempts = await Promise.all(
+            selected.map(async (actor, index) => {
+              const start = performance.now();
+              const response = await save(
+                actor,
+                before.version + number,
+                'Revisión ' + number + ' · ' + index,
+              );
+              if (response.status === 409)
+                assert.match(await response.text(), /Otra sesión cambió/u);
+              return {
+                time: Math.round(performance.now() - start),
+                status: response.status,
+              };
+            }),
+          );
+          assert.deepEqual(
+            attempts.map(({ status }) => status).sort(),
+            number === 5 ? [303, 409] : [303],
+          );
+          for (const { status, time } of attempts) {
+            if (status === 303) timings.push(time);
+            else conflictTime = time;
+          }
+        }
+        const [result] = read(`select version,
+        (select count(*) from public.admin_audit_logs where resource_label='${name}') as audits,
+        (select count(distinct actor_id) from public.admin_audit_logs where resource_label='${name}') as actors,
+        (select description from public.families where slug='${slug}') as description
+        from public.catalog_metadata where id='public'`);
+        assert.deepEqual(result, {
+          version: before.version + 11,
+          audits: 11,
+          actors: 2,
+          description: 'Revisión 10 · 0',
+        });
+        const published = await snapshot();
+        assert.equal(published.version, result.version);
+        assert.deepEqual(published.data, before.data);
+        console.log(
+          JSON.stringify({
+            saves: timings.length,
+            p95Ms: Math.max(...timings),
+            conflictMs: conflictTime,
+          }),
+        );
+      } finally {
+        sql(`delete from public.admin_audit_logs where resource_label='${name}';
+        delete from public.families where slug='${slug}'`);
+        const [restored] = read(`select
+        (select count(*) from public.families where slug='${slug}') as fixtures,
+        (select count(*) from public.admin_audit_logs where resource_label='${name}') as audits`);
+        assert.deepEqual(restored, { fixtures: 0, audits: 0 });
+        assert.deepEqual((await snapshot()).data, before.data);
+      }
+    },
+  );
+} else if (publication) {
   test(
     'Staging real: recorrido completo desde administración a la tienda y al SEO',
     { timeout: 840_000 },
@@ -289,18 +425,6 @@ if (publication) {
       const admin = browser();
       await admin(login(account), 200, 'enroll');
       await enroll(admin);
-      const read = (query) =>
-        JSON.parse(
-          cli([
-            'db',
-            'query',
-            '--remote=' + project,
-            '--read-only',
-            '--output',
-            'json',
-            query,
-          ]),
-        ).rows;
       await verifyPublication({
         admin,
         account,

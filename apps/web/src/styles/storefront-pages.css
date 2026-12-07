@@ -3,6 +3,10 @@
   min-height: 50vh;
 }
 
+.storefront-page:has(> [data-order-copy], > #coordination, > #quote-review) {
+  min-block-size: 100svh;
+}
+
 .storefront-page h1 {
   overflow-wrap: anywhere;
 }
@@ -92,6 +96,9 @@
   display: block;
   margin-block-start: 1rem;
   font-weight: 600;
+}
+.product-options-preview {
+  display: contents;
 }
 [data-product-options] select,
 [data-product-options] textarea,

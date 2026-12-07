@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import decodeWebp, { init as initWebp } from '@jsquash/webp/decode.js';
 import { expect, test } from '@playwright/test';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
@@ -193,22 +194,21 @@ test('PNG conserva transparencia, los derivados son WebP y el encoder no carga a
       width: 480,
       height: 240,
     });
-    const transparent = await page
-      .getByRole('img', { name: 'Imagen guardada de Cinta' })
-      .evaluate(async (element) => {
-        const img = element as HTMLImageElement;
-        await img.decode();
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(img, 0, 0);
-        return [
-          ctx.getImageData(0, 0, 1, 1).data[3],
-          ctx.getImageData(320, 160, 1, 1).data[3],
-        ];
-      });
-    expect(transparent).toEqual([0, 255]);
+    await expect(
+      page.getByRole('img', { name: 'Imagen guardada de Cinta' }),
+    ).toHaveJSProperty('naturalWidth', 640);
+    // Check the saved bytes independently of the browser's preview canvas.
+    const decoder = new URL(
+      './codec/dec/webp_dec.wasm',
+      import.meta.resolve('@jsquash/webp/decode.js'),
+    );
+    await initWebp({ wasmBinary: await readFile(decoder) });
+    for (const bytes of [files.detail!, files.thumbnail!]) {
+      const { data, width, height } = await decodeWebp(bytes.buffer);
+      const center =
+        (Math.floor(height / 2) * width + Math.floor(width / 2)) * 4;
+      expect([data[3], data[center + 3]]).toEqual([0, 255]);
+    }
     await page
       .getByLabel('Seleccionar imagen')
       .setInputFiles(new URL('derivado.webp', examples).pathname);

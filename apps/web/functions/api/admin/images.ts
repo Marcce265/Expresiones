@@ -112,6 +112,11 @@ async function handle(context: CatalogContext, post: boolean) {
           : 'Entra al panel y verifica tu identidad.',
         auth.status ?? 403,
       );
+    if (binary && context.env.CATALOG_PAUSE_UPLOADS === '1')
+      return failure(
+        'Las subidas están pausadas para proteger el espacio del catálogo.',
+        503,
+      );
     const { rpc, storage } = auth;
     if (isCleanup) {
       if (

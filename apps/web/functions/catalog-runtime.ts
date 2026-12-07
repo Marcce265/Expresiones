@@ -4,6 +4,7 @@ export interface CatalogBindings {
   CATALOG_SUPABASE_URL?: string;
   CATALOG_PUBLISHABLE_KEY?: string;
   CONSENT_HASH_SECRET?: string;
+  CATALOG_PAUSE_UPLOADS?: string;
 }
 
 export interface CatalogContext {

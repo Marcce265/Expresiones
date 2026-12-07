@@ -14,6 +14,7 @@ import {
   replaceImages,
 } from '../../functions/admin/image-upload';
 import { onRequestGet, onRequestPost } from '../../functions/api/admin/images';
+import type { CatalogContext } from '../../functions/catalog-runtime';
 import { authorizeAdmin } from '../../functions/api/admin/session';
 import { onRequestGet as asset } from '../../functions/admin/imaging/[[asset]]';
 
@@ -275,6 +276,7 @@ function route(
   body?: BodyInit,
   type = 'application/octet-stream',
   origin = demo,
+  env: CatalogContext['env'] = {},
 ) {
   const ctx = {
     request: request(
@@ -282,7 +284,7 @@ function route(
       { 'Content-Type': type, Origin: origin },
       demo + endpoint + query,
     ),
-    env: {},
+    env,
     waitUntil() {},
   };
   return body ? onRequestPost(ctx) : onRequestGet(ctx);
@@ -517,4 +519,38 @@ test('muestra imagen de variante y ejecuta solo la limpieza confirmada', async (
       })
     ).text(),
   ).toBe('prueba');
+});
+
+test('pausa nuevas cargas a petición del operador y permite la limpieza', async () => {
+  const mock = transactions();
+  const rpc = vi.fn(async () => Response.json([]));
+  vi.mocked(authorizeAdmin).mockResolvedValue({
+    rpc,
+    storage: mock.storage,
+    cookies: [],
+  });
+  const paused = { CATALOG_PAUSE_UPLOADS: '1' };
+  const response = await route(
+    '?family=cinta&version=42',
+    pair(),
+    'application/octet-stream',
+    demo,
+    paused,
+  );
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({
+    message:
+      'Las subidas están pausadas para proteger el espacio del catálogo.',
+  });
+  expect(rpc).not.toHaveBeenCalled();
+  expect(mock.storage.upload).not.toHaveBeenCalled();
+  const cleanup = await route(
+    '?operation=clean',
+    'confirm=limpiar',
+    'application/x-www-form-urlencoded',
+    demo,
+    paused,
+  );
+  expect(cleanup.status).toBe(200);
+  expect(rpc).toHaveBeenCalledWith('admin_prune_catalog_images_v1', {});
 });
