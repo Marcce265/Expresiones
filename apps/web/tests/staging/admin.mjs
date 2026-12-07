@@ -310,9 +310,19 @@ if (performanceSmoke) {
       );
       const slug = 'fase18-' + randomBytes(8).toString('hex');
       const name = 'Fixture rendimiento ' + slug;
-      const [before] = read(`select version,
-      md5((public.get_public_storefront_snapshot_v1() - 'contentVersion' - 'updatedAt')::text) as snapshot
-      from public.catalog_metadata where id='public'`);
+      const snapshot = async () => {
+        const response = await fetch(
+          rest + '/rest/v1/rpc/get_public_storefront_snapshot_v1',
+          {
+            headers: { apikey: publishable },
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        assert.equal(response.status, 200);
+        const { contentVersion, ...data } = await response.json();
+        return { version: contentVersion, data };
+      };
+      const before = await snapshot();
       const save = (admin, version, description, reference = slug) =>
         admin.catalog(
           '',
@@ -374,16 +384,17 @@ if (performanceSmoke) {
         const [result] = read(`select version,
         (select count(*) from public.admin_audit_logs where resource_label='${name}') as audits,
         (select count(distinct actor_id) from public.admin_audit_logs where resource_label='${name}') as actors,
-        (select description from public.families where slug='${slug}') as description,
-        public.get_public_storefront_snapshot_v1()::text like '%${slug}%' as exposed
+        (select description from public.families where slug='${slug}') as description
         from public.catalog_metadata where id='public'`);
         assert.deepEqual(result, {
           version: before.version + 11,
           audits: 11,
           actors: 2,
           description: 'Revisión 10 · 0',
-          exposed: false,
         });
+        const published = await snapshot();
+        assert.equal(published.version, result.version);
+        assert.deepEqual(published.data, before.data);
         console.log(
           JSON.stringify({
             saves: timings.length,
@@ -395,14 +406,10 @@ if (performanceSmoke) {
         sql(`delete from public.admin_audit_logs where resource_label='${name}';
         delete from public.families where slug='${slug}'`);
         const [restored] = read(`select
-        md5((public.get_public_storefront_snapshot_v1() - 'contentVersion' - 'updatedAt')::text) as snapshot,
         (select count(*) from public.families where slug='${slug}') as fixtures,
         (select count(*) from public.admin_audit_logs where resource_label='${name}') as audits`);
-        assert.deepEqual(restored, {
-          snapshot: before.snapshot,
-          fixtures: 0,
-          audits: 0,
-        });
+        assert.deepEqual(restored, { fixtures: 0, audits: 0 });
+        assert.deepEqual((await snapshot()).data, before.data);
       }
     },
   );
