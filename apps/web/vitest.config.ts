@@ -22,6 +22,7 @@ export default defineConfig({
         'functions/api/catalog.ts',
         'functions/api/coordination.ts',
         'functions/catalog-runtime.ts',
+        'functions/security-headers.ts',
         'functions/storefront-cards.ts',
         'functions/media/catalog/*.ts',
       ],

@@ -3,6 +3,7 @@ import type { CatalogContext } from './catalog-runtime';
 import { contactUrl } from '../src/lib/routes';
 import { readCatalog as parseCatalog } from '../src/lib/catalog/document';
 import { publicCards } from './storefront-cards';
+import { withSecurityHeaders } from './security-headers';
 
 const editedPages = new Set([
   '/',
@@ -152,6 +153,11 @@ function applySnapshot(
 }
 
 export async function onRequest(context: PageContext) {
+  const response = await storefront(context);
+  return withSecurityHeaders(response, new URL(context.request.url));
+}
+
+async function storefront(context: PageContext) {
   const { request } = context;
   const url = new URL(request.url);
   const { pathname } = url;

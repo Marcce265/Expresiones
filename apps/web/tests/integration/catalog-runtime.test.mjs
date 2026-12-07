@@ -125,6 +125,12 @@ test(
     const lifetime = Number(unchanged.headers.get('X-Catalog-Fresh-For-Ms'));
     assert.ok(lifetime > 0 && lifetime <= 50_000);
     assert.equal(await unchanged.text(), '');
+    assert.equal(unchanged.headers.get('X-Frame-Options'), 'DENY');
+    assert.match(
+      unchanged.headers.get('Content-Security-Policy') ?? '',
+      /frame-ancestors 'none'/u,
+    );
+
     assert.equal(reads, 1);
 
     const product = new URL('/producto/papel-qa/', url);
@@ -187,6 +193,12 @@ test(
 
     const page = await fetch(new URL('/coordinar/', url));
     assert.equal(page.status, 200);
+    const csp = page.headers.get('Content-Security-Policy') ?? '';
+    assert.match(csp, /frame-src https:\/\/www\.openstreetmap\.org/u);
+    assert.match(csp, /object-src 'none'/u);
+    assert.match(csp, /base-uri 'self'/u);
+    assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/u);
+
     assert.match(
       page.headers.get('permissions-policy') ?? '',
       /geolocation=\(self\)/u,

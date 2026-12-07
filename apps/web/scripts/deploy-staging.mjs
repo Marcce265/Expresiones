@@ -41,6 +41,7 @@ assert.ok(
     'migracion/fase-14-imagenes-admin',
     'migracion/fase-15-ajustes-admin',
     'migracion/fase-16-admin-publico',
+    'migracion/fase-17-seguridad',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -797,6 +798,9 @@ if (branch === stagingBranch) {
     `Rollback de staging comprobado: ${replacement} → ${deploymentUrl}`,
   );
 }
+
+if (process.env.GITHUB_OUTPUT)
+  appendFileSync(process.env.GITHUB_OUTPUT, `url=${deploymentUrl}\n`);
 
 if (summary)
   appendFileSync(

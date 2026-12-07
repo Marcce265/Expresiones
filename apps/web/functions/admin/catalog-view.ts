@@ -85,7 +85,7 @@ export function page(
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store, private',
     'Content-Security-Policy':
-      "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'nonce-" +
+      "default-src 'none'; base-uri 'self'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; form-action 'self'; style-src 'nonce-" +
       nonce +
       "'; script-src 'nonce-" +
       nonce +
