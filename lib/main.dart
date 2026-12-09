@@ -33,7 +33,6 @@ import 'screens/privacy_screen.dart';
 import 'screens/quote_screen.dart';
 import 'screens/review_screen.dart';
 import 'services/quote_message.dart';
-import 'services/quote_pdf_share_service.dart';
 import 'services/simulated_payment_service.dart';
 import 'services/supabase_bootstrap.dart';
 import 'state/app_store.dart';
@@ -451,7 +450,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             title: 'Revisa y envía',
             message: FeatureFlags.paymentsEnabled
                 ? 'Verifica todo y finaliza la simulación.'
-                : 'Verifica todo y guarda tu cotización.',
+                : 'Verifica todo y envía tu cotización por WhatsApp.',
             imageAsset: 'assets/images/jashy_chibi_writing.webp',
           ),
           child: ReviewScreen(
@@ -468,12 +467,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             details: details,
             quoteId: quoteId,
             message: message,
-            onSharePdf: (sharePositionOrigin) => QuotePdfShareService.share(
-              quoteId: quoteId,
-              lines: lines,
-              details: details,
-              sharePositionOrigin: sharePositionOrigin,
-            ),
             onSendWhatsapp: () async {
               final number = store.storefrontSettings.normalizedWhatsappNumber;
               final uri = Uri.https('wa.me', '/$number', {'text': message});

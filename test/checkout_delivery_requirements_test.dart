@@ -2,7 +2,6 @@ import 'package:expresiones/models/coordination_details.dart';
 import 'package:expresiones/models/storefront_settings.dart';
 import 'package:expresiones/screens/coordination_screen.dart';
 import 'package:expresiones/screens/review_screen.dart';
-import 'package:expresiones/services/quote_pdf_share_service.dart';
 import 'package:expresiones/theme/app_theme.dart';
 import 'package:expresiones/widgets/shalom_embedded_map.dart';
 import 'package:flutter/material.dart';
@@ -307,10 +306,10 @@ void main() {
     expect(find.text('12:00 - 13:00'), findsOneWidget);
   });
 
-  testWidgets('la revisión comercial no muestra el pago de prueba', (
+  testWidgets('la revisión comercial solo permite enviar por WhatsApp', (
     tester,
   ) async {
-    var shared = false;
+    var sent = false;
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -319,20 +318,19 @@ void main() {
           details: CoordinationDetails(desiredDate: DateTime(2026, 11, 2)),
           quoteId: 'COT-TEST',
           message: 'Cotización de prueba',
-          onSharePdf: (_) async {
-            shared = true;
-            return QuotePdfShareOutcome.shared;
+          onSendWhatsapp: () async {
+            sent = true;
           },
-          onSendWhatsapp: () async {},
           onEditQuote: () {},
         ),
       ),
     );
     await tester.pump();
 
-    expect(find.text('Compartir cotización PDF'), findsOneWidget);
-    expect(find.text('Enviar mensaje por WhatsApp'), findsOneWidget);
-    expect(find.text('Guardar PDF'), findsOneWidget);
+    final sendButton = find.text('Enviar mensaje por WhatsApp');
+    expect(sendButton, findsOneWidget);
+    expect(find.text('Compartir cotización PDF'), findsNothing);
+    expect(find.text('Guardar PDF'), findsNothing);
     expect(find.text('Guardar Excel'), findsNothing);
     expect(find.text('Copiar mensaje'), findsNothing);
     expect(find.text('Continuar al pago de prueba'), findsNothing);
@@ -340,12 +338,10 @@ void main() {
     expect(find.text('Listo'), findsNothing);
     expect(find.textContaining('sin pagar'), findsNothing);
 
-    final shareButton = find.text('Compartir cotización PDF');
-    await tester.ensureVisible(shareButton);
-    await tester.tap(shareButton);
+    await tester.ensureVisible(sendButton);
+    await tester.tap(sendButton);
     await tester.pumpAndSettle();
-    expect(shared, isTrue);
-    expect(find.text('Cotización PDF compartida.'), findsOneWidget);
+    expect(sent, isTrue);
   });
 
   testWidgets(
