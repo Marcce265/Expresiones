@@ -4,13 +4,11 @@ import '../models/catalog_models.dart';
 import '../models/coordination_details.dart';
 import '../models/quote_line.dart';
 import '../models/storefront_settings.dart';
-import '../services/quote_pdf_share_service.dart';
 import '../services/quote_message.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
 import '../widgets/app_notice.dart';
 import '../widgets/breadcrumb_bar.dart';
-import '../widgets/quote_export_buttons.dart';
 import '../widgets/shalom_embedded_map.dart';
 import '../widgets/store_footer.dart';
 import 'quote_screen.dart';
@@ -22,7 +20,6 @@ class ReviewScreen extends StatefulWidget {
     required this.details,
     required this.quoteId,
     required this.message,
-    this.onSharePdf,
     this.onSendWhatsapp,
     required this.onEditQuote,
     this.onContinueToPayment,
@@ -35,8 +32,6 @@ class ReviewScreen extends StatefulWidget {
   final CoordinationDetails details;
   final String quoteId;
   final String message;
-  final Future<QuotePdfShareOutcome> Function(Rect sharePositionOrigin)?
-  onSharePdf;
   final Future<void> Function()? onSendWhatsapp;
   final VoidCallback onEditQuote;
   final VoidCallback? onContinueToPayment;
@@ -49,7 +44,6 @@ class ReviewScreen extends StatefulWidget {
 }
 
 class _ReviewScreenState extends State<ReviewScreen> {
-  bool _sharing = false;
   bool _sending = false;
 
   Future<void> _send() async {
@@ -60,49 +54,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
       await send();
     } catch (_) {
       if (mounted) {
-        _showNotice(
-          'No pudimos abrir WhatsApp. Puedes compartir o guardar el PDF.',
+        showAppNotice(
+          context,
+          'No pudimos abrir WhatsApp. Inténtalo nuevamente.',
           tone: AppNoticeTone.error,
         );
       }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
-  }
-
-  Future<void> _sharePdf(BuildContext buttonContext) async {
-    final share = widget.onSharePdf;
-    if (_sharing || share == null) return;
-    final box = buttonContext.findRenderObject() as RenderBox?;
-    final origin = box == null
-        ? Rect.zero
-        : box.localToGlobal(Offset.zero) & box.size;
-    setState(() => _sharing = true);
-    try {
-      final outcome = await share(origin);
-      if (!mounted || outcome == QuotePdfShareOutcome.dismissed) return;
-      _showNotice(
-        outcome == QuotePdfShareOutcome.shared
-            ? 'Cotización PDF compartida.'
-            : 'Tu navegador descargó la cotización PDF.',
-      );
-    } catch (_) {
-      if (mounted) {
-        _showNotice(
-          'No pudimos compartir el PDF. Usa Guardar PDF e inténtalo nuevamente.',
-          tone: AppNoticeTone.error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _sharing = false);
-    }
-  }
-
-  void _showNotice(
-    String message, {
-    AppNoticeTone tone = AppNoticeTone.success,
-  }) {
-    showAppNotice(context, message, tone: tone);
   }
 
   @override
@@ -147,11 +107,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     final sendPanel = _SendPanel(
                       quoteId: widget.quoteId,
                       message: widget.message,
-                      lines: widget.lines,
-                      details: widget.details,
-                      sharing: _sharing,
                       sending: _sending,
-                      onSharePdf: widget.onSharePdf == null ? null : _sharePdf,
                       onSend: widget.onSendWhatsapp == null ? null : _send,
                       onEdit: widget.onEditQuote,
                       onContinueToPayment: widget.onContinueToPayment,
@@ -333,11 +289,7 @@ class _SendPanel extends StatelessWidget {
   const _SendPanel({
     required this.quoteId,
     required this.message,
-    required this.lines,
-    required this.details,
-    required this.sharing,
     required this.sending,
-    required this.onSharePdf,
     required this.onSend,
     required this.onEdit,
     this.onContinueToPayment,
@@ -346,11 +298,7 @@ class _SendPanel extends StatelessWidget {
 
   final String quoteId;
   final String message;
-  final List<ResolvedQuoteLine> lines;
-  final CoordinationDetails details;
-  final bool sharing;
   final bool sending;
-  final Future<void> Function(BuildContext buttonContext)? onSharePdf;
   final VoidCallback? onSend;
   final VoidCallback onEdit;
   final VoidCallback? onContinueToPayment;
@@ -404,41 +352,13 @@ class _SendPanel extends StatelessWidget {
               ),
               const SizedBox(height: 10),
             ],
-            if (onSharePdf != null)
-              Builder(
-                builder: (buttonContext) => SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: sharing || sending
-                        ? null
-                        : () => onSharePdf!(buttonContext),
-                    icon: sharing
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.ios_share_rounded),
-                    label: Text(
-                      sharing ? 'Preparando PDF…' : 'Compartir cotización PDF',
-                    ),
-                  ),
-                ),
-              ),
-            if (onSharePdf != null && onSend != null)
-              const SizedBox(height: 10),
             if (onSend != null)
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: sharing || sending ? null : onSend,
+                child: FilledButton.icon(
+                  onPressed: sending ? null : onSend,
                   icon: const Icon(Icons.chat_outlined),
                   label: const Text('Enviar mensaje por WhatsApp'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.whatsapp,
-                  ),
                 ),
               ),
             if (onContinueToPayment != null) ...[
@@ -451,15 +371,6 @@ class _SendPanel extends StatelessWidget {
                 ),
               ),
             ],
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
-              child: Divider(),
-            ),
-            QuoteExportButtons(
-              quoteId: quoteId,
-              lines: lines,
-              details: details,
-            ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
