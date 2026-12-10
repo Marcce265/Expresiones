@@ -701,6 +701,14 @@ async function verifyAdminAvailability(base) {
     new URL('/api/admin/settings', base),
   );
   assert.equal(settings.status, 403);
+  const delivery = await waitForFunctionRoute(
+    new URL('/api/admin/settings?section=delivery', base),
+  );
+  assert.equal(delivery.status, 403);
+  assert.match(
+    delivery.headers.get('Content-Security-Policy') ?? '',
+    /frame-src 'none'/u,
+  );
   const encoder = await waitForFunctionRoute(
     new URL('/admin/imaging/webp_enc.wasm', base),
   );
