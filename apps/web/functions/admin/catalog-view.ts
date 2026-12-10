@@ -237,7 +237,8 @@ ${
     ? '<p class="note">Usa los botones para mover un producto dentro del módulo. Cada movimiento se guarda al pulsarlo.</p>'
     : `<form class="filters" method="get" action="${catalogPath}">${hidden('category', category)}
 ${input('q', 'Buscar por nombre, SKU o variante', query, 'type="search" maxlength="160"')}
-${select('status', 'Visibilidad', visibility, status)}${button('Buscar productos', 'filter')}</form>`
+${select('status', 'Visibilidad', visibility, status)}${button('Buscar productos', 'filter')}
+<span class="admin-catalog-count">${items.length} ${items.length === 1 ? 'producto' : 'productos'}</span></form>`
 }</div>
 ${
   items.length
