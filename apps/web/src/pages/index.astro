@@ -352,13 +352,17 @@ const customHero =
     template?.remove();
   }
 
-  const photography = new IntersectionObserver((entries, observer) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      loadPhoto(entry.target);
-      observer.unobserve(entry.target);
-    }
-  });
+  const photography = new IntersectionObserver(
+    (entries, observer) => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio < 0.3) continue;
+        loadPhoto(entry.target);
+        observer.unobserve(entry.target);
+        if (!client) refreshCatalog();
+      }
+    },
+    { threshold: 0.3 },
+  );
   for (const frame of document.querySelectorAll('.product-media'))
     photography.observe(frame);
 
@@ -415,27 +419,16 @@ const customHero =
         client = undefined;
       });
   }
-  const entries = new IntersectionObserver(([entry], observer) => {
-    if (!entry?.isIntersecting) return;
-    observer.disconnect();
-    refreshCatalog();
-  });
-  if (grid) entries.observe(grid);
   window.setTimeout(() => {
     if (!document.hidden) refreshCatalog();
   }, 8_000);
-  window.addEventListener('focus', () => {
-    if (client) refreshCatalog();
-  });
-  window.addEventListener('online', () => {
-    if (client) refreshCatalog();
-  });
-  document.addEventListener('visibilitychange', () => {
+  function refreshVisibleCatalog() {
     if (client && !document.hidden) refreshCatalog();
-  });
-  window.setInterval(() => {
-    if (client && !document.hidden) refreshCatalog();
-  }, 5_000);
+  }
+  window.addEventListener('focus', refreshVisibleCatalog);
+  window.addEventListener('online', refreshVisibleCatalog);
+  document.addEventListener('visibilitychange', refreshVisibleCatalog);
+  window.setInterval(refreshVisibleCatalog, 5_000);
 
   input?.form?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -460,9 +453,6 @@ const customHero =
       refreshCatalog();
       const query = link.dataset['query'] ?? '';
       if (input) input.value = query;
-      const openDialog =
-        document.querySelector<HTMLDialogElement>('dialog[open]');
-      openDialog?.close();
       pick({ query, category: link.dataset['filter'] ?? 'all' });
     }
   });
