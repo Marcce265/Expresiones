@@ -81,6 +81,7 @@ assert.ok(
 for (const name of [
   'controller.mjs',
   'panel.mjs',
+  'editors.mjs',
   'codec.mjs',
   'webp_enc.wasm',
   'webp_enc_simd.wasm',

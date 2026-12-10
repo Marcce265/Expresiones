@@ -29,6 +29,15 @@ const paths = {
   arrow: 'M4 12h15m-6-6 6 6-6 6',
   shield: 'M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z',
   close: 'm6 6 12 12M6 18 18 6',
+  photo: 'M3 6h5l2-2h4l2 2h5v14H3zM15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  trash: 'M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7',
+  up: 'm6 15 6-6 6 6',
+  down: 'm6 9 6 6 6-6',
+  pin: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Zm-4 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-10-6v6l4 2',
+  user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z',
+  truck: 'M3 6h11v11H3zm11 4h4l3 3v4h-7M8 18a2 2 0 1 1-4 0m16 0a2 2 0 1 1-4 0',
 } as const;
 export function icon(name: keyof typeof paths, size = 19) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
@@ -36,7 +45,7 @@ export function icon(name: keyof typeof paths, size = 19) {
 const nav = [
   ['Inicio', 'home', dashboardUrl],
   ['Catálogo', 'grid', catalog],
-  ['Carrito', 'bag', settings + 'checkout'],
+  ['Carrito', 'bag', settings + 'delivery'],
   ['Auditoría', 'history', settings + 'audit'],
 ] as const;
 

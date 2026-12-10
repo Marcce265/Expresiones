@@ -155,7 +155,7 @@ search.addEventListener('submit', (event) => {
     )
       ? 'capacity'
       : /\b(formulario|carrito|recojo|shalom)\b/u.test(query)
-        ? 'checkout'
+        ? 'delivery'
         : /\b(auditoria|historial)\b/u.test(query)
           ? 'audit'
           : null;

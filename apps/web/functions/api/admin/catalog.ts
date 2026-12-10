@@ -25,7 +25,7 @@ type Rpc = NonNullable<Awaited<ReturnType<typeof authorizeAdmin>>['rpc']>;
 const orderActions = ['first', 'up', 'down', 'last'];
 const stateActions = ['hide', 'restore', 'delete'];
 const editorActions =
-  /^(?:save|add-variant|remove-variant\.\d+|(?:add|remove)-tier\.(?:family|\d+)(?:\.\d+)?)$/u;
+  /^(?:save|add-variant|(?:remove|toggle|up|down)-variant\.\d{1,3}|move-variant\.\d{1,3}\.\d{1,3}|(?:add|remove)-tier\.(?:family|\d+)(?:\.\d+)?)$/u;
 const conflict =
   'Otra sesión cambió el catálogo. Abre la versión actual en otra pestaña y compara antes de guardar.';
 const notices = {
@@ -142,10 +142,31 @@ function changeDraft(draft: Draft, action: string) {
     return true;
   }
   const [kind, destination, index] = action.split('.');
+  const from = Number(destination);
+  const variant = draft.variants[from];
   if (kind === 'remove-variant') {
-    const variant = draft.variants[Number(destination)];
-    if (!variant || variant.values['reference']) return false;
-    draft.variants.splice(Number(destination), 1);
+    if (!variant) return false;
+    draft.variants.splice(from, 1);
+    return true;
+  }
+  if (kind === 'toggle-variant') {
+    if (!variant) return false;
+    variant.values['isActive'] =
+      variant.values['isActive'] === 'true' ? 'false' : 'true';
+    return true;
+  }
+  if (
+    kind === 'up-variant' ||
+    kind === 'down-variant' ||
+    kind === 'move-variant'
+  ) {
+    const to =
+      kind === 'move-variant'
+        ? Number(index)
+        : from + (kind === 'up-variant' ? -1 : 1);
+    if (!variant || !draft.variants[to] || from === to) return false;
+    draft.variants.splice(from, 1);
+    draft.variants.splice(to, 0, variant);
     return true;
   }
   const tiers =

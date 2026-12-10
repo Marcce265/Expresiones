@@ -455,3 +455,139 @@ describe('ajustes de la tienda', () => {
     expect(calendar).toContain('Quitar excepción 1');
   });
 });
+
+describe('entrega con ubicación y calendario', () => {
+  const settings = {
+    ...available,
+    data: {
+      ...available.data,
+      pickupLocation: {
+        name: 'Expresiones QA',
+        address: 'Dirección QA',
+        latitude: -12,
+        longitude: -75,
+      },
+    },
+  };
+  const schedule = {
+    version: available.version,
+    images: [],
+    data: {
+      deliveryWeekdays: { pickup: [3], shalom: [6] },
+      pickupTimeSlots: ['12:00 - 13:00', '14:00 - 15:00'],
+      pickupTimeSlotsByWeekday: { '7': ['11:00 - 12:00'] },
+    },
+  };
+  function mockDocuments(capacity = schedule) {
+    rpc.mockImplementation((name: string, args: { target: string }) =>
+      Promise.resolve(
+        Response.json(
+          name === 'admin_get_storefront_document_v1'
+            ? args.target === 'capacity'
+              ? capacity
+              : settings
+            : available.version + 1,
+        ),
+      ),
+    );
+  }
+  function deliveryForm(
+    action = 'save',
+    day = '3',
+    start = '12:00',
+    end = '15:00',
+  ) {
+    const result = form({
+      action,
+      count: '0',
+      address: 'Dirección QA',
+      name: 'Expresiones QA',
+      latitude: '-12',
+      longitude: '-75',
+      pickup: day,
+      shalom: '6',
+      from2: start,
+      to2: end,
+    });
+    return result;
+  }
+
+  it('habilita el marco solo en entrega, conserva tramos y publica ambos documentos con la misma revisión', async () => {
+    mockDocuments();
+    const response = await onRequestGet(args('delivery'));
+    expect(response.headers.get('Content-Security-Policy')).toContain(
+      'frame-src https://www.openstreetmap.org',
+    );
+    expect(await response.text()).toContain('Mapa del punto de recojo');
+    const saved = await onRequestPost(args('delivery', deliveryForm()));
+    expect(saved.status).toBe(303);
+    expect(rpc).toHaveBeenLastCalledWith('admin_save_delivery_v1', {
+      expected_version: 7,
+      settings_payload: {
+        pickupLocation: {
+          name: 'Expresiones QA',
+          address: 'Dirección QA',
+          latitude: -12,
+          longitude: -75,
+        },
+        checkoutFields: [],
+      },
+      schedule_payload: {
+        deliveryWeekdays: { pickup: [3], shalom: [6] },
+        pickupTimeSlotsByWeekday: {
+          '3': ['12:00 - 13:00', '14:00 - 15:00'],
+          '7': ['11:00 - 12:00'],
+        },
+      },
+    });
+  });
+
+  it('protege la revisión, valida los días y conserva el borrador a través de los errores', async () => {
+    mockDocuments({ ...schedule, version: schedule.version + 1 });
+    expect((await onRequestGet(args('delivery'))).status).toBe(409);
+    mockDocuments();
+    const invalid = deliveryForm('save', '9');
+    expect((await onRequestPost(args('delivery', invalid))).status).toBe(422);
+    const duplicate = deliveryForm();
+    duplicate.append('pickup', '3');
+    expect((await onRequestPost(args('delivery', duplicate))).status).toBe(422);
+    const missing = deliveryForm();
+    missing.delete('shalom');
+    expect((await onRequestPost(args('delivery', missing))).status).toBe(422);
+    const reversed = await onRequestPost(
+      args('delivery', deliveryForm('save', '3', '22:00', '10:00')),
+    );
+    expect(reversed.status).toBe(422);
+    const page = await reversed.text();
+    expect(page).toContain('name="from2" type="time" value="22:00"');
+    expect(page).toContain('Dirección QA');
+    const added = await onRequestPost(args('delivery', deliveryForm('add')));
+    expect(await added.text()).toContain('Campo nuevo');
+    expect(
+      rpc.mock.calls.every(
+        ([name]) => name === 'admin_get_storefront_document_v1',
+      ),
+    ).toBe(true);
+  });
+
+  it('reintenta sin publicar si falla el calendario y produce tramos completos y parciales', async () => {
+    rpc.mockResolvedValueOnce(Response.json(settings));
+    rpc.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    expect((await onRequestGet(args('delivery'))).status).toBe(503);
+    mockDocuments();
+    expect(
+      (
+        await onRequestPost(
+          args('delivery', deliveryForm('save', '3', '09:10', '11:40')),
+        )
+      ).status,
+    ).toBe(303);
+    expect(rpc.mock.lastCall?.[1]).toMatchObject({
+      schedule_payload: {
+        pickupTimeSlotsByWeekday: {
+          '3': ['09:10 - 10:10', '10:10 - 11:10', '11:10 - 11:40'],
+        },
+      },
+    });
+  });
+});

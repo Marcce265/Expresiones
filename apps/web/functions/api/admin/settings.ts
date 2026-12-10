@@ -4,6 +4,7 @@ import {
   blankException,
   blankSwitch,
   documentFor,
+  deliveryDocuments,
   readDraft,
   savedDraft,
   settingsSnapshot,
@@ -37,7 +38,10 @@ function revision(raw: string | null) {
 function draftAction(section: Section, draft: Draft, action: string) {
   if (section === 'settings') return false;
   if (action === 'add') {
-    if (section === 'checkout' && draft.fields.length < 40)
+    if (
+      (section === 'checkout' || section === 'delivery') &&
+      draft.fields.length < 40
+    )
       draft.fields.push(blankSwitch());
     else if (section === 'capacity' && draft.exceptions.length < 365)
       draft.exceptions.push(blankException());
@@ -47,13 +51,16 @@ function draftAction(section: Section, draft: Draft, action: string) {
   const operation = /^(remove|up|down)\.(\d{1,3})$/u.exec(action);
   if (!operation) return false;
   const index = Number(operation[2]);
-  const rows = section === 'checkout' ? draft.fields : draft.exceptions;
+  const rows =
+    section === 'checkout' || section === 'delivery'
+      ? draft.fields
+      : draft.exceptions;
   if (!rows[index]) return false;
   if (operation[1] === 'remove') {
     rows.splice(index, 1);
     return true;
   }
-  if (section !== 'checkout') return false;
+  if (section !== 'checkout' && section !== 'delivery') return false;
   const target = index + (operation[1] === 'up' ? -1 : 1);
   const item = draft.fields[index],
     adjacent = draft.fields[target];
@@ -139,7 +146,12 @@ async function handle(context: CatalogContext, post: boolean) {
     }
 
     const target = section === 'capacity' ? 'capacity' : 'settings';
-    const response = await rpc('admin_get_storefront_document_v1', { target });
+    const [response, schedule] = await Promise.all([
+      rpc('admin_get_storefront_document_v1', { target }),
+      section === 'delivery'
+        ? rpc('admin_get_storefront_document_v1', { target: 'capacity' })
+        : null,
+    ]);
     if (!response.ok)
       return rejected(response, (message = unavailable, status = 503) =>
         fail(message, status),
@@ -148,6 +160,18 @@ async function handle(context: CatalogContext, post: boolean) {
       await response.json(),
     );
     const draft = savedDraft(data);
+    if (schedule) {
+      if (!schedule.ok)
+        return rejected(schedule, (message = unavailable, status = 503) =>
+          fail(message, status),
+        );
+      const stored = settingsSnapshot.parse(await schedule.json());
+      if (stored.version !== version) return fail(conflict, 409);
+      const current = savedDraft(stored.data);
+      draft.slots = current.slots;
+      draft.weekdays = current.weekdays;
+      draft.weekdaySlots = current.weekdaySlots;
+    }
     const render = (rev: number, dirty: boolean, message = '', status = 200) =>
       page(
         settingsEditor(section, draft, images, rev, message, dirty, status),
@@ -157,6 +181,7 @@ async function handle(context: CatalogContext, post: boolean) {
         false,
         sections[section],
         active,
+        section === 'delivery',
       );
     if (!post)
       return render(
@@ -178,12 +203,18 @@ async function handle(context: CatalogContext, post: boolean) {
           ? retry()
           : retry('La acción del formulario no es válida.', 400);
       if (submitted !== version) return retry(conflict, 409);
-      const document = documentFor(section, draft);
-      const result = await rpc('admin_save_storefront_document_v1', {
-        target,
-        expected_version: submitted,
-        payload: document,
-      }).catch(() => null);
+      const result = await (
+        section === 'delivery'
+          ? rpc('admin_save_delivery_v1', {
+              expected_version: submitted,
+              ...deliveryDocuments(draft),
+            })
+          : rpc('admin_save_storefront_document_v1', {
+              target,
+              expected_version: submitted,
+              payload: documentFor(section, draft),
+            })
+      ).catch(() => null);
       if (!result) return retry(unavailable, 503);
       if (!result.ok) return rejected(result, retry);
       const headers = new Headers({

@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { icon } from './admin-shell';
+import { mapSource } from '../../src/lib/coordination/map';
 import {
   alert,
   area,
@@ -15,12 +16,14 @@ import {
   type auditRows,
   publicTextGroups,
   weekdays,
+  deliveryHours,
 } from './settings-fields';
 
 export const settingsPath = '/api/admin/settings';
 export const sections = {
   settings: 'Portada y contacto',
   checkout: 'Formulario de cotización',
+  delivery: 'Entrega y formulario',
   capacity: 'Calendario y capacidad',
   audit: 'Auditoría',
 } as const;
@@ -71,12 +74,12 @@ ${Object.entries(publicTextGroups)
   .join('')}`;
 }
 
-function checkout(draft: Draft) {
-  return `<p>Los campos adicionales aparecen después de los datos de contacto. El nombre, los apellidos, el teléfono y el DNI para Shalom se solicitan automáticamente.</p>
-${hidden('count', draft.fields.length)}
-${draft.fields
-  .map(
-    (field, i) => `<fieldset><legend>Campo ${i + 1}</legend><div class="grid">
+function checkoutFields(draft: Draft, cards: boolean) {
+  return (
+    hidden('count', draft.fields.length) +
+    draft.fields
+      .map((field, i) => {
+        const controls = `<div class="grid">
 ${input('id' + i, 'Identificador', field.id, 'maxlength="64" autocomplete="off"')}
 ${input('label' + i, 'Etiqueta', field.label, 'maxlength="120"')}
 ${input('hint' + i, 'Texto de ayuda', field.hint, 'maxlength="250"')}
@@ -103,10 +106,91 @@ ${select(
 )}
 </div><div class="checks">
 ${checkbox('enabled' + i, 'Visible', field.enabled)}${checkbox('required' + i, 'Obligatorio', field.required)}${checkbox('multiline' + i, 'Varias líneas', field.multiline)}
-</div><div class="actions">${button('Quitar campo ' + (i + 1), 'remove.' + i)}${button('Subir campo ' + (i + 1), 'up.' + i, { disabled: i === 0 })}${button('Bajar campo ' + (i + 1), 'down.' + i, { disabled: i === draft.fields.length - 1 })}</div></fieldset>`,
-  )
-  .join('')}
-<p class="editor-actions">${button('Añadir campo', 'add', { disabled: draft.fields.length >= 40 })}</p>`;
+</div><div class="actions">${button('Quitar campo ' + (i + 1), 'remove.' + i)}${button('Subir campo ' + (i + 1), 'up.' + i, { disabled: i === 0 })}${button('Bajar campo ' + (i + 1), 'down.' + i, { disabled: i === draft.fields.length - 1 })}</div>`;
+        const name = escape(field.label || 'Campo nuevo');
+        return cards
+          ? `<article class="delivery-field"><details${field.id ? '' : ' open'}><summary>
+        <span class="delivery-icon">${icon('user', 17)}</span><span><strong>${name}</strong><small>${field.scope === 'pickup' ? 'Solo recojo' : field.scope === 'shalom' ? 'Solo Shalom' : 'Recojo y Shalom'} · ${field.required ? 'Obligatorio' : 'Opcional'}</small></span></summary>${controls}</details></article>`
+          : `<fieldset><legend>Campo ${i + 1}</legend>${controls}</fieldset>`;
+      })
+      .join('')
+  );
+}
+
+function addField(draft: Draft, cards: boolean) {
+  return button(cards ? 'Agregar campo' : 'Añadir campo', 'add', {
+    disabled: draft.fields.length >= 40,
+    primary: cards,
+  });
+}
+
+function checkout(draft: Draft) {
+  return `<p>Los campos adicionales aparecen después de los datos de contacto. El nombre, los apellidos, el teléfono y el DNI para Shalom se solicitan automáticamente.</p>
+${checkoutFields(draft, false)}<p class="editor-actions">${addField(draft, false)}</p>`;
+}
+
+function delivery(draft: Draft) {
+  const latitude = Number(draft.location['latitude']);
+  const longitude = Number(draft.location['longitude']);
+  const hasPoint = Boolean(
+    draft.location['latitude'] &&
+    draft.location['longitude'] &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180,
+  );
+  const location = draft.location['name'] || 'Expresiones Eternas';
+  const address = draft.location['address'] || '';
+  const weekdayChips = (type: 'pickup' | 'shalom') =>
+    `<div class="delivery-days">${weekdays
+      .map((day, i) => {
+        const key = String(i + 1);
+        return `<label><input type="checkbox" name="${type}" value="${key}"${draft.weekdays[type].includes(key) ? ' checked' : ''}><span>${day}</span></label>`;
+      })
+      .join('')}</div>`;
+  const map = hasPoint
+    ? `<div class="delivery-map">
+    <iframe title="Mapa del punto de recojo" src="${escape(mapSource(latitude, longitude, 0.33))}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>
+    <div class="delivery-map-label">${icon('pin', 18)}<div><strong>${escape(location)}</strong><small data-map-address>${escape(address)}</small></div></div>
+  </div><div class="delivery-map-links"><a href="https://www.openstreetmap.org/?mlat=${latitude}&amp;mlon=${longitude}#map=17/${latitude}/${longitude}" target="_blank" rel="noopener noreferrer">Abrir mapa en OpenStreetMap</a>
+  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>`
+    : '<p class="delivery-map-unavailable">Completa las coordenadas y guarda para mostrar el punto de recojo.</p>';
+  return `<div class="delivery-top">
+    <section class="delivery-card" aria-labelledby="pickup-card-title">
+      <header class="delivery-title"><span class="delivery-icon">${icon('bag')}</span><div><h2 id="pickup-card-title">Recojo en Huancayo</h2><p>Esta ubicación aparecerá dentro del formulario.</p></div></header>
+      ${input('address', 'Dirección del local', address, 'maxlength="250"')}
+      ${map}
+      <details><summary>Nombre y coordenadas del local</summary><div class="grid">
+      ${input('name', 'Nombre del local', draft.location['name'], 'maxlength="250"')}
+      ${input('latitude', 'Latitud', draft.location['latitude'], 'inputmode="decimal"')}
+      ${input('longitude', 'Longitud', draft.location['longitude'], 'inputmode="decimal"')}</div></details>
+    </section>
+    <section class="delivery-card" aria-labelledby="delivery-days-title">
+      <header class="delivery-title"><span class="delivery-icon">${icon('calendar')}</span><div><h2 id="delivery-days-title">Días de entrega</h2><p>Se publican junto con este formulario.</p></div></header>
+      <h3>${icon('bag', 17)} Recojo en Huancayo</h3>${weekdayChips('pickup')}
+      <h3>${icon('clock', 17)} Horarios de atención</h3>
+      <p class="note">Configura desde qué hora hasta qué hora atiendes cada día.</p>
+      ${weekdays
+        .map((day, i) => {
+          const custom = draft.weekdaySlots[i]!;
+          const selected = draft.weekdays.pickup.includes(String(i + 1));
+          const [from, to] =
+            (selected && draft.deliveryRanges?.[i]) ||
+            deliveryHours(custom.enabled ? custom.slots : draft.slots);
+          return `<fieldset class="delivery-hours" data-pickup-day="${i + 1}"><legend>${day}</legend><div class="delivery-hours-inputs"><label><span class="visually-hidden">Inicio de recojo el ${day}</span><input name="from${i}" type="time" value="${escape(from)}"></label><span aria-hidden="true">–</span><label><span class="visually-hidden">Fin de recojo el ${day}</span><input name="to${i}" type="time" value="${escape(to)}"></label></div></fieldset>`;
+        })
+        .join('')}
+      <h3 class="delivery-shalom">${icon('truck', 17)} Envíos por Shalom</h3>${weekdayChips('shalom')}
+    </section></div>
+    <section class="delivery-card delivery-contact" aria-labelledby="delivery-contact-title">
+      <div class="delivery-contact-header"><header class="delivery-title"><span class="delivery-icon">${icon('user')}</span><div><h2 id="delivery-contact-title">Tus datos de contacto</h2><p>Los campos adicionales pueden dirigirse a recojo, Shalom o ambos.</p></div></header>${addField(draft, true)}</div>
+      <p>Campos del formulario</p>
+      <div class="delivery-fields">
+        ${['Nombre', 'Apellidos', 'Teléfono', 'DNI'].map((label) => `<article class="delivery-field delivery-builtin"><span class="delivery-icon">${icon('user', 17)}</span><div><strong>${label}</strong><small>${label === 'DNI' ? 'Solo Shalom · 8 dígitos' : 'Recojo y Shalom · Obligatorio'}</small></div><span class="delivery-fixed" aria-label="Siempre activo">✓</span></article>`).join('')}
+        ${checkoutFields(draft, true)}
+      </div>
+    </section>`;
 }
 
 function capacity(draft: Draft) {
@@ -158,13 +242,15 @@ export function settingsEditor(
   status: number,
 ) {
   return (
-    navigation(section) +
+    (section === 'delivery'
+      ? '<p class="panel-kicker">Carrito y coordinación</p><h1>Entrega y formulario</h1><p class="panel-description">Configura los datos que solicitarás, la ubicación del recojo y las fechas disponibles para cada forma de entrega.</p>'
+      : navigation(section)) +
     (status === 200 && message
       ? `<p class="message" role="status">${escape(message)}</p>`
       : alert(message)) +
-    `<form method="post" action="${escape(settingsLink(section))}" novalidate data-editor${dirty ? ' data-dirty' : ''}>
+    `<form method="post" action="${escape(settingsLink(section))}" novalidate data-editor${section === 'delivery' ? ' class="delivery-form"' : ''}${dirty ? ' data-dirty' : ''}>
 ${hidden('version', version)}
-${section === 'settings' ? publicContent(draft, images) : section === 'checkout' ? checkout(draft) : capacity(draft)}
+${section === 'settings' ? publicContent(draft, images) : section === 'checkout' ? checkout(draft) : section === 'delivery' ? delivery(draft) : capacity(draft)}
 <div class="actions editor-actions">${button('Publicar cambios', 'save', { primary: true })}</div></form>`
   );
 }

@@ -21,7 +21,7 @@ const shortcuts = [
   [
     'Carrito y entrega',
     'bag',
-    settings + 'checkout',
+    settings + 'delivery',
     'Configura formulario, ubicaciones, mapas y calendarios de entrega.',
   ],
   [
@@ -125,7 +125,7 @@ export function dashboardPage(
       <button type="button" data-open-cover>Editar portada</button>
       <a href="${catalog}">Buscar producto</a>
       <a href="${settings}capacity">Configurar fechas</a>
-      <a href="${settings}checkout">Formulario del carrito</a>
+      <a href="${settings}delivery">Formulario del carrito</a>
     </div>
     <p role="status" data-panel-note${saved ? '' : ' hidden'}>${saved ? 'Portada actualizada.' : ''}</p>
     <section class="panel-hero" aria-labelledby="panel-hero-title">

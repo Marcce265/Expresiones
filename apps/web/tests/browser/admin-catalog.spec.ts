@@ -64,7 +64,21 @@ async function fixture() {
         version,
         categories,
         items,
-        editor: existing ? { ...existing, image: 'fixture.webp' } : null,
+        editor: existing
+          ? {
+              ...existing,
+              image: 'fixture.webp',
+              variants: existing.variants.map((variant, i) => ({
+                ...variant,
+                reference:
+                  variant.reference ??
+                  (i === 0
+                    ? '123e4567-e89b-42d3-a456-426614174000'
+                    : '123e4567-e89b-42d3-a456-426614174001'),
+                image: 'fixture.webp',
+              })),
+            }
+          : null,
       };
       return Response.json(snapshot);
     }
@@ -177,8 +191,9 @@ test('admin crea, recarga, busca SKU de variante, oculta y restaura @e2e', async
     await base.getByLabel('Identificador (slug)').fill('papel-marfil');
     await base.getByLabel('Precio base (S/)').fill('9,25');
     await page.getByRole('button', { name: 'Añadir variante' }).click();
-    const variants = page.getByRole('group', { name: 'Variantes (1)' });
+    const variants = page.getByRole('region', { name: 'Variantes (1)' });
     await variants.getByLabel('Nombre', { exact: true }).fill('Liso');
+    await variants.getByText('Más opciones de Variante nueva').click();
     await variants.getByLabel('Identificador (slug)').fill('liso');
     await variants.getByLabel('SKU', { exact: true }).fill('ABC-202');
     await page.getByRole('button', { name: 'Guardar producto' }).click();
@@ -190,7 +205,6 @@ test('admin crea, recarga, busca SKU de variante, oculta y restaura @e2e', async
     await expect(photo).toHaveAttribute('src', '/media/catalog/fixture.webp');
     await page.reload();
     await expect(base.getByLabel('Precio base (S/)')).toHaveValue('9.25');
-    await variants.getByText('Liso · Visible', { exact: true }).click();
     await expect(variants.getByLabel('SKU', { exact: true })).toHaveValue(
       'ABC-202',
     );
@@ -207,6 +221,79 @@ test('admin crea, recarga, busca SKU de variante, oculta y restaura @e2e', async
     await expect(
       page.getByRole('link', { name: 'Editar Papel Márfil' }).locator('img'),
     ).toHaveAttribute('src', '/media/catalog/fixture.webp');
+  } finally {
+    server.close();
+  }
+});
+
+test('reordena por flechas y por arrastre, mantiene el borrador y guarda el orden @e2e', async ({
+  page,
+}, info) => {
+  const server = await fixture();
+  try {
+    await page.goto(server.url + '?view=new');
+    const base = page.getByRole('group', { name: 'Datos del producto' });
+    await base.getByLabel('Nombre', { exact: true }).fill('Cinta de prueba');
+    await base.getByLabel('Identificador (slug)').fill('cinta-prueba');
+    await base.getByLabel('Precio base (S/)').fill('10');
+    for (const name of ['Marfil', 'Rosa']) {
+      await page.getByRole('button', { name: 'Añadir variante' }).click();
+      const card = page.getByRole('region', {
+        name: 'Variante nueva',
+        exact: true,
+      });
+      await card.getByLabel('Nombre', { exact: true }).fill(name);
+      await card.getByText('Más opciones de Variante nueva').click();
+      await card.getByLabel('Identificador (slug)').fill(name.toLowerCase());
+      await card.getByText('Disponible', { exact: true }).click();
+    }
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Producto guardado.');
+    const cards = page.locator('[data-variant-card]');
+    await expect(cards.first()).toHaveAttribute('aria-label', 'Marfil');
+    await page.getByRole('button', { name: 'Subir Rosa' }).press('Enter');
+    await expect(cards.first()).toHaveAttribute('aria-label', 'Rosa');
+    await cards.first().getByLabel('SKU', { exact: true }).fill('ROSA-QA');
+    const grip = cards.first().locator('[data-variant-grip]');
+    if (info.project.use.hasTouch) {
+      await grip.evaluate((source) => {
+        const target = source
+          .closest('[data-variant-card]')
+          ?.nextElementSibling?.querySelector('[data-variant-grip]');
+        if (!target) throw new Error('Falta la variante de destino.');
+        const fire = (name: string, element: Element, stamp: number) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          const fingers = [{ clientX: x + width / 2, clientY: y + height / 2 }];
+          const event = new Event(name, { bubbles: true, cancelable: true });
+          Object.defineProperties(event, {
+            timeStamp: { value: stamp },
+            touches: { value: fingers },
+            changedTouches: { value: fingers },
+          });
+          source.dispatchEvent(event);
+        };
+        fire('touchstart', source, 100);
+        target.scrollIntoView({ block: 'center' });
+        fire('touchmove', target, 500);
+        fire('touchend', target, 510);
+      });
+    } else {
+      await grip.dragTo(cards.nth(1).locator('[data-variant-grip]'));
+    }
+    await expect(cards.first()).toHaveAttribute('aria-label', 'Marfil');
+    await expect(cards.nth(1).getByLabel('SKU', { exact: true })).toHaveValue(
+      'ROSA-QA',
+    );
+    await page.getByRole('button', { name: 'Ocultar Rosa' }).click();
+    await expect(cards.nth(1).getByText('Oculta en la tienda')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar producto' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Producto guardado.');
+    await page.reload();
+    await expect(cards.first()).toHaveAttribute('aria-label', 'Marfil');
+    await expect(cards.nth(1).getByText('Oculta en la tienda')).toBeVisible();
+    await page
+      .locator('[data-variant-grid]')
+      .screenshot({ path: info.outputPath('variantes.png') });
   } finally {
     server.close();
   }

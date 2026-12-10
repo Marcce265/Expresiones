@@ -7,6 +7,7 @@ await build({
   entryPoints: {
     controller: 'src/admin/imaging/controller.ts',
     panel: 'src/admin/imaging/panel.ts',
+    editors: 'src/admin/imaging/editors.ts',
     codec: 'src/admin/imaging/codec.ts',
   },
   bundle: true,

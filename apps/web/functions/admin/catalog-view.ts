@@ -72,13 +72,16 @@ export function page(
   images = false,
   title = 'Catálogo administrativo',
   section: AdminSection = 'grid',
+  map = false,
 ) {
   const nonce = crypto.randomUUID();
   const headers = new Headers({
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store, private',
     'Content-Security-Policy':
-      "default-src 'none'; base-uri 'self'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; form-action 'self'; style-src 'nonce-" +
+      "default-src 'none'; base-uri 'self'; frame-ancestors 'none'; frame-src " +
+      (map ? 'https://www.openstreetmap.org' : "'none'") +
+      "; object-src 'none'; form-action 'self'; style-src 'nonce-" +
       nonce +
       "' 'self'; font-src 'self'; script-src 'nonce-" +
       nonce +
@@ -97,6 +100,7 @@ export function page(
 <style nonce="${nonce}">${style}</style><link rel="stylesheet" href="/admin/panel.css"></head><body class="admin-panel">
 ${adminNavigation(section, null, status < 400)}
 <div class="panel-workspace"><main class="function-content" id="contenido" tabindex="-1">${content}</main></div>${editor ? `<script nonce="${nonce}">${warning}</script>` : ''}
+${editor ? `<script type="module" nonce="${nonce}" src="/admin/imaging/editors.mjs"></script>` : ''}
 ${images ? '<script type="module" src="/admin/imaging/controller.mjs"></script>' : ''}</body></html>`,
     { status, headers },
   );
@@ -261,12 +265,12 @@ ${
 }`;
 }
 
-function common(prefix: string, values: Values, variant = false) {
+function common(prefix: string, values: Values) {
   return `<div class="grid">
 ${input(prefix + 'name', 'Nombre', values['name'], 'required maxlength="160"')}
 ${input(prefix + 'id', 'Identificador (slug)', values['id'], 'required maxlength="160" pattern="[a-z0-9]+(-[a-z0-9]+)*"')}
 ${input(prefix + 'sku', 'SKU', values['sku'], 'maxlength="100"')}
-${input(prefix + (variant ? 'priceOverride' : 'basePrice'), variant ? 'Precio propio (S/)' : 'Precio base (S/)', values[variant ? 'priceOverride' : 'basePrice'], variant ? 'inputmode="decimal"' : 'inputmode="decimal" required')}
+${input(prefix + 'basePrice', 'Precio base (S/)', values['basePrice'], 'inputmode="decimal" required')}
 ${input(prefix + 'stock', 'Stock', values['stock'], 'inputmode="numeric"')}
 ${select(prefix + 'stockStatus', 'Disponibilidad', Object.entries(states), values['stockStatus'])}
 ${input(prefix + 'leadDays', 'Anticipación (días)', values['leadDays'], 'inputmode="numeric"')}
@@ -306,8 +310,14 @@ export function editor(
   const savedVariants = new Map(
     saved?.variants.map((variant) => [variant.reference, variant]),
   );
-  return `<p><a href="${escape(back)}">Volver al catálogo</a></p><h1>${reference ? 'Editar producto' : 'Nuevo producto'}</h1>
-${reference ? `<p>${escape(saved?.name ?? reference)}</p>` : ''}${alert(message)}
+  const heading = reference
+    ? `<dialog open data-product-editor class="product-editor-dialog" aria-labelledby="product-editor-heading">
+    <header class="product-editor-bar"><div><p class="panel-kicker">Editar en el catálogo</p>
+    <h1 id="product-editor-heading" tabindex="-1">${escape(saved?.name ?? reference)}</h1></div>
+    <a href="${escape(back)}" aria-label="Volver al catálogo" title="Cerrar editor" data-editor-close>${icon('close', 22)}</a></header>
+    <div class="product-editor-body">`
+    : `<p><a href="${escape(back)}">Volver al catálogo</a></p><h1>Nuevo producto</h1>`;
+  return `${heading}${alert(message)}
 <form method="post" action="${catalogPath}" novalidate data-editor${dirty ? ' data-dirty' : ''}>
 ${hidden('version', revision)}${hidden('reference', reference)}${hidden('v.count', draft.variants.length)}
 <div class="admin-editor-layout"><div><fieldset><legend>Datos del producto</legend>${common('f.', f)}
@@ -329,22 +339,62 @@ ${saved.image ? `<img src="${escape(saved.image)}" alt="Imagen guardada de ${esc
 ${dirty ? '' : `<a class="panel-outline" href="${escape(manageImage())}">${icon('edit', 16)} Cambiar imagen principal</a>`}</fieldset>`
       : ''
   }</div>
-<fieldset><legend>Variantes (${draft.variants.length})</legend>
+<section class="variant-workspace" aria-labelledby="variant-title">
+<header class="variant-heading"><h2 id="variant-title">Variantes (${draft.variants.length})</h2>
+<p>Arrastra la foto de una opción para cambiar su orden o usa las flechas.</p></header>
+<div class="variant-grid" data-variant-grid>
 ${draft.variants
   .map(({ values, tiers }, index) => {
     const prefix = 'v.' + index + '.';
-    const image = savedVariants.get(values['reference'] ?? null)?.image;
-    return `<details class="variant"${!values['name'] || dirty ? ' open' : ''}><summary>${image ? `<img class="admin-variant-media" src="${escape(image)}" alt="" width="84" height="84" loading="lazy" decoding="async">` : ''}${escape(values['name'] || 'Variante nueva')} · ${values['isActive'] === 'true' ? 'Visible' : 'Oculta'}</summary>
-${hidden(prefix + 'reference', values['reference'])}${common(prefix, values, true)}
-<div class="grid">${input(prefix + 'colorHex', 'Código de color', values['colorHex'], 'placeholder="#000000" maxlength="7"')}
-${area(prefix + 'attributes', 'Atributos de la variante (objeto JSON)', values['attributes'])}</div>
-${tierFields(prefix + 't.', tiers, String(index))}
-${saved && !dirty && values['reference'] ? `<p><a href="${escape(manageImage(values['id']))}">Cambiar imagen de ${escape(values['name'])}</a></p>` : ''}
-${values['reference'] ? '' : button('Quitar variante nueva', 'remove-variant.' + index, { formNoValidate: true })}</details>`;
+    const original = savedVariants.get(values['reference'] ?? null);
+    const image = original?.image;
+    const name = values['name'] || 'Variante nueva';
+    const action = (
+      label: string,
+      command: string,
+      symbol: Parameters<typeof icon>[0],
+      disabled = false,
+    ) =>
+      `<button type="submit" class="variant-icon" name="action" value="${command}.${index}" aria-label="${escape(label + ' ' + name)}" title="${escape(label)}" formnovalidate${disabled ? ' disabled' : ''}>${icon(symbol, 16)}</button>`;
+    return `<section class="variant-card" aria-label="${escape(name)}" data-variant-card="${index}">
+    <div class="variant-rail">
+      ${original && !dirty ? `<a class="variant-icon" href="${escape(manageImage(original.id))}" aria-label="Cambiar imagen de ${escape(name)}" title="Cambiar imagen">${icon('photo', 16)}</a>` : ''}
+      ${action(values['isActive'] === 'true' ? 'Ocultar' : 'Mostrar', 'toggle-variant', 'eye')}
+      ${action('Subir', 'up-variant', 'up', index === 0)}
+      ${action('Bajar', 'down-variant', 'down', index === draft.variants.length - 1)}
+      ${action('Retirar', 'remove-variant', 'trash')}
+    </div>
+    <div class="variant-frame" draggable="true" data-variant-grip>${image ? `<img src="${escape(image)}" alt="" width="250" height="250" loading="lazy" decoding="async" draggable="false">` : icon('photo', 30)}</div>
+    <div class="variant-data">${hidden(prefix + 'reference', values['reference'])}${hidden(prefix + 'isActive', values['isActive'])}
+    <div class="variant-inputs">${input(prefix + 'name', 'Nombre', values['name'], 'required maxlength="160"')}${input(prefix + 'sku', 'SKU', values['sku'], 'maxlength="100"')}</div>
+    <fieldset class="variant-stock"><legend>Disponibilidad</legend><div>
+    ${Object.entries(states)
+      .filter(
+        ([state]) =>
+          ['in_stock', 'low_stock', 'out_of_stock'].includes(state) ||
+          state === values['stockStatus'],
+      )
+      .map(
+        ([value, label]) =>
+          `<label><input type="radio" name="${prefix}stockStatus" value="${value}"${values['stockStatus'] === value ? ' checked' : ''}><span>${label}</span></label>`,
+      )
+      .join('')}
+    </div></fieldset>
+    ${values['isActive'] === 'true' ? '' : '<p class="note">Oculta en la tienda</p>'}
+    <details><summary>Más opciones de ${escape(name)}</summary><div class="grid">
+    ${input(prefix + 'id', 'Identificador (slug)', values['id'], 'required maxlength="160" pattern="[a-z0-9]+(-[a-z0-9]+)*"')}
+    ${input(prefix + 'priceOverride', 'Precio propio (S/)', values['priceOverride'], 'inputmode="decimal"')}
+    ${input(prefix + 'stock', 'Stock', values['stock'], 'inputmode="numeric"')}
+    ${input(prefix + 'leadDays', 'Anticipación (días)', values['leadDays'], 'inputmode="numeric"')}
+    ${input(prefix + 'productionPoints', 'Puntos de preparación', values['productionPoints'], 'inputmode="numeric"')}
+    ${input(prefix + 'colorHex', 'Código de color', values['colorHex'], 'placeholder="#000000" maxlength="7"')}
+    ${area(prefix + 'attributes', 'Atributos de la variante (objeto JSON)', values['attributes'])}
+    ${check(prefix + 'priceIsEstimate', 'Precio referencial', values['priceIsEstimate'])}</div>
+    ${tierFields(prefix + 't.', tiers, String(index))}</details></div></section>`;
   })
-  .join(
-    '',
-  )}${button('Añadir variante', 'add-variant', { formNoValidate: true })}</fieldset>
+  .join('')}
+</div><button type="submit" name="action" value="" hidden data-drop-submit formnovalidate></button>
+<p class="editor-actions">${button('Añadir variante', 'add-variant', { formNoValidate: true })}</p></section>
 <div class="actions editor-actions">${button('Guardar producto', 'save', { primary: true })}<a href="${escape(back)}">Cancelar edición</a></div>
 </form>
 ${
@@ -360,5 +410,5 @@ ${
 ${input('confirmation', 'Identificador para confirmar', '', 'required autocomplete="off"')}${button('Eliminar producto definitivamente', 'delete')}</form></details>`
 }</fieldset>`
     : ''
-}`;
+}${reference ? '</div></dialog>' : ''}`;
 }
