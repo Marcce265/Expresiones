@@ -178,6 +178,11 @@
     text-size-adjust: 100%;
   }
 
+  .storefront-page:has(> .catalog-detail) .breadcrumbs {
+    font-size: max(16px, 1rem);
+    line-height: 1.5;
+  }
+
   [data-product-options] :is(select, textarea, input) {
     /* iOS zooms when a smaller form control receives focus. */
     font-size: max(16px, 1em);
