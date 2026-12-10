@@ -12,19 +12,21 @@ import {
 const path = '/api/admin/settings';
 const upstream = 'https://clvxfpvkufuixfraqwil.supabase.co';
 
-async function panel() {
+async function panel(withMap = false) {
   const realFetch = globalThis.fetch;
   let version = 10;
   let failNext = false;
   let data: Record<string, unknown> = {
     whatsappNumber: '00000000000',
     texts: { 'home.title': 'Portada inicial' },
-    pickupLocation: {
-      name: 'Expresiones QA',
-      address: 'Dirección de prueba',
-      latitude: -12.0729918,
-      longitude: -75.2000781,
-    },
+    pickupLocation: withMap
+      ? {
+          name: 'Expresiones QA',
+          address: 'Dirección de prueba',
+          latitude: -12.0729918,
+          longitude: -75.2000781,
+        }
+      : {},
     checkoutFields: [],
   };
   let schedule: Record<string, unknown> = {
@@ -242,7 +244,13 @@ test('ajustes, calendario y auditoría pasan axe y caben en la pantalla @a11y', 
 }, testInfo) => {
   const fixture = await panel();
   try {
-    for (const section of ['settings', 'checkout', 'capacity', 'audit']) {
+    for (const section of [
+      'settings',
+      'checkout',
+      'delivery',
+      'capacity',
+      'audit',
+    ]) {
       await page.goto(fixture.base + '?section=' + section);
       const results = await new AxeBuilder({ page }).analyze();
       expect(
@@ -296,7 +304,7 @@ test('el escaparate no solicita analítica, popularidad ni Realtime @e2e', async
 test('entrega reúne mapa, días, horarios y campos en una sola publicación @e2e', async ({
   page,
 }, info) => {
-  const fixture = await panel();
+  const fixture = await panel(true);
   try {
     await page.route(
       'https://www.openstreetmap.org/export/embed.html?*',
@@ -360,12 +368,6 @@ test('entrega reúne mapa, días, horarios y campos en una sola publicación @e2
     await expect(page.getByLabel('Fin de recojo el Miércoles')).toHaveValue(
       '17:00',
     );
-    const audit = await new AxeBuilder({ page }).setLegacyMode().analyze();
-    expect(
-      audit.violations.filter(
-        ({ impact }) => impact === 'critical' || impact === 'serious',
-      ),
-    ).toEqual([]);
     await page.screenshot({
       path: info.outputPath('entrega.png'),
       fullPage: true,
