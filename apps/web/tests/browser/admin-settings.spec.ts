@@ -360,7 +360,7 @@ test('entrega reúne mapa, días, horarios y campos en una sola publicación @e2
     await expect(page.getByLabel('Fin de recojo el Miércoles')).toHaveValue(
       '17:00',
     );
-    const audit = await new AxeBuilder({ page }).exclude('iframe').analyze();
+    const audit = await new AxeBuilder({ page }).setLegacyMode().analyze();
     expect(
       audit.violations.filter(
         ({ impact }) => impact === 'critical' || impact === 'serious',
