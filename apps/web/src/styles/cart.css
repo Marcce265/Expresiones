@@ -9,10 +9,6 @@
   max-inline-size: 32rem;
   text-align: center;
 }
-.cart-workspace:has(> a[href='/catalogo/']) > h2 {
-  color: var(--muted);
-  font-size: 0.88rem;
-}
 .cart-workspace:has(> a[href='/catalogo/']) > p:not([class]) {
   font: 500 1.7rem/1.2 var(--display);
 }
@@ -21,8 +17,37 @@
   color: var(--muted);
   font-size: 0.9rem;
 }
-.storefront-page:has(.cart-workspace > a[href='/catalogo/']) {
+.storefront-page:has(.cart-empty-icon):has(
+    .cart-workspace > a[href='/catalogo/']
+  ) {
   min-block-size: 71svh;
+}
+.cart-empty-icon {
+  display: none;
+}
+.cart-empty-icon:has(~ .cart-workspace > a[href='/catalogo/']),
+.cart-empty-icon:has(~ astro-island .cart-workspace > a[href='/catalogo/']) {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  margin: 36px auto 0;
+  border-radius: 50%;
+  background: var(--pink);
+}
+.storefront-page:has(.cart-empty-icon)
+  .cart-workspace:has(> a[href='/catalogo/']) {
+  margin-block-start: 12px;
+}
+.storefront-page:has(.cart-empty-icon)
+  .cart-workspace:has(> a[href='/catalogo/'])
+  > h2:not(:focus) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
 .cart-feedback:not(:empty) {
   margin-block: 0.75rem;

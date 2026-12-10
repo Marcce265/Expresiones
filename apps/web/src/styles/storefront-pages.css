@@ -3,7 +3,9 @@
   min-height: 50vh;
 }
 
-.storefront-page:has(> [data-order-copy], > #coordination, > #quote-review) {
+.storefront-page:has(> [data-order-copy], > #coordination, > #quote-review):not(
+    :has(.cart-empty-icon):has(.cart-workspace > a[href='/catalogo/'])
+  ) {
   min-block-size: 100svh;
 }
 

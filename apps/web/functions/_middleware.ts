@@ -6,6 +6,7 @@ import { publicCards } from './storefront-cards';
 import { withSecurityHeaders } from './security-headers';
 import { escape } from './admin/admin-shell';
 import { homeTitleParts } from '../src/lib/catalog/home-title';
+import { emptyCartCopy } from '../src/lib/cart/presentation';
 
 const editedPages = new Set([
   '/',
@@ -78,7 +79,14 @@ function applySnapshot(
               key.startsWith('quote.') && typeof text === 'string',
           ),
         );
-        element.setAttribute('data-order-copy', JSON.stringify(cartCopy));
+        element.setAttribute(
+          'data-order-copy',
+          JSON.stringify(
+            url.pathname === '/carrito/'
+              ? { ...emptyCartCopy, ...cartCopy }
+              : cartCopy,
+          ),
+        );
       },
     })
     .on('[data-store-brand]', {

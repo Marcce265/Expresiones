@@ -74,6 +74,7 @@ test('carrito combina variantes por familia, persiste y funciona con teclado @e2
   await other.getByRole('button', { name: 'Vaciar carrito' }).press('Enter');
   await dialog.getByRole('button', { name: 'Vaciar carrito' }).press('Enter');
   await expect(page.getByText('Tu carrito está vacío.')).toBeVisible();
+  await expect(other.getByText('Tu cotización está vacía')).toBeVisible();
   await expect(page.locator('[data-cart-badge]:visible')).toHaveCount(0);
 });
 
@@ -194,7 +195,7 @@ test('el JSON corrupto se recupera y el carrito operativo pasa axe @a11y', async
     route.fulfill({ json: published }),
   );
   await page.goto('/carrito/');
-  await expect(page.getByText('Tu carrito está vacío.')).toBeVisible();
+  await expect(page.getByText('Tu cotización está vacía')).toBeVisible();
   await page.goto(ribbon);
   await page.getByRole('button', { name: 'Añadir al carrito' }).click();
   await page.getByRole('link', { name: 'Ir al carrito' }).click();

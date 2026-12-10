@@ -1,6 +1,8 @@
 ---
 import PublicPage from './PublicPage.astro';
+import Icon from './Icon.astro';
 import CartWorkspace from './CartWorkspace.svelte';
+import { emptyCartCopy } from '../../lib/cart/presentation';
 import '../../styles/cart.css';
 
 interface Props {
@@ -26,7 +28,15 @@ const { title, description } = pages[step];
   path={`/${step}/`}
   privatePage
 >
-  <div data-order-copy="{}" hidden></div>
+  <div
+    data-order-copy={JSON.stringify(step === 'carrito' ? emptyCartCopy : {})}
+    hidden
+  ></div>
+  {step === 'carrito' && (
+    <span class="cart-empty-icon">
+      <Icon name="box" size={24} />
+    </span>
+  )}
   <CartWorkspace client:only="svelte" mode={step}>
     <p slot="fallback">Cargando el carrito…</p>
   </CartWorkspace>
