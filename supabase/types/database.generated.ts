@@ -597,6 +597,14 @@ export type Database = {
         Args: { batch_id: string; copy: Json; expected_version: number };
         Returns: number;
       };
+      admin_save_delivery_v1: {
+        Args: {
+          expected_version: number;
+          schedule_payload: Json;
+          settings_payload: Json;
+        };
+        Returns: number;
+      };
       admin_save_storefront_document_v1: {
         Args: { expected_version: number; payload: Json; target: string };
         Returns: number;
