@@ -42,6 +42,13 @@ function request(body?: FormData, requestOrigin = new URL(url).origin) {
   };
 }
 
+function pageRequest(query = 'view=panel', headers: HeadersInit = {}) {
+  return {
+    ...request(),
+    request: new Request(url + '?' + query, { headers }),
+  };
+}
+
 function form(file?: Blob) {
   const data = new FormData();
   data.set('version', '17');
@@ -141,4 +148,149 @@ it('recupera una confirmación ambigua sin retirar la imagen publicada', async (
   expect(await response.json()).toMatchObject({
     cover: { image: '/media/catalog/' + upload.mock.calls[0]?.[0] },
   });
+});
+
+it('protege el HTML, muestra el resultado y escapa la portada y la cuenta', async () => {
+  authorize.mockResolvedValueOnce({ status: 401, cookies: ['local=expired'] });
+  const redirect = await onRequestGet(pageRequest());
+  expect(redirect.status).toBe(303);
+  expect(redirect.headers.get('Location')).toBe('/admin/');
+  expect(redirect.headers.get('Set-Cookie')).toBe('local=expired');
+  expect(
+    (
+      await onRequestGet(
+        pageRequest('view=panel', { 'sec-fetch-site': 'cross-site' }),
+      )
+    ).status,
+  ).toBe(403);
+  rpc.mockResolvedValueOnce(
+    Response.json({
+      ...snapshot,
+      productCount: 1,
+      cover: {
+        title: '<img src=external>',
+        image: 'assets/images/catalog_hero.jpg',
+      },
+    }),
+  );
+  const response = await onRequestGet(
+    pageRequest('view=panel&saved=1&edit=cover'),
+  );
+  const html = await response.text();
+  expect(response.headers.get('Content-Security-Policy')).toContain(
+    "frame-ancestors 'none'",
+  );
+  expect(html).toContain('1 producto.');
+  expect(html).toContain('Portada actualizada.');
+  expect(html).toContain('data-show');
+  expect(html).toContain('/admin/panel-hero.webp');
+  expect(html).toContain('&lt;img src=external&gt;');
+  expect(html).not.toContain('<img src=external>');
+  const plain = await (await onRequestGet(pageRequest())).text();
+  expect(plain).toContain('/media/catalog/fotos/la%20portada.webp');
+  expect(plain).toContain('34 productos.');
+});
+
+it('informa una interrupción temporal sin entregar un documento incompleto', async () => {
+  authorize.mockResolvedValueOnce({ status: 503, cookies: [] });
+  const unavailable = await onRequestGet(request());
+  expect(unavailable.status).toBe(503);
+  expect(await unavailable.json()).toEqual({
+    message: 'No se pudo conectar con el panel. Inténtalo otra vez.',
+  });
+  rpc.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  expect((await onRequestGet(request())).status).toBe(503);
+});
+
+it('valida el cuerpo, la revisión y la pausa de subidas antes de escribir', async () => {
+  const { request: raw, ...context } = request(form());
+  const headers = new Headers(raw.headers);
+  headers.set('Content-Length', String(9 * 1024 * 1024));
+  expect(
+    (
+      await onRequestPost({
+        ...context,
+        request: new Request(raw, { headers }),
+      })
+    ).status,
+  ).toBe(413);
+  const rawPost = (type: string, body: string) =>
+    new Request(url, {
+      method: 'POST',
+      headers: { Origin: new URL(url).origin, 'Content-Type': type },
+      body,
+    });
+  expect(
+    (
+      await onRequestPost({
+        ...context,
+        request: rawPost('application/json', '{}'),
+      })
+    ).status,
+  ).toBe(415);
+  expect(
+    (
+      await onRequestPost({
+        ...context,
+        request: rawPost('multipart/form-data; boundary=test', 'invalid'),
+      })
+    ).status,
+  ).toBe(400);
+  for (const value of ['', 'NaN', '0', '99999999999999999999999']) {
+    const invalid = form();
+    invalid.set('version', value);
+    expect((await onRequestPost(request(invalid))).status).toBe(422);
+  }
+  const missing = form();
+  missing.delete('version');
+  expect((await onRequestPost(request(missing))).status).toBe(422);
+  const blank = form();
+  blank.set('title', ' ');
+  expect((await onRequestPost(request(blank))).status).toBe(422);
+  const empty = form(new Blob([], { type: 'image/webp' }));
+  expect((await onRequestPost(request(empty))).status).toBe(413);
+  const oversize = form(
+    new Blob([new Uint8Array(8 * 1024 * 1024 + 1)], { type: 'image/webp' }),
+  );
+  expect((await onRequestPost(request(oversize))).status).toBe(413);
+  expect(
+    (
+      await onRequestPost({
+        ...request(form(image())),
+        env: { CATALOG_PAUSE_UPLOADS: '1' },
+      })
+    ).status,
+  ).toBe(503);
+  expect(rpc).not.toHaveBeenCalled();
+  expect(upload).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['42501', 403],
+  ['22023', 422],
+  ['otro', 502],
+])('traduce un rechazo %s al estado %s', async (code, status) => {
+  rpc.mockResolvedValueOnce(Response.json({ code }, { status: 400 }));
+  expect((await onRequestPost(request(form()))).status).toBe(status);
+});
+
+it.each([
+  [413, 507],
+  [507, 507],
+  [503, 502],
+])('cancela una reserva al recibir %s de Storage', async (upstream, status) => {
+  upload.mockResolvedValueOnce(new Response(null, { status: upstream }));
+  expect((await onRequestPost(request(form(image())))).status).toBe(status);
+  expect(remove).toHaveBeenCalledOnce();
+});
+
+it('rechaza una reserva no confirmada y publica cambios cuando se confirma el lote', async () => {
+  rpc.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  expect((await onRequestPost(request(form(image())))).status).toBe(503);
+  rpc.mockResolvedValueOnce(Response.json(false));
+  expect((await onRequestPost(request(form(image())))).status).toBe(503);
+  expect(upload).not.toHaveBeenCalled();
+  expect((await onRequestPost(request(form(image())))).status).toBe(200);
+  expect(upload).toHaveBeenCalledOnce();
+  expect(remove).not.toHaveBeenCalled();
 });
