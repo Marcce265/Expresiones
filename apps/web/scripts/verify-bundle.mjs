@@ -80,6 +80,7 @@ assert.ok(
 
 for (const name of [
   'controller.mjs',
+  'panel.mjs',
   'codec.mjs',
   'webp_enc.wasm',
   'webp_enc_simd.wasm',
@@ -122,6 +123,7 @@ for (const route of [
   '/api/catalog',
   '/api/coordination',
   '/api/admin/session',
+  '/api/admin/dashboard',
   '/api/admin/catalog',
   '/api/admin/images',
   '/api/admin/settings',

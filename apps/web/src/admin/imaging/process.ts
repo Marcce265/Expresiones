@@ -54,6 +54,25 @@ export async function prepareImages(
   file: File,
   encode: Encoder = compatibleEncoder,
 ) {
+  return withDerivatives(file, encode, async (derivative) => ({
+    detail: await derivative(detailEdge, 0.88),
+    thumbnail: await derivative(thumbnailEdge, 0.82),
+  }));
+}
+
+export async function prepareCoverImage(file: File) {
+  return withDerivatives(file, compatibleEncoder, (derivative) =>
+    derivative(detailEdge, 0.88),
+  );
+}
+
+async function withDerivatives<Result>(
+  file: File,
+  encode: Encoder,
+  create: (
+    derivative: (edge: number, quality: number) => Promise<Blob>,
+  ) => Promise<Result>,
+): Promise<Result> {
   if (!file.size || file.size > maxImageBytes)
     throw new Error('Selecciona una imagen no vacía de hasta 8 MiB.');
   inspectImage(new Uint8Array(await file.arrayBuffer()), file.type);
@@ -77,9 +96,7 @@ export async function prepareImages(
       inspectImage(new Uint8Array(await blob.arrayBuffer()), blob.type, edge);
       return blob;
     }
-    const detail = await derivative(detailEdge, 0.88);
-    const thumbnail = await derivative(thumbnailEdge, 0.82);
-    return { detail, thumbnail };
+    return await create(derivative);
   } finally {
     canvas.width = canvas.height = 1;
     close();

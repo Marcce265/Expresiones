@@ -143,6 +143,16 @@ jobs:
             echo "select 1 / (to_regprocedure('public.admin_list_audit_v1(bigint)') is null)::int;"
             echo 'rollback;'
           } | psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres
+      - name: Ensayar rollback del tablero y la portada
+        env:
+          PGPASSWORD: postgres
+        run: |
+          {
+            echo 'begin;'
+            cat scripts/supabase/fase19-rollback-portada.sql
+            echo "select 1 / (to_regprocedure('public.admin_save_cover_v1(bigint,jsonb,text)') is null and to_regprocedure('public.admin_get_dashboard_v1()') is null)::int;"
+            echo 'rollback;'
+          } | psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres
       - run: supabase db lint --local --schema public,storefront_private --level error --fail-on error
       - run: node scripts/supabase/fase3-snapshot-benchmark.mjs
       - name: Comprobar tipos TypeScript generados desde PostgreSQL local

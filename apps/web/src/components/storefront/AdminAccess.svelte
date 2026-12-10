@@ -30,6 +30,12 @@
         const next = (await result.json()) as Session;
         if (next.step) {
           if (!command && next.step === 'enroll' && session.secret) return;
+          if (
+            next.step === 'ready' &&
+            new URLSearchParams(location.search).get('view') !== 'cuenta'
+          ) {
+            location.replace('/api/admin/dashboard?view=panel');
+          }
           session = next;
         } else if (!command || result.status >= 500) {
           session = { step: 'login' };
@@ -252,7 +258,7 @@
   {:else}
     {#if session.step === 'ready'}
       <h2>Sesión administrativa verificada</h2>
-      <a href="/api/admin/catalog">Ver catálogo</a>
+      <a href="/api/admin/dashboard?view=panel">Volver al panel</a>
       <details>
         <summary>Cambiar contraseña</summary>
         <form method="dialog" onsubmit={formAction}>

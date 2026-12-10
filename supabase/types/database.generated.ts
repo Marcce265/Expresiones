@@ -565,6 +565,7 @@ export type Database = {
         Returns: Json;
       };
       admin_get_catalog_v1: { Args: { family_slug: string }; Returns: Json };
+      admin_get_dashboard_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_get_storefront_document_v1: {
         Args: { target: string };
         Returns: Json;
@@ -588,6 +589,10 @@ export type Database = {
           id: string;
           slug: string;
         }[];
+      };
+      admin_save_cover_v1: {
+        Args: { batch_id: string; copy: Json; expected_version: number };
+        Returns: number;
       };
       admin_save_storefront_document_v1: {
         Args: { expected_version: number; payload: Json; target: string };

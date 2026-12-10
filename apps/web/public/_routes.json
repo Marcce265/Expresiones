@@ -12,6 +12,7 @@
     "/api/consent",
     "/api/catalog",
     "/api/admin/session",
+    "/api/admin/dashboard",
     "/api/admin/catalog",
     "/api/admin/images",
     "/api/admin/settings",
