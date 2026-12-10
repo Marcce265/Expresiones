@@ -104,6 +104,14 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
         y: frame.y - pageContent.y,
         width: frame.width,
         height: frame.height,
+        headingHeight: element
+          .closest('.storefront-page')!
+          .querySelector('h1')!
+          .getBoundingClientRect().height,
+        breadcrumbHeight: element
+          .closest('.storefront-page')!
+          .querySelector('.breadcrumbs')!
+          .getBoundingClientRect().height,
       };
     });
   const frame = await measureFrame();
