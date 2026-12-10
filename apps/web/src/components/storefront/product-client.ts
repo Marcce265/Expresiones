@@ -13,7 +13,6 @@ const label = details?.querySelector<HTMLElement>('[data-product-label]');
 const family = details?.querySelector('[data-product-family]');
 const description = details?.querySelector('[data-product-description]');
 const descriptionPanel = description?.parentElement;
-const retired = document.querySelector<HTMLElement>('[data-retired-product]');
 
 if (raw && details && controls && figure && label) {
   const product: unknown = JSON.parse(raw);
@@ -101,9 +100,15 @@ if (raw && details && controls && figure && label) {
             if (!catalog.products) return;
             version = catalog.version;
             details.hidden = !incoming;
-            if (retired) retired.hidden = !!incoming;
-            if (!incoming) return;
-            if (family) family.textContent = incoming.name;
+            if (!incoming) {
+              label.textContent = 'Producto no disponible';
+              details.before(label);
+              return;
+            }
+            if (family) {
+              family.textContent = incoming.name;
+              if (!details.contains(label)) family.after(label);
+            }
             if (description) description.textContent = incoming.description;
             if (descriptionPanel)
               descriptionPanel.hidden = !incoming.description;

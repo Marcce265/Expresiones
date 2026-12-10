@@ -216,12 +216,13 @@ button:not(:disabled) {
   border-radius: var(--radius-control);
   color: var(--ink);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 400;
   font-size: 0.9rem;
 }
 .panel-rail nav a[aria-current] {
   background: var(--ink);
   color: var(--surface);
+  font-weight: 600;
 }
 .panel-protected {
   margin-top: auto;
@@ -306,7 +307,7 @@ button:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 12px 0 26px;
+  margin: 12px 0 24px;
 }
 .panel-chips > *,
 .panel-outline {
@@ -341,6 +342,9 @@ button:not(:disabled) {
 .panel-hero-copy {
   align-self: center;
   padding: 28px 30px;
+}
+.panel-hero-copy .panel-description {
+  max-inline-size: 450px;
 }
 .panel-hero-copy .panel-outline {
   margin-top: 17px;
