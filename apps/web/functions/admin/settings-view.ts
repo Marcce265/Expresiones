@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { icon } from './admin-shell';
 import {
   alert,
   area,
@@ -176,22 +177,28 @@ const auditDate = new Intl.DateTimeFormat('es-PE', {
 export function auditView(rows: z.infer<typeof auditRows>, before?: number) {
   const items = rows.slice(0, 25);
   const last = items.at(-1);
-  return (
-    navigation('audit') +
-    (items.length
-      ? `<div class="table audit-table"><table><caption>Cambios del panel. Hora de Lima.</caption>
-<thead><tr><th scope="col">Fecha</th><th scope="col">Acción</th><th scope="col">Recurso</th><th scope="col">Administrador</th><th scope="col">Secciones</th></tr></thead>
-<tbody>${items
-          .map(
-            (
-              row,
-            ) => `<tr><th scope="row"><time datetime="${escape(row.created_at)}">${escape(auditDate.format(new Date(row.created_at)))}</time></th>
-<td>${{ create: 'Creación', update: 'Edición', delete: 'Eliminación' }[row.action]}</td><td>${escape(row.resource_label)}</td>
-<td>${escape(row.actor_email ?? 'Cuenta administrativa')}</td><td>${escape(row.changed_sections.join(', '))}</td></tr>`,
-          )
-          .join('')}</tbody></table></div>`
-      : '<p>Aún no hay cambios registrados en esta página.</p>') +
-    `<nav aria-label="Páginas de auditoría">${before ? `<a href="${settingsLink('audit')}">Volver a los cambios recientes</a>` : ''}
+  return `<div class="audit-content">
+<div class="audit-heading"><div><p class="panel-kicker">Seguridad y control</p>
+<h1>Historial administrativo</h1><p class="panel-description">Revisa los últimos cambios realizados en el catálogo y la configuración de la tienda.</p></div>
+<a class="panel-outline" href="${settingsLink('audit')}">${icon('history', 17)} Actualizar</a></div>
+<p class="audit-notice">${icon('shield', 20)} El historial es de solo lectura y las fechas se muestran en hora de Lima.</p>
+${
+  items.length
+    ? `<ul class="audit-history" aria-label="Cambios del panel">${items
+        .map(
+          (row) => `<li><span class="audit-icon">${icon('edit')}</span>
+<div><strong>${{ create: 'Creó', update: 'Actualizó', delete: 'Eliminó' }[row.action]} ${escape(row.resource_label)}</strong>
+<small>${escape(row.actor_email ?? 'Cuenta administrativa')} · <time datetime="${escape(row.created_at)}">${escape(auditDate.format(new Date(row.created_at)))}</time></small>
+${row.changed_sections.length ? `<ul aria-label="Secciones modificadas" class="audit-tags">${row.changed_sections.map((section) => `<li>${escape(section)}</li>`).join('')}</ul>` : ''}</div></li>`,
+        )
+        .join('')}</ul>`
+    : '<p>Aún no hay cambios registrados en esta página.</p>'
+}
+${
+  before || rows.length > 25
+    ? `<nav aria-label="Páginas de auditoría">${before ? `<a href="${settingsLink('audit')}">Volver a los cambios recientes</a>` : ''}
 ${last && rows.length > 25 ? `<a href="${escape(settingsLink('audit', { before: String(last.id) }))}">Cambios anteriores</a>` : ''}</nav>`
-  );
+    : ''
+}
+</div>`;
 }

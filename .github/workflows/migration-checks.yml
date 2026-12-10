@@ -151,6 +151,8 @@ jobs:
             echo 'begin;'
             cat scripts/supabase/fase19-rollback-portada.sql
             echo "select 1 / (to_regprocedure('public.admin_save_cover_v1(bigint,jsonb,text)') is null and to_regprocedure('public.admin_get_dashboard_v1()') is null)::int;"
+            cat scripts/supabase/fase19-rollback-fotos-catalogo.sql
+            echo "select 1 / (to_regprocedure('public.admin_get_catalog_v1(text)') is not null)::int;"
             echo 'rollback;'
           } | psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres
       - run: supabase db lint --local --schema public,storefront_private --level error --fail-on error

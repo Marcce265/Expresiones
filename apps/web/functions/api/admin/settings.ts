@@ -84,6 +84,8 @@ async function handle(context: CatalogContext, post: boolean) {
   const url = new URL(request.url);
   const name = url.searchParams.get('section') ?? 'settings';
   const section = Object.hasOwn(sections, name) ? (name as Section) : null;
+  const active =
+    section === 'audit' ? 'history' : section === 'settings' ? 'home' : 'bag';
   let cookies: string[] = [];
   const fail = (message: string, status: number) =>
     page(
@@ -94,6 +96,7 @@ async function handle(context: CatalogContext, post: boolean) {
       false,
       false,
       'Configuración',
+      active,
     );
   if (
     (post && request.headers.get('origin') !== url.origin) ||
@@ -131,6 +134,7 @@ async function handle(context: CatalogContext, post: boolean) {
         false,
         false,
         sections.audit,
+        active,
       );
     }
 
@@ -152,6 +156,7 @@ async function handle(context: CatalogContext, post: boolean) {
         true,
         false,
         sections[section],
+        active,
       );
     if (!post)
       return render(

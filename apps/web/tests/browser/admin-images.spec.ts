@@ -1,3 +1,4 @@
+import { serveAdminAssets } from './admin-assets';
 import AxeBuilder from '@axe-core/playwright';
 import decodeWebp, { init as initWebp } from '@jsquash/webp/decode.js';
 import { expect, test } from '@playwright/test';
@@ -82,6 +83,7 @@ async function harness() {
   const server = createServer(async (incoming, outgoing) => {
     try {
       const url = new URL(incoming.url!, 'http://' + incoming.headers.host);
+      if (await serveAdminAssets(url.pathname, outgoing)) return;
       if (url.pathname.startsWith(imagingPath)) {
         const resource = url.pathname.slice(imagingPath.length);
         if (!/^[\w-]+\.(?:mjs|wasm)$/u.test(resource)) {

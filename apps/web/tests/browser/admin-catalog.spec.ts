@@ -1,8 +1,10 @@
+import { serveAdminAssets } from './admin-assets';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import { onRequestGet, onRequestPost } from '../../functions/api/admin/catalog';
 import type { Family, Snapshot } from '../../functions/admin/catalog-fields';
 
@@ -50,16 +52,19 @@ async function fixture() {
         description: f.description,
         sku: f.sku,
         price: f.basePrice,
+        unitLabel: f.unitLabel,
+        image: 'fixture.webp',
         stockStatus: f.stockStatus,
         active: f.isActive,
         merged: false,
         variants: f.variants.map(({ name, sku }) => ({ name, sku })),
       }));
+      const existing = products.get(body.family_slug);
       const snapshot: Snapshot = {
         version,
         categories,
         items,
-        editor: products.get(body.family_slug) ?? null,
+        editor: existing ? { ...existing, image: 'fixture.webp' } : null,
       };
       return Response.json(snapshot);
     }
@@ -100,6 +105,14 @@ async function fixture() {
   const server = createServer(async (incoming, outgoing) => {
     try {
       const url = new URL(incoming.url!, 'http://' + incoming.headers.host);
+      if (await serveAdminAssets(url.pathname, outgoing)) return;
+      if (url.pathname === '/media/catalog/fixture.webp') {
+        const image = await readFile(
+          new URL('../fixtures/imaging/derivado.webp', import.meta.url),
+        );
+        outgoing.writeHead(200, { 'Content-Type': 'image/webp' }).end(image);
+        return;
+      }
       if (url.pathname !== path) {
         outgoing.writeHead(404).end();
         return;
@@ -170,6 +183,11 @@ test('admin crea, recarga, busca SKU de variante, oculta y restaura @e2e', async
     await variants.getByLabel('SKU', { exact: true }).fill('ABC-202');
     await page.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.getByRole('alert')).toHaveText('Producto guardado.');
+    const photo = page.getByRole('img', {
+      name: 'Imagen guardada de Papel Márfil',
+    });
+    await expect(photo).toBeVisible();
+    await expect(photo).toHaveAttribute('src', '/media/catalog/fixture.webp');
     await page.reload();
     await expect(base.getByLabel('Precio base (S/)')).toHaveValue('9.25');
     await variants.getByText('Liso · Visible', { exact: true }).click();
@@ -184,8 +202,11 @@ test('admin crea, recarga, busca SKU de variante, oculta y restaura @e2e', async
     await page.getByRole('searchbox').fill('abc-202');
     await page.getByRole('button', { name: 'Buscar productos' }).click();
     await expect(
-      page.getByRole('rowheader', { name: /Papel Márfil/u }),
+      page.getByRole('link', { name: 'Editar Papel Márfil' }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Editar Papel Márfil' }).locator('img'),
+    ).toHaveAttribute('src', '/media/catalog/fixture.webp');
   } finally {
     server.close();
   }

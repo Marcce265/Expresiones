@@ -32,6 +32,7 @@ const baseFields = {
   priceIsEstimate: z.boolean(),
   attributes: attrs,
   priceTiers: z.array(tierSchema),
+  image: z.string().nullish(),
 };
 const variantSchema = z.object({
   ...baseFields,
@@ -75,6 +76,8 @@ export const snapshotSchema = z.object({
       merged: z.boolean(),
       active: z.boolean(),
       price: money,
+      unitLabel: z.string().optional(),
+      image: z.string().nullish(),
       stockStatus: status,
       variants: z.array(
         z.object({ name: z.string(), sku: z.string().nullable() }),

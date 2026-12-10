@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CatalogContext } from '../../catalog-runtime';
 import { ImageError, imageNamespace } from '../../admin/image-upload';
-import { catalogImageResolver } from '../../../src/lib/domain/image-path';
+import { adminImageResolver } from '../../admin/catalog-media';
 import {
   detailEdge,
   inspectImage,
@@ -33,7 +33,6 @@ const snapshot = z.object({
     image: z.string().nullish(),
   }),
 });
-const mediaOrigin = 'https://imagenes.example.invalid';
 const maxBody = maxImageBytes + 16 * 1024;
 
 function reply(body: unknown, status = 200, cookies: string[] = []) {
@@ -220,20 +219,18 @@ async function handle(context: CatalogContext, write: boolean) {
       await saveCover(auth.rpc, auth.storage, form);
     }
     const data = await readDashboard(auth.rpc);
-    const resolve = catalogImageResolver({
-      mediaOrigin,
-      ...(env.CATALOG_SUPABASE_URL
-        ? { supabaseOrigin: env.CATALOG_SUPABASE_URL }
-        : {}),
-    });
-    const image = resolve(data.cover.image ?? null);
+    const image = adminImageResolver(env.CATALOG_SUPABASE_URL)(
+      data.cover.image,
+    );
     const resolved = {
       ...data,
       cover: {
         ...data.cover,
-        image: image?.startsWith(mediaOrigin)
-          ? '/media' + image.slice(mediaOrigin.length)
-          : image,
+        image:
+          image === '/assets/images/catalog_hero.webp' ||
+          image === '/assets/images/catalog_hero.jpg'
+            ? null
+            : image,
       },
     };
     return panel

@@ -1,3 +1,4 @@
+import { serveAdminAssets } from './admin-assets';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
@@ -92,6 +93,7 @@ async function panel() {
     '.fixture';
   const server = createServer(async (incoming, outgoing) => {
     const url = new URL(incoming.url!, 'http://' + incoming.headers.host);
+    if (await serveAdminAssets(url.pathname, outgoing)) return;
     if (url.pathname !== path) {
       outgoing.writeHead(404).end();
       return;
