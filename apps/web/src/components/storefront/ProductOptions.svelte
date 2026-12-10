@@ -42,7 +42,7 @@
     check_availability: 'Consultar disponibilidad',
   };
 
-  async function addCurrent() {
+  async function addCurrent(quote = false) {
     if (!add || adding) return;
     adding = true;
     try {
@@ -51,6 +51,8 @@
         quantity: units,
         customization: note,
       });
+      if (quote && added === 'Añadido al carrito.')
+        location.assign('/carrito/');
     } catch {
       added = 'El carrito no pudo actualizarse. Intenta nuevamente.';
     } finally {
@@ -150,16 +152,26 @@
 {#if !view.available}<p role="status">
     Consulta disponibilidad para esta cantidad.
   </p>{/if}
-<a class="store-button" href={whatsapp}>Consultar por WhatsApp</a>
 {#if add}
-  <button
-    class="store-button"
-    type="button"
-    disabled={!view.available || adding}
-    onclick={addCurrent}
-  >
-    Añadir al carrito
-  </button>
+  <div class="product-buy-actions">
+    <button
+      class="product-buy-now"
+      type="button"
+      disabled={!view.available || adding}
+      onclick={() => addCurrent(true)}
+    >
+      Cotizar ahora
+    </button>
+    <button
+      class="store-button"
+      type="button"
+      disabled={!view.available || adding}
+      onclick={() => addCurrent()}
+    >
+      Añadir al carrito
+    </button>
+  </div>
   <p class="cart-add-status" role="status">{added}</p>
   {#if added.startsWith('Añadido')}<a href="/carrito/">Ir al carrito</a>{/if}
 {/if}
+<a class="product-contact" href={whatsapp}>Consultar por WhatsApp</a>

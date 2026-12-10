@@ -82,21 +82,71 @@
   margin: 0;
   min-width: 0;
   aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
 }
 
 .catalog-detail img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+}
+
+.catalog-detail[data-item-id='brochetas'] img,
+.catalog-detail[data-item-id='brochetas-35-cm'] img,
+.catalog-detail[data-item-id='floratape']:has(
+    option[value='catalogo-134']:checked
+  )
+  img,
+.catalog-detail[data-item-id='frases-en-vinil']:has(
+    option:is(
+        [value='catalogo-157'],
+        [value='catalogo-158'],
+        [value='catalogo-159'],
+        [value^='catalogo-16'],
+        [value='catalogo-170']
+      ):checked
+  )
+  img {
   object-fit: contain;
 }
 
-.catalog-detail .store-button {
-  width: fit-content;
+.catalog-detail .storefront-copy {
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.product-buy-actions {
+  display: grid;
+  gap: 10px;
+  margin-block: 12px;
+}
+
+.product-buy-now {
+  min-height: var(--touch);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  background: var(--surface);
+  font: 600 0.9rem var(--body);
+}
+
+.product-buy-now:disabled {
+  opacity: 0.55;
+}
+
+.product-contact {
+  display: inline-flex;
+  min-height: var(--touch);
+  align-items: center;
+  color: var(--rose-deep);
 }
 
 @media (min-width: 620px) {
   .catalog-detail:has(figure:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
 }
 

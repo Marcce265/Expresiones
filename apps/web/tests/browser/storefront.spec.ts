@@ -45,6 +45,18 @@ test('catalogo busca por SKU, mantiene orden y pagina de 24 en 24 @e2e', async (
   );
 });
 
+test('Cotizar ahora añade la variante y abre el carrito @e2e', async ({
+  page,
+}) => {
+  await page.goto('/producto/cinta-satinada-100m/?opcion=satin-01');
+  await page.getByLabel('Cantidad').fill('12');
+  await page.getByRole('button', { name: 'Cotizar ahora' }).click();
+  await expect(page).toHaveURL(/\/carrito\/$/u);
+  await expect(
+    page.getByText('S/ 324.00', { exact: true }).first(),
+  ).toBeVisible();
+});
+
 test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e', async ({
   page,
 }) => {
@@ -69,7 +81,7 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
   const photo = page.locator('[data-product-photo] img');
   await expect(option).toHaveValue('satin-02');
   await expect(photo).toHaveAttribute('src', ribbon.variants[1]!.imageUrl!);
-  await expect(photo).toHaveCSS('object-fit', 'contain');
+  await expect(photo).toHaveCSS('object-fit', 'cover');
   await expect(
     page.getByText('S/ 29.00', { exact: true }).first(),
   ).toBeVisible();
