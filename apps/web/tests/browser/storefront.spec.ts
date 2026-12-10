@@ -94,7 +94,19 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await photo.evaluate((image: HTMLImageElement) => image.decode());
-  const frame = await page.locator('[data-product-photo]').boundingBox();
+  const photoFrame = page.locator('[data-product-photo]');
+  const measureFrame = () =>
+    photoFrame.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      const pageContent = element.closest('main')!.getBoundingClientRect();
+      return {
+        x: frame.x - pageContent.x,
+        y: frame.y - pageContent.y,
+        width: frame.width,
+        height: frame.height,
+      };
+    });
+  const frame = await measureFrame();
   await option.selectOption('satin-01');
   await expect(photo).toHaveAttribute('src', ribbon.variants[0]!.imageUrl!);
   await expect(page).toHaveURL(/opcion=satin-01$/u);
@@ -105,9 +117,7 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
   await expect(photo).toBeVisible();
   await option.selectOption('satin-07');
   await expect(photo).toHaveCount(0);
-  expect(await page.locator('[data-product-photo]').boundingBox()).toEqual(
-    frame,
-  );
+  expect(await measureFrame()).toEqual(frame);
   await expect(
     page.getByRole('heading', { name: 'Productos relacionados' }),
   ).toBeVisible();
