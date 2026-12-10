@@ -214,6 +214,29 @@ test('el tablero permite editar portada y conserva el borrador si cambia la revi
   context,
   page,
 }, testInfo) => {
+  await context.addInitScript(() => {
+    const send = window.fetch;
+    window.fetch = async (input, init) => {
+      if (
+        init?.body instanceof FormData &&
+        String(input).endsWith('/api/admin/dashboard')
+      ) {
+        const image = init.body.get('image');
+        if (image instanceof Blob) {
+          const header = await image.slice(0, 12).text();
+          sessionStorage.setItem(
+            'portada-test',
+            JSON.stringify({
+              type: image.type,
+              riff: header.startsWith('RIFF'),
+              webp: header.endsWith('WEBP'),
+            }),
+          );
+        }
+      }
+      return send(input, init);
+    };
+  });
   const server = await simulated(context, 'ready');
   await page.goto('/admin/');
   await expect(page.getByText('49 productos.', { exact: false })).toBeVisible();
@@ -258,7 +281,11 @@ test('el tablero permite editar portada y conserva el borrador si cambia la revi
   expect(
     server.upload().includes(Buffer.from('Content-Type: image/webp')),
   ).toBe(true);
-  expect(server.upload().includes(Buffer.from('RIFF'))).toBe(true);
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(sessionStorage.getItem('portada-test') ?? '{}'),
+    ),
+  ).toEqual({ type: 'image/webp', riff: true, webp: true });
   expect(
     server.upload().includes(Buffer.from('Portada sintética editada')),
   ).toBe(true);
