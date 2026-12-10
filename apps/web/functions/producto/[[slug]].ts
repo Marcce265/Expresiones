@@ -4,9 +4,11 @@ import { readBoundedJson, readCatalog } from '../../src/lib/catalog/document';
 import {
   distinctProduct,
   productDescription,
+  productModule,
   productSchema,
 } from '../../src/lib/catalog/product-page';
 import { productSlug } from '../../src/lib/routes';
+import { familyDisplayName } from '../../src/lib/domain/search';
 import { siteOrigin } from '../../site-origin.mjs';
 import {
   productJson,
@@ -154,18 +156,24 @@ async function renderDetail(
   }
   if (!card) return new Response(template.body, { status: 404, headers });
   const image = card.detail || card.thumbnail;
+  const module = productModule(card.category);
   const fields: Record<string, string> = {
     'Consulta SEO_PRODUCT_NAME en el catálogo de Expresiones.': escapeHtml(
       productDescription(card),
     ),
     SEO_PRODUCT_NAME: escapeHtml(card.caption),
     SEO_PRODUCT_LABEL: escapeHtml(card.label),
+    SEO_PRODUCT_FAMILY: escapeHtml(
+      item ? familyDisplayName(item) : card.caption,
+    ),
+    SEO_PRODUCT_MODULE: escapeHtml(module.name),
     SEO_PRODUCT_UNIT: escapeHtml(card.unit),
     SEO_PRODUCT_OPTION: view?.variant?.id ?? '',
     SEO_PRODUCT_KEY: item ? productRenderKey(item, requested) : '',
     SEO_PRODUCT_VERSION: String(snapshot.version),
     SEO_PRODUCT_DESCRIPTION: escapeHtml(item?.description ?? ''),
     'ficha-del-catalogo': slug,
+    '/catalogo/modulo-ficha-del-catalogo/': module.path,
     '9999999.99': (card.priceCents / 100).toFixed(2),
   };
   let html = await template.text();
@@ -185,9 +193,14 @@ async function renderDetail(
       '',
     );
   html = html.replace(
-    /Consulta SEO_PRODUCT_NAME en el catálogo de Expresiones\.|SEO_PRODUCT_(?:NAME|LABEL|UNIT|OPTION|DESCRIPTION|KEY|VERSION)|ficha-del-catalogo|9999999\.99/gu,
+    /Consulta SEO_PRODUCT_NAME en el catálogo de Expresiones\.|SEO_PRODUCT_(?:NAME|LABEL|UNIT|OPTION|DESCRIPTION|KEY|VERSION|FAMILY|MODULE)|\/catalogo\/modulo-ficha-del-catalogo\/|ficha-del-catalogo|9999999\.99/gu,
     (field) => fields[field]!,
   );
+  if (!view?.variant)
+    html = html.replace(
+      '<li data-product-trail-family>',
+      '<li data-product-trail-family hidden>',
+    );
   html = html.replace(
     /(<script\b[^>]*data-product-schema[^>]*>).*?(<\/script>)/su,
     (_, open: string, close: string) =>

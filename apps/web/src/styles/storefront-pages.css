@@ -74,13 +74,36 @@
 .product-page {
   padding-block-start: 12px;
 }
-.product-page .breadcrumbs {
-  min-block-size: 40px;
+.store-layout:has(.product-page) .store-mobile {
+  display: none;
+}
+.product-trail {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  font-size: 0.8rem;
-  font-weight: 600;
+  gap: 10px;
+  margin-block-end: 20px;
+}
+.product-trail > a:first-child {
+  background: var(--pink);
+  color: var(--rose-deep);
+}
+.product-trail > a:last-child {
+  border: 1px solid var(--border);
+}
+.product-trail .breadcrumbs {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
   color: var(--muted);
+  font: 600 0.83rem/1.3 var(--body);
   text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 .product-page .breadcrumbs a {
   text-decoration: none;
@@ -88,6 +111,12 @@
 .product-page .breadcrumbs li + li::before {
   content: '›';
   color: var(--muted);
+}
+.product-page .breadcrumbs [aria-current] {
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  background: var(--pink);
+  color: var(--rose-deep);
 }
 
 .catalog-detail {
@@ -279,11 +308,6 @@
     /* Keep the product heading stable as Safari resizes the controls below it. */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-  }
-
-  .storefront-page:has(> .catalog-detail) .breadcrumbs {
-    font-size: max(16px, 1rem);
-    line-height: 1.5;
   }
 
   [data-product-options] :is(select, textarea, input) {

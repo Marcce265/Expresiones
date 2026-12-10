@@ -11,6 +11,7 @@ const controls = details?.querySelector('[data-product-options]');
 const figure = details?.querySelector<HTMLElement>('[data-product-photo]');
 const label = details?.querySelector<HTMLElement>('[data-product-label]');
 const family = details?.querySelector('[data-product-family]');
+const trail = document.querySelector('[data-crumb]');
 const description = details?.querySelector('[data-product-description]');
 const descriptionPanel = description?.parentElement;
 
@@ -31,6 +32,7 @@ if (raw && details && controls && figure && label) {
       const view = productView(model.get(), option);
       optionId = view.variant?.id ?? null;
       label.textContent = view.label;
+      if (trail) trail.textContent = view.label;
       let image = figure.querySelector('img');
       if (view.photo) {
         if (!image) {

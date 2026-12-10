@@ -156,7 +156,6 @@
   <button
     class="store-button product-add"
     type="button"
-    aria-label="Añadir al carrito"
     disabled={!view.available || adding}
     onclick={() => addCurrent()}
   >

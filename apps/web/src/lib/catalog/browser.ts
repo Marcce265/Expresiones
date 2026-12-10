@@ -76,6 +76,11 @@ export function createCatalogClient(
   let retryAfter = catalogLifetime;
   let fallbackRequested = false;
   const disk = fromDisk().catch(() => null);
+  const readDisk = () =>
+    Promise.race([
+      disk,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 120)),
+    ]);
 
   function update(incoming: SavedCatalog) {
     if (incoming.document.version !== current?.document.version)
@@ -89,14 +94,7 @@ export function createCatalogClient(
     pending = (async () => {
       try {
         if (!current) status?.('loading');
-        const previous =
-          current ??
-          (await Promise.race([
-            disk,
-            new Promise<null>((resolve) =>
-              setTimeout(() => resolve(null), 120),
-            ),
-          ]));
+        const previous = current ?? (await readDisk());
         const response = await fetch('/api/catalog', {
           headers: previous?.etag ? { 'If-None-Match': previous.etag } : {},
           cache: 'no-store',
@@ -114,7 +112,7 @@ export function createCatalogClient(
           status?.('ready');
           return;
         }
-        if (!response.ok) throw new Error('Catálogo sin conexión.');
+        if (!response.ok) throw new Error();
         const document = readCatalog(await readBoundedJson(response));
         if (previous && previous.document.version > document.version) {
           update(previous);
@@ -132,10 +130,7 @@ export function createCatalogClient(
             : 'error',
         );
         if (current) return;
-        const restored = await Promise.race([
-          disk,
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 120)),
-        ]);
+        const restored = await readDisk();
         if (restored) {
           update(restored);
           return;

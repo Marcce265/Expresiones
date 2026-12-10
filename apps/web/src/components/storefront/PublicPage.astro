@@ -21,19 +21,21 @@ const { title, parent, copyKey, ...page } = Astro.props;
   <div
     class:list={['store-width storefront-page', page.product && 'product-page']}
   >
-    <nav aria-label="Ruta de navegación">
-      <ol class="breadcrumbs">
-        <li>
-          <a href="/">Inicio</a>
-        </li>
-        {parent && (
+    <slot name="trail">
+      <nav aria-label="Ruta de navegación">
+        <ol class="breadcrumbs">
           <li>
-            <a href={parent.href}>{parent.name}</a>
+            <a href="/">Inicio</a>
           </li>
-        )}
-        <li aria-current="page">{title}</li>
-      </ol>
-    </nav>
+          {parent && (
+            <li>
+              <a href={parent.href}>{parent.name}</a>
+            </li>
+          )}
+          <li aria-current="page">{title}</li>
+        </ol>
+      </nav>
+    </slot>
     {!page.product && <h1 data-store-copy={copyKey}>{title}</h1>}
     <slot />
   </div>
