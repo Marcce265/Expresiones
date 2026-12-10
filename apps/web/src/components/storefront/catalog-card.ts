@@ -10,8 +10,6 @@ export function renderCatalogCard(
   if (!(element instanceof HTMLElement)) return null;
   element.dataset['category'] = item.category;
   element.dataset['terms'] = item.terms;
-  element.dataset['detail'] = item.detail ?? '';
-  element.dataset['href'] = href;
   const fields = {
     h3: item.label,
     '.product-caption': item.caption,
@@ -22,9 +20,9 @@ export function renderCatalogCard(
     const field = element.querySelector(selector);
     if (field) field.textContent = text;
   }
-  element
-    .querySelector('button')
-    ?.setAttribute('aria-label', 'Ver ' + item.label);
+  const link = element.querySelector('.product-open');
+  link?.setAttribute('href', href);
+  link?.setAttribute('aria-label', 'Ver ' + item.label);
   const template = element.querySelector('template');
   const image = template?.content.querySelector('img');
   element.querySelector('noscript')?.remove();

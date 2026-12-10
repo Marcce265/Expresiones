@@ -61,6 +61,110 @@
   }
 </script>
 
+<p aria-live="polite" class="current-price">
+  <strong>{priceText(view.cents)}</strong> <span>por {initial.unitLabel}</span>
+  {#if units > 1}<span class="visually-hidden">
+      Total {priceText(view.total)}
+    </span>{/if}
+</p>
+{#if view.stockStatus}<p class="product-stock">
+    <span aria-hidden="true">✓</span>
+    {stockLabels[view.stockStatus]}{view.stock !== null &&
+    view.stock !== undefined &&
+    view.stockStatus !== 'out_of_stock'
+      ? ` · ${view.stock}`
+      : ''}
+  </p>{/if}
+{#if view.tiers.length}
+  <div class="product-tier-card">
+    <strong aria-hidden="true">Ahorra por mayor</strong>
+    <table class="product-tiers">
+      <caption class="visually-hidden">Precios por volumen</caption>
+      <thead class="visually-hidden">
+        <tr><th scope="col">Desde</th><th scope="col">Precio unitario</th></tr>
+      </thead>
+      <tbody>
+        {#each view.tiers as tier (tier.minQuantity)}
+          <tr>
+            <td>{tier.minQuantity} {initial.unitLabel}:</td><td>
+              {priceText(tier.unitPriceCents)} c/u
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{/if}
+{#if !view.available}<p role="status">
+    Consulta disponibilidad para esta cantidad.
+  </p>{/if}
+{#if initial.category === 'personalized_gifts' || initial.category === 'bouquets'}
+  <label for="personalizar-producto">Personalización (opcional)</label>
+  <textarea
+    id="personalizar-producto"
+    maxlength="160"
+    rows="2"
+    bind:value={customization}></textarea>
+{/if}
+<div class="product-buy-row">
+  <label class="visually-hidden" for="cantidad-producto">Cantidad</label>
+  <div class="product-quantity">
+    <button
+      type="button"
+      aria-label="Restar una unidad"
+      disabled={units <= 1}
+      onclick={() => {
+        quantity = units - 1;
+      }}
+    >
+      −
+    </button>
+    <input
+      id="cantidad-producto"
+      type="number"
+      min="1"
+      max={MAX_LINE_QUANTITY}
+      step="1"
+      bind:value={quantity}
+      onblur={() => {
+        quantity = units;
+      }}
+    />
+    <button
+      type="button"
+      aria-label="Sumar una unidad"
+      disabled={units >= MAX_LINE_QUANTITY}
+      onclick={() => {
+        quantity = units + 1;
+      }}
+    >
+      +
+    </button>
+  </div>
+  {#if add}
+    <button
+      class="product-buy-now"
+      type="button"
+      disabled={!view.available || adding}
+      onclick={() => addCurrent(true)}
+    >
+      Cotizar ahora
+    </button>
+  {/if}
+</div>
+{#if add}
+  <button
+    class="store-button product-add"
+    type="button"
+    aria-label="Añadir al carrito"
+    disabled={!view.available || adding}
+    onclick={() => addCurrent()}
+  >
+    Añadir al carrito · {priceText(view.total)}
+  </button>
+  <p class="cart-add-status" role="status">{added}</p>
+  {#if added.startsWith('Añadido')}<a href="/carrito/">Ir al carrito</a>{/if}
+{/if}
 {#if initial.variants.length}
   <label for="opcion-producto">Variante</label>
   <select
@@ -78,100 +182,5 @@
     {/each}
   </select>
 {/if}
-{#if view.sku}<p>SKU {view.sku}</p>{/if}
-{#if view.stockStatus}<p>
-    {stockLabels[view.stockStatus]}{view.stock !== null &&
-    view.stock !== undefined &&
-    view.stockStatus !== 'out_of_stock'
-      ? ` · ${view.stock}`
-      : ''}
-  </p>{/if}
-<label for="cantidad-producto">Cantidad</label>
-<div class="product-quantity">
-  <button
-    type="button"
-    aria-label="Restar una unidad"
-    disabled={units <= 1}
-    onclick={() => {
-      quantity = units - 1;
-    }}
-  >
-    −
-  </button>
-  <input
-    id="cantidad-producto"
-    type="number"
-    min="1"
-    max={MAX_LINE_QUANTITY}
-    step="1"
-    bind:value={quantity}
-    onblur={() => {
-      quantity = units;
-    }}
-  />
-  <button
-    type="button"
-    aria-label="Sumar una unidad"
-    disabled={units >= MAX_LINE_QUANTITY}
-    onclick={() => {
-      quantity = units + 1;
-    }}
-  >
-    +
-  </button>
-</div>
-{#if initial.category === 'personalized_gifts' || initial.category === 'bouquets'}
-  <label for="personalizar-producto">Personalización (opcional)</label>
-  <textarea
-    id="personalizar-producto"
-    maxlength="160"
-    rows="2"
-    bind:value={customization}></textarea>
-{/if}
-<p aria-live="polite" class="current-price">
-  <strong>{priceText(view.cents)}</strong> · Por {initial.unitLabel}
-  {#if units > 1}<br />Total {priceText(view.total)}{/if}
-</p>
-{#if view.tiers.length}
-  <table class="product-tiers">
-    <caption>Precios por volumen</caption>
-    <thead>
-      <tr><th scope="col">Desde</th><th scope="col">Precio unitario</th></tr>
-    </thead>
-    <tbody>
-      {#each view.tiers as tier (tier.minQuantity)}
-        <tr>
-          <td>{tier.minQuantity}{tier.label ? ` · ${tier.label}` : ''}</td><td>
-            {priceText(tier.unitPriceCents)}
-          </td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-{/if}
-{#if !view.available}<p role="status">
-    Consulta disponibilidad para esta cantidad.
-  </p>{/if}
-{#if add}
-  <div class="product-buy-actions">
-    <button
-      class="product-buy-now"
-      type="button"
-      disabled={!view.available || adding}
-      onclick={() => addCurrent(true)}
-    >
-      Cotizar ahora
-    </button>
-    <button
-      class="store-button"
-      type="button"
-      disabled={!view.available || adding}
-      onclick={() => addCurrent()}
-    >
-      Añadir al carrito
-    </button>
-  </div>
-  <p class="cart-add-status" role="status">{added}</p>
-  {#if added.startsWith('Añadido')}<a href="/carrito/">Ir al carrito</a>{/if}
-{/if}
+{#if view.sku}<p class="product-sku">SKU {view.sku}</p>{/if}
 <a class="product-contact" href={whatsapp}>Consultar por WhatsApp</a>

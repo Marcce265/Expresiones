@@ -24,12 +24,7 @@ const {
 } = Astro.props;
 ---
 
-<article
-  class="product-card"
-  data-product
-  data-category={category}
-  data-href={href}
->
+<article class="product-card" data-product data-category={category}>
   <div
     class:list={[
       'product-media',
@@ -60,20 +55,16 @@ const {
   <div class="product-copy">
     <p class="product-caption">{caption}</p>
     <h3>{label}</h3>
-    <noscript>
-      <a href={href}>Ver ficha del producto</a>
-    </noscript>
     <p class="product-unit">Por {unit}</p>
     <div class="product-price">
       <span>{price}</span>
-      <button
-        type="button"
+      <a
+        href={href}
         class="icon-button product-open"
-        data-open-product
         aria-label={`Ver ${label}`}
       >
         <Icon name="arrow" size={17} />
-      </button>
+      </a>
     </div>
   </div>
 </article>

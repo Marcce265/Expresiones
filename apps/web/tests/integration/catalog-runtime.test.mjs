@@ -142,7 +142,7 @@ test(
       article,
       /<link rel="canonical" href="https:\/\/expresiones-astro-staging\.pages\.dev\/producto\/papel-qa\/"/u,
     );
-    assert.match(article, /<h1>[^<]+<\/h1>/u);
+    assert.match(article, /<h1 data-product-label>[^<]+<\/h1>/u);
     assert.match(article, /"@type":"Product"/u);
     assert.doesNotMatch(
       article,
@@ -214,8 +214,8 @@ test(
     );
 
     const homepage = await home.text();
-    assert.match(homepage, /Tienda &lt;sol&gt; &amp; flores/u);
-    assert.match(homepage, /data-href="\/producto\/papel-qa\/\?opcion=azul"/u);
+    assert.match(homepage, /Tienda &lt;sol&gt; &amp; <em>flores<\/em>/u);
+    assert.match(homepage, /href="\/producto\/papel-qa\/\?opcion=azul"/u);
     assert.doesNotMatch(homepage, /CINTA SATINADA 100 M/u);
     const catalogPage = await fetch(
       new URL('/catalogo/papel-coreano/?q=PAPEL', url),

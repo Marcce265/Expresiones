@@ -363,6 +363,7 @@ h3 {
   margin-block-start: 8px;
   font-size: 0.933rem;
   line-height: 1.42;
+  letter-spacing: 0.15px;
   color: var(--muted);
 }
 .search-bar {
@@ -416,9 +417,10 @@ h3 {
   align-items: center;
   flex-wrap: wrap;
   gap: 0 7px;
-  margin-block-start: 9px;
+  margin-block-start: 13px;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.667rem;
+  row-gap: 7px;
 }
 .quick-chip {
   position: relative;
@@ -441,6 +443,14 @@ h3 {
 }
 .quick-chip:hover::before {
   background: #f0d5dc;
+}
+.popular-searches .quick-chip {
+  min-block-size: 24px;
+  padding-inline: 11px;
+  font-size: 0.7rem;
+}
+.popular-searches .quick-chip::before {
+  inset: 0;
 }
 .intro-photo {
   position: relative;
@@ -523,6 +533,12 @@ h3 {
   color: var(--muted);
   margin-block-start: 3px;
 }
+@media (max-width: 359px) {
+  .intro-copy h1 {
+    font-size: 1.94rem;
+    line-height: 2.24rem;
+  }
+}
 .eyebrow {
   color: var(--muted);
   text-transform: uppercase;
@@ -548,6 +564,7 @@ h3 {
   gap: 12px;
 }
 .product-card {
+  position: relative;
   min-block-size: 288px;
   display: grid;
   grid-template-rows: minmax(125px, 1fr) auto;
@@ -593,20 +610,18 @@ h3 {
   font: 500 1.13rem / 1.2 var(--display);
 }
 .product-open {
-  position: relative;
-  isolation: isolate;
+  min-inline-size: 44px;
   color: var(--rose-deep);
-}
-.product-open::before {
-  position: absolute;
-  z-index: -1;
-  inset: 4px;
-  content: '';
   background: var(--pink);
-  border-radius: 50%;
 }
-.product-open:hover::before {
-  background: #f0d5dc;
+.product-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.product-card:focus-within {
+  outline: 2px solid var(--rose-deep);
+  outline-offset: 3px;
 }
 
 .store-footer {
@@ -655,24 +670,6 @@ h3 {
   border-radius: 12px;
 }
 
-.store-dialog {
-  max-inline-size: min(430px, calc(100% - 32px));
-  max-block-size: calc(100% - 32px);
-  inline-size: 100%;
-  color: var(--ink);
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  box-shadow: var(--shadow-dialog);
-  padding: 24px;
-  background: var(--surface);
-}
-.store-dialog::backdrop {
-  background: rgb(25 24 22 / 50%);
-}
-.store-dialog p {
-  margin-block: 0 12px;
-  color: var(--muted);
-}
 .dialog-heading {
   display: flex;
   justify-content: space-between;
@@ -753,17 +750,7 @@ h3 {
   block-size: auto;
   object-fit: contain;
 }
-.dialog-product img {
-  width: 100%;
-  height: auto;
-  max-block-size: 60vh;
-  object-fit: contain;
-  margin-block-end: 10px;
-}
-.dialog-product p {
-  font: 500 1.25rem var(--display);
-  color: var(--ink);
-}
+
 .empty-state {
   margin-inline: auto;
   max-inline-size: 380px;
@@ -918,13 +905,7 @@ h3 {
     display: flex;
   }
   .intro-copy {
-    padding-block-end: 8px;
-  }
-  .search-bar {
-    margin-block-start: 14px;
-  }
-  .popular-searches {
-    margin-block-start: 3px;
+    padding-block-end: 25px;
   }
   .admin-note {
     max-inline-size: calc(100% - 8px);
@@ -939,47 +920,6 @@ h3 {
   }
   .guide-content h2 {
     font-size: 1rem;
-  }
-}
-@media (max-width: 470px) {
-  .intro-copy h1 {
-    min-block-size: 3lh;
-  }
-  .popular-searches {
-    display: grid;
-    grid-template-columns: repeat(3, max-content);
-    justify-content: start;
-  }
-  .popular-searches .quick-chip:last-child {
-    grid-column: span 2;
-    justify-self: start;
-  }
-}
-@media (max-width: 359px) {
-  .intro-copy h1 {
-    min-block-size: 4lh;
-    letter-spacing: -0.55px;
-  }
-  .popular-searches {
-    grid-template-columns: repeat(2, minmax(0, max-content));
-    column-gap: 4px;
-  }
-  .popular-searches .quick-chip {
-    padding-inline: 7px;
-    justify-self: start;
-  }
-  .popular-searches > span {
-    grid-area: 1 / 1;
-  }
-  .popular-searches .quick-chip:first-of-type {
-    grid-area: 1 / 1 / 2 / -1;
-    margin-inline-start: 52px;
-  }
-  .popular-searches .quick-chip:not(:first-of-type) {
-    grid-row: 2;
-  }
-  .popular-searches .quick-chip:last-child {
-    grid-column: auto;
   }
 }
 @media (min-width: 700px) {
@@ -1006,12 +946,6 @@ h3 {
   .jashy-launcher {
     inset-block-end: 78px;
   }
-  .intro-copy {
-    padding-block-end: 16px;
-  }
-  .popular-searches {
-    margin-block-start: 3px;
-  }
 }
 @media (min-width: 1024px) {
   .store-rail {
@@ -1036,6 +970,12 @@ h3 {
   }
   .intro-copy p {
     font-size: 0.833rem;
+  }
+  .search-bar {
+    margin-block-start: 16px;
+  }
+  .popular-searches {
+    margin-block-start: 11px;
   }
   .intro-photo {
     aspect-ratio: auto;

@@ -18,7 +18,9 @@ const { title, parent, copyKey, ...page } = Astro.props;
 ---
 
 <PageLayout {...page} layout="store" title={`${title} | Expresiones`}>
-  <div class="store-width storefront-page">
+  <div
+    class:list={['store-width storefront-page', page.product && 'product-page']}
+  >
     <nav aria-label="Ruta de navegación">
       <ol class="breadcrumbs">
         <li>
@@ -32,7 +34,7 @@ const { title, parent, copyKey, ...page } = Astro.props;
         <li aria-current="page">{title}</li>
       </ol>
     </nav>
-    <h1 data-store-copy={copyKey}>{title}</h1>
+    {!page.product && <h1 data-store-copy={copyKey}>{title}</h1>}
     <slot />
   </div>
   <StoreFooter />

@@ -64,9 +64,9 @@ test('La búsqueda muestra resultados y un estado vacío accesible @e2e', async 
     .filter({ hasText: 'VERDE MILITAR' });
   await expect(option).toBeVisible();
   await expect(option.getByText('S/ 5.00')).toBeVisible();
-  await option.getByRole('button', { name: 'Ver VERDE MILITAR' }).click();
+  await option.getByRole('link', { name: 'Ver VERDE MILITAR' }).click();
   await expect(
-    page.getByRole('dialog', { name: 'VERDE MILITAR' }),
+    page.getByRole('heading', { name: 'VERDE MILITAR', level: 1 }),
   ).toBeVisible();
 });
 

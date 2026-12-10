@@ -10,7 +10,10 @@ const raw = document.querySelector('[data-detail-data]')?.textContent;
 const controls = details?.querySelector('[data-product-options]');
 const figure = details?.querySelector<HTMLElement>('[data-product-photo]');
 const label = details?.querySelector<HTMLElement>('[data-product-label]');
-const heading = document.querySelector('h1');
+const family = details?.querySelector('[data-product-family]');
+const description = details?.querySelector('[data-product-description]');
+const descriptionPanel = description?.parentElement;
+const retired = document.querySelector<HTMLElement>('[data-retired-product]');
 
 if (raw && details && controls && figure && label) {
   const product: unknown = JSON.parse(raw);
@@ -29,7 +32,6 @@ if (raw && details && controls && figure && label) {
       const view = productView(model.get(), option);
       optionId = view.variant?.id ?? null;
       label.textContent = view.label;
-      label.hidden = view.label === heading?.textContent;
       let image = figure.querySelector('img');
       if (view.photo) {
         if (!image) {
@@ -98,20 +100,13 @@ if (raw && details && controls && figure && label) {
             );
             if (!catalog.products) return;
             version = catalog.version;
-            if (!incoming) {
-              details.hidden = true;
-              if (heading) heading.textContent = 'Producto no disponible';
-              return;
-            }
-            details.hidden = false;
-            if (heading) heading.textContent = incoming.name;
-            const description = details.querySelector<HTMLElement>(
-              '[data-product-description]',
-            );
-            if (description) {
-              description.textContent = incoming.description;
-              description.hidden = !incoming.description;
-            }
+            details.hidden = !incoming;
+            if (retired) retired.hidden = !!incoming;
+            if (!incoming) return;
+            if (family) family.textContent = incoming.name;
+            if (description) description.textContent = incoming.description;
+            if (descriptionPanel)
+              descriptionPanel.hidden = !incoming.description;
             model.set(incoming);
             update(optionId, false);
           });

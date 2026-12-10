@@ -12,9 +12,7 @@ describe('HTML inicial del catálogo vigente', () => {
     expect(publicCards(catalog, '/ayuda/', '')).toBeNull();
     expect(publicCards(catalog, '/', '')).toMatchObject({
       selector: '[data-home-grid]',
-      html: expect.stringContaining(
-        'data-href="/producto/papel-qa/?opcion=azul"',
-      ),
+      html: expect.stringContaining('href="/producto/papel-qa/?opcion=azul"'),
       more: false,
     });
     expect(publicCards({ ...catalog, products: [] }, '/', '')?.html).toBe('');

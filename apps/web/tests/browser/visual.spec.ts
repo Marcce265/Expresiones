@@ -73,10 +73,10 @@ test('La estructura respeta las referencias Flutter y no desborda @visual', asyn
   const expectedPhotoTop = desktop
     ? 12
     : tablet
-      ? 356
+      ? 302
       : viewport.width === 320
-        ? 512
-        : 459;
+        ? 404
+        : 385;
   expect(Math.abs(intro!.x - expectedLeft)).toBeLessThanOrEqual(2);
   expect(Math.abs(intro!.y - expectedTop)).toBeLessThanOrEqual(2);
   expect(Math.abs(photo!.y - expectedPhotoTop)).toBeLessThanOrEqual(2);

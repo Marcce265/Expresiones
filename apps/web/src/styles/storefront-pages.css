@@ -71,6 +71,25 @@
   object-fit: contain;
 }
 
+.product-page {
+  padding-block-start: 12px;
+}
+.product-page .breadcrumbs {
+  min-block-size: 40px;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.product-page .breadcrumbs a {
+  text-decoration: none;
+}
+.product-page .breadcrumbs li + li::before {
+  content: '›';
+  color: var(--muted);
+}
+
 .catalog-detail {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -82,6 +101,7 @@
   margin: 0;
   min-width: 0;
   aspect-ratio: 1;
+  background: #efebe3;
   overflow: hidden;
   border-radius: var(--radius-card);
 }
@@ -111,17 +131,96 @@
   object-fit: contain;
 }
 
-.catalog-detail .storefront-copy {
+.catalog-detail :is(.storefront-copy, .product-description, .product-benefits) {
+  max-width: none;
   padding: clamp(16px, 2.5vw, 28px);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
 
-.product-buy-actions {
+.product-family {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.product-page [data-product-label] {
+  margin-block: 12px 9px;
+  font: 500 1.55rem / 1.2 var(--display);
+}
+.current-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.current-price strong {
+  font: 600 1.8rem / 1.2 var(--display);
+}
+.current-price > span:not(.visually-hidden),
+.product-sku {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.product-stock {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-block: 10px 16px;
+  padding: 2px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.product-buy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 14px 10px;
+}
+.product-buy-row > button {
+  flex: 1 1 120px;
+}
+.product-add {
+  inline-size: 100%;
+}
+.cart-add-status:empty {
+  margin: 0;
+}
+.product-schedule,
+.product-tier-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--canvas);
+}
+.product-schedule {
+  margin-block: 15px 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.product-description h2 {
+  font: 500 1.35rem / 1.25 var(--display);
+  margin-block-end: 10px;
+}
+.product-description p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.catalog-detail .product-benefits {
   display: grid;
-  gap: 10px;
-  margin-block: 12px;
+  gap: 5px;
+  background: var(--pink);
+}
+.product-benefits span {
+  color: var(--muted);
+  margin-block-end: 8px;
+  font-size: 0.8rem;
 }
 
 .product-buy-now {
@@ -147,6 +246,10 @@
 @media (min-width: 620px) {
   .catalog-detail:has(figure:not([hidden])) {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    column-gap: 32px;
+  }
+  .catalog-detail:has(figure:not([hidden])) .product-benefits {
+    grid-column: 2;
   }
 }
 
@@ -191,12 +294,13 @@
 .product-quantity {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
 }
 .product-quantity button {
   min-width: var(--touch);
   min-height: var(--touch);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
@@ -206,23 +310,33 @@
   opacity: 0.55;
 }
 .product-quantity input {
-  width: 6rem;
+  inline-size: 40px;
+  appearance: textfield;
+  padding-inline: 0;
+  border: 0;
+  text-align: center;
+}
+.product-quantity input::-webkit-inner-spin-button,
+.product-quantity input::-webkit-outer-spin-button {
+  appearance: none;
 }
 .product-tiers {
-  width: 100%;
-  text-align: left;
-  border-collapse: collapse;
-  margin-block: 1rem;
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
 }
-.product-tiers caption {
-  font-weight: 600;
-  margin-block-end: 0.5rem;
-  text-align: left;
+.product-tiers tbody {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
 }
-.product-tiers th,
+.product-tiers tr {
+  display: flex;
+  gap: 4px;
+}
 .product-tiers td {
-  padding: 0.5rem;
-  border-block-end: 1px solid var(--border);
+  padding: 0;
 }
 .related-products {
   margin-block-start: 2rem;

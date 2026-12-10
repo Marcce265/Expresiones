@@ -4,6 +4,8 @@ import { contactUrl } from '../src/lib/routes';
 import { readCatalog as parseCatalog } from '../src/lib/catalog/document';
 import { publicCards } from './storefront-cards';
 import { withSecurityHeaders } from './security-headers';
+import { escape } from './admin/admin-shell';
+import { homeTitleParts } from '../src/lib/catalog/home-title';
 
 const editedPages = new Set([
   '/',
@@ -48,15 +50,22 @@ function applySnapshot(
   const rewriter = new HTMLRewriter()
     .on('[data-store-copy]', {
       element(element) {
-        const text = value(element.getAttribute('data-store-copy'));
-        if (
+        const key = element.getAttribute('data-store-copy');
+        const text = value(key);
+        if (key === 'home.title' && text) {
+          const [start, accent, end] = homeTitleParts(text);
+          element.setInnerContent(
+            accent
+              ? escape(start) + '<em>' + escape(accent) + '</em>' + escape(end)
+              : escape(start),
+            { html: true },
+          );
+        } else if (
           text &&
-          ![
-            'Encuentra lo que necesitas para crear y expresar más.',
-            'Más consultados',
-          ].includes(text)
-        )
+          (key !== 'home.featuredTitle' || text !== 'Más consultados')
+        ) {
           element.setInnerContent(text);
+        }
         if (text && element.getAttribute('data-store-optional') !== null)
           element.removeAttribute('hidden');
       },

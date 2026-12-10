@@ -165,13 +165,5 @@ export function createCatalogClient(
   return { refresh };
 }
 
-export { renderCatalogCard } from '../../components/storefront/catalog-card';
-export {
-  availableTiles,
-  featuredTiles,
-  homeProducts,
-  tileCard,
-  tileHref,
-} from './tiles';
 export { renderHomeCards, updateHomeContent } from './home-browser';
 export { normalizeSearchText } from '../domain/search';

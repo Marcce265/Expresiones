@@ -175,6 +175,7 @@ test('la portada integra un nuevo hero y texto sin perder la búsqueda por SKU @
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Materiales de prueba',
   );
+  await expect(page.locator('#home-heading em')).toHaveText('prueba');
   await expect(page.locator('.intro-photo img')).toHaveAttribute(
     'src',
     new RegExp(`${url}$`, 'u'),
@@ -184,10 +185,12 @@ test('la portada integra un nuevo hero y texto sin perder la búsqueda por SKU @
   await query.press('Enter');
   const exact = page.getByRole('article').filter({ hasText: 'CREMA' }).first();
   await expect(exact).toBeVisible();
-  await exact.getByRole('button').click();
-  await expect(
-    page.getByRole('link', { name: 'Ver ficha del producto' }),
-  ).toHaveAttribute('href', '/producto/cinta-satinada-100m/?opcion=satin-02');
+  await expect(exact.getByRole('link')).toHaveAttribute(
+    'href',
+    '/producto/cinta-satinada-100m/?opcion=satin-02',
+  );
+  await exact.getByRole('link').click();
+  await expect(page).toHaveURL(/opcion=satin-02$/u);
 });
 
 test('inicio, catálogo y ficha preservan CLS y descargan solo recursos de tienda @visual', async ({
@@ -248,9 +251,9 @@ test('una ficha abierta recibe el nombre nuevo y deja de ofrecer un producto ocu
     }),
   );
   await page.goto('/producto/cinta-satinada-100m/');
-  await expect(
-    page.getByRole('heading', { name: 'Cinta actualizada QA' }),
-  ).toBeVisible();
+  await expect(page.locator('[data-product-family]')).toHaveText(
+    'Cinta actualizada QA',
+  );
   await expect(page.getByText('Descripción modificada QA')).toBeVisible();
   visible = false;
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:02-05:00'));
