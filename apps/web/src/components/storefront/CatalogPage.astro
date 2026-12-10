@@ -1,5 +1,6 @@
 ---
 import PublicPage from './PublicPage.astro';
+import Icon from './Icon.astro';
 import { modules, productPath } from '../../lib/routes';
 import { seoCatalog } from '../../lib/catalog/seo-snapshot';
 import { availableTiles, tileCard } from '../../lib/catalog/tiles';
@@ -46,6 +47,7 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
       class="search-bar"
       action={slug ? `/catalogo/${slug}/` : '/catalogo/'}
     >
+      <Icon name="search" size={19} />
       <label class="visually-hidden" for="buscar-catalogo">
         Buscar en el catálogo
       </label>

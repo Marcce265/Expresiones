@@ -72,9 +72,28 @@ const options =
         {view?.label ?? card.label}
       </li>
     </ol>
-    <a class="icon-button" href="/ayuda/" aria-label="Ayuda con tu cotización">
-      <Icon name="help" size={18} />
-    </a>
+    <div class="product-trail-actions">
+      <a
+        class="icon-button product-trail-cart"
+        href="/carrito/"
+        aria-label="Carrito"
+      >
+        <Icon name="cart" size={18} />
+        <span
+          class="cart-badge"
+          data-cart-badge
+          aria-hidden="true"
+          hidden
+        ></span>
+      </a>
+      <a
+        class="icon-button"
+        href="/ayuda/"
+        aria-label="Ayuda con tu cotización"
+      >
+        <Icon name="help" size={18} />
+      </a>
+    </div>
   </nav>
   <div
     class="catalog-detail"
