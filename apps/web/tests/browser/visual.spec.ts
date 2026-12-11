@@ -54,14 +54,30 @@ test.describe('primera visita', () => {
         caret: 'hide',
       },
     );
-    await expect(dialog.locator('.guide-portrait')).toHaveScreenshot(
-      'jashy-portrait.png',
-      {
-        maxDiffPixelRatio: 0.002,
-        animations: 'disabled',
-        caret: 'hide',
-      },
-    );
+    const portrait = dialog.locator('.guide-portrait');
+    await expect(portrait).toBeVisible();
+    // Compara el personaje al tamaño real con fondo fijo. El catálogo que queda
+    // detrás de sus píxeles transparentes no pertenece a este componente.
+    await portrait.evaluate((element) => {
+      const image = element as HTMLImageElement;
+      const bounds = image.getBoundingClientRect();
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bounds.width);
+      canvas.height = Math.ceil(bounds.height);
+      canvas.dataset['portraitSnapshot'] = '';
+      const drawing = canvas.getContext('2d')!;
+      drawing.fillStyle = '#f7f4ef';
+      drawing.fillRect(0, 0, canvas.width, canvas.height);
+      drawing.drawImage(image, 0, 0, bounds.width, bounds.height);
+      image.closest('dialog')!.querySelector('.guide-card')!.append(canvas);
+    });
+    const portraitSnapshot = dialog.locator('[data-portrait-snapshot]');
+    await expect(portraitSnapshot).toHaveScreenshot('jashy-portrait.png', {
+      maxDiffPixelRatio: 0.002,
+      animations: 'disabled',
+      caret: 'hide',
+    });
+    await portraitSnapshot.evaluate((canvas) => canvas.remove());
     await page.keyboard.press('Escape');
     const search = page.getByRole('searchbox');
     await search.fill('sin resultados qa');
