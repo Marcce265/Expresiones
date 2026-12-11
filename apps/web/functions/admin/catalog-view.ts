@@ -341,7 +341,7 @@ ${dirty ? '' : `<a class="panel-outline" href="${escape(manageImage())}">${icon(
   }</div>
 <section class="variant-workspace" aria-labelledby="variant-title">
 <header class="variant-heading"><h2 id="variant-title">Variantes (${draft.variants.length})</h2>
-<p>Arrastra la foto de una opción para cambiar su orden o usa las flechas.</p></header>
+<p>Arrastra la foto de una opción o usa las flechas para cambiar su orden.</p></header>
 <div class="variant-grid" data-variant-grid>
 ${draft.variants
   .map(({ values, tiers }, index) => {
@@ -366,7 +366,7 @@ ${draft.variants
     </div>
     <div class="variant-frame" draggable="true" data-variant-grip>${image ? `<img src="${escape(image)}" alt="" width="250" height="250" loading="lazy" decoding="async" draggable="false">` : icon('photo', 30)}</div>
     <div class="variant-data">${hidden(prefix + 'reference', values['reference'])}${hidden(prefix + 'isActive', values['isActive'])}
-    <div class="variant-inputs">${input(prefix + 'name', 'Nombre', values['name'], 'required maxlength="160"')}${input(prefix + 'sku', 'SKU', values['sku'], 'maxlength="100"')}</div>
+    <div class="variant-inputs">${input(prefix + 'name', '<span>Nombre <span aria-hidden="true">*</span></span>', values['name'], 'required maxlength="160"')}${input(prefix + 'sku', '<span>Código / SKU</span>', values['sku'], 'maxlength="100"')}</div>
     <fieldset class="variant-stock"><legend>Disponibilidad</legend><div>
     ${Object.entries(states)
       .filter(

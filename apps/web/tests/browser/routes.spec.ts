@@ -71,12 +71,10 @@ test.describe('ayuda y legales sin JavaScript', () => {
   test('se leen y navegan desde su HTML @e2e', async ({ page }) => {
     await page.goto('/ayuda/');
     await expect(
-      page.getByRole('link', { name: 'Escribir a Expresiones por WhatsApp' }),
+      page.locator('footer').getByRole('link', { name: /WhatsApp/u }),
     ).toBeVisible();
     for (const [slug, label] of Object.entries(legalPages)) {
-      const link = page
-        .getByRole('main')
-        .getByRole('link', { name: label, exact: true });
+      const link = page.locator(`footer a[href="/${slug}/"]`);
       await expect(link).toHaveAttribute('href', '/' + slug + '/');
       await link.press('Enter');
       await expect(page).toHaveURL(new RegExp('/' + slug + '/$', 'u'));
@@ -103,7 +101,9 @@ test('la tienda pública cotiza como visitante y retira cuenta, pago y QR de cli
     page.getByRole('heading', { name: 'Cotización', level: 1 }),
   ).toBeVisible();
   await expect(page.getByText('Tu carrito está vacío.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ver catálogo' })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Explorar catálogo' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('textbox', { name: /contraseña|correo administrativo/iu }),
   ).toHaveCount(0);

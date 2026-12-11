@@ -72,17 +72,23 @@ function startCoordination(form: HTMLFormElement) {
     if (messages.length) summary.focus();
   }
 
-  function updateMap(next: typeof point) {
-    point = next;
+  function hideMap() {
     mapFrame.replaceChildren();
     mapButton.textContent = 'Ver mapa';
     mapButton.setAttribute('aria-expanded', 'false');
+  }
+
+  function updateMap(next: typeof point) {
+    point = next;
+    hideMap();
     const latitude = point?.latitude;
     const longitude = point?.longitude;
     mapBox.hidden = latitude == null || longitude == null;
-    if (!mapBox.hidden)
+    if (!mapBox.hidden) {
       mapBox.querySelector('a')!.href =
         `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`;
+      void showMap();
+    }
   }
 
   const selectedAgency = () =>
@@ -158,12 +164,9 @@ function startCoordination(form: HTMLFormElement) {
       : 'Fecha de envío';
     for (const key of ['shalom', 'dni']) element(key).hidden = pickup;
     for (const key of ['pickup', 'slot']) element(key).hidden = !pickup;
-    element('pickup').textContent = [
-      options.pickupLocation.name,
-      options.pickupLocation.address,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    element('pickup-name').textContent = options.pickupLocation.name ?? '';
+    element('pickup-address').textContent =
+      options.pickupLocation.address ?? '';
     const dates = options.dates[method];
     choices(
       'date',
@@ -299,8 +302,7 @@ function startCoordination(form: HTMLFormElement) {
     );
   };
 
-  mapButton.onclick = async () => {
-    if (mapFrame.childElementCount) return updateMap(point);
+  async function showMap() {
     const current = point;
     if (current?.latitude == null || current.longitude == null) return;
     try {
@@ -309,13 +311,18 @@ function startCoordination(form: HTMLFormElement) {
       const frame = document.createElement('iframe');
       frame.title = 'Mapa del lugar de entrega';
       frame.referrerPolicy = 'no-referrer';
-      frame.src = mapSource(current.latitude, current.longitude);
+      frame.sandbox.add('allow-scripts', 'allow-same-origin');
+      frame.src = mapSource(current.latitude, current.longitude, 0.33);
       mapFrame.append(frame);
       mapButton.textContent = 'Ocultar mapa';
       mapButton.setAttribute('aria-expanded', 'true');
     } catch {
       // The external link remains available.
     }
+  }
+  mapButton.onclick = () => {
+    if (mapFrame.childElementCount) hideMap();
+    else void showMap();
   };
 
   form.onsubmit = async (event) => {

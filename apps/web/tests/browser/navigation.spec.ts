@@ -6,11 +6,15 @@ test('Inicio, administración y recarga directa @e2e', async ({ page }) => {
   await expect(
     page.getByRole('heading', { level: 1, name: pages[0].heading }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Administración', exact: true }).click();
+  await page.getByRole('link', { name: 'Ayuda', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Iniciar sesión administrativa' })
+    .click();
   await expect(page).toHaveURL(/\/admin\/$/u);
   await expect(page.getByText('Panel administrativo')).toBeVisible();
   expect((await page.reload())?.status()).toBe(200);
   await expect(page.getByLabel('Correo administrativo')).toBeVisible();
+  await page.goBack();
   await page.goBack();
   await expect(
     page.getByRole('heading', { level: 1, name: pages[0].heading }),
@@ -35,17 +39,43 @@ test('El teclado permite saltar al contenido y manejar el diálogo @e2e', async 
   await expect(
     dialog.getByRole('button', { name: 'Cerrar guía de Jashy' }),
   ).toBeFocused();
-  const next = dialog.getByRole('button', { name: 'Siguiente' });
+  const next = dialog.getByRole('button', { name: 'Listo' });
   await expect(next).toBeEnabled();
-  await next.press('Enter');
   await expect(dialog.getByRole('heading', { name: 'Inicio' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Atrás' }).press('Enter');
-  await expect(
-    dialog.getByRole('heading', { name: '¡Hola! Soy Jashy' }),
-  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(launcher).toBeFocused();
+});
+
+test.describe('la bienvenida de Jashy', () => {
+  test.use({ firstVisit: true });
+
+  test('aparece una vez y respeta No molestar en todas las rutas @e2e', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const guide = page.getByRole('dialog');
+    await expect(
+      guide.getByRole('heading', { name: '¡Hola! Soy Jashy' }),
+    ).toBeVisible();
+    await expect(
+      guide.getByRole('heading', { name: '¡Hola! Soy Jashy' }),
+    ).toBeFocused();
+    await guide.getByRole('button', { name: 'Siguiente' }).click();
+    await expect(guide.getByRole('heading', { name: 'Inicio' })).toBeVisible();
+    await guide.getByRole('button', { name: 'Atrás' }).click();
+    await guide.getByRole('button', { name: 'No molestar' }).click();
+    await page.reload();
+    await expect(guide).toBeHidden();
+    await expect(
+      page.getByRole('link', { name: 'Abrir guía de Jashy' }),
+    ).toBeHidden();
+    await page.goto('/ayuda/');
+    await page.getByRole('link', { name: 'Activar guía de Jashy' }).click();
+    await expect(
+      guide.getByRole('heading', { name: '¡Hola! Soy Jashy' }),
+    ).toBeVisible();
+  });
 });
 
 test('La búsqueda muestra resultados y un estado vacío accesible @e2e', async ({

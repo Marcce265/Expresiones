@@ -38,7 +38,7 @@ test('carrito combina variantes por familia, persiste y funciona con teclado @e2
   await page.getByRole('link', { name: 'Ir al carrito' }).press('Enter');
   await expect(page.locator('[data-cart-total]')).toHaveText('S/ 324.00');
   await expect(
-    page.getByText('S/ 27.00 por unidad', { exact: false }),
+    page.getByText('S/ 27.00 por rollo', { exact: false }),
   ).toHaveCount(2);
   await page.reload();
   await expect(page.locator('[data-cart-badge]:visible')).toHaveText('12');
@@ -48,7 +48,7 @@ test('carrito combina variantes por familia, persiste y funciona con teclado @e2
   await quantity.fill('10');
   await quantity.press('Tab');
   await expect(page.locator('[data-cart-total]')).toHaveText('S/ 308.00');
-  await page.getByRole('link', { name: 'Ver cotización' }).press('Enter');
+  await page.goto('/cotizacion/');
   await expect(
     page.getByRole('link', { name: 'Coordinar entrega' }),
   ).toBeVisible();
@@ -64,15 +64,11 @@ test('carrito combina variantes por familia, persiste y funciona con teclado @e2
   await other.getByRole('button', { name: /quitar.*crema/i }).press('Enter');
   await expect(page.locator('[data-cart-total]')).toHaveText('S/ 280.00');
   await expect(page.locator('[data-cart-badge]:visible')).toHaveText('10');
-  await other.getByRole('button', { name: 'Vaciar carrito' }).press('Enter');
-  const dialog = other.getByRole('dialog', { name: '¿Vaciar el carrito?' });
-  await expect(
-    dialog.getByRole('button', { name: 'Conservar productos' }),
-  ).toBeFocused();
-  await other.keyboard.press('Escape');
   await expect(other.locator('[data-cart-total]')).toHaveText('S/ 280.00');
-  await other.getByRole('button', { name: 'Vaciar carrito' }).press('Enter');
-  await dialog.getByRole('button', { name: 'Vaciar carrito' }).press('Enter');
+  await other.getByRole('button', { name: /quitar.*blanco/i }).press('Enter');
+  await expect(
+    other.getByRole('heading', { name: 'Tus productos' }),
+  ).toBeFocused();
   await expect(page.getByText('Tu carrito está vacío.')).toBeVisible();
   await expect(other.getByText('Tu cotización está vacía')).toBeVisible();
   await expect(page.locator('[data-cart-badge]:visible')).toHaveCount(0);
@@ -89,7 +85,7 @@ test('cambios remotos en sesión preservan el total y piden confirmación @e2e',
     page.getByText('Añadido al carrito.', { exact: true }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Ir al carrito' }).click();
-  await page.getByRole('link', { name: 'Ver cotización' }).click();
+  await page.goto('/cotizacion/');
   await expect(
     page.getByRole('link', { name: 'Coordinar entrega' }),
   ).toBeVisible();

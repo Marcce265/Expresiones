@@ -59,8 +59,7 @@ async function open(page: Page) {
     page.getByText('Añadido al carrito.', { exact: true }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Ir al carrito' }).click();
-  await page.getByRole('link', { name: 'Ver cotización' }).click();
-  await page.getByRole('link', { name: 'Coordinar entrega' }).click();
+  await page.getByRole('link', { name: 'Continuar con la cotización' }).click();
 }
 async function contacts(page: Page) {
   await page.getByLabel('Nombre', { exact: true }).fill('Ana');
@@ -117,7 +116,10 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
   await open(page);
   const button = page.getByRole('button', { name: 'Continuar a revisión' });
   await expect(button).toBeEnabled();
-  expect(lazy).toEqual([]);
+  const map = page.frameLocator('iframe[title="Mapa del lugar de entrega"]');
+  await expect(map.getByRole('heading')).toHaveText('Mapa de prueba');
+  expect(lazy.some((url) => /\/map\.[\w-]+\.js/u.test(url))).toBe(true);
+  expect(lazy.some((url) => url.includes('shalom.json'))).toBe(false);
   await button.press('Enter');
   const alert = page.getByRole('alert');
   await expect(alert).toBeFocused();
@@ -134,15 +136,12 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
     /viernes.*16.*enero.*2026/iu,
   );
   await page.getByLabel('Horario de recojo').selectOption('09:00 - 10:00');
-  expect(lazy).toEqual([]);
-  await page.getByRole('button', { name: 'Ver mapa' }).click();
+  await page.getByRole('button', { name: 'Ocultar mapa' }).click();
   await expect(
-    page
-      .frameLocator('iframe[title="Mapa del lugar de entrega"]')
-      .getByRole('heading'),
-  ).toHaveText('Mapa de prueba');
-  expect(lazy.some((url) => /\/map\.[\w-]+\.js/u.test(url))).toBe(true);
-  expect(lazy.some((url) => url.includes('shalom.json'))).toBe(false);
+    page.locator('iframe[title="Mapa del lugar de entrega"]'),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver mapa' }).click();
+  await expect(map.getByRole('heading')).toHaveText('Mapa de prueba');
   await page.getByRole('button', { name: 'Ocultar mapa' }).click();
 
   await button.click();
@@ -301,13 +300,17 @@ test('el formulario completo conserva orden y ancho en los cuatro tamaños @visu
   await open(page);
   await page.getByRole('radio', { name: 'Envío por Shalom' }).check();
   await expect(page.getByLabel('Departamento')).toBeEnabled();
-  const titles = page.locator('form legend');
-  await expect(titles).toHaveText([
+  const sections = page.locator('form fieldset');
+  const headings = [
     'Forma de entrega',
     'Tus datos de contacto',
     'Fecha de envío',
     'Detalles finales',
-  ]);
+  ];
+  await expect(sections).toHaveCount(headings.length);
+  for (const [index, heading] of headings.entries()) {
+    await expect(sections.nth(index)).toHaveAccessibleName(heading);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     page.viewportSize()!.width,
   );

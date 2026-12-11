@@ -27,34 +27,61 @@ for (const { id, path, heading } of visualPages) {
   });
 }
 
-test('Diálogo, errores y estado vacío coinciden con la captura base @visual', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Abrir guía de Jashy' }).click();
-  const dialog = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
-  await expect(dialog).toHaveScreenshot('jashy.png', {
-    maxDiffPixelRatio: 0.002,
+test.describe('primera visita', () => {
+  test.use({ firstVisit: true });
+  test('Diálogo, errores y estado vacío coinciden con la captura base @visual', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const dialog = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(
+        [...document.images]
+          .filter(
+            (image) =>
+              image.currentSrc &&
+              image.getBoundingClientRect().top < window.innerHeight,
+          )
+          .map((image) => image.decode()),
+      );
+    });
+    await expect(dialog.locator('.guide-card')).toHaveScreenshot(
+      'jashy-card.png',
+      {
+        maxDiffPixelRatio: 0.002,
+        animations: 'disabled',
+        caret: 'hide',
+      },
+    );
+    await expect(dialog.locator('.guide-portrait')).toHaveScreenshot(
+      'jashy-portrait.png',
+      {
+        maxDiffPixelRatio: 0.002,
+        animations: 'disabled',
+        caret: 'hide',
+      },
+    );
+    await page.keyboard.press('Escape');
+    const search = page.getByRole('searchbox');
+    await search.fill('sin resultados qa');
+    await search.press('Enter');
+    await expect(page.locator('#catalogo .empty-state')).toHaveScreenshot(
+      'catalogo-vacio.png',
+      {
+        maxDiffPixelRatio: 0.002,
+      },
+    );
+    await page.goto('/admin/');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await expect(page.getByRole('alert')).toBeFocused();
+    await expect(page.locator('.admin-card')).toHaveScreenshot(
+      'admin-validacion.png',
+      {
+        maxDiffPixelRatio: 0.002,
+      },
+    );
   });
-  await page.keyboard.press('Escape');
-  const search = page.getByRole('searchbox');
-  await search.fill('sin resultados qa');
-  await search.press('Enter');
-  await expect(page.locator('#catalogo .empty-state')).toHaveScreenshot(
-    'catalogo-vacio.png',
-    {
-      maxDiffPixelRatio: 0.002,
-    },
-  );
-  await page.goto('/admin/');
-  await page.getByRole('button', { name: 'Ingresar' }).click();
-  await expect(page.getByRole('alert')).toBeFocused();
-  await expect(page.locator('.admin-card')).toHaveScreenshot(
-    'admin-validacion.png',
-    {
-      maxDiffPixelRatio: 0.002,
-    },
-  );
 });
 
 test('La estructura respeta las referencias Flutter y no desborda @visual', async ({

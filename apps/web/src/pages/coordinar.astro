@@ -1,6 +1,7 @@
 ---
 import QuoteFlowScript from '../components/storefront/QuoteFlowScript.astro';
 import PublicPage from '../components/storefront/PublicPage.astro';
+import Icon from '../components/storefront/Icon.astro';
 import '../styles/coordination.css';
 Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
 ---
@@ -9,8 +10,21 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
   title="Coordinar entrega"
   description="Coordina el recojo en Huancayo o un envío por Shalom."
   path="/coordinar/"
+  compactHeading
   privatePage
 >
+  <nav
+    slot="trail"
+    class="compact-page-heading coord-trail"
+    aria-label="Ruta de navegación"
+  >
+    <a class="icon-button" href="/carrito/" aria-label="Volver al carrito">
+      <Icon name="back" size={16} />
+    </a>
+    <a href="/carrito/">Carrito</a>
+    <span aria-hidden="true">›</span>
+    <h1 aria-label="Coordinar entrega">Datos</h1>
+  </nav>
   <div id="coordination">
     <section
       id="coord-error"
@@ -29,79 +43,118 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
       Reintentar
     </button>
     <form hidden novalidate>
-      <fieldset>
-        <legend data-store-copy="coordination.deliveryTitle">
-          Forma de entrega
+      <fieldset class="coord-delivery">
+        <legend>
+          <span class="coord-step" aria-hidden="true">
+            <Icon name="truck" size={22} />
+            <b>1</b>
+          </span>
+          <span data-store-copy="coordination.deliveryTitle">
+            Forma de entrega
+          </span>
         </legend>
-        <p data-store-copy="coordination.deliveryBody">
+        <p class="coord-subtitle" data-store-copy="coordination.deliveryBody">
           Elige recojo en Huancayo o una agencia Shalom de destino.
         </p>
         <div class="coord-pairs">
           <label class="coord-radio">
-            <input type="radio" name="method" value="pickup" checked />{' '}
-            <span data-store-copy="coordination.pickupTitle">
-              Recojo en Huancayo
+            <Icon name="bag" size={22} />
+            <span>
+              <strong data-store-copy="coordination.pickupTitle">
+                Recojo en Huancayo
+              </strong>
+              <small data-store-copy="coordination.pickupBody">
+                Coordinamos lugar y horario
+              </small>
             </span>
+            <input type="radio" name="method" value="pickup" checked />{' '}
           </label>
           <label class="coord-radio">
-            <input type="radio" name="method" value="shalom" />{' '}
-            <span data-store-copy="coordination.shalomTitle">
-              Envío por Shalom
+            <Icon name="truck" size={22} />
+            <span>
+              <strong data-store-copy="coordination.shalomTitle">
+                Envío por Shalom
+              </strong>
+              <small data-store-copy="coordination.shalomBody">
+                Elige una agencia en cualquier ciudad
+              </small>
             </span>
+            <input type="radio" name="method" value="shalom" />{' '}
           </label>
         </div>
-        <p id="coord-pickup"></p>
-        <p
-          data-store-copy="coordination.pickupBody"
-          data-store-optional
-          hidden
-        ></p>
-        <div id="coord-shalom" hidden>
-          <button type="button" id="coord-locate" class="coord-link" disabled>
-            Usar mi ubicación
-          </button>
-          <p id="coord-locator" role="status"></p>
-          <button type="button" id="coord-again" class="coord-link" hidden>
-            Reintentar agencias
-          </button>
-          <div class="coord-pairs">
-            <label>
-              Departamento<select name="region" disabled></select>
-            </label>
-            <label>
-              Provincia<select name="province" disabled></select>
-            </label>
-            <label>
-              Distrito<select name="district" disabled></select>
-            </label>
-            <label>
-              Agencia Shalom<select name="agencyId" required disabled></select>
-            </label>
+        <div class="coord-location">
+          <div id="coord-pickup">
+            <h2>Ubicación de recojo</h2>
+            <div class="coord-location-card">
+              <div class="coord-location-title">
+                <span class="coord-step">
+                  <Icon name="bag" size={18} />
+                </span>
+                <div>
+                  <small>Punto de recojo</small>
+                  <br />
+                  <strong id="coord-pickup-name"></strong>
+                </div>
+              </div>
+              <p>
+                <Icon name="pin" size={15} />
+                <span id="coord-pickup-address"></span>
+              </p>
+              <p>
+                Revisa la ubicación directamente en el mapa y elige un horario
+                disponible.
+              </p>
+            </div>
           </div>
-          <p id="coord-address"></p>
-          <p
-            data-store-copy="coordination.shalomBody"
-            data-store-optional
-            hidden
-          ></p>
-        </div>
-        <div id="coord-map" hidden>
-          <div class="coord-map-actions">
-            <button type="button" class="coord-link" aria-expanded="false">
-              Ver mapa
+          <div id="coord-shalom" hidden>
+            <button type="button" id="coord-locate" class="coord-link" disabled>
+              Usar mi ubicación
             </button>
-            <a target="_blank" rel="noopener noreferrer">
-              Abrir en OpenStreetMap
-            </a>
+            <p id="coord-locator" role="status"></p>
+            <button type="button" id="coord-again" class="coord-link" hidden>
+              Reintentar agencias
+            </button>
+            <div class="coord-pairs">
+              <label>
+                Departamento<select name="region" disabled></select>
+              </label>
+              <label>
+                Provincia<select name="province" disabled></select>
+              </label>
+              <label>
+                Distrito<select name="district" disabled></select>
+              </label>
+              <label>
+                Agencia Shalom
+                <select name="agencyId" required disabled></select>
+              </label>
+            </div>
+            <p id="coord-address"></p>
           </div>
-          <div class="coord-map-frame"></div>
+          <div id="coord-map" hidden>
+            <div class="coord-map-frame"></div>
+            <div class="coord-map-actions">
+              <button type="button" class="coord-link" aria-expanded="false">
+                Ver mapa
+              </button>
+              <a target="_blank" rel="noopener noreferrer">
+                Abrir en OpenStreetMap
+              </a>
+            </div>
+          </div>
         </div>
       </fieldset>
       <fieldset>
-        <legend data-store-copy="coordination.contactTitle">
-          Tus datos de contacto
+        <legend>
+          <span class="coord-step" aria-hidden="true">
+            <Icon name="contact" size={22} />
+            <b>2</b>
+          </span>
+          <span data-store-copy="coordination.contactTitle">
+            Tus datos de contacto
+          </span>
         </legend>
-        <p data-store-copy="coordination.contactBody">
+        <p class="coord-subtitle" data-store-copy="coordination.contactBody">
           Usaremos estos datos solo para coordinar tu cotización.
         </p>
         <div class="coord-pairs">
@@ -111,6 +164,7 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
               name="name"
               autocomplete="given-name"
               maxlength="120"
+              placeholder="Obligatorio"
               required
             />
           </label>
@@ -120,6 +174,7 @@ Astro.csp?.insertDirective('frame-src https://www.openstreetmap.org');
               name="surname"
               autocomplete="family-name"
               maxlength="120"
+              placeholder="Tus apellidos"
               required
             />
           </label>

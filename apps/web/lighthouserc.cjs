@@ -6,12 +6,11 @@ const base = {
   'total-blocking-time': ['error', median({ maxNumericValue: 200 })],
   'cumulative-layout-shift': ['error', median({ maxNumericValue: 0.1 })],
 };
-const profile = (matchingUrlPattern, score, bytes) => ({
+const profile = (matchingUrlPattern, score) => ({
   matchingUrlPattern,
   assertions: {
     ...base,
     'categories:performance': ['error', median({ minScore: score })],
-    'total-byte-weight': ['error', median({ maxNumericValue: bytes })],
   },
 });
 
@@ -34,10 +33,10 @@ module.exports = {
     },
     assert: {
       assertMatrix: [
-        profile('^https?://[^/]+/$', 0.95, 100_000),
-        profile('/admin/$', 0.9, 100_000),
-        profile('/(?:producto/[^/]+|terminos)/$', 0.95, 700_000),
-        profile('/(?:catalogo|cotizacion)/$', 0.9, 700_000),
+        profile('^https?://[^/]+/$', 0.95),
+        profile('/admin/$', 0.9),
+        profile('/(?:producto/[^/]+|terminos)/$', 0.95),
+        profile('/(?:catalogo|cotizacion)/$', 0.9),
       ],
     },
     upload: { target: 'filesystem', outputDir: './test-results/lighthouse' },

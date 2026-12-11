@@ -222,9 +222,11 @@ test(
     );
     assert.match(await catalogPage.text(), /data-quick-product="papel-qa"/u);
     const help = await fetch(new URL('/ayuda/', url));
+    const helpHtml = await help.text();
+    assert.match(helpHtml, /href="https:\/\/wa\.me\/51900000001"/u);
     assert.match(
-      await help.text(),
-      /href="https:\/\/wa\.me\/51900000001"[^>]*>Contacto QA<\/a>/u,
+      helpHtml,
+      /data-store-copy="help.contactButton">Contacto QA<\/span>/u,
     );
     const cart = await fetch(new URL('/carrito/', url));
     assert.match(

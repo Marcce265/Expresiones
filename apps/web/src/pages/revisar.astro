@@ -1,6 +1,7 @@
 ---
 import QuoteFlowScript from '../components/storefront/QuoteFlowScript.astro';
 import PublicPage from '../components/storefront/PublicPage.astro';
+import Icon from '../components/storefront/Icon.astro';
 import '../styles/coordination.css';
 import '../styles/review.css';
 
@@ -14,8 +15,25 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
   description="Comprueba los productos, tus datos y la entrega antes de compartir tu cotización."
   path="/revisar/"
   copyKey="review.title"
+  compactHeading
   privatePage
 >
+  <nav
+    slot="trail"
+    class="compact-page-heading coord-trail"
+    aria-label="Ruta de navegación"
+  >
+    <a class="icon-button" href="/coordinar/" aria-label="Volver a Datos">
+      <Icon name="back" size={16} />
+    </a>
+    <a href="/carrito/">Carrito</a>
+    <span aria-hidden="true">›</span>
+    <a href="/coordinar/">Datos</a>
+    <span aria-hidden="true">›</span>
+    <h1 data-store-copy="review.title" aria-label="Revisar cotización">
+      Revisión
+    </h1>
+  </nav>
   <div id="quote-review">
     <section
       class="coord-panel"
@@ -100,12 +118,14 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
           <summary>Ver y copiar mensaje</summary>
           <label for="review-message">Mensaje de cotización</label>
           <textarea id="review-message" readonly rows="9"></textarea>
-          <button class="coord-link" id="review-copy" type="button">
-            Copiar mensaje
-          </button>
-          <button class="coord-link" id="review-share" type="button">
-            Compartir mensaje
-          </button>
+          <div class="review-files">
+            <button class="coord-link" id="review-copy" type="button">
+              Copiar mensaje
+            </button>
+            <button class="coord-link" id="review-share" type="button">
+              Compartir mensaje
+            </button>
+          </div>
         </details>
         <div class="review-files">
           <button class="coord-link" id="review-pdf" type="button">

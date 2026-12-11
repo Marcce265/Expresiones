@@ -1,6 +1,13 @@
 #quote-review [hidden] {
   display: none;
 }
+#quote-review .coord-panel {
+  margin-block: 18px;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
 #quote-review h2 {
   margin: 0 0 0.75rem;
   font-size: 1.25rem;
@@ -56,6 +63,11 @@
 #review-actions textarea {
   margin-top: 0.35rem;
   width: 100%;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  color: var(--ink);
+  background: var(--canvas);
   font: inherit;
   resize: vertical;
 }

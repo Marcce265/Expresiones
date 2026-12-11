@@ -818,10 +818,29 @@ button:not(:disabled) {
 }
 .variant-data {
   min-width: 0;
+  container-type: inline-size;
 }
 .variant-inputs {
   display: grid;
-  gap: 8px;
+  gap: 10px;
+}
+.variant-inputs label {
+  position: relative;
+}
+.variant-inputs label > span {
+  position: absolute;
+  inset: -0.54em auto auto 14px;
+  padding-inline: 5px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.variant-inputs input {
+  min-height: 54px;
+  padding-inline: 19px;
+  font-weight: 400;
 }
 .variant-inputs input,
 .delivery-card input,
@@ -879,6 +898,18 @@ button:not(:disabled) {
 .delivery-days input:focus-visible + span {
   outline: 3px solid var(--rose-deep);
   outline-offset: 2px;
+}
+@container (min-width: 23rem) {
+  .variant-stock legend {
+    float: left;
+    margin-inline-end: 4px;
+    align-content: center;
+    min-height: 38px;
+  }
+  .variant-stock div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  }
 }
 @media (min-width: 760px) {
   .variant-card {
@@ -997,10 +1028,35 @@ button:not(:disabled) {
   padding: 8px;
   border-radius: 14px;
 }
+.delivery-hours summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-inline-start: 4px;
+  border-radius: 9px;
+  list-style: none;
+  cursor: pointer;
+}
+.delivery-hours summary::-webkit-details-marker {
+  display: none;
+}
+.delivery-hour-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px clamp(8px, 1.2vw, 20px);
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  font-weight: 600;
+}
 .delivery-hours-inputs {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
+  margin-top: 8px;
 }
 .delivery-hours-inputs label {
   flex: 1 1 0;
@@ -1044,8 +1100,21 @@ button:not(:disabled) {
 }
 .delivery-builtin .delivery-fixed {
   margin-left: auto;
-  width: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 46px;
   height: 28px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: #ba4064;
+}
+.delivery-fixed::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
 }
 .delivery-form > .editor-actions {
   justify-content: flex-end;
@@ -1053,6 +1122,10 @@ button:not(:disabled) {
 @media (min-width: 1020px) {
   .delivery-top {
     grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+  .delivery-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 62rem;
   }
 }
 

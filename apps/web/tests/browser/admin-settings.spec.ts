@@ -290,13 +290,15 @@ test('el escaparate no solicita analítica, popularidad ni Realtime @e2e', async
     else await route.abort();
   });
   await page.goto('/');
+  const greeting = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
+  await greeting.getByRole('button', { name: 'Cerrar guía de Jashy' }).click();
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: /Más consultados/u }),
   ).toBeVisible();
   await page.goto('/ayuda/');
   await expect(
-    page.getByRole('heading', { name: 'Guía de Jashy' }),
+    page.getByRole('link', { name: 'Repetir guía de Jashy' }),
   ).toBeVisible();
   expect(requests).toEqual([]);
 });
@@ -339,6 +341,10 @@ test('entrega reúne mapa, días, horarios y campos en una sola publicación @e2
       .locator('label')
       .filter({ has: page.locator('input[name=pickup][value="3"]') });
     await expect(pickup.locator('input')).toBeChecked();
+    const wednesday = page.locator('[data-pickup-day="3"] summary');
+    await expect(wednesday).toContainText('12:00 – 14:00');
+    await expect(page.getByLabel('Inicio de recojo el Miércoles')).toBeHidden();
+    await wednesday.press('Enter');
     await page.getByLabel('Inicio de recojo el Miércoles').fill('15:30');
     await page.getByLabel('Fin de recojo el Miércoles').fill('14:00');
     await page.getByRole('button', { name: 'Publicar cambios' }).click();
@@ -365,9 +371,12 @@ test('entrega reúne mapa, días, horarios y campos en una sola publicación @e2
         pickupTimeSlotsByWeekday: { '3': ['15:30 - 16:30', '16:30 - 17:00'] },
       },
     });
+    await expect(wednesday).toContainText('15:30 – 17:00');
+    await wednesday.press('Enter');
     await expect(page.getByLabel('Fin de recojo el Miércoles')).toHaveValue(
       '17:00',
     );
+    await wednesday.press('Enter');
     await page.screenshot({
       path: info.outputPath('entrega.png'),
       fullPage: true,

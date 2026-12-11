@@ -226,7 +226,6 @@ h3 {
 }
 .rail-logo {
   align-self: center;
-  margin-block-end: 4px;
 }
 .rail-logo img {
   object-fit: contain;
@@ -253,13 +252,14 @@ h3 {
   background: var(--pink);
   color: var(--rose-deep);
 }
-.store-rail nav a[aria-current='page'] {
+.store-rail nav a[aria-current] {
   background: var(--rose);
   color: white;
 }
 .nav-divider {
   display: flex;
   align-items: center;
+  min-block-size: 28px;
   gap: 8px;
   color: var(--muted);
   font-size: 0.67rem;
@@ -318,10 +318,10 @@ h3 {
   min-block-size: 28px;
   border-radius: var(--radius-pill);
 }
-.store-tablet-nav a[aria-current='page'] {
+.store-tablet-nav a[aria-current] {
   color: var(--rose-deep);
 }
-.store-tablet-nav a[aria-current='page'] span {
+.store-tablet-nav a[aria-current] span {
   background: var(--pink);
 }
 .tablet-home-header {
@@ -636,31 +636,83 @@ h3 {
 .footer-inner h2 {
   font: 600 0.9rem / 1.3 var(--body);
   color: var(--rose-deep);
-  margin-block-end: 8px;
+  margin-block-end: 12px;
+  letter-spacing: 0.2px;
 }
 .footer-inner p {
   font-size: 0.87rem;
   color: var(--muted);
   margin-block-start: 12px;
 }
-.footer-inner section > a {
-  display: flex;
-  align-items: center;
-  min-block-size: 44px;
-  font-size: 0.86rem;
+.footer-wordmark {
+  block-size: 44px;
+  inline-size: auto;
+  object-fit: contain;
 }
-.footer-social {
+.footer-inner ul {
+  margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
   list-style: none;
 }
-.footer-social a {
-  display: flex;
+.footer-links,
+.footer-info {
+  display: grid;
+  gap: 8px;
+  font-size: 0.87rem;
+  line-height: 1.4;
+}
+.footer-links a,
+.footer-info a {
+  display: inline-flex;
   align-items: center;
-  min-block-size: 44px;
-  font-size: 0.8rem;
+  min-block-size: 20px;
+  text-decoration: none;
+}
+.footer-links a:hover,
+.footer-info a:hover {
+  text-decoration: underline;
+}
+.footer-info li,
+.footer-info a {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.footer-info a {
+  font-weight: 600;
+}
+.footer-social,
+.footer-payments {
+  display: flex;
+  gap: 10px;
+}
+.footer-inner .footer-social {
+  margin-block-start: 16px;
+}
+.footer-social a {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: 1px solid #f0d5dc;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.footer-social a:hover {
+  background: var(--pink);
+}
+.footer-payments {
+  gap: 8px;
+}
+.footer-payments img {
+  border: 1px solid #f0d5dc;
+  border-radius: 7px;
+}
+@media (max-width: 767px) {
+  .footer-payments img {
+    inline-size: 22px;
+    block-size: 22px;
+  }
 }
 .jashy-launcher {
   position: fixed;
@@ -682,7 +734,7 @@ h3 {
 }
 .guide-dialog {
   position: fixed;
-  inset: auto 12px 12px auto;
+  inset: auto 12px 24px auto;
   inline-size: min(520px, calc(100% - 24px));
   max-inline-size: none;
   padding: 0;
@@ -709,7 +761,7 @@ h3 {
   box-shadow: var(--shadow-dialog);
 }
 .guide-header {
-  margin-block-end: 4px;
+  margin-block-end: 0;
 }
 .guide-step {
   color: var(--rose-deep);
@@ -721,19 +773,22 @@ h3 {
 .guide-content h2 {
   font: 600 1.23rem / 1.26 var(--body);
 }
+.guide-content h2:focus-visible {
+  outline: none;
+}
 .guide-message {
-  margin-block-start: 5px;
+  margin-block-start: 4px;
   color: var(--muted);
 }
 .guide-actions {
   display: flex;
-  gap: 6px;
+  gap: 11px;
   flex-wrap: wrap;
-  margin-block-start: 12px;
+  margin-block-start: 6px;
 }
 .guide-link {
   min-block-size: var(--touch);
-  padding-inline: 10px;
+  padding-inline: 14px;
   border: 0;
   border-radius: var(--radius-pill);
   color: var(--rose-deep);
@@ -741,6 +796,10 @@ h3 {
   font-size: 0.87rem;
   font-weight: 600;
   cursor: pointer;
+}
+.guide-actions .store-button {
+  min-inline-size: 120px;
+  min-block-size: 50px;
 }
 .guide-link:hover {
   background: var(--pink);
@@ -914,6 +973,10 @@ h3 {
   .guide-dialog[open] {
     grid-template-columns: minmax(0, 1fr) 96px;
   }
+  .guide-dialog {
+    inset-block-end: 12px;
+    inset-inline-end: 12px;
+  }
   .guide-card {
     padding: 8px 10px 12px 14px;
     border-radius: 18px;
@@ -954,6 +1017,9 @@ h3 {
   .store-main {
     margin-inline-start: var(--rail-size);
   }
+  .guide-dialog {
+    inset-inline-end: 28px;
+  }
 }
 @media (min-width: 1228px) {
   .store-intro {
@@ -988,7 +1054,8 @@ h3 {
     min-block-size: 88px;
   }
   .footer-inner {
-    grid-template-columns: 2fr repeat(3, 1fr);
+    grid-template-columns: minmax(0, 4fr) repeat(3, minmax(0, 3fr));
+    gap: 28px;
   }
 }
 @media (min-width: 760px) and (max-width: 1227px) {

@@ -192,10 +192,10 @@ test('admin crea, recarga, busca SKU de variante, oculta y restaura @e2e', async
     await base.getByLabel('Precio base (S/)').fill('9,25');
     await page.getByRole('button', { name: 'Añadir variante' }).click();
     const variants = page.getByRole('region', { name: 'Variantes (1)' });
-    await variants.getByLabel('Nombre', { exact: true }).fill('Liso');
+    await variants.getByLabel(/^Nombre/).fill('Liso');
     await variants.getByText('Más opciones de Variante nueva').click();
     await variants.getByLabel('Identificador (slug)').fill('liso');
-    await variants.getByLabel('SKU', { exact: true }).fill('ABC-202');
+    await variants.getByLabel('Código / SKU', { exact: true }).fill('ABC-202');
     await page.getByRole('button', { name: 'Guardar producto' }).click();
     await expect(page.getByRole('alert')).toHaveText('Producto guardado.');
     const photo = page.getByRole('img', {
@@ -205,9 +205,9 @@ test('admin crea, recarga, busca SKU de variante, oculta y restaura @e2e', async
     await expect(photo).toHaveAttribute('src', '/media/catalog/fixture.webp');
     await page.reload();
     await expect(base.getByLabel('Precio base (S/)')).toHaveValue('9.25');
-    await expect(variants.getByLabel('SKU', { exact: true })).toHaveValue(
-      'ABC-202',
-    );
+    await expect(
+      variants.getByLabel('Código / SKU', { exact: true }),
+    ).toHaveValue('ABC-202');
     await page.getByRole('button', { name: 'Ocultar producto' }).click();
     await expect(page.getByRole('alert')).toHaveText('Producto oculto.');
     await page.getByRole('button', { name: 'Restaurar producto' }).click();
@@ -242,7 +242,7 @@ test('reordena por flechas y por arrastre, mantiene el borrador y guarda el orde
         name: 'Variante nueva',
         exact: true,
       });
-      await card.getByLabel('Nombre', { exact: true }).fill(name);
+      await card.getByLabel(/^Nombre/).fill(name);
       await card.getByText('Más opciones de Variante nueva').click();
       await card.getByLabel('Identificador (slug)').fill(name.toLowerCase());
       await card.getByText('Disponible', { exact: true }).click();
@@ -253,7 +253,10 @@ test('reordena por flechas y por arrastre, mantiene el borrador y guarda el orde
     await expect(cards.first()).toHaveAttribute('aria-label', 'Marfil');
     await page.getByRole('button', { name: 'Subir Rosa' }).press('Enter');
     await expect(cards.first()).toHaveAttribute('aria-label', 'Rosa');
-    await cards.first().getByLabel('SKU', { exact: true }).fill('ROSA-QA');
+    await cards
+      .first()
+      .getByLabel('Código / SKU', { exact: true })
+      .fill('ROSA-QA');
     const grip = cards.first().locator('[data-variant-grip]');
     if (info.project.use.hasTouch) {
       await grip.evaluate((source) => {
@@ -281,9 +284,9 @@ test('reordena por flechas y por arrastre, mantiene el borrador y guarda el orde
       await grip.dragTo(cards.nth(1).locator('[data-variant-grip]'));
     }
     await expect(cards.first()).toHaveAttribute('aria-label', 'Marfil');
-    await expect(cards.nth(1).getByLabel('SKU', { exact: true })).toHaveValue(
-      'ROSA-QA',
-    );
+    await expect(
+      cards.nth(1).getByLabel('Código / SKU', { exact: true }),
+    ).toHaveValue('ROSA-QA');
     await page.getByRole('button', { name: 'Ocultar Rosa' }).click();
     await expect(cards.nth(1).getByText('Oculta en la tienda')).toBeVisible();
     await page.getByRole('button', { name: 'Guardar producto' }).click();

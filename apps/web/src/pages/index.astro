@@ -3,7 +3,6 @@ import PageLayout from '../layouts/PageLayout.astro';
 import Icon from '../components/storefront/Icon.astro';
 import ProductCard from '../components/storefront/ProductCard.astro';
 import StoreFooter from '../components/storefront/StoreFooter.astro';
-import JashyGuide from '../components/storefront/JashyGuide.astro';
 import { productPath } from '../lib/routes';
 import { seoCatalog } from '../lib/catalog/seo-snapshot';
 import { homeTitleParts } from '../lib/catalog/home-title';
@@ -11,7 +10,6 @@ import { publicCards } from '../../functions/storefront-cards';
 import heroSmall from '../assets/storefront/hero-440.webp';
 import heroLarge from '../assets/storefront/hero-760.webp';
 import logo from '../assets/storefront/logo.webp';
-import jashy from '../assets/storefront/jashy.webp';
 import limpiapipas from '../assets/storefront/limpiapipas.webp';
 import cinta from '../assets/storefront/cinta.webp';
 import coronita from '../assets/storefront/coronita.webp';
@@ -255,15 +253,6 @@ const customHero =
     </section>
   </div>
   <StoreFooter />
-  <a
-    href="/ayuda/#guia"
-    data-dialog="jashy"
-    class="jashy-launcher"
-    aria-label="Abrir guía de Jashy"
-  >
-    <img src={jashy.src} width="76" height="70" alt="" />
-  </a>
-  <JashyGuide />
 </PageLayout>
 
 <script>
@@ -440,14 +429,6 @@ const customHero =
     if (!(event.target instanceof Element)) return;
     const link = event.target.closest<HTMLAnchorElement>('a[href*="#"]');
     if (!link) return;
-    const dialog = document.getElementById(
-      link.dataset['dialog'] ?? link.hash.slice(1),
-    );
-    if (dialog instanceof HTMLDialogElement) {
-      event.preventDefault();
-      dialog.showModal();
-      return;
-    }
     if (link.dataset['filter'] || link.dataset['query']) {
       event.preventDefault();
       refreshCatalog();

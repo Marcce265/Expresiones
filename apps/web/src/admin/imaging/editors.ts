@@ -155,6 +155,15 @@ if (delivery) {
   };
   for (const day of days) day.addEventListener('change', update);
   update();
+  for (const field of hours) {
+    const [from, to] =
+      field.querySelectorAll<HTMLInputElement>('input[type=time]');
+    const range = field.querySelector('[data-hours-range]');
+    field.addEventListener('input', () => {
+      if (from?.value && to?.value && range)
+        range.textContent = `${from.value} – ${to.value}`;
+    });
+  }
   const address = delivery.querySelector<HTMLInputElement>(
     'input[name=address]',
   );

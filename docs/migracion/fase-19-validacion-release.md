@@ -6,6 +6,8 @@ CI conserva Chromium 1440×900 y 390×844 en cada PR. La matriz de release añad
 
 La matriz ejecuta la tienda y el panel con datos sintéticos, fecha controlada, `es-PE` y `America/Lima`. Las capturas de regresión conservan sus baselines y tolerancias en los cuatro proyectos Chromium. Se revisa en los demás motores el flujo funcional, el desborde, el estado de carga y error, el foco y las auditorías de accesibilidad.
 
+Se conserva la resolución y calidad original de las fotografías y marcas de Flutter. Lighthouse mantiene los mínimos de rendimiento y tiempos de carga; no impone un límite agregado de bytes que fuerce a degradar esos recursos.
+
 La regla de Lighthouse Accessibility exige al menos 98/100. Axe comprueba las superficies públicas y administrativas, incluido el tamaño de objetivos en la ficha. Las verificaciones automáticas comprueban el foco con las barras fijas, los errores enfocados, el retorno de foco del diálogo, el anuncio de estados y el reflujo a 320 px. Los 320 px equivalen al ancho CSS de una ventana de 1280 px al 400 %. El recorrido humano incluye zoom del navegador, contraste elevado, movimiento reducido y lectura en voz alta. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 La matriz de trazabilidad registra los 171 títulos reales de Flutter en 51 suites y sus comprobaciones web o SQL. Las equivalencias web comprueban el recorrido o resultado vigente. Los retiros comprueban la ausencia de las cuentas de cliente, el pago simulado y las escrituras de analítica. Los cambios de presentación o interacción se cotejan durante la revisión visual. La línea base Flutter se ejecuta sin cambiar sus fuentes.

@@ -6,6 +6,7 @@ import writing from '../../assets/storefront/jashy-writing.webp';
 import question from '../../assets/storefront/jashy-question.webp';
 import bouquet from '../../assets/storefront/jashy-bouquet.webp';
 
+const { path } = Astro.props as { path: string };
 const steps = [
   ['¡Hola! Soy Jashy', 'Te enseñaré cómo cotizar.', assistant],
   ['Inicio', 'Busca materiales aquí.', assistant],
@@ -18,9 +19,44 @@ const steps = [
   ['Ayuda', 'Encuentra respuestas o escríbenos.', question],
   ['Aquí estaré', 'Tócame cuando necesites ayuda.', bouquet],
 ] as const;
+const contextStep =
+  path.startsWith('/producto/') || path.startsWith('/catalogo/')
+    ? ([
+        'Catálogo',
+        'Toca un producto, elige y agrega. Precio por volumen: docena, medio cajón o cajón completo.',
+        book,
+      ] as const)
+    : path === '/ayuda/'
+      ? (['Ayuda', 'Abre una pregunta o escríbenos.', question] as const)
+      : path === '/'
+        ? (['Inicio', 'Busca por nombre, color o modelo.', assistant] as const)
+        : ([
+            'Carrito',
+            'Cambia cantidades y toca Continuar.',
+            writing,
+          ] as const);
 ---
 
-<dialog class="guide-dialog" id="jashy" aria-labelledby="jashy-title">
+<a
+  href="/ayuda/#guia"
+  data-jashy="context"
+  class="jashy-launcher"
+  aria-label="Abrir guía de Jashy"
+>
+  <img
+    src={assistant.src}
+    width="76"
+    height="70"
+    alt=""
+    loading={path === '/' ? 'eager' : 'lazy'}
+  />
+</a>
+<dialog
+  class="guide-dialog"
+  id="jashy"
+  aria-labelledby="jashy-title"
+  data-welcome={path === '/' ? '' : undefined}
+>
   <div class="guide-card">
     <form method="dialog" class="guide-header dialog-heading">
       <p class="guide-step">Jashy · Guía 1/{steps.length}</p>
@@ -34,7 +70,9 @@ const steps = [
       </button>
     </form>
     <div class="guide-content" aria-live="polite">
-      <h2 id="jashy-title">{steps[0][0]}</h2>
+      <h2 id="jashy-title" tabindex="-1">
+        {steps[0][0]}
+      </h2>
       <p class="guide-message">{steps[0][1]}</p>
     </div>
     <form class="guide-actions" method="dialog">
@@ -64,6 +102,13 @@ const steps = [
         data-portrait={portrait.src}
       ></span>
     ))}
+  </template>
+  <template data-guide-context>
+    <span
+      data-title={contextStep[0]}
+      data-message={contextStep[1]}
+      data-portrait={contextStep[2].src}
+    ></span>
   </template>
 </dialog>
 

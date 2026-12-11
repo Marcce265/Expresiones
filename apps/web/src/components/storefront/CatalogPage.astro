@@ -1,9 +1,14 @@
 ---
 import PublicPage from './PublicPage.astro';
 import Icon from './Icon.astro';
-import { modules, productPath } from '../../lib/routes';
+import { modules } from '../../lib/routes';
 import { seoCatalog } from '../../lib/catalog/seo-snapshot';
-import { availableTiles, tileCard } from '../../lib/catalog/tiles';
+import {
+  availableTiles,
+  catalogTileCaption,
+  tileCard,
+  tileHref,
+} from '../../lib/catalog/tiles';
 import { catalogSearchDefaults } from '../../lib/domain/search';
 
 interface Props {
@@ -13,7 +18,11 @@ const slug = Astro.props.module;
 const selected = slug && modules[slug];
 const title = selected?.name ?? 'Catálogo';
 const initial = availableTiles(seoCatalog.products, '', selected?.category);
-const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
+const cards = initial.slice(0, catalogSearchDefaults.pageSize);
+const visibleModules = [
+  ['materiales', 'sparkles'],
+  ['papel-coreano', 'layers'],
+] as const;
 ---
 
 <PublicPage
@@ -24,24 +33,20 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
       : 'Catálogo de materiales, ramos y regalos personalizados de Expresiones.'
   }
   path={slug ? `/catalogo/${slug}/` : '/catalogo/'}
-  parent={selected ? { name: 'Catálogo', href: '/catalogo/' } : undefined}
+  compactHeading
 >
   <nav class="module-links" aria-label="Módulos del catálogo">
-    {Object.entries(modules).map(([id, { name }]) => (
+    {visibleModules.map(([id, icon]) => (
       <a
         class="quick-chip"
         href={`/catalogo/${id}/`}
         aria-current={id === slug ? 'page' : undefined}
       >
-        {name}
+        <Icon name={icon} size={16} /> {modules[id].name}
       </a>
     ))}
   </nav>
-  <section
-    data-catalog-browser
-    data-module={selected?.category ?? ''}
-    data-version={seoCatalog.version}
-  >
+  <section data-catalog-browser data-module={selected?.category ?? ''}>
     <form
       role="search"
       class="search-bar"
@@ -58,46 +63,54 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
         name="q"
         maxlength="80"
         placeholder={
-          seoCatalog.home?.catalogHint || 'Buscar por material, color o SKU'
+          seoCatalog.home?.catalogHint || 'Buscar por color o modelo'
         }
       />
-      <button class="store-button" type="submit">
-        Buscar
-      </button>
     </form>
     <p class="catalog-notice" role="status" data-catalog-status hidden></p>
     <p class="visually-hidden" role="status" data-catalog-add-status></p>
     <div class="product-grid" data-catalog-grid>
-      {cards.map((card) => (
-        <article class="product-card" data-quick-product={card.id}>
-          {card.thumbnail && (
-            <div class="product-media">
-              <img
-                width="480"
-                height="480"
-                src={card.thumbnail}
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
+      {cards.map((tile) => {
+        const card = tileCard(tile);
+        return (
+          <article class="product-card" data-quick-product={card.id}>
+            <div class="product-media" data-card-media>
+              {card.thumbnail && (
+                <img
+                  width="480"
+                  height="480"
+                  src={card.thumbnail}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
             </div>
-          )}
-          <div class="product-copy">
-            <h2>
-              <a class="catalog-link" href={productPath(card.id)}>
-                {card.caption}
-              </a>
-            </h2>
-            <p>
-              {card.label === card.caption ? `Por ${card.unit}` : card.label}
-            </p>
-            <p class="product-price">S/ {(card.priceCents / 100).toFixed(2)}</p>
-            <button class="quick-chip" data-quick-add type="button" hidden>
-              Añadir
-            </button>
-          </div>
-        </article>
-      ))}
+            <div class="product-copy">
+              <p class="product-caption" data-card-caption>
+                {catalogTileCaption(tile)}
+              </p>
+              <h2>
+                <a class="catalog-link" href={tileHref(tile)}>
+                  {card.caption}
+                </a>
+              </h2>
+              <p class="product-unit">Por {card.unit}</p>
+              <div class="product-price">
+                <span data-card-price>
+                  S/ {(card.priceCents / 100).toFixed(2)}
+                </span>
+                <span class="icon-button catalog-arrow" aria-hidden="true">
+                  <Icon name="arrow" size={17} />
+                </span>
+                <button class="icon-button" data-quick-add type="button" hidden>
+                  <Icon name="cartAdd" size={19} />
+                </button>
+              </div>
+            </div>
+          </article>
+        );
+      })}
     </div>
     <p
       data-catalog-empty
@@ -118,14 +131,20 @@ const cards = initial.slice(0, catalogSearchDefaults.pageSize).map(tileCard);
       <article class="product-card" data-quick-product>
         <div class="product-media" data-card-media></div>
         <div class="product-copy">
+          <p class="product-caption" data-card-caption></p>
           <h2>
             <a class="catalog-link"></a>
           </h2>
-          <p data-card-caption></p>
-          <p class="product-price"></p>
-          <button class="quick-chip" data-quick-add type="button" hidden>
-            Añadir
-          </button>
+          <p class="product-unit"></p>
+          <div class="product-price">
+            <span data-card-price></span>
+            <span class="icon-button catalog-arrow" aria-hidden="true">
+              <Icon name="arrow" size={17} />
+            </span>
+            <button class="icon-button" data-quick-add type="button" hidden>
+              <Icon name="cartAdd" size={19} />
+            </button>
+          </div>
         </div>
       </article>
     </template>

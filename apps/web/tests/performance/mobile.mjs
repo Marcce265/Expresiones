@@ -75,6 +75,16 @@ try {
             ? route.continue()
             : route.abort(),
         );
+        if (path === '/coordinar/') {
+          await context.route(
+            'https://www.openstreetmap.org/export/embed.html?**',
+            (route) =>
+              route.fulfill({
+                contentType: 'text/html',
+                body: '<title>Mapa de prueba</title>',
+              }),
+          );
+        }
         if (path === '/coordinar/' || path === '/cotizacion/') {
           await page.addInitScript((fixture) => {
             localStorage.setItem(
@@ -136,6 +146,11 @@ try {
         );
         // Wait for the automatic initial snapshot refresh as part of the first view.
         await page.waitForTimeout(2500);
+        const greeting = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
+        if (await greeting.isVisible())
+          await greeting
+            .getByRole('button', { name: 'Cerrar guía de Jashy' })
+            .click();
         const firstView = await page.evaluate(() => {
           const nav = globalThis.performance.getEntriesByType('navigation')[0];
           const entries = globalThis.performance.getEntriesByType('resource');
@@ -192,10 +207,12 @@ try {
           interaction === 'navigation' ? null : Math.max(16, measured.duration);
         assert.deepEqual(sockets, []);
         assert.deepEqual(
-          requested.filter((url) =>
-            /\/admin\/|\/api\/admin\/|\/api\/quote-file|\/map[.]|openstreetmap|[.]wasm|[.]xlsx|[.]pdf/iu.test(
-              url,
-            ),
+          requested.filter(
+            (url) =>
+              /\/admin\/|\/api\/admin\/|\/api\/quote-file|[.]wasm|[.]xlsx|[.]pdf/iu.test(
+                url,
+              ) ||
+              (path !== '/coordinar/' && /\/map[.]|openstreetmap/iu.test(url)),
           ),
           [],
         );

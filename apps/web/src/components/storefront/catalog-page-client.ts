@@ -1,19 +1,25 @@
 import { createCatalogClient } from '../../lib/catalog/browser';
 import type { CatalogDocument } from '../../lib/catalog/document';
-import { availableTiles, tileCard, tileHref } from '../../lib/catalog/tiles';
+import {
+  availableTiles,
+  catalogTileCaption,
+  tileCard,
+  tileHref,
+} from '../../lib/catalog/tiles';
 import { catalogSearchDefaults } from '../../lib/domain/search';
 import { canRequest } from '../../lib/domain/pricing';
 import type { CatalogProduct } from '../../lib/domain/catalog';
 
 function startCatalog(page: HTMLElement) {
-  const grid = page?.querySelector('[data-catalog-grid]');
-  const form = page?.querySelector('form');
-  const search = form?.querySelector('input');
-  const notice = page?.querySelector<HTMLElement>('[data-catalog-status]');
-  const empty = page?.querySelector<HTMLElement>('[data-catalog-empty]');
-  const next = page?.querySelector<HTMLButtonElement>('[data-catalog-more]');
-  const addStatus = page?.querySelector('[data-catalog-add-status]');
-  const template = page?.querySelector('template')?.content.firstElementChild;
+  const grid = page.querySelector('[data-catalog-grid]')!;
+  const form = page.querySelector('form')!;
+  const search = form.querySelector('input')!;
+  const notice = page.querySelector<HTMLElement>('[data-catalog-status]')!;
+  const empty = page.querySelector<HTMLElement>('[data-catalog-empty]')!;
+  const emptyText = empty.textContent.trim();
+  const next = page.querySelector<HTMLButtonElement>('[data-catalog-more]')!;
+  const addStatus = page.querySelector('[data-catalog-add-status]')!;
+  const template = page.querySelector('template')!.content.firstElementChild!;
   let data: CatalogDocument | undefined;
   let shown = 1;
   let query = new URLSearchParams(location.search).get('q')?.slice(0, 80) ?? '';
@@ -36,11 +42,11 @@ function startCatalog(page: HTMLElement) {
   }
 
   function paint() {
-    if (!grid || !template || !data?.products) return;
+    if (!data?.products) return;
     const matches = availableTiles(
       data.products,
       query,
-      page?.dataset['module'],
+      page.dataset['module'],
     );
     const limit = catalogSearchDefaults.pageSize * shown;
     const cards = matches.slice(0, limit).map((tile) => {
@@ -60,10 +66,10 @@ function startCatalog(page: HTMLElement) {
       const link = element.querySelector('a')!;
       link.href = tileHref(tile);
       link.textContent = tile.variant ? card.label : card.caption;
-      element.querySelector('[data-card-caption]')!.textContent = tile.variant
-        ? card.caption
-        : `Por ${card.unit}`;
-      element.querySelector('.product-price')!.textContent =
+      element.querySelector('[data-card-caption]')!.textContent =
+        catalogTileCaption(tile);
+      element.querySelector('.product-unit')!.textContent = `Por ${card.unit}`;
+      element.querySelector('[data-card-price]')!.textContent =
         `S/ ${(card.priceCents / 100).toFixed(2)}`;
       enableQuickAdd(
         element,
@@ -74,38 +80,21 @@ function startCatalog(page: HTMLElement) {
       return element;
     });
     grid.replaceChildren(...cards);
-    if (empty) {
-      empty.hidden = matches.length > 0;
-      empty.textContent = query
-        ? 'No encontramos resultados'
-        : 'Por el momento no hay productos publicados en este módulo.';
-    }
-    if (next) next.hidden = matches.length <= limit;
+    empty.hidden = matches.length > 0;
+    empty.textContent = query
+      ? 'No encontramos resultados'
+      : (data.home?.['catalog.emptyBody'] ?? emptyText);
+    next.hidden = matches.length <= limit;
   }
 
   const client = createCatalogClient(
     (catalog) => {
       data = catalog;
-      if (search && catalog.home?.catalogHint)
+      if (catalog.home?.catalogHint)
         search.placeholder = catalog.home.catalogHint;
-      if (
-        query ||
-        shown > 1 ||
-        catalog.version !== Number(page?.dataset['version'])
-      )
-        paint();
-      else
-        for (const card of grid?.querySelectorAll<HTMLElement>(
-          '[data-quick-product]',
-        ) ?? []) {
-          const item = catalog.products?.find(
-            ({ id }) => id === card.dataset['quickProduct'],
-          );
-          if (item) enableQuickAdd(card, item, null, item.name);
-        }
+      paint();
     },
     (status) => {
-      if (!notice) return;
       notice.hidden = status === 'ready';
       notice.textContent = {
         loading: 'Cargando catálogo…',
@@ -119,7 +108,7 @@ function startCatalog(page: HTMLElement) {
 
   function apply(mutate: boolean) {
     query = mutate
-      ? (search?.value.trim() ?? '')
+      ? search.value.trim()
       : (new URLSearchParams(location.search).get('q')?.slice(0, 80) ?? '');
     shown = 1;
     if (mutate) {
@@ -128,39 +117,37 @@ function startCatalog(page: HTMLElement) {
       else url.searchParams.delete('q');
       if (url.href !== location.href) history.pushState(null, '', url);
     }
-    if (search) search.value = query;
+    search.value = query;
     paint();
   }
 
-  if (search) search.value = query;
-  form?.addEventListener('submit', (event) => {
+  search.value = query;
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     clearTimeout(timer);
     apply(true);
   });
-  search?.addEventListener('input', () => {
+  search.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(
       () => apply(true),
       catalogSearchDefaults.inputFilterDebounceMs,
     );
   });
-  next?.addEventListener('click', () => {
+  next.addEventListener('click', () => {
     shown++;
     paint();
   });
-  grid?.addEventListener('click', async (event) => {
-    if (
-      !(event.target instanceof HTMLButtonElement) ||
-      !event.target.matches('[data-quick-add]')
-    )
-      return;
-    const button = event.target;
+  grid.addEventListener('click', async (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>(
+      '[data-quick-add]',
+    );
+    if (!button) return;
     const id = button.closest<HTMLElement>('[data-quick-product]')?.dataset[
       'quickProduct'
     ];
     const product = data?.products?.find((item) => item.id === id);
-    if (!product || !addStatus) return;
+    if (!product) return;
     button.disabled = true;
     addStatus.textContent = '';
     try {

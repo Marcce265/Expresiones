@@ -39,8 +39,7 @@ async function openReview(page: Page, method: 'pickup' | 'shalom') {
   await page.getByRole('button', { name: 'Añadir al carrito' }).click();
   await page.getByText('Añadido al carrito.', { exact: true }).waitFor();
   await page.getByRole('link', { name: 'Ir al carrito' }).click();
-  await page.getByRole('link', { name: 'Ver cotización' }).click();
-  await page.getByRole('link', { name: 'Coordinar entrega' }).click();
+  await page.getByRole('link', { name: 'Continuar con la cotización' }).click();
   await page
     .getByRole('radio', {
       name: method === 'pickup' ? 'Recojo en Huancayo' : 'Envío por Shalom',
@@ -68,9 +67,9 @@ async function openReview(page: Page, method: 'pickup' | 'shalom') {
       .getByRole('combobox', { name: 'Horario de recojo' })
       .selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Continuar a revisión' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Revisar cotización',
-  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Revisar cotización' }),
+  ).toHaveText('Revisión');
 }
 
 test('valida aceptación y guarda una cotización de recojo con salidas para WhatsApp y Share @e2e @a11y', async ({

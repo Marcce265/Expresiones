@@ -1,52 +1,94 @@
 ---
+import Icon from '../components/storefront/Icon.astro';
 import PublicPage from '../components/storefront/PublicPage.astro';
-import { contactUrl, legalPages } from '../lib/routes';
+
+const questions = [
+  {
+    icon: 'layers',
+    title: '¿Cómo funciona la cotización?',
+    body: 'Elige productos y cantidades. La tienda calcula el subtotal y prepara tu cotización.',
+  },
+  {
+    icon: 'box',
+    title: 'Stock y precio final',
+    body: 'Expresiones confirma disponibilidad y precio antes de cualquier pago. Agregar productos no reserva stock.',
+  },
+  {
+    icon: 'bag',
+    title: 'Recojo en Huancayo',
+    body: 'La dirección aparece en el mapa y eliges una fecha y horario disponibles.',
+  },
+  {
+    icon: 'truck',
+    title: 'Envíos nacionales',
+    body: 'Los envíos se coordinan mediante Shalom. La tarifa se confirma según destino, tamaño y peso.',
+  },
+  {
+    icon: 'clock',
+    title: 'Fechas de entrega',
+    body: 'Elige una fecha habilitada para recojo o para envío por Shalom.',
+  },
+] as const;
 ---
 
 <PublicPage
-  title="Ayuda"
+  title="Preguntas frecuentes"
   description="Cómo preparar una cotización, coordinar el recojo en Huancayo o el envío por Shalom y contactar con Expresiones."
   path="/ayuda/"
   copyKey="help.title"
 >
-  <div class="storefront-copy">
-    <h2 data-store-copy="help.eyebrow">Cotizaciones y entregas</h2>
-    <p data-store-copy="help.body">
-      Consulta el <a href="/catalogo/">catálogo</a> y prepara tu cotización sin
-      registrarte. Puedes coordinar el recojo en Huancayo o el envío a una
-      agencia Shalom.
-    </p>
-    <p>
-      <a href={contactUrl} data-store-copy="help.contactButton">
-        Escribir a Expresiones por WhatsApp
+  <div slot="trail" class="help-trail">
+    <nav class="compact-page-heading" aria-label="Ruta de navegación">
+      <a class="icon-button" href="/" aria-label="Volver">
+        <Icon name="back" size={16} />
       </a>
+      <span class="compact-page-label">Ayuda</span>
+    </nav>
+    <p class="help-eyebrow" data-store-copy="help.eyebrow">
+      Estamos para ayudarte
     </p>
-    <section id="guia">
-      <h2 data-store-copy="help.bannerTitle">Guía de Jashy</h2>
-      <ol>
-        <li data-store-copy="help.bannerBody">
-          Encuentra materiales, colores y precios en el catálogo.
-        </li>
-        <li>Revisa tus productos y cantidades en el carrito.</li>
-        <li>
-          Consulta las opciones de entrega o escríbenos si necesitas ayuda.
-        </li>
-      </ol>
-    </section>
-    <h2>Políticas de la tienda</h2>
-    <ul>
-      {Object.entries(legalPages).map(([slug, label]) => (
-        <li>
-          <a
-            href={`/${slug}/`}
-            data-store-copy={
-              slug === 'privacidad' ? 'help.privacyButton' : undefined
-            }
-          >
-            {label}
-          </a>
-        </li>
-      ))}
-    </ul>
   </div>
+  <p class="help-lead" data-store-copy="help.body">
+    Jashy te acompaña para elegir, revisar y completar cada paso.
+  </p>
+  <section class="help-notice" aria-labelledby="help-notice-title">
+    <Icon name="lock" size={21} />
+    <div>
+      <h2 id="help-notice-title">Cotización sin registro</h2>
+      <p>
+        Puedes explorar, calcular cantidades y preparar tu cotización sin
+        iniciar sesión.
+      </p>
+    </div>
+  </section>
+  <div class="help-faq">
+    {questions.map(({ icon, title, body }, i) => (
+      <details>
+        <summary>
+          <span class="help-faq-icon">
+            <Icon name={icon} size={21} />
+          </span>
+          <span data-store-copy={`help.faq${i + 1}.title`}>{title}</span>
+        </summary>
+        <p data-store-copy={`help.faq${i + 1}.body`}>{body}</p>
+      </details>
+    ))}
+  </div>
+  <nav
+    id="guia"
+    class="help-actions"
+    aria-label="Privacidad, guía y administración"
+  >
+    <a href="/privacidad/">
+      <Icon name="lock" size={18} />
+      <span data-store-copy="help.privacyButton">Privacidad y mis datos</span>
+    </a>
+    <a href="#guia" data-jashy="full">
+      <Icon name="help" size={18} />
+      <span>Repetir guía de Jashy</span>
+    </a>
+    <a class="help-admin" href="/admin/">
+      <Icon name="lock" size={16} /> Iniciar sesión administrativa
+    </a>
+  </nav>
 </PublicPage>

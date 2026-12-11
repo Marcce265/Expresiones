@@ -2,8 +2,8 @@
 import '../styles/site.css';
 import SiteNavigation from '../components/storefront/SiteNavigation.astro';
 import CartBadgeScript from '../components/storefront/CartBadgeScript.astro';
+import JashyGuide from '../components/storefront/JashyGuide.astro';
 import headingFont from '../assets/fonts/lora-medium.woff2?url';
-import accentFont from '../assets/fonts/lora-italic.woff2?url';
 import bodyFont from '../assets/fonts/montserrat-regular.woff2?url';
 import logo from '../assets/storefront/logo.webp';
 
@@ -58,13 +58,6 @@ const image = new URL(Astro.props.image || logo.src, Astro.site).href;
         />
         <link
           rel="preload"
-          href={accentFont}
-          as="font"
-          type="font/woff2"
-          crossorigin="anonymous"
-        />
-        <link
-          rel="preload"
           href={bodyFont}
           as="font"
           type="font/woff2"
@@ -87,6 +80,7 @@ const image = new URL(Astro.props.image || logo.src, Astro.site).href;
       <slot />
     </main>
     {layout === 'store' && <SiteNavigation placement="bottom" />}
+    {layout === 'store' && <JashyGuide path={path ?? '/'} />}
     {layout === 'store' && <CartBadgeScript />}
   </body>
 </html>

@@ -178,7 +178,12 @@ function delivery(draft: Draft) {
           const [from, to] =
             (selected && draft.deliveryRanges?.[i]) ||
             deliveryHours(custom.enabled ? custom.slots : draft.slots);
-          return `<fieldset class="delivery-hours" data-pickup-day="${i + 1}"><legend>${day}</legend><div class="delivery-hours-inputs"><label><span class="visually-hidden">Inicio de recojo el ${day}</span><input name="from${i}" type="time" value="${escape(from)}"></label><span aria-hidden="true">–</span><label><span class="visually-hidden">Fin de recojo el ${day}</span><input name="to${i}" type="time" value="${escape(to)}"></label></div></fieldset>`;
+          const invalid =
+            selected && draft.deliveryRanges && (!from || !to || from >= to);
+          return `<fieldset class="delivery-hours" data-pickup-day="${i + 1}">
+          <legend class="visually-hidden">Horario de recojo el ${day}</legend>
+          <details${invalid ? ' open' : ''}><summary><span>${day}</span><span class="delivery-hour-pill">${icon('clock', 17)}<span data-hours-range>${escape(from)} – ${escape(to)}</span></span></summary>
+          <div class="delivery-hours-inputs"><label>Inicio<span class="visually-hidden"> de recojo el ${day}</span><input name="from${i}" type="time" value="${escape(from)}"></label><label>Fin<span class="visually-hidden"> de recojo el ${day}</span><input name="to${i}" type="time" value="${escape(to)}"></label></div></details></fieldset>`;
         })
         .join('')}
       <h3 class="delivery-shalom">${icon('truck', 17)} Envíos por Shalom</h3>${weekdayChips('shalom')}
@@ -187,7 +192,7 @@ function delivery(draft: Draft) {
       <div class="delivery-contact-header"><header class="delivery-title"><span class="delivery-icon">${icon('user')}</span><div><h2 id="delivery-contact-title">Tus datos de contacto</h2><p>Los campos adicionales pueden dirigirse a recojo, Shalom o ambos.</p></div></header>${addField(draft, true)}</div>
       <p>Campos del formulario</p>
       <div class="delivery-fields">
-        ${['Nombre', 'Apellidos', 'Teléfono', 'DNI'].map((label) => `<article class="delivery-field delivery-builtin"><span class="delivery-icon">${icon('user', 17)}</span><div><strong>${label}</strong><small>${label === 'DNI' ? 'Solo Shalom · 8 dígitos' : 'Recojo y Shalom · Obligatorio'}</small></div><span class="delivery-fixed" aria-label="Siempre activo">✓</span></article>`).join('')}
+        ${['Nombre', 'Apellidos', 'Teléfono', 'DNI'].map((label) => `<article class="delivery-field delivery-builtin"><span class="delivery-icon">${icon('user', 17)}</span><div><strong>${label}</strong><small>${label === 'DNI' ? 'Solo Shalom · 8 dígitos' : 'Recojo y Shalom · Obligatorio'}</small></div><span class="delivery-fixed" role="img" aria-label="Siempre activo"></span></article>`).join('')}
         ${checkoutFields(draft, true)}
       </div>
     </section>`;

@@ -15,7 +15,14 @@ const destinations = [
   { label: 'Ayuda', icon: 'help', href: '/ayuda/' },
 ] as const;
 const current = (href: string) =>
-  Astro.url.pathname === href ? 'page' : undefined;
+  Astro.url.pathname === href
+    ? 'page'
+    : href === '/carrito/' &&
+        ['/coordinar/', '/revisar/', '/cotizacion/'].includes(
+          Astro.url.pathname,
+        )
+      ? 'location'
+      : undefined;
 ---
 
 {placement !== 'bottom' && (
