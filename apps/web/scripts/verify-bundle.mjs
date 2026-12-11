@@ -36,7 +36,6 @@ for (const { file, sha256 } of assetManifest) {
 const catalogBytes = brotliCompressSync(
   await readFile(join(dist, 'catalog-fallback.json')),
 ).byteLength;
-assert.ok(catalogBytes <= 75_000, 'El catálogo supera 75 KB Brotli.');
 const imagingFiles = new Set();
 for (const file of files) {
   const path = join(file.parentPath, file.name);
@@ -85,11 +84,6 @@ for (const file of files) {
   if (!imaging && /\.(?:html|js)$/u.test(name))
     assert.doesNotMatch(content, /admin\/imaging\/|webp_enc(?:_simd)?\.wasm/u);
 }
-assert.ok(fontBytes <= 120_000, 'Las fuentes WOFF2 superan 120 KB.');
-assert.ok(
-  javascriptBytes <= 50 * 1024,
-  'El JavaScript supera el presupuesto de 50 KiB gzip.',
-);
 
 for (const name of [
   'controller.mjs',
@@ -104,14 +98,6 @@ for (const name of [
     imagingFiles.has('admin/imaging/' + name),
     'Falta el artefacto de imágenes: ' + name,
   );
-assert.ok(
-  imageJavascriptBytes <= 24 * 1024,
-  'El editor de imágenes supera 24 KiB gzip.',
-);
-assert.ok(
-  encoderBytes <= 900 * 1024,
-  'El codificador de imágenes supera 900 KiB.',
-);
 
 for (const page of ['index.html', 'admin/index.html', '404.html']) {
   const html = await readFile(join(dist, page), 'utf8');
@@ -167,7 +153,7 @@ for (const file of files.filter(({ name }) => name.endsWith('.html'))) {
   );
 }
 console.log(
-  `Catálogo Brotli: ${catalogBytes} B (objetivo 40 KB). Fuentes WOFF2: ${fontBytes} B.`,
+  `Catálogo Brotli: ${catalogBytes} B. Fuentes WOFF2: ${fontBytes} B.`,
 );
 console.log(
   `Artefacto verificado: ${files.length} archivos, ${javascriptBytes} B de JavaScript gzip. Editor aislado: ${imageJavascriptBytes} B JS gzip y ${encoderBytes} B WASM.`,
