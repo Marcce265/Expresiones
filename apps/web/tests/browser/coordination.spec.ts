@@ -162,7 +162,7 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
     method: 'pickup',
     slot: '10:00 - 11:00',
   });
-  await page.getByRole('link', { name: 'Editar coordinación' }).click();
+  await page.getByRole('link', { name: 'Datos', exact: true }).click();
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Ana');
 });
 
