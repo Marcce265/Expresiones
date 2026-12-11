@@ -11,7 +11,7 @@ precios por volumen y generación de cotizaciones para WhatsApp.
 - Carrito guardado localmente, sin cuenta para el público.
 - Recojo en Huancayo o envío nacional por Shalom.
 - Directorio de agencias disponible sin conexión.
-- Revisión final, exportación a PDF o Excel y envío voluntario a WhatsApp.
+- Revisión final y envío voluntario de la cotización por WhatsApp.
 - Catálogo y capacidad pública desde Supabase, con respaldo local cuando no hay
   conexión.
 - Panel web `/admin/` separado del APK, protegido por correo, contraseña, TOTP

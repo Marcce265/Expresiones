@@ -240,43 +240,31 @@ class AdminCatalogRepository {
     String folder = 'uploads',
   }) async {
     validateCatalogImageUpload(bytes: bytes, contentType: contentType);
-    Uint8List finalBytes = bytes;
-    String finalContentType = contentType;
-    if (kIsWeb) {
-      final optimized = await buildBrowserThumbnail(
-        bytes,
-        contentType: contentType,
-        maxEdge: 1200,
-        quality: .88,
-      );
-      if (optimized != null) {
-        finalBytes = optimized;
-        finalContentType = 'image/webp';
-      }
-    }
+    final finalBytes = kIsWeb
+        ? await buildBrowserWebp(
+            bytes,
+            contentType: contentType,
+            maxEdge: 1200,
+            quality: .88,
+          )
+        : bytes;
+    final finalContentType = kIsWeb ? 'image/webp' : contentType;
     final path = buildCatalogImagePath(
       folder: folder,
       fileName: fileName,
       contentType: finalContentType,
       timestampMicros: DateTime.now().microsecondsSinceEpoch,
     );
-    await _client.storage
-        .from('catalog')
-        .uploadBinary(
-          path,
-          finalBytes,
-          fileOptions: FileOptions(
-            cacheControl: catalogImageCacheSeconds,
-            contentType: finalContentType,
-            upsert: false,
-          ),
-        );
+    await _uploadCatalogObject(
+      path: path,
+      bytes: finalBytes,
+      contentType: finalContentType,
+    );
     return path;
   }
 
-  /// Automatically optimizes camera photos and converts them to WebP.
-  /// Large photos from phones are scaled down to max 1200px edge for detail
-  /// and max 480px edge for thumbnails, preventing high memory usage and browser freezes.
+  /// Resizes photos to 1200 px for detail and 480 px for catalog cards.
+  /// The web panel encodes both copies as WebP.
   Future<CatalogImageUpload> uploadCatalogImageSet({
     required Uint8List bytes,
     required String fileName,
@@ -286,86 +274,54 @@ class AdminCatalogRepository {
     validateCatalogImageUpload(bytes: bytes, contentType: contentType);
     final timestamp = DateTime.now().microsecondsSinceEpoch;
 
-    if (kIsWeb) {
-      final detailBytes = await buildBrowserThumbnail(
-        bytes,
-        contentType: contentType,
-        maxEdge: 1200,
-        quality: .88,
-      );
-      final thumbnailBytes = await buildBrowserThumbnail(
-        bytes,
-        contentType: contentType,
-        maxEdge: 480,
-        quality: .82,
-      );
-
-      final finalDetailBytes = detailBytes ?? bytes;
-      final finalDetailContentType =
-          detailBytes != null ? 'image/webp' : contentType;
-      final detailPath = buildCatalogImagePath(
-        folder: folder,
-        fileName: fileName,
-        contentType: finalDetailContentType,
-        timestampMicros: timestamp,
-      );
-
-      final finalThumbnailBytes = thumbnailBytes ?? detailBytes ?? bytes;
-      final finalThumbnailContentType =
-          (thumbnailBytes != null || detailBytes != null)
-              ? 'image/webp'
-              : contentType;
-      final thumbnailPath = buildCatalogImagePath(
-        folder: '$folder/thumbnails',
-        fileName: fileName,
-        contentType: finalThumbnailContentType,
-        timestampMicros: timestamp,
-      );
-
-      await Future.wait([
-        _uploadCatalogObject(
-          path: detailPath,
-          bytes: finalDetailBytes,
-          contentType: finalDetailContentType,
-        ),
-        _uploadCatalogObject(
-          path: thumbnailPath,
-          bytes: finalThumbnailBytes,
-          contentType: finalThumbnailContentType,
-        ),
-      ]);
-      return CatalogImageUpload(
-        detailPath: detailPath,
-        thumbnailPath: thumbnailPath,
-      );
-    }
-
-    final detailBytes = await compute(_buildCatalogOptimizedDetail, bytes);
-    final thumbnailBytes = await compute(_buildCatalogThumbnail, bytes);
+    final detailBytes = kIsWeb
+        ? await buildBrowserWebp(
+            bytes,
+            contentType: contentType,
+            maxEdge: 1200,
+            quality: .88,
+          )
+        : await compute(_buildCatalogOptimizedDetail, bytes);
+    final thumbnailBytes = kIsWeb
+        ? await buildBrowserWebp(
+            bytes,
+            contentType: contentType,
+            maxEdge: 480,
+            quality: .82,
+          )
+        : await compute(_buildCatalogThumbnail, bytes);
+    final outputType = kIsWeb ? 'image/webp' : 'image/jpeg';
     final detailPath = buildCatalogImagePath(
       folder: folder,
       fileName: fileName,
-      contentType: 'image/jpeg',
+      contentType: outputType,
       timestampMicros: timestamp,
     );
     final thumbnailPath = buildCatalogImagePath(
       folder: '$folder/thumbnails',
       fileName: fileName,
-      contentType: 'image/jpeg',
+      contentType: outputType,
       timestampMicros: timestamp,
     );
-    await Future.wait([
-      _uploadCatalogObject(
-        path: detailPath,
-        bytes: detailBytes,
-        contentType: 'image/jpeg',
-      ),
-      _uploadCatalogObject(
+    await _uploadCatalogObject(
+      path: detailPath,
+      bytes: detailBytes,
+      contentType: outputType,
+    );
+    try {
+      await _uploadCatalogObject(
         path: thumbnailPath,
         bytes: thumbnailBytes,
-        contentType: 'image/jpeg',
-      ),
-    ]);
+        contentType: outputType,
+      );
+    } catch (_) {
+      try {
+        await _client.storage.from('catalog').remove([detailPath]);
+      } catch (_) {
+        // Preserve the failed upload error if cleanup is also unavailable.
+      }
+      rethrow;
+    }
     return CatalogImageUpload(
       detailPath: detailPath,
       thumbnailPath: thumbnailPath,
@@ -397,6 +353,16 @@ class AdminCatalogRepository {
     'image/png',
     'image/webp',
   };
+
+  static String catalogImageContentType(String fileName) {
+    final extension = fileName.split('.').last.toLowerCase();
+    return switch (extension) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => throw const FormatException('Usa una imagen JPG, PNG o WebP.'),
+    };
+  }
 
   static void validateCatalogImageUpload({
     required Uint8List bytes,
