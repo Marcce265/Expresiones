@@ -40,7 +40,4 @@ for (const [token, name] of Object.entries({
   css = css.replaceAll(token, '/_astro/' + asset);
 }
 await writeFile('dist/admin/panel.css', css);
-await copyFile(
-  'src/assets/storefront/hero-760.webp',
-  'dist/admin/panel-hero.webp',
-);
+await copyFile('src/assets/storefront/hero.jpg', 'dist/admin/panel-hero.jpg');

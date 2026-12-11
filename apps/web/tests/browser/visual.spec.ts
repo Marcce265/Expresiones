@@ -185,7 +185,7 @@ test('Las tarjetas reservan la fotografía durante la carga y al fallar @visual'
   const ready = new Promise<void>((resolve) => {
     releaseRequest = resolve;
   });
-  await page.route('**/_astro/limpiapipas.*.webp', async (route) => {
+  await page.route('**/_astro/limpiapipas.*.jpg', async (route) => {
     await ready;
     await route.abort();
   });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,24 @@ let javascriptBytes = 0;
 let imageJavascriptBytes = 0;
 let encoderBytes = 0;
 let fontBytes = 0;
-let mobileHeroBytes = 0;
+const assetManifest = JSON.parse(
+  await readFile(new URL('./storefront-assets.json', import.meta.url), 'utf8'),
+);
+for (const { file, sha256 } of assetManifest) {
+  const stem = file.slice(0, file.lastIndexOf('.'));
+  const extension = file.slice(file.lastIndexOf('.'));
+  const asset = files.find(
+    (entry) =>
+      entry.name.startsWith(stem + '.') && entry.name.endsWith(extension),
+  );
+  assert.ok(asset, 'Falta el recurso original: ' + file);
+  const bytes = await readFile(join(asset.parentPath, asset.name));
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    sha256,
+    'Se modificó la calidad del recurso original: ' + file,
+  );
+}
 const catalogBytes = brotliCompressSync(
   await readFile(join(dist, 'catalog-fallback.json')),
 ).byteLength;
@@ -26,7 +44,6 @@ for (const file of files) {
   const bytes = await readFile(path);
   const content = bytes.toString('utf8');
   if (name.endsWith('.woff2')) fontBytes += bytes.byteLength;
-  if (/hero-440[.].*[.]webp$/u.test(name)) mobileHeroBytes = bytes.byteLength;
 
   const imaging =
     /^admin\/imaging\/(?:[\w-]+\.mjs|webp_enc(?:_simd)?\.wasm|LICENSE\.txt)$/u.test(
@@ -69,10 +86,6 @@ for (const file of files) {
     assert.doesNotMatch(content, /admin\/imaging\/|webp_enc(?:_simd)?\.wasm/u);
 }
 assert.ok(fontBytes <= 120_000, 'Las fuentes WOFF2 superan 120 KB.');
-assert.ok(
-  mobileHeroBytes > 0 && mobileHeroBytes <= 180_000,
-  'El hero móvil debe pesar hasta 180 KB.',
-);
 assert.ok(
   javascriptBytes <= 50 * 1024,
   'El JavaScript supera el presupuesto de 50 KiB gzip.',

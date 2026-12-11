@@ -1,0 +1,92 @@
+[
+  {
+    "file": "hero.jpg",
+    "original": "https://wxoaedvqeuynzinzazsj.supabase.co/storage/v1/object/public/catalog/site/home/1792885314568000-1000397889.jpg",
+    "sha256": "d34d947f3a61bc3bacac903eab0345ba581181c59cff566e166423e511e8cf10"
+  },
+  {
+    "file": "logo.png",
+    "original": "assets/images/brand/expresiones_mobile_v2.png",
+    "sha256": "82c596929003912fa57f72255b3d7825a8d13728b192e57d09d24d180d0c7d7c"
+  },
+  {
+    "file": "logo-sidebar.webp",
+    "original": "assets/images/brand_lockup_black.webp",
+    "sha256": "5af8f25d42fcf32644f509fe48bb400bf2f0c11a31948f09f907ef04c774a5d7"
+  },
+  {
+    "file": "wordmark.webp",
+    "original": "assets/images/brand/expresiones_wordmark.webp",
+    "sha256": "c3e876337dc6154829fc1240770af8b395da84df7a01f252dd42c5167140e388"
+  },
+  {
+    "file": "jashy.webp",
+    "original": "assets/images/jashy_chibi_assistant.webp",
+    "sha256": "5b0945a5aec813f727ef6d1e20aeb19538d7071af0e3ee5deb75357b8bfc8616"
+  },
+  {
+    "file": "jashy-book.webp",
+    "original": "assets/images/jashy_chibi_book.webp",
+    "sha256": "4e9eb8eeab2da3433eeeb1331c85525171294241dbb706167e6dd02c7d0d53bf"
+  },
+  {
+    "file": "jashy-bouquet.webp",
+    "original": "assets/images/jashy_chibi_bouquet.webp",
+    "sha256": "720b10d9e68b95b679363b0aced9d48abd54f9723da4cca11f7228bdcd7726c2"
+  },
+  {
+    "file": "jashy-question.webp",
+    "original": "assets/images/jashy_chibi_question.webp",
+    "sha256": "520fa971cc3e280b873735c627f2da609b4583a4a01031b420760e86325a6de6"
+  },
+  {
+    "file": "jashy-writing.webp",
+    "original": "assets/images/jashy_chibi_writing.webp",
+    "sha256": "f6b5d3c643bf7d5ba68a02fe56e8e60a673556a9387c63ac567bbc45ff512208"
+  },
+  {
+    "file": "yape.webp",
+    "original": "assets/images/payments/yape_sq.webp",
+    "sha256": "7025725198b7e620ac36376396307fe0b6f9896948cd8a145d665e9411c1381f"
+  },
+  {
+    "file": "plin.webp",
+    "original": "assets/images/payments/plin_sq.webp",
+    "sha256": "252b430c51b38db256f6d9b627b698794fd76b56cd884bff7316cd6d65caa35c"
+  },
+  {
+    "file": "interbank.webp",
+    "original": "assets/images/payments/interbank_sq.webp",
+    "sha256": "d0e92000d7e83b62c7b18f2754cf8d41cbc71d357d29d7ac7419af1198fe08e2"
+  },
+  {
+    "file": "limpiapipas.jpg",
+    "original": "https://wxoaedvqeuynzinzazsj.supabase.co/storage/v1/object/public/catalog/products/limpiapipas-premium-8mm/variants/1793751481979000-whatsapp-image-2026-11-03-at-15-35-39-3.jpg",
+    "sha256": "dec684ae806d8a775a5a8969da39148a2386c4877c8be435bee14be7b4e14d9f"
+  },
+  {
+    "file": "coronita.webp",
+    "original": "assets/images/catalog_hd/source_fd553a94-6061-4bad-bd26-6a5649346281.webp",
+    "sha256": "c165e910846e5abba2b6ea62121cbdc11592587180afcf37ba7400649e3d1f5d"
+  },
+  {
+    "file": "corona-plateada.webp",
+    "original": "assets/images/catalog_hd/source_d0725642-573c-4b0b-9a96-f280da14698a.webp",
+    "sha256": "7c310751095105861cb71944b834a81a4a21431c62bbf169c3e4715d17c58fbf"
+  },
+  {
+    "file": "corona-dorada.webp",
+    "original": "assets/images/catalog_hd/source_55026d4f-2d7a-4420-8eb2-17be6151cbb6.webp",
+    "sha256": "74a68c5dc8618f307fb17c800fd578450d785e31de9bb057f5e73e209519ab96"
+  },
+  {
+    "file": "papel.webp",
+    "original": "assets/images/korean_paper/m-01.webp",
+    "sha256": "0276cedf9ddcf6564b96176f40516431499193d8159391f1fd223d90fadfb6ef"
+  },
+  {
+    "file": "cinta.webp",
+    "original": "https://wxoaedvqeuynzinzazsj.supabase.co/storage/v1/object/public/catalog/products/cinta-satinada-100m/variants/optimized/20261111224100-satin-01.webp",
+    "sha256": "dfd7e8193b7c9bf31e82aba1f38d175d862c5e8634a23f2e56dacfb0ea211998"
+  }
+]

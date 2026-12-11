@@ -13,9 +13,8 @@
 | JS comprimido de la carga inicial de inicio y legales | ≤120 KB |
 | JS comprimido de catálogo, ficha y cotización | ≤200 KB |
 | JS comprimido de coordinación antes de abrir el mapa | ≤250 KB |
-| Transferencia inicial por ruta | ≤700 KB |
-| Hero de 440 px, fuentes WOFF2 iniciales | ≤180 KB, ≤120 KB |
-| Miniatura y detalle WebP de referencia | ≤90 KB, ≤350 KB |
+| Transferencia inicial y peso de fotografías | Se registran sin límite de bytes; calidad original prioritaria por decisión de Fase 19 |
+| Fuentes WOFF2 iniciales | ≤120 KB |
 | Snapshot comprimido con Brotli | objetivo ≤40 KB, tope 75 KB |
 | Catálogo desde caché p95 y tasa de aciertos | <300 ms y >95 % |
 | WebSockets públicos y peticiones prematuras de mapa, exportación o admin | 0 |

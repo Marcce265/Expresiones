@@ -183,7 +183,7 @@ it('protege el HTML, muestra el resultado y escapa la portada y la cuenta', asyn
   expect(html).toContain('1 producto.');
   expect(html).toContain('Portada actualizada.');
   expect(html).toContain('data-show');
-  expect(html).toContain('/admin/panel-hero.webp');
+  expect(html).toContain('/admin/panel-hero.jpg');
   expect(html).toContain('&lt;img src=external&gt;');
   expect(html).not.toContain('<img src=external>');
   const plain = await (await onRequestGet(pageRequest())).text();

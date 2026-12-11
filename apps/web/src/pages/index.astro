@@ -7,10 +7,9 @@ import { productPath } from '../lib/routes';
 import { seoCatalog } from '../lib/catalog/seo-snapshot';
 import { homeTitleParts } from '../lib/catalog/home-title';
 import { publicCards } from '../../functions/storefront-cards';
-import heroSmall from '../assets/storefront/hero-440.webp';
-import heroLarge from '../assets/storefront/hero-760.webp';
-import logo from '../assets/storefront/logo.webp';
-import limpiapipas from '../assets/storefront/limpiapipas.webp';
+import hero from '../assets/storefront/hero.jpg';
+import logo from '../assets/storefront/logo.png';
+import limpiapipas from '../assets/storefront/limpiapipas.jpg';
 import cinta from '../assets/storefront/cinta.webp';
 import coronita from '../assets/storefront/coronita.webp';
 import plateada from '../assets/storefront/corona-plateada.webp';
@@ -107,7 +106,7 @@ const customHero =
   description="Materiales para manualidades y cotizaciones de Expresiones."
   layout="store"
   path="/"
-  image={customHero ?? heroLarge.src}
+  image={customHero ?? hero.src}
 >
   <div class="store-width home-content">
     <div class="tablet-home-header">
@@ -168,17 +167,11 @@ const customHero =
       </div>
       <div class="intro-photo" data-geometry="hero">
         <picture>
-          <source
-            media="(min-width: 620px)"
-            srcset={customHero ?? heroLarge.src}
-            data-fallback={heroLarge.src}
-          />
           <img
-            src={customHero ?? heroSmall.src}
-            data-fallback={heroSmall.src}
-            data-fallback-large={heroLarge.src}
-            width={heroSmall.width}
-            height={heroSmall.height}
+            src={customHero ?? hero.src}
+            data-fallback={hero.src}
+            width={hero.width}
+            height={hero.height}
             alt="Estantería con materiales de manualidades organizados por color"
             fetchpriority="high"
           />
@@ -270,8 +263,6 @@ const customHero =
   const hero = document.querySelector<HTMLImageElement>('img[data-fallback]');
   if (hero) {
     const restore = () => {
-      const wide = hero.parentElement?.querySelector('source');
-      if (wide) wide.srcset = hero.dataset['fallbackLarge']!;
       hero.src = hero.dataset['fallback']!;
     };
     if (hero.complete && !hero.naturalWidth) restore();

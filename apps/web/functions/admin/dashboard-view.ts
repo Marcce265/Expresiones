@@ -10,7 +10,7 @@ const defaults = {
   subtitle:
     'Materiales, colores y acabados para crear detalles que expresan más.',
 };
-const fallback = '/admin/panel-hero.webp';
+const fallback = '/admin/panel-hero.jpg';
 const shortcuts = [
   [
     'Catálogo',
