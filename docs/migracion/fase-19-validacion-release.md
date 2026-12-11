@@ -8,6 +8,8 @@ La matriz ejecuta la tienda y el panel con datos sintéticos, fecha controlada, 
 
 Se conserva la resolución y calidad original de las fotografías y marcas de Flutter. Lighthouse mantiene los mínimos de rendimiento y tiempos de carga; no impone un límite agregado de bytes que fuerce a degradar esos recursos.
 
+La referencia de Flutter se actualizó a `main` en `afdd5b4`. La tienda envía la cotización solo por WhatsApp, sin controles de PDF, Excel, copiar o Web Share. Shalom se selecciona manualmente sin solicitar geolocalización. Las subidas administrativas conservan los parámetros de Flutter: WebP de 1200 px a 0,88 para detalle y 480 px a 0,82 para miniatura, con reducción progresiva y suavizado de alta calidad. Los archivos existentes del catálogo no se recodifican durante la migración.
+
 La regla de Lighthouse Accessibility exige al menos 98/100. Axe comprueba las superficies públicas y administrativas, incluido el tamaño de objetivos en la ficha. Las verificaciones automáticas comprueban el foco con las barras fijas, los errores enfocados, el retorno de foco del diálogo, el anuncio de estados y el reflujo a 320 px. Los 320 px equivalen al ancho CSS de una ventana de 1280 px al 400 %. El recorrido humano incluye zoom del navegador, contraste elevado, movimiento reducido y lectura en voz alta. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 La matriz de trazabilidad registra los 171 títulos reales de Flutter en 51 suites y sus comprobaciones web o SQL. Las equivalencias web comprueban el recorrido o resultado vigente. Los retiros comprueban la ausencia de las cuentas de cliente, el pago simulado y las escrituras de analítica. Los cambios de presentación o interacción se cotejan durante la revisión visual. La línea base Flutter se ejecuta sin cambiar sus fuentes.
@@ -27,7 +29,7 @@ Registrar el commit y el enlace del candidato, fecha, navegador, sistema, tamañ
 
 | Participante | Recorrido que valida |
 |---|---|
-| 5 a 10 visitantes representativos | Buscar por nombre, color o SKU. Abrir ficha, elegir variante, usar precio por volumen y editar un carrito que sobrevive a una recarga. Probar recojo y Shalom, con permiso de geolocalización denegado en uno de los recorridos. Revisar fecha, precio, texto de WhatsApp, PDF y Excel. Usar ayuda, legales y Jashy. |
+| 5 a 10 visitantes representativos | Buscar por nombre, color o SKU. Abrir ficha, elegir variante, usar precio por volumen y editar un carrito que sobrevive a una recarga. Probar recojo y selección manual de Shalom. Revisar fecha, precio y mensaje completo de WhatsApp, incluso con notas largas. Comprobar la ausencia de acciones de PDF, Excel, copiar y Web Share. Usar ayuda, legales y Jashy. |
 | Administrador A | Acceder con credencial temporal y TOTP, crear un producto de prueba, agregar variante y tramo, cambiar imagen, reordenar y comprobar la tienda. |
 | Administrador B | Acceder con credencial temporal y TOTP, revisar auditoría y ajustar capacidad. Comprobar guardado válido y conflicto de revisión con A. Retirar los fixtures al cerrar. |
 | Revisión accesible | En Windows, NVDA con Chrome y teclado. En iPhone o macOS, VoiceOver con Safari. Verificar nombres y orden, diálogos, retorno de foco, errores, anuncios, zoom 200 %, reflujo 400 %, contraste elevado y movimiento reducido. |

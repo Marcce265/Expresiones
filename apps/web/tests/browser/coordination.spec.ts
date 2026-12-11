@@ -220,9 +220,6 @@ test.describe('dispositivo en otra zona horaria', () => {
       page.getByLabel('Referencia de envío (opcional)'),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Reintentar agencias' }).click();
-    const button = page.getByRole('button', { name: 'Usar mi ubicación' });
-    await button.click();
-    await expect(page.getByText(/Elige la agencia manualmente/u)).toBeVisible();
     for (const name of [
       'Departamento',
       'Provincia',
@@ -252,22 +249,36 @@ test.describe('dispositivo en otra zona horaria', () => {
   });
 });
 
-test('la ubicación solo se consulta al pedirla y propone una agencia @e2e', async ({
+test('Shalom se elige manualmente sin pedir la ubicación del dispositivo @e2e', async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({ latitude: -12.07, longitude: -75.21 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      value: {
+        getCurrentPosition: () => {
+          throw new Error('No se debe pedir geolocalización.');
+        },
+      },
+    });
+  });
   await page.route('**/api/coordination', (route) =>
     route.fulfill({ json: available }),
   );
   await open(page);
   await page.getByRole('radio', { name: 'Envío por Shalom' }).check();
-  await expect(page.getByLabel('Agencia Shalom')).toHaveValue('');
-  await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
   await expect(
-    page.getByText('Agencia cercana sugerida. Puedes elegir otra.'),
-  ).toBeVisible();
+    page.getByRole('button', { name: 'Usar mi ubicación' }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel('Agencia Shalom')).toHaveValue('');
+  for (const name of [
+    'Departamento',
+    'Provincia',
+    'Distrito',
+    'Agencia Shalom',
+  ])
+    await page
+      .getByRole('combobox', { name, exact: true })
+      .selectOption({ index: 1 });
   await expect(page.getByLabel('Agencia Shalom')).not.toHaveValue('');
 });
 
@@ -286,8 +297,9 @@ test('la revisión directa requiere coordinación y Shalom funciona sin API de u
   ).toBeVisible();
   await open(page);
   await page.getByRole('radio', { name: 'Envío por Shalom' }).check();
-  await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
-  await expect(page.getByText(/ubicación no está disponible/u)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Usar mi ubicación' }),
+  ).toHaveCount(0);
   await expect(page.getByLabel('Departamento')).toBeEnabled();
 });
 

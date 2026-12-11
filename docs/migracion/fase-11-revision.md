@@ -1,5 +1,7 @@
 # Fase 11. Revisión, WhatsApp y archivos
 
+La conciliación con `main` (`afdd5b4`) en Fase 19 sustituye las acciones públicas de exportación y Web Share por el envío del mensaje completo a WhatsApp. El resumen sigue visible y seleccionable. Las bibliotecas y fixtures históricos de PDF/XLSX se conservan para comprobar la paridad del dominio; sus botones no forman parte de la tienda actual.
+
 La revisión presenta los materiales, los precios y la entrega. El motor de cotización calcula el importe en céntimos. El monto de embalaje aparece una vez. Para guardar la cotización, la persona acepta los términos y la política de privacidad. La función valida la respuesta de Turnstile y envía a Supabase un identificador de solicitud, el contexto y un HMAC diario. El registro permite reintentar el mismo identificador y aplica límites transaccionales según el contrato de la Fase 3.
 
 La página conserva en el navegador el último número de cotización, método, fecha y total. El detalle se conserva en la sesión de la pestaña. La confirmación comercial se coordina por WhatsApp. El enlace usa el mensaje completo. Para mensajes largos muestra cómo copiarlo y abre WhatsApp con una introducción breve. «Compartir mensaje» usa Web Share y ofrece copiar si el navegador requiere otra salida.

@@ -1,16 +1,15 @@
 import { quoteFor, type CartDraft } from '../lib/cart/draft';
 import { priceText } from '../lib/catalog/product-view';
-import { coordinationRequest, lookup } from '../lib/coordination/request';
+import { lookup } from '../lib/coordination/request';
 import { dateLabel, handoff, type Handoff } from '../lib/coordination/session';
 import { quoteAmounts } from '../lib/domain/pricing';
 import {
   deliveryLabel,
   quoteId,
   quoteMessage,
-  whatsappIntro,
   whatsappQuoteUrl,
 } from '../lib/domain/quote';
-import { quoteDetails, whatsappLinks } from '../lib/review/details';
+import { quoteDetails } from '../lib/review/details';
 import { contactUrl } from '../lib/routes';
 import { cartStore } from '../stores/cart';
 
@@ -20,7 +19,7 @@ const element = (tag: string, value: string) =>
   Object.assign(document.createElement(tag), { textContent: value });
 function startReview() {
   const consent = find<HTMLFormElement>('consent');
-  const message = find<HTMLTextAreaElement>('message');
+  const message = find('message');
   const receiptKey = 'expresiones.recibo.v1';
   let current: Handoff | null;
   let draft: CartDraft;
@@ -120,16 +119,13 @@ function startReview() {
         label && value ? [element('dt', label), element('dd', value)] : [],
       ),
     );
-    message.value = quoteMessage(activeId, resolved, details);
+    const fullMessage = quoteMessage(activeId, resolved, details);
+    const [heading, ...preview] = fullMessage.split('\n');
+    find('message-title').textContent = heading!;
+    message.textContent = preview.join('\n').trimStart();
     const phone = saved.whatsappNumber ?? contactUrl.split('/').at(-1)!;
-    const fallback =
-      whatsappQuoteUrl(phone, whatsappIntro(activeId, details)) ?? contactUrl;
-    const link = whatsappLinks(
-      whatsappQuoteUrl(phone, message.value) ?? fallback,
-      fallback,
-    );
-    find<HTMLAnchorElement>('whatsapp').href = link.href;
-    find('long').hidden = !link.useIntro;
+    find<HTMLAnchorElement>('whatsapp').href =
+      whatsappQuoteUrl(phone, fullMessage) ?? contactUrl;
     try {
       const previous = sessionStorage.getItem(
         'expresiones.consent.' + saved.validatedAt,
@@ -227,68 +223,6 @@ function startReview() {
     showReceipt();
     status('Se borró el último recibo de este navegador.');
   };
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(message.value);
-      status('Mensaje copiado.');
-    } catch {
-      message.focus();
-      message.select();
-      find('status').textContent =
-        'El mensaje está seleccionado. Cópialo con el menú del navegador.';
-    }
-  }
-
-  find('copy').onclick = copy;
-  find('share').onclick = async () => {
-    try {
-      await navigator.share({ title: activeId, text: message.value });
-    } catch (error) {
-      if (!(error instanceof Error && error.name === 'AbortError'))
-        await copy();
-    }
-  };
-
-  for (const format of ['pdf', 'xlsx']) {
-    const button = find<HTMLButtonElement>(format);
-    button.onclick = async () => {
-      if (!current || !accepted) return;
-      const saved = current;
-      const filename = activeId + '.' + format;
-      button.disabled = true;
-      try {
-        const response = await fetch('/api/quote-file?format=' + format, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(12_000),
-          body: JSON.stringify({
-            ...coordinationRequest(draft, saved.selection),
-            issuedAt: saved.validatedAt,
-            contacts: saved.contacts,
-            customization: draft.lines.map(
-              ({ customization }) => customization,
-            ),
-          }),
-        });
-        if (!response.ok || current?.validatedAt !== saved.validatedAt)
-          throw new Error();
-        const url = URL.createObjectURL(await response.blob());
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 15_000);
-        status('Descarga preparada.');
-      } catch {
-        status(
-          'No pudimos preparar el archivo. Verifica tu conexión y la disponibilidad de la cotización.',
-        );
-      } finally {
-        button.disabled = false;
-      }
-    };
-  }
 }
 
 if (document.getElementById('quote-review')) startReview();

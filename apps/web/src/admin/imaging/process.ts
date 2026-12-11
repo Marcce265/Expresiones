@@ -89,7 +89,32 @@ async function withDerivatives<Result>(
       const { width, height } = fitImage(source, edge);
       canvas.width = width;
       canvas.height = height;
-      context!.drawImage(image, 0, 0, width, height);
+      context!.imageSmoothingEnabled = true;
+      context!.imageSmoothingQuality = 'high';
+      let input: CanvasImageSource = image;
+      let inputWidth = source.width;
+      let inputHeight = source.height;
+      try {
+        while (inputWidth > width * 2 && inputHeight > height * 2) {
+          const half = document.createElement('canvas');
+          half.width = Math.round(inputWidth / 2);
+          half.height = Math.round(inputHeight / 2);
+          const halfContext = half.getContext('2d');
+          if (!halfContext)
+            throw new Error('El navegador no pudo preparar la imagen.');
+          halfContext.imageSmoothingEnabled = true;
+          halfContext.imageSmoothingQuality = 'high';
+          halfContext.drawImage(input, 0, 0, half.width, half.height);
+          if (input instanceof HTMLCanvasElement)
+            input.width = input.height = 1;
+          input = half;
+          inputWidth = half.width;
+          inputHeight = half.height;
+        }
+        context!.drawImage(input, 0, 0, width, height);
+      } finally {
+        if (input instanceof HTMLCanvasElement) input.width = input.height = 1;
+      }
       const blob = await encode(canvas, quality);
       if (blob.type !== 'image/webp')
         throw new Error('El navegador no generó una imagen WebP.');

@@ -57,28 +57,33 @@
 .review-legal a {
   grid-column: 2;
 }
-#review-actions details {
-  margin-top: 1rem;
+#review-actions h2 {
+  font: 600 0.94rem / 1.4 var(--body);
 }
-#review-actions textarea {
-  margin-top: 0.35rem;
-  width: 100%;
-  padding: 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 0.85rem;
+.review-message {
+  max-height: 320px;
+  overflow: auto;
+  padding: 16px;
+  margin-block: 14px 16px;
+  border-radius: 16px;
   color: var(--ink);
   background: var(--canvas);
-  font: inherit;
-  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
 }
-#review-actions details label {
-  display: block;
-  margin-top: 0.5rem;
-}
-.review-files {
+#review-whatsapp {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.review-edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
 }
 #review-status:not(:empty) {
   font-weight: 650;

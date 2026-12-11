@@ -230,6 +230,57 @@ test('PNG conserva transparencia, los derivados son WebP y el encoder no carga a
   }
 });
 
+test('una foto grande conserva proporción, color y transparencia al reducirse @e2e', async ({
+  page,
+}) => {
+  const server = await harness();
+  try {
+    await page.goto(server.origin + imageRoute + '?family=cinta');
+    const source = await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 4000;
+      canvas.height = 2000;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#ef2020';
+      context.fillRect(1000, 500, 2000, 1000);
+      const blob = await new Promise<Blob>((resolve) =>
+        canvas.toBlob((value) => resolve(value!), 'image/png'),
+      );
+      return [...new Uint8Array(await blob.arrayBuffer())];
+    });
+    await page.getByLabel('Seleccionar imagen').setInputFiles({
+      name: 'foto-grande.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(source),
+    });
+    await page.getByRole('button', { name: 'Guardar imagen' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Imagen guardada.');
+    const files = server.images();
+    const decoder = new URL(
+      './codec/dec/webp_dec.wasm',
+      import.meta.resolve('@jsquash/webp/decode.js'),
+    );
+    await initWebp({ wasmBinary: await readFile(decoder) });
+    for (const [bytes, expectedWidth] of [
+      [files.detail!, 1200],
+      [files.thumbnail!, 480],
+    ] as const) {
+      const { data, width, height } = await decodeWebp(bytes.buffer);
+      expect({ width, height }).toEqual({
+        width: expectedWidth,
+        height: expectedWidth / 2,
+      });
+      const center =
+        (Math.floor(height / 2) * width + Math.floor(width / 2)) * 4;
+      expect([data[3], data[center + 3]]).toEqual([0, 255]);
+      expect(data[center]).toBeGreaterThan(200);
+      expect(data[center + 1]).toBeLessThan(80);
+    }
+  } finally {
+    server.close();
+  }
+});
+
 test('corrige EXIF y usa WASM si toBlob devuelve PNG en vez de WebP @e2e', async ({
   page,
 }) => {

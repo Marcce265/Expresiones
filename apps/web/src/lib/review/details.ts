@@ -35,10 +35,3 @@ export function quoteDetails(saved: Handoff): CoordinationDetails {
       : {}),
   };
 }
-
-export function whatsappLinks(url: string, fallback: string) {
-  // Leave room for intermediaries that truncate long query strings.
-  return url.length <= 1800
-    ? { href: url, useIntro: false }
-    : { href: fallback, useIntro: true };
-}

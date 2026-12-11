@@ -134,7 +134,6 @@ function startCoordination(form: HTMLFormElement) {
       locator.textContent = directory.length
         ? ''
         : 'No hay agencias disponibles.';
-      element<HTMLButtonElement>('locate').disabled = !directory.length;
       if (method === 'shalom') filterDirectory(saved?.agency);
     } catch {
       locator.textContent =
@@ -267,40 +266,6 @@ function startCoordination(form: HTMLFormElement) {
 
   element('retry').onclick = loadOptions;
   element('again').onclick = loadDirectory;
-
-  element('locate').onclick = () => {
-    const output = element('locator');
-    const geo = navigator.geolocation;
-    if (!geo) {
-      output.textContent =
-        'La ubicación no está disponible. Elige la agencia manualmente.';
-      return;
-    }
-    output.textContent = 'Buscando una agencia cercana…';
-    geo.getCurrentPosition(
-      ({ coords }) => {
-        let closest: Agency | undefined;
-        let best = Infinity;
-        const scale = Math.cos((coords.latitude * Math.PI) / 180);
-        for (const agency of directory ?? []) {
-          if (agency.latitude == null || agency.longitude == null) continue;
-          const distance =
-            (agency.latitude - coords.latitude) ** 2 +
-            ((agency.longitude - coords.longitude) * scale) ** 2;
-          if (distance < best) [closest, best] = [agency, distance];
-        }
-        if (closest && method === 'shalom') filterDirectory(closest);
-        output.textContent = closest
-          ? 'Agencia cercana sugerida. Puedes elegir otra.'
-          : 'Elige una agencia manualmente.';
-      },
-      () => {
-        output.textContent =
-          'No pudimos usar tu ubicación. Elige la agencia manualmente.';
-      },
-      { timeout: 7000 },
-    );
-  };
 
   async function showMap() {
     const current = point;

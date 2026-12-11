@@ -100,41 +100,25 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
         aria-label="Compartir cotización"
         hidden
       >
-        <h2 data-store-copy="review.messageTitle">Compartir cotización</h2>
-        <p data-store-copy="review.paymentNote" data-store-optional hidden></p>
-        <p id="review-long" data-store-copy="review.messageBody" hidden>
-          Si el mensaje no cabe en el enlace, copia el resumen y pégalo en
-          WhatsApp.
-        </p>
+        <h2 id="review-message-title">Resumen de cotización</h2>
+        <div
+          id="review-message"
+          class="review-message"
+          role="region"
+          aria-label="Mensaje de cotización"
+          tabindex="0"
+        ></div>
         <a
           id="review-whatsapp"
           class="store-button"
           rel="noreferrer"
           href="https://wa.me/"
         >
-          Abrir WhatsApp
+          <Icon name="chat" size={19} /> Enviar mensaje por WhatsApp
         </a>
-        <details>
-          <summary>Ver y copiar mensaje</summary>
-          <label for="review-message">Mensaje de cotización</label>
-          <textarea id="review-message" readonly rows="9"></textarea>
-          <div class="review-files">
-            <button class="coord-link" id="review-copy" type="button">
-              Copiar mensaje
-            </button>
-            <button class="coord-link" id="review-share" type="button">
-              Compartir mensaje
-            </button>
-          </div>
-        </details>
-        <div class="review-files">
-          <button class="coord-link" id="review-pdf" type="button">
-            Descargar PDF
-          </button>
-          <button class="coord-link" id="review-xlsx" type="button">
-            Descargar Excel
-          </button>
-        </div>
+        <a class="coord-link review-edit" href="/carrito/">
+          <Icon name="edit" size={18} /> Editar carrito
+        </a>
       </section>
     </div>
     <p id="review-status" aria-live="polite" tabindex="-1"></p>
