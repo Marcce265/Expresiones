@@ -5,7 +5,9 @@ import Icon from '../components/storefront/Icon.astro';
 import '../styles/coordination.css';
 import '../styles/review.css';
 
-Astro.csp?.insertDirective('frame-src https://challenges.cloudflare.com');
+Astro.csp?.insertDirective(
+  'frame-src https://challenges.cloudflare.com https://www.openstreetmap.org',
+);
 Astro.csp?.insertScriptResource("'self'");
 Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
 ---
@@ -34,6 +36,32 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
       Revisión
     </h1>
   </nav>
+  <template id="review-icons">
+    <span data-detail-icon="contact">
+      <Icon name="contact" size={20} />
+    </span>
+    <span data-detail-icon="phone">
+      <Icon name="phone" size={20} />
+    </span>
+    <span data-detail-icon="truck">
+      <Icon name="truck" size={20} />
+    </span>
+    <span data-detail-icon="bag">
+      <Icon name="bag" size={20} />
+    </span>
+    <span data-detail-icon="pin">
+      <Icon name="pin" size={20} />
+    </span>
+    <span data-detail-icon="calendar">
+      <Icon name="calendar" size={20} />
+    </span>
+    <span data-detail-icon="clock">
+      <Icon name="clock" size={20} />
+    </span>
+    <span data-detail-icon="box">
+      <Icon name="box" size={20} />
+    </span>
+  </template>
   <div id="quote-review">
     <section
       class="coord-panel"
@@ -49,77 +77,102 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
       </button>
     </section>
     <div id="review-current" hidden>
-      <p data-store-copy="review.body">
-        Comprueba los productos, tus datos y la entrega.
-      </p>
-      <section class="coord-panel" aria-label="Productos de la cotización">
-        <h2>Productos</h2>
-        <ul class="review-items" id="review-items"></ul>
-        <dl class="review-amounts">
-          <dt>Subtotal de productos</dt>
-          <dd id="review-subtotal"></dd>
-          <dt id="review-charge-label">Entrega</dt>
-          <dd id="review-charge"></dd>
-          <dt>
-            <strong>Total estimado</strong>
-          </dt>
-          <dd id="review-total"></dd>
-        </dl>
-        <p id="review-freight" hidden>
-          La agencia Shalom confirma el costo del flete.
-        </p>
-        <a href="/carrito/">Editar productos</a>
-      </section>
-      <section class="coord-panel" aria-label="Entrega coordinada">
-        <h2 data-store-copy="review.contactTitle">Entrega y contacto</h2>
-        <dl class="review-details" id="review-details"></dl>
-        <a href="/coordinar/">Editar coordinación</a>
-      </section>
-      <form class="coord-panel" id="review-consent">
-        <h2>Antes de compartir</h2>
-        <div class="review-legal">
-          <input id="review-terms" type="checkbox" required />{' '}
-          <label for="review-terms">Acepto los términos y condiciones.</label>
-          <a href="/terminos/" target="_blank" rel="noopener">
-            Leer términos y condiciones
-          </a>
-          <input id="review-privacy" type="checkbox" required />{' '}
-          <label for="review-privacy">Acepto la política de privacidad.</label>
-          <a href="/privacidad/" target="_blank" rel="noopener">
-            Leer política de privacidad
-          </a>
+      <div class="review-grid">
+        <div class="review-overview">
+          <section class="coord-panel" aria-label="Productos de la cotización">
+            <h2>Productos y subtotal</h2>
+            <ul class="review-items" id="review-items"></ul>
+            <dl class="review-amounts">
+              <dt>Subtotal de productos</dt>
+              <dd id="review-subtotal"></dd>
+              <dt id="review-charge-label">Entrega</dt>
+              <dd id="review-charge"></dd>
+              <dt>
+                <strong>Total</strong>
+              </dt>
+              <dd id="review-total"></dd>
+            </dl>
+            <p id="review-freight" class="visually-hidden" hidden>
+              La agencia Shalom confirma el costo del flete.
+            </p>
+          </section>
+          <section class="coord-panel" aria-label="Entrega coordinada">
+            <div class="review-contact-heading">
+              <span class="coord-step">
+                <Icon name="contact" size={22} />
+              </span>
+              <div>
+                <h2 data-store-copy="review.contactTitle">
+                  Datos de coordinación
+                </h2>
+                <p data-store-copy="review.contactBody">
+                  Contacto, entrega y fecha elegida
+                </p>
+              </div>
+            </div>
+            <dl class="review-details" id="review-details"></dl>
+            <iframe
+              id="review-map"
+              title="Mapa de la agencia Shalom"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin"
+              hidden
+            ></iframe>
+          </section>
         </div>
-        <div id="review-challenge"></div>
-        <button type="submit" class="store-button">
-          Guardar cotización
-        </button>
-      </form>
-      <section
-        class="coord-panel"
-        id="review-actions"
-        aria-label="Compartir cotización"
-        hidden
-      >
-        <h2 id="review-message-title">Resumen de cotización</h2>
-        <div
-          id="review-message"
-          class="review-message"
-          role="region"
-          aria-label="Mensaje de cotización"
-          tabindex="0"
-        ></div>
-        <a
-          id="review-whatsapp"
-          class="store-button"
-          rel="noreferrer"
-          href="https://wa.me/"
-        >
-          <Icon name="chat" size={19} /> Enviar mensaje por WhatsApp
-        </a>
-        <a class="coord-link review-edit" href="/carrito/">
-          <Icon name="edit" size={18} /> Editar carrito
-        </a>
-      </section>
+        <div class="review-send">
+          <form class="coord-panel" id="review-consent">
+            <h2>Antes de compartir</h2>
+            <div class="review-legal">
+              <input id="review-terms" type="checkbox" required />{' '}
+              <label for="review-terms">
+                Acepto los términos y condiciones.
+              </label>
+              <a href="/terminos/" target="_blank" rel="noopener">
+                Leer términos y condiciones
+              </a>
+              <input id="review-privacy" type="checkbox" required />{' '}
+              <label for="review-privacy">
+                Acepto la política de privacidad.
+              </label>
+              <a href="/privacidad/" target="_blank" rel="noopener">
+                Leer política de privacidad
+              </a>
+            </div>
+            <div id="review-challenge"></div>
+            <button type="submit" class="store-button">
+              Guardar cotización
+            </button>
+          </form>
+          <section
+            class="coord-panel"
+            id="review-actions"
+            aria-label="Compartir cotización"
+            hidden
+          >
+            <h2 id="review-message-title">Resumen de cotización</h2>
+            <div
+              id="review-message"
+              class="review-message"
+              role="region"
+              aria-label="Mensaje de cotización"
+              tabindex="0"
+            ></div>
+            <a
+              id="review-whatsapp"
+              class="store-button"
+              rel="noreferrer"
+              href="https://wa.me/"
+            >
+              <Icon name="chat" size={19} /> Enviar mensaje por WhatsApp
+            </a>
+            <a class="coord-link review-edit" href="/carrito/">
+              <Icon name="edit" size={18} /> Editar carrito
+            </a>
+          </section>
+        </div>
+      </div>
     </div>
     <p id="review-status" aria-live="polite" tabindex="-1"></p>
     <section id="review-missing">
@@ -128,9 +181,6 @@ Astro.csp?.insertScriptResource('https://challenges.cloudflare.com');
         Coordinar entrega
       </a>
     </section>
-    <p>
-      <a href="/ayuda/">Ayuda con tu cotización</a>
-    </p>
   </div>
 </PublicPage>
 

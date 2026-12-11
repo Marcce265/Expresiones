@@ -28,6 +28,7 @@ async function openReview(
   page: Page,
   method: 'pickup' | 'shalom',
   note = 'Para mi cumpleaños 🎉',
+  multipleVariants = false,
 ) {
   await page.route('**/api/catalog', (route) =>
     route.fulfill({ json: catalog }),
@@ -42,6 +43,13 @@ async function openReview(
   await page.goto('/producto/cinta-satinada-100m/?opcion=satin-01');
   await page.getByRole('button', { name: 'Añadir al carrito' }).click();
   await page.getByText('Añadido al carrito.', { exact: true }).waitFor();
+  if (multipleVariants) {
+    await page
+      .getByLabel('Variante', { exact: true })
+      .selectOption({ index: 2 });
+    await page.getByRole('button', { name: 'Añadir al carrito' }).click();
+    await page.getByText('Añadido al carrito.', { exact: true }).waitFor();
+  }
   await page.getByRole('link', { name: 'Ir al carrito' }).click();
   await page.getByRole('link', { name: 'Continuar con la cotización' }).click();
   await page
@@ -130,7 +138,7 @@ test('valida aceptación y guarda una cotización de recojo solo por WhatsApp @e
   await expect(page.getByText(/límite de intentos/u)).toBeFocused();
   await save.click();
   await expect(
-    page.getByRole('heading', { name: 'Cotización preparada' }),
+    page.getByRole('link', { name: 'Enviar mensaje por WhatsApp' }),
   ).toBeVisible();
   expect(receipts).toHaveLength(2);
   expect(receipts[0]).toBe(receipts[1]);
@@ -159,11 +167,29 @@ test('valida aceptación y guarda una cotización de recojo solo por WhatsApp @e
 
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: 'Cotización preparada' }),
+    page.getByRole('link', { name: 'Enviar mensaje por WhatsApp' }),
   ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Enviar mensaje por WhatsApp' }),
   ).toBeVisible();
+});
+
+test('revisión agrupa variantes de una familia y conserva cantidades y total @e2e', async ({
+  page,
+}) => {
+  await openReview(page, 'pickup', 'Dos colores de la misma familia', true);
+  await expect(page.locator('.review-family-title')).toHaveCount(1);
+  await expect(page.locator('.review-family-title')).toContainText(
+    'CINTA SATINADA 100 M',
+  );
+  const rows = page.locator('#review-items > li:not(.review-family-title)');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Cantidad: 1');
+  await expect(rows.last()).toContainText('Cantidad: 1');
+  expect(await rows.first().locator('strong').textContent()).not.toEqual(
+    await rows.last().locator('strong').textContent(),
+  );
+  await expect(page.locator('#review-total')).toHaveText('S/ 58.00');
 });
 
 test('Shalom conserva el embalaje y comparte el mensaje completo solo por WhatsApp @e2e @visual', async ({
@@ -190,14 +216,22 @@ test('Shalom conserva el embalaje y comparte el mensaje completo solo por WhatsA
   await expect(
     page.getByText('Transporte y embalaje', { exact: true }),
   ).toHaveCount(1);
-  await expect(page.getByText('01234567', { exact: true })).toBeVisible();
   expect(requested).toEqual([]);
   await page.getByRole('checkbox', { name: /términos/iu }).check();
   await page.getByRole('checkbox', { name: /privacidad/iu }).check();
   await page.getByRole('button', { name: 'Guardar cotización' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Cotización preparada' }),
+    page.getByRole('link', { name: 'Enviar mensaje por WhatsApp' }),
   ).toBeVisible();
+  const overview = (await page.locator('.review-overview').boundingBox())!;
+  const sending = (await page.locator('.review-send').boundingBox())!;
+  const content = (await page.locator('#quote-review').boundingBox())!;
+  if (content.width >= 980) {
+    expect(overview.x + overview.width).toBeLessThan(sending.x);
+    expect(Math.abs(overview.y - sending.y)).toBeLessThanOrEqual(1);
+  } else {
+    expect(sending.y).toBeGreaterThanOrEqual(overview.y + overview.height);
+  }
   await page.screenshot({
     path: info.outputPath('revision-shalom.png'),
     fullPage: true,

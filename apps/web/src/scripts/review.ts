@@ -1,8 +1,10 @@
+import { createCatalogClient } from '../lib/catalog/browser';
+import type { CatalogProduct } from '../lib/domain/catalog';
 import { quoteFor, type CartDraft } from '../lib/cart/draft';
 import { priceText } from '../lib/catalog/product-view';
 import { lookup } from '../lib/coordination/request';
 import { dateLabel, handoff, type Handoff } from '../lib/coordination/session';
-import { quoteAmounts } from '../lib/domain/pricing';
+import { groupQuoteLines, quoteAmounts } from '../lib/domain/pricing';
 import {
   deliveryLabel,
   quoteId,
@@ -20,6 +22,8 @@ const element = (tag: string, value: string) =>
 function startReview() {
   const consent = find<HTMLFormElement>('consent');
   const message = find('message');
+  const map = find<HTMLIFrameElement>('map');
+  const icons = document.querySelector<HTMLTemplateElement>('#review-icons')!;
   const receiptKey = 'expresiones.recibo.v1';
   let current: Handoff | null;
   let draft: CartDraft;
@@ -27,6 +31,30 @@ function startReview() {
   let consentId: string;
   let activeId = '';
   let accepted = false;
+
+  let photos = new Map<string, CatalogProduct>();
+  function renderPhotos() {
+    for (const image of document.querySelectorAll<HTMLImageElement>(
+      '[data-review-product]',
+    )) {
+      const product = photos.get(image.dataset['reviewProduct']!);
+      const variant = product?.variants.find(
+        ({ id }) => id === image.dataset['reviewVariant'],
+      );
+      const src = variant?.thumbnailUrl ?? product?.thumbnailUrl;
+      if (src && image.getAttribute('src') !== src) image.src = src;
+      image.hidden = !src || image.dataset['failedSource'] === src;
+    }
+  }
+  const catalog = createCatalogClient(
+    (document) => {
+      photos = new Map(
+        document.products?.map((product) => [product.id, product]) ?? [],
+      );
+      renderPhotos();
+    },
+    () => {},
+  );
 
   function status(value: string) {
     const output = find('status');
@@ -59,7 +87,7 @@ function startReview() {
     } catch {
       /* Ignore a damaged local receipt. */
     }
-    find('receipt').hidden = !label;
+    find('receipt').hidden = Boolean(current) || !label;
     find('reference').textContent = label;
   }
 
@@ -76,23 +104,80 @@ function startReview() {
     const created = new Date(saved.validatedAt);
     activeId = quoteId(created);
     find('items').replaceChildren(
-      ...resolved.map(
-        ({ line, displayName, unitPriceCents, product, totalCents }) => {
-          const item = document.createElement('li');
-          item.append(
-            element('strong', displayName),
-            element('span', priceText(totalCents)),
+      ...groupQuoteLines(resolved).flatMap((group) => {
+        const grouped = group.length > 1;
+        const shared =
+          grouped &&
+          group.every((row) => row.unitPriceCents === group[0]!.unitPriceCents);
+        const rows = group.map(
+          ({
+            line,
+            displayName,
+            unitPriceCents,
+            product,
+            totalCents,
+            variant,
+          }) => {
+            const item = document.createElement('li');
+            const photo = document.createElement('img');
+            photo.width = photo.height = 40;
+            photo.alt = '';
+            photo.loading = 'lazy';
+            photo.hidden = true;
+            photo.addEventListener('error', () => {
+              photo.hidden = true;
+              photo.dataset['failedSource'] = photo.getAttribute('src') ?? '';
+            });
+            photo.dataset['reviewProduct'] = product.id;
+            photo.dataset['reviewVariant'] = line.variantId ?? '';
+            const picture = document.createElement('span');
+            picture.className = 'review-photo';
+            picture.append(photo);
+            const description = document.createElement('div');
+            description.className = 'review-line-copy';
+            description.append(
+              element(
+                'strong',
+                grouped
+                  ? (variant?.name ?? 'Presentación estándar')
+                  : displayName,
+              ),
+            );
+            if (!shared)
+              description.append(
+                element(
+                  'small',
+                  `${priceText(unitPriceCents)} por ${product.unitLabel.toLowerCase()}`,
+                ),
+              );
+            if (line.customization)
+              description.append(element('small', line.customization));
+            description.append(element('small', `Cantidad: ${line.quantity}`));
+            item.append(
+              picture,
+              description,
+              element('span', priceText(totalCents)),
+            );
+            return item;
+          },
+        );
+        rows.at(-1)?.classList.add('review-family-end');
+        if (!grouped) return rows;
+        const heading = document.createElement('li');
+        heading.className = 'review-family-title';
+        heading.append(element('strong', group[0]!.product.name));
+        if (shared)
+          heading.append(
             element(
               'small',
-              `${line.quantity} × ${product.unitLabel} · ${priceText(unitPriceCents)} c/u`,
+              `${priceText(group[0]!.unitPriceCents)} por ${group[0]!.product.unitLabel.toLowerCase()}`,
             ),
           );
-          if (line.customization)
-            item.append(element('small', line.customization));
-          return item;
-        },
-      ),
+        return [heading, ...rows];
+      }),
     );
+    renderPhotos();
+    void catalog.refresh();
     find('subtotal').textContent = priceText(sums.subtotalCents);
     find('charge-label').textContent = shalom
       ? 'Transporte y embalaje'
@@ -103,26 +188,69 @@ function startReview() {
     find('total').textContent = priceText(sums.totalCents);
     find('freight').hidden = !shalom;
     const info = [
-      ['Entrega', deliveryLabel(details)],
-      ['Nombres y apellidos', details.name],
-      ['Teléfono', details.phone],
-      ['DNI', details.dni],
-      ['Lugar', saved.destination],
-      ['Dirección de agencia', details.agency?.address],
-      ['Fecha', dateLabel(saved.selection.date)],
-      ['Horario de recojo', details.pickupSlot],
-      ...Object.entries(details.customFields ?? {}),
-      ['Notas', details.note],
+      ['Nombres y apellidos', details.name, 'contact'],
+      ['Teléfono', details.phone, 'phone'],
+      ['Entrega', deliveryLabel(details), shalom ? 'truck' : 'bag'],
+      [
+        'Agencia Shalom',
+        details.agency
+          ? `${details.agency.name} · ${details.agency.locality}\n${details.agency.address}`
+          : '',
+        'pin',
+      ],
+      ['Fecha deseada', dateLabel(saved.selection.date), 'calendar'],
+      ['Horario de recojo', details.pickupSlot, 'clock'],
+      ...Object.entries(details.customFields ?? {}).map(([label, value]) => [
+        label,
+        value,
+        'box',
+      ]),
+      ['Nota', details.note, 'box'],
     ];
     find('details').replaceChildren(
-      ...info.flatMap(([label, value]) =>
-        label && value ? [element('dt', label), element('dd', value)] : [],
-      ),
+      ...info.flatMap(([label, value, icon]) => {
+        if (!label || !value) return [];
+        const title = element('dt', label);
+        const detail = document.createElement('dd');
+        if (label === 'Nota') {
+          title.className = 'review-note-title';
+          detail.textContent = value;
+        } else {
+          title.className = 'visually-hidden';
+          const row = document.createElement('div');
+          row.className = 'review-detail-row';
+          const graphic = icons.content
+            .querySelector(`[data-detail-icon="${icon}"]`)!
+            .cloneNode(true);
+          const text =
+            label === 'Nombres y apellidos' ||
+            label === 'Fecha deseada' ||
+            !['Teléfono', 'Entrega', 'Agencia Shalom'].includes(label)
+              ? `${label}: ${value}`
+              : value;
+          row.append(graphic, element('span', text));
+          detail.append(row);
+          if (label === 'Agencia Shalom') detail.append(map);
+        }
+        return [title, detail];
+      }),
     );
     const fullMessage = quoteMessage(activeId, resolved, details);
     const [heading, ...preview] = fullMessage.split('\n');
     find('message-title').textContent = heading!;
     message.textContent = preview.join('\n').trimStart();
+    const coordinates = details.agency?.coordinates;
+    map.hidden = !coordinates;
+    if (coordinates) {
+      void import('../lib/coordination/map').then(({ mapSource }) => {
+        const src = mapSource(coordinates[0], coordinates[1], 0.33);
+        if (
+          current?.validatedAt === saved.validatedAt &&
+          map.getAttribute('src') !== src
+        )
+          map.src = src;
+      });
+    } else map.removeAttribute('src');
     const phone = saved.whatsappNumber ?? contactUrl.split('/').at(-1)!;
     find<HTMLAnchorElement>('whatsapp').href =
       whatsappQuoteUrl(phone, fullMessage) ?? contactUrl;

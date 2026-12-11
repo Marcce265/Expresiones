@@ -782,7 +782,7 @@ h3 {
 }
 .guide-actions {
   display: flex;
-  gap: 11px;
+  gap: 8px;
   flex-wrap: wrap;
   margin-block-start: 6px;
 }
