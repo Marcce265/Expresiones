@@ -3,16 +3,13 @@ import PageLayout from '../layouts/PageLayout.astro';
 import Icon from '../components/storefront/Icon.astro';
 import ProductCard from '../components/storefront/ProductCard.astro';
 import StoreFooter from '../components/storefront/StoreFooter.astro';
-import StoreDialog from '../components/storefront/StoreDialog.astro';
-import JashyGuide from '../components/storefront/JashyGuide.astro';
 import { productPath } from '../lib/routes';
 import { seoCatalog } from '../lib/catalog/seo-snapshot';
+import { homeTitleParts } from '../lib/catalog/home-title';
 import { publicCards } from '../../functions/storefront-cards';
-import heroSmall from '../assets/storefront/hero-440.webp';
-import heroLarge from '../assets/storefront/hero-760.webp';
-import logo from '../assets/storefront/logo.webp';
-import jashy from '../assets/storefront/jashy.webp';
-import limpiapipas from '../assets/storefront/limpiapipas.webp';
+import hero from '../assets/storefront/hero.jpg';
+import logo from '../assets/storefront/logo.png';
+import limpiapipas from '../assets/storefront/limpiapipas.jpg';
 import cinta from '../assets/storefront/cinta.webp';
 import coronita from '../assets/storefront/coronita.webp';
 import plateada from '../assets/storefront/corona-plateada.webp';
@@ -93,6 +90,9 @@ const benefits = [
   ],
 ] as const;
 const home = seoCatalog.home;
+const [titleStart, titleAccent, titleEnd] = homeTitleParts(
+  home?.title || 'Encuentra lo que necesitas',
+);
 const builtCards =
   seoCatalog.version > 0 ? publicCards(seoCatalog, '/', '') : null;
 const customHero =
@@ -106,7 +106,7 @@ const customHero =
   description="Materiales para manualidades y cotizaciones de Expresiones."
   layout="store"
   path="/"
-  image={customHero ?? heroLarge.src}
+  image={customHero ?? hero.src}
 >
   <div class="store-width home-content">
     <div class="tablet-home-header">
@@ -125,24 +125,18 @@ const customHero =
     <section class="store-intro" aria-labelledby="home-heading">
       <div class="intro-copy">
         <h1 id="home-heading" data-store-copy="home.title">
-          {home?.title &&
-          home.title !==
-            'Encuentra lo que necesitas para crear y expresar más.' ? (
-            home.title
-          ) : (
-            <>
-              Encuentra lo que necesitas para <em>crear y expresar</em> más.
-            </>
-          )}
+          {titleStart}
+          {titleAccent && <em>{titleAccent}</em>}
+          {titleEnd}
         </h1>
         <p data-store-copy="home.subtitle">
           {home?.subtitle ||
-            'Limpiapipas premium, cintas finas, coronas y envolturas seleccionadas. Prepara tu lista y cotiza al instante sin registros engorrosos.'}
+            'Materiales, colores y acabados para crear detalles que expresan más.'}
         </p>
         <form class="search-bar" role="search" action="#catalogo">
           <Icon name="search" size={19} />
           <label class="visually-hidden" for="buscar">
-            Buscar por material, color o modelo
+            Buscar por material, color o código
           </label>
           <input
             type="search"
@@ -150,7 +144,7 @@ const customHero =
             data-store-placeholder="home.searchHint"
             name="q"
             placeholder={
-              home?.searchHint || 'Buscar por material, color o modelo'
+              home?.searchHint || 'Buscar por material, color o código'
             }
             maxlength="80"
           />
@@ -173,17 +167,11 @@ const customHero =
       </div>
       <div class="intro-photo" data-geometry="hero">
         <picture>
-          <source
-            media="(min-width: 620px)"
-            srcset={customHero ?? heroLarge.src}
-            data-fallback={heroLarge.src}
-          />
           <img
-            src={customHero ?? heroSmall.src}
-            data-fallback={heroSmall.src}
-            data-fallback-large={heroLarge.src}
-            width={heroSmall.width}
-            height={heroSmall.height}
+            src={customHero ?? hero.src}
+            data-fallback={hero.src}
+            width={hero.width}
+            height={hero.height}
             alt="Estantería con materiales de manualidades organizados por color"
             fetchpriority="high"
           />
@@ -258,18 +246,6 @@ const customHero =
     </section>
   </div>
   <StoreFooter />
-  <a
-    href="/ayuda/#guia"
-    data-dialog="jashy"
-    class="jashy-launcher"
-    aria-label="Abrir guía de Jashy"
-  >
-    <img src={jashy.src} width="76" height="70" alt="" />
-  </a>
-  <JashyGuide />
-  <StoreDialog id="producto" title="Producto">
-    <div class="dialog-product"></div>
-  </StoreDialog>
 </PageLayout>
 
 <script>
@@ -287,8 +263,6 @@ const customHero =
   const hero = document.querySelector<HTMLImageElement>('img[data-fallback]');
   if (hero) {
     const restore = () => {
-      const wide = hero.parentElement?.querySelector('source');
-      if (wide) wide.srcset = hero.dataset['fallbackLarge']!;
       hero.src = hero.dataset['fallback']!;
     };
     if (hero.complete && !hero.naturalWidth) restore();
@@ -358,13 +332,17 @@ const customHero =
     template?.remove();
   }
 
-  const photography = new IntersectionObserver((entries, observer) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      loadPhoto(entry.target);
-      observer.unobserve(entry.target);
-    }
-  });
+  const photography = new IntersectionObserver(
+    (entries, observer) => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio < 0.3) continue;
+        loadPhoto(entry.target);
+        observer.unobserve(entry.target);
+        if (!client) refreshCatalog();
+      }
+    },
+    { threshold: 0.3 },
+  );
   for (const frame of document.querySelectorAll('.product-media'))
     photography.observe(frame);
 
@@ -421,32 +399,16 @@ const customHero =
         client = undefined;
       });
   }
-  const entries = new IntersectionObserver(([entry], observer) => {
-    if (!entry?.isIntersecting) return;
-    observer.disconnect();
-    refreshCatalog();
-  });
-  if (grid) entries.observe(grid);
   window.setTimeout(() => {
     if (!document.hidden) refreshCatalog();
   }, 8_000);
-  window.addEventListener('focus', () => {
-    if (client) refreshCatalog();
-  });
-  window.addEventListener('online', () => {
-    if (client) refreshCatalog();
-  });
-  document.addEventListener('visibilitychange', () => {
+  function refreshVisibleCatalog() {
     if (client && !document.hidden) refreshCatalog();
-  });
-  window.setInterval(() => {
-    if (client && !document.hidden) refreshCatalog();
-  }, 5_000);
-
-  function open(dialog: HTMLDialogElement) {
-    dialog.showModal();
-    dialog.querySelector<HTMLButtonElement>('.dialog-heading button')?.focus();
   }
+  window.addEventListener('focus', refreshVisibleCatalog);
+  window.addEventListener('online', refreshVisibleCatalog);
+  document.addEventListener('visibilitychange', refreshVisibleCatalog);
+  window.setInterval(refreshVisibleCatalog, 5_000);
 
   input?.form?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -456,54 +418,13 @@ const customHero =
 
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    const productButton = event.target.closest('[data-open-product]');
-    const product = productButton?.closest('article');
-    const articleDialog =
-      document.querySelector<HTMLDialogElement>('#producto');
-    if (product && articleDialog) {
-      const title = articleDialog.querySelector('h2');
-      const body = articleDialog.querySelector('.dialog-product');
-      if (title)
-        title.textContent =
-          product.querySelector('h3')?.textContent ?? 'Producto';
-      const media = product.querySelector('.product-media');
-      if (media) loadPhoto(media);
-      const photo = product.querySelector('img')?.cloneNode();
-      const price = document.createElement('p');
-      price.textContent =
-        product.querySelector('.product-price span')?.textContent ?? '';
-      if (photo instanceof HTMLImageElement && product.dataset['detail']) {
-        photo.removeAttribute('srcset');
-        photo.src = product.dataset['detail'];
-        photo.addEventListener('error', () => photo.remove(), { once: true });
-      }
-      const details = document.createElement('a');
-      details.href = product.dataset['href'] ?? '/catalogo/';
-      details.textContent = 'Ver ficha del producto';
-      body?.replaceChildren(
-        ...(photo ? [photo, price, details] : [price, details]),
-      );
-      open(articleDialog);
-      return;
-    }
     const link = event.target.closest<HTMLAnchorElement>('a[href*="#"]');
     if (!link) return;
-    const dialog = document.getElementById(
-      link.dataset['dialog'] ?? link.hash.slice(1),
-    );
-    if (dialog instanceof HTMLDialogElement) {
-      event.preventDefault();
-      open(dialog);
-      return;
-    }
     if (link.dataset['filter'] || link.dataset['query']) {
       event.preventDefault();
       refreshCatalog();
       const query = link.dataset['query'] ?? '';
       if (input) input.value = query;
-      const openDialog =
-        document.querySelector<HTMLDialogElement>('dialog[open]');
-      openDialog?.close();
       pick({ query, category: link.dataset['filter'] ?? 'all' });
     }
   });

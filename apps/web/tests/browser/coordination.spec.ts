@@ -59,8 +59,7 @@ async function open(page: Page) {
     page.getByText('Añadido al carrito.', { exact: true }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Ir al carrito' }).click();
-  await page.getByRole('link', { name: 'Ver cotización' }).click();
-  await page.getByRole('link', { name: 'Coordinar entrega' }).click();
+  await page.getByRole('link', { name: 'Continuar con la cotización' }).click();
 }
 async function contacts(page: Page) {
   await page.getByLabel('Nombre', { exact: true }).fill('Ana');
@@ -117,13 +116,10 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
   await open(page);
   const button = page.getByRole('button', { name: 'Continuar a revisión' });
   await expect(button).toBeEnabled();
-  expect(lazy).toEqual([]);
-  const violations = (await new AxeBuilder({ page }).analyze()).violations;
-  expect(
-    violations.filter(
-      ({ impact }) => impact === 'critical' || impact === 'serious',
-    ),
-  ).toEqual([]);
+  const map = page.frameLocator('iframe[title="Mapa del lugar de entrega"]');
+  await expect(map.getByRole('heading')).toHaveText('Mapa de prueba');
+  expect(lazy.some((url) => /\/map\.[\w-]+\.js/u.test(url))).toBe(true);
+  expect(lazy.some((url) => url.includes('shalom.json'))).toBe(false);
   await button.press('Enter');
   const alert = page.getByRole('alert');
   await expect(alert).toBeFocused();
@@ -140,15 +136,12 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
     /viernes.*16.*enero.*2026/iu,
   );
   await page.getByLabel('Horario de recojo').selectOption('09:00 - 10:00');
-  expect(lazy).toEqual([]);
-  await page.getByRole('button', { name: 'Ver mapa' }).click();
+  await page.getByRole('button', { name: 'Ocultar mapa' }).click();
   await expect(
-    page
-      .frameLocator('iframe[title="Mapa del lugar de entrega"]')
-      .getByRole('heading'),
-  ).toHaveText('Mapa de prueba');
-  expect(lazy.some((url) => /\/map\.[\w-]+\.js/u.test(url))).toBe(true);
-  expect(lazy.some((url) => url.includes('shalom.json'))).toBe(false);
+    page.locator('iframe[title="Mapa del lugar de entrega"]'),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver mapa' }).click();
+  await expect(map.getByRole('heading')).toHaveText('Mapa de prueba');
   await page.getByRole('button', { name: 'Ocultar mapa' }).click();
 
   await button.click();
@@ -169,8 +162,24 @@ test('recojo protege los datos, maneja teclado y errores y comprueba disponibili
     method: 'pickup',
     slot: '10:00 - 11:00',
   });
-  await page.getByRole('link', { name: 'Editar coordinación' }).click();
+  await page.getByRole('link', { name: 'Datos', exact: true }).click();
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Ana');
+});
+
+test('el formulario de recojo con campos adicionales pasa axe @a11y', async ({
+  page,
+}) => {
+  await page.route('**/api/coordination', (route) =>
+    route.fulfill({ json: available }),
+  );
+  await open(page);
+  await expect(page.locator('#coordination form')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(
+    violations.filter(
+      ({ impact }) => impact === 'critical' || impact === 'serious',
+    ),
+  ).toEqual([]);
 });
 
 test.describe('dispositivo en otra zona horaria', () => {
@@ -211,9 +220,6 @@ test.describe('dispositivo en otra zona horaria', () => {
       page.getByLabel('Referencia de envío (opcional)'),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Reintentar agencias' }).click();
-    const button = page.getByRole('button', { name: 'Usar mi ubicación' });
-    await button.click();
-    await expect(page.getByText(/Elige la agencia manualmente/u)).toBeVisible();
     for (const name of [
       'Departamento',
       'Provincia',
@@ -243,22 +249,36 @@ test.describe('dispositivo en otra zona horaria', () => {
   });
 });
 
-test('la ubicación solo se consulta al pedirla y propone una agencia @e2e', async ({
+test('Shalom se elige manualmente sin pedir la ubicación del dispositivo @e2e', async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({ latitude: -12.07, longitude: -75.21 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'geolocation', {
+      value: {
+        getCurrentPosition: () => {
+          throw new Error('No se debe pedir geolocalización.');
+        },
+      },
+    });
+  });
   await page.route('**/api/coordination', (route) =>
     route.fulfill({ json: available }),
   );
   await open(page);
   await page.getByRole('radio', { name: 'Envío por Shalom' }).check();
-  await expect(page.getByLabel('Agencia Shalom')).toHaveValue('');
-  await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
   await expect(
-    page.getByText('Agencia cercana sugerida. Puedes elegir otra.'),
-  ).toBeVisible();
+    page.getByRole('button', { name: 'Usar mi ubicación' }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel('Agencia Shalom')).toHaveValue('');
+  for (const name of [
+    'Departamento',
+    'Provincia',
+    'Distrito',
+    'Agencia Shalom',
+  ])
+    await page
+      .getByRole('combobox', { name, exact: true })
+      .selectOption({ index: 1 });
   await expect(page.getByLabel('Agencia Shalom')).not.toHaveValue('');
 });
 
@@ -277,8 +297,9 @@ test('la revisión directa requiere coordinación y Shalom funciona sin API de u
   ).toBeVisible();
   await open(page);
   await page.getByRole('radio', { name: 'Envío por Shalom' }).check();
-  await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
-  await expect(page.getByText(/ubicación no está disponible/u)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Usar mi ubicación' }),
+  ).toHaveCount(0);
   await expect(page.getByLabel('Departamento')).toBeEnabled();
 });
 
@@ -291,13 +312,17 @@ test('el formulario completo conserva orden y ancho en los cuatro tamaños @visu
   await open(page);
   await page.getByRole('radio', { name: 'Envío por Shalom' }).check();
   await expect(page.getByLabel('Departamento')).toBeEnabled();
-  const titles = page.locator('form legend');
-  await expect(titles).toHaveText([
+  const sections = page.locator('form fieldset');
+  const headings = [
     'Forma de entrega',
     'Tus datos de contacto',
     'Fecha de envío',
     'Detalles finales',
-  ]);
+  ];
+  await expect(sections).toHaveCount(headings.length);
+  for (const [index, heading] of headings.entries()) {
+    await expect(sections.nth(index)).toHaveAccessibleName(heading);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     page.viewportSize()!.width,
   );

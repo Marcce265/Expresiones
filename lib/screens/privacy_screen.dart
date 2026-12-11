@@ -419,7 +419,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
         ),
         _PrivacySection(
           title: '2. Precios en Soles (S/), Escalas por Mayor y Cotizaciones',
-          body: 'Todos los precios exhibidos en el catálogo están expresados en Soles Peruanos (S/). Las tarifas por mayor (por ejemplo, desde 3 unidades, docena o ciento) se calculan automáticamente según las reglas vigentes publicadas en cada ficha de producto y son verificadas en el servidor al registrar la solicitud. La emisión de una cotización en PDF o mensaje de WhatsApp constituye una orden de coordinación sujeta a confirmación de pago y disponibilidad de stock.',
+          body: 'Todos los precios exhibidos en el catálogo están expresados en Soles Peruanos (S/). Las tarifas por mayor (por ejemplo, desde 3 unidades, docena o ciento) se calculan automáticamente según las reglas vigentes publicadas en cada ficha de producto y son verificadas en el servidor al registrar la solicitud. Enviar la cotización por WhatsApp permite coordinar el pedido, sujeto a confirmación de pago y disponibilidad de stock.',
         ),
         _PrivacySection(
           title: '3. Modalidades de Entrega: Recojo en Huancayo y Envíos por Shalom',

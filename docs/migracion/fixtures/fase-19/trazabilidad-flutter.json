@@ -1,0 +1,615 @@
+{
+  "admin_audit_log_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/admin-settings.test.ts",
+      "sql/admin_audit_logs_contract.sql"
+    ],
+    "casos": ["admin audit log parses the bounded database row contract"]
+  },
+  "admin_catalog_modules_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-catalog.spec.ts",
+      "unit/admin-catalog.test.ts"
+    ],
+    "casos": [
+      "AdminSectionIntro oculta descripción vacía y soporta modo compacto",
+      "el catálogo administrativo se divide por módulos sin chip \"Todos\" y con cabecera compacta"
+    ]
+  },
+  "admin_catalog_repository_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "unit/admin-catalog.test.ts",
+      "unit/admin-images.test.ts",
+      "sql/admin_catalog_image_contract.sql"
+    ],
+    "casos": [
+      "carga de imágenes del catálogo acepta JPG, PNG y WebP hasta el límite configurado",
+      "carga de imágenes del catálogo crea una ruta relativa segura y conserva las carpetas",
+      "carga de imágenes del catálogo valida contenido vacío, tamaño y formato antes de subir",
+      "normaliza nombres y códigos como identificadores seguros (slugs/storage)"
+    ]
+  },
+  "admin_checkout_settings_screen_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-settings.spec.ts",
+      "sql/admin_storefront_settings_contract.sql"
+    ],
+    "casos": [
+      "edita contacto y días dentro de la misma pantalla",
+      "el editor inline se adapta al ancho móvil"
+    ]
+  },
+  "admin_concurrent_save_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-catalog.spec.ts",
+      "sql/admin_catalog_editor_contract.sql",
+      "staging/admin.mjs"
+    ],
+    "casos": [
+      "dos administradores reintentan y guardan ante contención transitoria",
+      "un SKU duplicado no se reintenta y muestra una explicación útil"
+    ]
+  },
+  "admin_image_draft_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-images.spec.ts",
+      "unit/admin-images.test.ts",
+      "sql/admin_catalog_image_contract.sql"
+    ],
+    "casos": [
+      "AdminImageDraft conserva URLs externas y assets que no pertenecen al bucket",
+      "AdminImageDraft muestra la misma portada que la tarjeta sin perder el detalle",
+      "AdminImageDraft no vuelve a persistir una URL pública si la imagen no cambió",
+      "AdminImageDraft una imagen elegida reemplaza vista previa y valor persistido",
+      "AdminImageDraft usa la miniatura como valor persistido cuando no hay detalle"
+    ]
+  },
+  "admin_price_tiers_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-catalog.spec.ts",
+      "unit/admin-catalog.test.ts",
+      "sql/admin_catalog_editor_contract.sql"
+    ],
+    "casos": ["el administrador edita el precio unitario de docena y ciento"]
+  },
+  "admin_product_editor_category_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-catalog.spec.ts",
+      "unit/admin-catalog.test.ts"
+    ],
+    "casos": ["un producto nuevo hereda el módulo activo del filtro"]
+  },
+  "admin_product_editor_single_product_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-catalog.spec.ts",
+      "sql/admin_catalog_editor_contract.sql"
+    ],
+    "casos": [
+      "un producto sin variantes muestra selector de disponibilidad y banner informativo"
+    ]
+  },
+  "admin_theme_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-catalog.spec.ts",
+      "browser/accessibility.spec.ts"
+    ],
+    "casos": ["el lápiz relleno mantiene contraste blanco sobre negro"]
+  },
+  "admin_variant_editor_layout_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/admin-catalog.spec.ts",
+      "browser/admin-images.spec.ts"
+    ],
+    "casos": [
+      "la opción queda abierta con una sola foto y controles laterales",
+      "las variantes se cargan al desplazarse y las acciones quedan al final",
+      "un producto sin variantes permite agregar la primera con casillas y foto vacías para su propia opción"
+    ]
+  },
+  "app_store_catalog_sync_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/storefront.spec.ts",
+      "browser/coordination.spec.ts",
+      "browser/review.spec.ts"
+    ],
+    "casos": [
+      "carga y actualiza la configuración pública",
+      "completa la compra, vacía el carrito y restaura el comprobante",
+      "las fechas dependen de los días de entrega, no de capacidad",
+      "reemplaza la portada y elimina familias al recibir un catálogo nuevo"
+    ]
+  },
+  "app_store_telemetry_test.dart": {
+    "criterio": "retiro",
+    "evidencia": [
+      "browser/admin-settings.spec.ts",
+      "sql/rls_and_permissions_contract.sql"
+    ],
+    "casos": ["no rearma abandono al restaurar un carrito ya enviado"]
+  },
+  "app_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/storefront.spec.ts",
+      "browser/catalog.spec.ts",
+      "browser/cart-workflow.spec.ts",
+      "browser/navigation.spec.ts",
+      "browser/review.spec.ts",
+      "unit/catalog.test.ts",
+      "unit/pricing.test.ts"
+    ],
+    "casos": [
+      "No molestar cierra el tutorial y conserva la ayuda de Jashy",
+      "agrupa los precios al entrar a una familia del catálogo",
+      "ajusta las fotos al formato de cada material",
+      "aplica automáticamente los precios por volumen",
+      "el carrito vacío conserva el encabezado arriba y el pie al fondo",
+      "el catálogo ofrece añadir rápido solo en fichas individuales",
+      "genera el mensaje final de WhatsApp con datos y total",
+      "incluye las 34 variantes únicas de limpiapipas",
+      "incluye solo los 46 tonos numerados de cinta satinada",
+      "la cabecera móvil agrupa inicio, catálogo, carrito y ayuda arriba",
+      "la portada administrada tiene prioridad sobre el recurso editorial",
+      "la portada pública usa la imagen configurada por administración",
+      "muestra el inicio y la navegación principal",
+      "todas las familias del catálogo tienen imágenes para su portada",
+      "usa portada y precios compartidos solo cuando corresponde"
+    ]
+  },
+  "assistant_guide_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/navigation.spec.ts", "unit/jashy-controls.test.ts"],
+    "casos": ["la mini Jashy despliega y oculta su ayuda"]
+  },
+  "catalog_integrity_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/catalog.test.ts",
+      "sql/catalog_backend_contract.sql",
+      "tool/catalog_seed_publico.test.mjs"
+    ],
+    "casos": [
+      "conserva el inventario completo y el catálogo público esperado",
+      "mantiene slugs y SKU sin duplicados",
+      "publica la cinta organza tornasol como una sola familia",
+      "todos los precios publicados son definitivos"
+    ]
+  },
+  "catalog_price_tier_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/pricing.test.ts",
+      "unit/admin-catalog.test.ts",
+      "unit/search.test.ts"
+    ],
+    "casos": [
+      "PriceTier por presentación conserva exactamente el total de un ciento",
+      "PriceTier por presentación convierte el total de una docena al precio unitario persistido",
+      "PriceTier por presentación rechaza cantidades y montos que no pueden cobrarse",
+      "oculta el número de paleta solo en el nombre público"
+    ]
+  },
+  "catalog_repository_version_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "browser/catalog.spec.ts",
+      "unit/catalog-browser.test.ts",
+      "unit/catalog-api.test.ts"
+    ],
+    "casos": [
+      "agrupa varios cambios seguidos en una sola recarga",
+      "refresca y guarda la versión cuando la caché quedó atrás",
+      "usa la caché cuando catalog_metadata conserva la versión"
+    ]
+  },
+  "catalog_search_engine_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "unit/search.test.ts",
+      "browser/storefront.spec.ts",
+      "browser/routes.spec.ts"
+    ],
+    "casos": [
+      "Breadcrumbs uniformes (sin INICIO) y StoreFooter en todos los módulos CatalogScreen muestra MATERIALES sin INICIO y StoreFooter",
+      "Breadcrumbs uniformes (sin INICIO) y StoreFooter en todos los módulos HomeScreen no tiene breadcrumb, busca con debounce y muestra StoreFooter",
+      "Breadcrumbs uniformes (sin INICIO) y StoreFooter en todos los módulos QuoteScreen, CoordinationScreen, ReviewScreen y HelpScreen comparten breadcrumb y footer",
+      "CatalogSearchEngine buscar \"cintas\" encuentra todas las cintas agrupadas sin saturar",
+      "CatalogSearchEngine búsqueda combinada familia + color encuentra la variante exacta",
+      "CatalogSearchEngine búsqueda por código SKU devuelve la variante exacta primero",
+      "CatalogSearchEngine configura tiempos de debounce y paginación anti-saturación",
+      "CatalogSearchEngine filterFamilyTiles filtra variantes dentro de una familia",
+      "CatalogSearchEngine funciona correctamente sobre el catálogo real seedCatalogProducts",
+      "CatalogSearchEngine maneja plurales, tildes y stopwords en español"
+    ]
+  },
+  "checkout_delivery_requirements_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/coordination.spec.ts",
+      "browser/review.spec.ts",
+      "unit/coordination.test.ts",
+      "unit/capacity.test.ts"
+    ],
+    "casos": [
+      "Datos pide la forma de entrega antes del contacto",
+      "Shalom abre su pantalla anterior desde el botón Cambiar agencia",
+      "Shalom solicita identidad y nombre completo obligatorios",
+      "actualiza el horario publicado mientras el formulario está abierto",
+      "el calendario integrado permite elegir un día en español",
+      "la fecha deseada es obligatoria",
+      "la revisión comercial solo permite enviar por WhatsApp",
+      "los campos administrativos respetan su forma de entrega",
+      "muestra los horarios configurados para el día elegido",
+      "recojo exige y conserva un horario de atención",
+      "recojo no solicita datos de identidad de Shalom",
+      "recojo retira los horarios vencidos según la hora de Lima"
+    ]
+  },
+  "commerce_telemetry_test.dart": {
+    "criterio": "retiro",
+    "evidencia": [
+      "browser/admin-settings.spec.ts",
+      "sql/rls_and_permissions_contract.sql"
+    ],
+    "casos": [
+      "descarta búsquedas que podrían contener información personal",
+      "detecta cotización abandonada después de 24 horas",
+      "rechaza identificadores que podrían ser datos del cliente",
+      "registra búsquedas, vistas y agregados sin datos personales",
+      "vacía la cola únicamente después de un envío exitoso"
+    ]
+  },
+  "coordination_custom_field_icon_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/coordination.spec.ts", "unit/storefront.test.ts"],
+    "casos": ["muestra el icono configurado en un campo adicional"]
+  },
+  "coordination_details_custom_fields_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/coordination.spec.ts",
+      "unit/coordination.test.ts",
+      "unit/validation.test.ts"
+    ],
+    "casos": [
+      "descarta respuestas adicionales vacías al restaurar",
+      "los campos adicionales sobreviven el guardado local"
+    ]
+  },
+  "customer_account_repository_test.dart": {
+    "criterio": "retiro",
+    "evidencia": [
+      "sql/rls_and_permissions_contract.sql",
+      "browser/routes.spec.ts"
+    ],
+    "casos": [
+      "normaliza el celular peruano usado para iniciar sesión",
+      "rechaza números que no sean celulares peruanos"
+    ]
+  },
+  "delivery_map_recenter_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/coordination.spec.ts"],
+    "casos": [
+      "la tarjeta y el pin de Shalom recentran con límite de toques",
+      "la tarjeta y el pin de recojo recentran con límite de toques"
+    ]
+  },
+  "family_description_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/storefront.spec.ts", "unit/catalog.test.ts"],
+    "casos": [
+      "la descripción de la familia se muestra una sola vez para todas las opciones"
+    ]
+  },
+  "guide_preferences_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/navigation.spec.ts", "unit/jashy-controls.test.ts"],
+    "casos": [
+      "muestra la presentación una vez y permite reactivarla",
+      "silencia y reactiva a Jashy de forma independiente"
+    ]
+  },
+  "help_screen_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/routes.spec.ts", "browser/navigation.spec.ts"],
+    "casos": ["muestra el acceso administrativo directo desde Ayuda"]
+  },
+  "home_layout_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/visual.spec.ts",
+      "browser/navigation.spec.ts",
+      "browser/storefront.spec.ts"
+    ],
+    "casos": [
+      "aprovecha el escritorio ancho sin desbordar",
+      "conserva una portada limpia en móvil",
+      "muestra productos reales y abre su variante destacada"
+    ]
+  },
+  "jashy_tour_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/navigation.spec.ts",
+      "browser/visual.spec.ts",
+      "unit/jashy-controls.test.ts"
+    ],
+    "casos": [
+      "Jashy recorre los pasos y permite activar No molestar",
+      "el tour se adapta a 320 px con texto ampliado"
+    ]
+  },
+  "map_launcher_service_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/coordination.spec.ts",
+      "unit/coordination.test.ts",
+      "unit/quote.test.ts"
+    ],
+    "casos": [
+      "CoordinationDetails con geolocalización QuoteMessageBuilder incluye link a Google Maps si hay coordenadas",
+      "CoordinationDetails con geolocalización serializa y deserializa coordenadas de agencia Shalom",
+      "MapLauncherService buildGeoUri construye URI con esquema geo: y coordenadas",
+      "MapLauncherService buildGeoUri incluye etiqueta codificada si se proporciona",
+      "MapLauncherService buildWebMapUri construye enlace a Google Maps"
+    ]
+  },
+  "module_cover_paths_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "tool/catalog_seed_publico.test.mjs",
+      "tool/fase2-storage-manifest.test.mjs"
+    ],
+    "casos": [
+      "generated module covers include optimized detail and thumbnail files"
+    ]
+  },
+  "order_message_test.dart": {
+    "criterio": "retiro",
+    "evidencia": [
+      "browser/routes.spec.ts",
+      "browser/review.spec.ts",
+      "unit/quote.test.ts"
+    ],
+    "casos": ["resume el pedido y aclara que el pago no fue real"]
+  },
+  "payment_screens_test.dart": {
+    "criterio": "retiro",
+    "evidencia": [
+      "browser/routes.spec.ts",
+      "browser/review.spec.ts",
+      "sql/rls_and_permissions_contract.sql"
+    ],
+    "casos": [
+      "conserva el nombre administrado del método elegido",
+      "impide salir mientras la simulación está procesándose",
+      "muestra comprobante, referencia y todas las acciones finales",
+      "simula el pago sin pedir datos financieros y permite reintentar"
+    ]
+  },
+  "performance_and_skeleton_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/visual.spec.ts",
+      "browser/catalog.spec.ts",
+      "unit/catalog-api.test.ts"
+    ],
+    "casos": [
+      "Optimizaciones de rendimiento y skeletons CatalogGridSkeleton y CatalogCardSkeleton renderizan correctamente",
+      "Optimizaciones de rendimiento y skeletons CatalogRepository deduplica llamadas en vuelo concurrentes"
+    ]
+  },
+  "product_detail_rosatel_ui_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/storefront.spec.ts", "browser/routes.spec.ts"],
+    "casos": [
+      "el detalle de producto despliega la experiencia UI/UX estilo Rosatel"
+    ]
+  },
+  "product_image_layout_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/visual.spec.ts",
+      "browser/storefront.spec.ts",
+      "unit/product-options.test.ts"
+    ],
+    "casos": [
+      "el detalle conserva la opción elegida sin selector interno",
+      "el detalle de cinta satinada es cuadrado en 390 px para encuadrar fotos de celular",
+      "el detalle de cinta satinada es cuadrado en 900 px para encuadrar fotos de celular",
+      "el detalle de limpiapipas es cuadrado en 390 px",
+      "el detalle de limpiapipas es cuadrado en 900 px",
+      "el detalle de otros productos conserva su proporción",
+      "la foto de limpiapipas llena la tarjeta sin padding interno",
+      "la tarjeta familiar muestra la portada administrada más reciente"
+    ]
+  },
+  "product_popularity_test.dart": {
+    "criterio": "retiro",
+    "evidencia": [
+      "browser/admin-settings.spec.ts",
+      "sql/rls_and_permissions_contract.sql",
+      "sql/product_popularity_contract.sql"
+    ],
+    "casos": [
+      "ordena por popularidad y completa hasta seis familias distintas",
+      "registra vistas, cantidades añadidas y unidades compradas"
+    ]
+  },
+  "production_capacity_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/capacity.test.ts",
+      "unit/coordination.test.ts",
+      "sql/storefront_capacity_closures_contract.sql"
+    ],
+    "casos": [
+      "ProductionCapacityService aplica tiempo mínimo antes de reservar capacidad",
+      "ProductionCapacityService conserva los días configurados para cada tipo de entrega",
+      "ProductionCapacityService distribuye una carga grande entre varios días",
+      "ProductionCapacityService rechaza una fecha sin puntos suficientes",
+      "ProductionCapacityService respeta cierres y capacidad excepcional",
+      "ProductionCapacityService usa horarios de recojo seguros cuando faltan o son inválidos"
+    ]
+  },
+  "quote_export_service_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/review.spec.ts", "unit/quote-file.test.ts"],
+    "casos": [
+      "genera comprobante simulado PDF y XLSX sin datos financieros",
+      "genera un PDF válido con contenido",
+      "genera un XLSX legible con los valores de la cotización"
+    ]
+  },
+  "quote_screen_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/cart-workflow.spec.ts",
+      "browser/review.spec.ts",
+      "unit/quote.test.ts"
+    ],
+    "casos": [
+      "Tu pedido continúa a Datos desde su propia pantalla",
+      "Tu pedido muestra el importe y el precio por paquete aplicado",
+      "el carrito deja el subtotal para la revisión final",
+      "el pedido compacto muestra solo el subtotal y permite quitar productos"
+    ]
+  },
+  "quote_shalom_message_test.dart": {
+    "criterio": "contrato",
+    "evidencia": ["browser/review.spec.ts", "unit/quote.test.ts"],
+    "casos": [
+      "WhatsApp recibe solo una introducción corta sin datos sensibles",
+      "el mensaje incluye un solo cargo de transporte y embalaje"
+    ]
+  },
+  "quote_tier_aggregation_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/pricing.test.ts",
+      "unit/cart.test.ts",
+      "unit/quote.test.ts"
+    ],
+    "casos": [
+      "el mensaje conserva el total por línea y muestra el precio unitario",
+      "los tramos propios de una variante no se mezclan con el producto",
+      "no aplica el tramo si la suma de colores no llega al mínimo",
+      "suma todos los colores para aplicar el precio de docena"
+    ]
+  },
+  "security_hardening_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/validation.test.ts",
+      "unit/admin-access.test.ts",
+      "unit/admin-images.test.ts",
+      "unit/consent.test.ts",
+      "unit/security-headers.test.ts",
+      "sql/admin_security_surface_contract.sql"
+    ],
+    "casos": [
+      "ClientRateLimiter - Protección contra fuerza bruta y spam bloquea cuando se supera el máximo de intentos en la ventana",
+      "CoordinationDetails - Saneamiento automático en JSON limpia campos de cliente y customFields al serializar",
+      "InputSanitizer - Anti-XSS, Anti-SQLi y Anti-Formula Injection bloquea ejecutables o HTML camuflados como imágenes",
+      "InputSanitizer - Anti-XSS, Anti-SQLi y Anti-Formula Injection detecta claves secretas service_role o sb_secret_",
+      "InputSanitizer - Anti-XSS, Anti-SQLi y Anti-Formula Injection detecta intentos de inyección SQL y XSS",
+      "InputSanitizer - Anti-XSS, Anti-SQLi y Anti-Formula Injection elimina etiquetas HTML, scripts y caracteres de control",
+      "InputSanitizer - Anti-XSS, Anti-SQLi y Anti-Formula Injection neutraliza inyección de fórmulas para Excel/CSV",
+      "InputSanitizer - Anti-XSS, Anti-SQLi y Anti-Formula Injection valida slugs seguros y rechaza rutas o inyecciones"
+    ]
+  },
+  "shalom_agency_catalog_test.dart": {
+    "criterio": "contrato",
+    "evidencia": ["unit/coordination.test.ts", "browser/coordination.spec.ts"],
+    "casos": [
+      "el directorio oficial conserva destinos con coordenadas precisas"
+    ]
+  },
+  "shalom_destination_picker_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/coordination.spec.ts", "unit/coordination.test.ts"],
+    "casos": [
+      "en celular el mapa es opcional mediante el botón Ver mapa",
+      "filtra por ubicación y limpia la agencia al cambiar de zona",
+      "muestra tres agencias y permite desplazar hasta las demás"
+    ]
+  },
+  "shalom_nearby_test.dart": {
+    "criterio": "web",
+    "evidencia": ["browser/coordination.spec.ts", "unit/coordination.test.ts"],
+    "casos": [
+      "Shalom conserva la búsqueda al denegar ubicación (variant: TargetPlatform.android)",
+      "Shalom ordena los destinos elegibles por proximidad (variant: TargetPlatform.android)"
+    ]
+  },
+  "simulated_payment_test.dart": {
+    "criterio": "retiro",
+    "evidencia": [
+      "browser/routes.spec.ts",
+      "browser/review.spec.ts",
+      "sql/rls_and_permissions_contract.sql"
+    ],
+    "casos": [
+      "devuelve un rechazo controlado y valida el importe",
+      "los comprobantes anteriores conservan la etiqueta predeterminada",
+      "procesa y restaura un comprobante sin datos financieros"
+    ]
+  },
+  "store_modules_navigation_test.dart": {
+    "criterio": "web",
+    "evidencia": [
+      "browser/routes.spec.ts",
+      "browser/storefront.spec.ts",
+      "unit/catalog.test.ts"
+    ],
+    "casos": [
+      "Store Modules Navigation & Catalog CatalogProduct.fromMap detects module in attributes",
+      "Store Modules Navigation & Catalog CatalogScreen renders module selector chips (Opción A)",
+      "Store Modules Navigation & Catalog CatalogScreen shows construction state for Coronas",
+      "Store Modules Navigation & Catalog CatalogScreen shows warm empty state for module with no items",
+      "Store Modules Navigation & Catalog ProductCategory maps koreanPaper and crowns correctly"
+    ]
+  },
+  "storefront_settings_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/storefront.test.ts",
+      "unit/admin-settings.test.ts",
+      "sql/site_settings_contract.sql",
+      "browser/routes.spec.ts"
+    ],
+    "casos": [
+      "StorefrontSettings conserva personalizaciones del pago al serializar",
+      "StorefrontSettings conserva ubicación de recojo y campos adicionales",
+      "StorefrontSettings ignora campos incompletos o con identificadores repetidos",
+      "StorefrontSettings incluye textos seguros para el pago simulado",
+      "StorefrontSettings usa la dirección real de Expresiones Eternas por defecto"
+    ]
+  },
+  "supabase_catalog_mapper_test.dart": {
+    "criterio": "contrato",
+    "evidencia": [
+      "unit/catalog-api.test.ts",
+      "unit/catalog.test.ts",
+      "sql/admin_catalog_image_contract.sql"
+    ],
+    "casos": [
+      "ignora rutas canónicas vacías y conserva el mejor fallback",
+      "la imagen editada reemplaza derivados antiguos de familia y variante",
+      "separa miniaturas de catálogo e imágenes de detalle"
+    ]
+  }
+}

@@ -5,20 +5,13 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
-/// Creates a lightweight JPEG thumbnail using the browser's native image
-/// pipeline.
-///
-/// The original upload is never modified: this only produces the small copy
-/// used by catalog cards and the admin editor. Decoding happens off the main
-/// thread (`HTMLImageElement.decode`) and EXIF orientation is honoured by the
-/// browser. Large photos are halved step by step before the final resize so the
-/// thumbnail stays sharp instead of aliased. Returns `null` when the browser
-/// cannot read the image, letting the caller fall back gracefully.
-Future<Uint8List?> buildBrowserThumbnail(
+/// Creates a resized WebP using the browser's native image pipeline.
+/// Large photos are halved step by step before the final resize.
+Future<Uint8List> buildBrowserWebp(
   Uint8List bytes, {
   required String contentType,
-  int maxEdge = 640,
-  double quality = .84,
+  required int maxEdge,
+  required double quality,
 }) async {
   final blob = web.Blob(
     <JSAny>[bytes.toJS].toJS,
@@ -29,11 +22,17 @@ Future<Uint8List?> buildBrowserThumbnail(
     final image = web.HTMLImageElement()
       ..decoding = 'async'
       ..src = url;
-    await image.decode().toDart;
+    try {
+      await image.decode().toDart;
+    } on Object {
+      throw const FormatException('No se pudo leer la imagen seleccionada.');
+    }
 
     final width = image.naturalWidth;
     final height = image.naturalHeight;
-    if (width <= 0 || height <= 0) return null;
+    if (width <= 0 || height <= 0) {
+      throw const FormatException('La imagen no tiene dimensiones válidas.');
+    }
 
     final scale = math.min(1.0, maxEdge / math.max(width, height));
     final targetWidth = math.max(1, (width * scale).round());
@@ -69,26 +68,19 @@ Future<Uint8List?> buildBrowserThumbnail(
 
     final encoded = Completer<web.Blob?>();
     canvas.toBlob(
-      ((web.Blob? webpBlob) {
-        if (webpBlob != null) {
-          encoded.complete(webpBlob);
-        } else {
-          canvas.toBlob(
-            ((web.Blob? jpegBlob) => encoded.complete(jpegBlob)).toJS,
-            'image/jpeg',
-            quality.toJS,
-          );
-        }
-      }).toJS,
+      ((web.Blob? webpBlob) => encoded.complete(webpBlob)).toJS,
       'image/webp',
       quality.toJS,
     );
-    final thumbnail = await encoded.future;
-    if (thumbnail == null) return null;
-    final buffer = await thumbnail.arrayBuffer().toDart;
+    final webp = await encoded.future;
+    // Canvas can silently return PNG when the requested encoder is missing.
+    if (webp == null || webp.type != 'image/webp' || webp.size == 0) {
+      throw const FormatException(
+        'Este navegador no pudo convertir la imagen a WebP.',
+      );
+    }
+    final buffer = await webp.arrayBuffer().toDart;
     return buffer.toDart.asUint8List();
-  } catch (_) {
-    return null;
   } finally {
     web.URL.revokeObjectURL(url);
   }

@@ -43,6 +43,7 @@ assert.ok(
     'migracion/fase-16-admin-publico',
     'migracion/fase-17-seguridad',
     'migracion/fase-18-rendimiento',
+    'migracion/fase-19-validacion-release',
   ].includes(branch),
   'Rama de despliegue no autorizada.',
 );
@@ -700,6 +701,14 @@ async function verifyAdminAvailability(base) {
     new URL('/api/admin/settings', base),
   );
   assert.equal(settings.status, 403);
+  const delivery = await waitForFunctionRoute(
+    new URL('/api/admin/settings?section=delivery', base),
+  );
+  assert.equal(delivery.status, 403);
+  assert.match(
+    delivery.headers.get('Content-Security-Policy') ?? '',
+    /frame-src 'none'/u,
+  );
   const encoder = await waitForFunctionRoute(
     new URL('/admin/imaging/webp_enc.wasm', base),
   );

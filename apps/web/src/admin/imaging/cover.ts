@@ -1,0 +1,1 @@
+export { prepareCoverImage } from './process';

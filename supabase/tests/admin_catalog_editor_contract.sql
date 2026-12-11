@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 insert into storefront_private.user_provisioning(email,valid_until)
 values ('editor-fase13@example.invalid',now()+interval '5 minutes');
@@ -48,6 +48,12 @@ select ok(exists(select 1 from public.families f join public.variants v on v.fam
   where f.slug='fase13-editado' and v.slug='rosa-nuevo'),'renombrar conserva UUID de familia y variante');
 select is(pg_temp.catalog_revision(),(select version+2 from editor_reference),'edición incrementa revisión una sola vez');
 select ok(exists(select 1 from public.admin_audit_logs a, editor_reference r where a.resource_id=r.family::text and a.action='update' and a.actor_id='81000000-0000-4000-8000-000000000015'),'la edición queda asociada al administrador');
+update public.families set cover_path = 'editor.webp', cover_thumb_path = 'tarjeta.webp' where slug = 'fase13-editado';
+update public.variants set thumb_path = 'variante.webp' where id = (select variant from editor_reference);
+select ok(public.admin_get_catalog_v1(null) -> 'items' @>
+  '[{"id":"fase13-editado","unitLabel":"rollo","image":"tarjeta.webp"}]'::jsonb, 'el catálogo administrativo entrega la miniatura y la unidad');
+select ok(public.admin_get_catalog_v1('fase13-editado') -> 'editor' @>
+  '{"image":"editor.webp","variants":[{"id":"rosa-nuevo","image":"variante.webp"}]}'::jsonb, 'el editor entrega portada y miniatura de variante');
 select pg_temp.new_catalog_change();
 select lives_ok($$select public.admin_change_catalog_state_v1(pg_temp.catalog_revision(),'fase13-editado','hide',null)$$,'oculta sin borrar');
 select is((public.admin_get_catalog_v1('fase13-editado')->'editor'->>'isActive')::boolean,false,'admin sigue leyendo producto oculto');

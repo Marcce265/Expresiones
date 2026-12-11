@@ -8,7 +8,7 @@ import { quoteSignature } from '../../src/lib/coordination/protocol';
 import { parseStorefrontSnapshot } from '../../src/lib/domain/catalog';
 import { resolveQuoteLines } from '../../src/lib/domain/pricing';
 import { quoteId } from '../../src/lib/domain/quote';
-import { quoteDetails, whatsappLinks } from '../../src/lib/review/details';
+import { quoteDetails } from '../../src/lib/review/details';
 
 const now = new Date('2026-12-04T15:10:00Z');
 const snapshot = {
@@ -160,7 +160,7 @@ test('rechaza formato, orígenes, entradas y logística inválidos sin exportar 
   expect(source).toHaveBeenCalledTimes(2);
 });
 
-test('prepara detalles de entrega y usa una introducción cuando la URL excede 1800 caracteres', () => {
+test('prepara los detalles completos de recojo y agencia Shalom', () => {
   const input = {
     cart: 'cart',
     selection,
@@ -194,9 +194,4 @@ test('prepara detalles de entrega y usa una introducción cuando la URL excede 1
       validatedAt: now.getTime(),
     }),
   ).toMatchObject({ pickupSlot: '10:00 - 11:00' });
-  expect(whatsappLinks('a'.repeat(1800), 'breve').href).toHaveLength(1800);
-  expect(whatsappLinks('a'.repeat(1801), 'breve')).toEqual({
-    href: 'breve',
-    useIntro: true,
-  });
 });

@@ -67,7 +67,7 @@ for (const path of tested) {
       csp,
       'frame-src',
       path === '/revisar/'
-        ? 'https://challenges.cloudflare.com'
+        ? 'https://challenges.cloudflare.com https://www.openstreetmap.org'
         : path === '/coordinar/'
           ? 'https://www.openstreetmap.org'
           : "'none'",
@@ -115,6 +115,9 @@ try {
         .getByLabel('Variante', { exact: true })
         .waitFor({ timeout: 7000 });
     if (path === '/') {
+      await page
+        .getByRole('button', { name: 'Cerrar guía de Jashy', exact: true })
+        .click();
       await page.getByRole('button', { name: 'Buscar', exact: true }).click();
       await page.locator('[data-home-grid]').waitFor();
     }

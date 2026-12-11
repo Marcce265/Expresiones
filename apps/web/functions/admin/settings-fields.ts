@@ -97,7 +97,8 @@ export const auditRows = z
   )
   .max(26);
 
-export type Section = 'settings' | 'checkout' | 'capacity' | 'audit';
+export type Section =
+  'settings' | 'checkout' | 'delivery' | 'capacity' | 'audit';
 export type TextValues = Record<string, string>;
 export type Switch = {
   id: string;
@@ -127,6 +128,7 @@ export type Draft = {
   slots: string;
   weekdays: { pickup: string[]; shalom: string[] };
   weekdaySlots: { enabled: boolean; slots: string }[];
+  deliveryRanges?: readonly (readonly [string, string])[];
   exceptions: Exception[];
   reservations: Record<string, unknown>;
 };
@@ -241,7 +243,17 @@ export function readDraft(
     for (const key of locationKeys) draft.location[key] = value(key);
     for (const key of Object.keys(draft.texts)) draft.texts[key] = value(key);
   }
-  if (section === 'checkout')
+  if (section === 'delivery') {
+    for (const key of locationKeys) draft.location[key] = value(key);
+    draft.weekdays = {
+      pickup: form.getAll('pickup'),
+      shalom: form.getAll('shalom'),
+    };
+    draft.deliveryRanges = weekdays.map(
+      (_, i) => [value('from' + i), value('to' + i)] as const,
+    );
+  }
+  if (section === 'checkout' || section === 'delivery')
     draft.fields = Array.from({ length: count('count', 40) }, (_, i) => ({
       id: value('id' + i),
       label: value('label' + i),
@@ -284,25 +296,97 @@ const slotValues = (value: string) =>
     .split(/\r?\n/u)
     .map((slot) => slot.trim())
     .filter(Boolean);
+export function deliveryHours(slots: string) {
+  const values = slotValues(slots);
+  return [
+    values[0]?.slice(0, 5) ?? '',
+    values.at(-1)?.slice(-5) ?? '',
+  ] as const;
+}
+
+function hourlySlots(start: string, end: string) {
+  const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
+  if (!time.test(start) || !time.test(end) || start >= end)
+    throw new RangeError(
+      'Indica un horario de inicio y fin válido para cada día de recojo.',
+    );
+  const minutes = (value: string) =>
+    Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+  const clock = (minute: number) =>
+    [Math.floor(minute / 60), minute % 60]
+      .map((value) => String(value).padStart(2, '0'))
+      .join(':');
+  const finish = minutes(end);
+  const slots = [];
+  for (let cursor = minutes(start); cursor < finish; cursor += 60)
+    slots.push(clock(cursor) + ' - ' + clock(Math.min(finish, cursor + 60)));
+  return slots.join('\n');
+}
+
+export function deliveryDocuments(draft: Draft) {
+  if (
+    new Set(draft.weekdays.pickup).size !== draft.weekdays.pickup.length ||
+    new Set(draft.weekdays.shalom).size !== draft.weekdays.shalom.length ||
+    [...draft.weekdays.pickup, ...draft.weekdays.shalom].some(
+      (day) => !/^[1-7]$/u.test(day),
+    )
+  )
+    throw new RangeError('Revisa los días de entrega.');
+  if (!draft.weekdays.pickup.length || !draft.weekdays.shalom.length)
+    throw new RangeError(
+      'Selecciona al menos un día para cada forma de entrega.',
+    );
+  const pickupSlots = draft.weekdaySlots.flatMap((entry, index) => {
+    const day = index + 1;
+    const original = slotValues(entry.enabled ? entry.slots : draft.slots);
+    if (!draft.weekdays.pickup.includes(String(day)))
+      return entry.enabled ? [[day, original]] : [];
+    const range =
+      draft.deliveryRanges?.[index] ?? deliveryHours(original.join('\n'));
+    const previous = deliveryHours(original.join('\n'));
+    const slots =
+      original.length && range[0] === previous[0] && range[1] === previous[1]
+        ? original
+        : slotValues(hourlySlots(...range));
+    return [[day, slots]];
+  });
+  const settings = contentDocument(draft);
+  return {
+    settings_payload: {
+      pickupLocation: settings.pickupLocation,
+      checkoutFields: settings.checkoutFields,
+    },
+    schedule_payload: {
+      deliveryWeekdays: {
+        pickup: draft.weekdays.pickup.map(Number),
+        shalom: draft.weekdays.shalom.map(Number),
+      },
+      pickupTimeSlotsByWeekday: Object.fromEntries(pickupSlots),
+    },
+  };
+}
+
+function contentDocument(draft: Draft) {
+  return {
+    whatsappNumber: draft.whatsapp,
+    texts: Object.fromEntries(
+      Object.entries(draft.texts).filter(([, text]) => text !== ''),
+    ),
+    checkoutFields: draft.fields,
+    pickupLocation: Object.fromEntries(
+      Object.entries(draft.location)
+        .filter(([, value]) => value !== '')
+        .map(([key, value]) => [
+          key,
+          key === 'latitude' || key === 'longitude'
+            ? numberValue(value)
+            : value,
+        ]),
+    ),
+  };
+}
 export function documentFor(section: Section, draft: Draft) {
-  if (section !== 'capacity')
-    return {
-      whatsappNumber: draft.whatsapp,
-      texts: Object.fromEntries(
-        Object.entries(draft.texts).filter(([, text]) => text !== ''),
-      ),
-      checkoutFields: draft.fields,
-      pickupLocation: Object.fromEntries(
-        Object.entries(draft.location)
-          .filter(([, value]) => value !== '')
-          .map(([key, value]) => [
-            key,
-            key === 'latitude' || key === 'longitude'
-              ? numberValue(value)
-              : value,
-          ]),
-      ),
-    };
+  if (section !== 'capacity') return contentDocument(draft);
 
   const dates = new Set(draft.exceptions.map(({ date }) => date));
   if (dates.size !== draft.exceptions.length)

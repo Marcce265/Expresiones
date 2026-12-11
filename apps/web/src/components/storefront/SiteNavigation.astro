@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import logo from '../../assets/storefront/logo.webp';
+import logo from '../../assets/storefront/logo.png';
 import sidebarLogo from '../../assets/storefront/logo-sidebar.webp';
 
 interface Props {
@@ -15,7 +15,14 @@ const destinations = [
   { label: 'Ayuda', icon: 'help', href: '/ayuda/' },
 ] as const;
 const current = (href: string) =>
-  Astro.url.pathname === href ? 'page' : undefined;
+  Astro.url.pathname === href
+    ? 'page'
+    : href === '/carrito/' &&
+        ['/coordinar/', '/revisar/', '/cotizacion/'].includes(
+          Astro.url.pathname,
+        )
+      ? 'location'
+      : undefined;
 ---
 
 {placement !== 'bottom' && (
@@ -26,17 +33,24 @@ const current = (href: string) =>
       </a>
       <nav aria-label="Principal">
         {destinations.slice(1).map(({ label, icon, href }) => (
-          <a
-            class="icon-button"
-            href={href}
-            aria-label={label}
-            aria-current={current(href)}
-          >
-            <Icon name={icon} />
+          <div class="nav-item">
+            <a
+              class="icon-button"
+              href={href}
+              aria-label={label}
+              aria-current={current(href)}
+            >
+              <Icon name={icon} />
+            </a>
             {icon === 'cart' && (
-              <span class="cart-badge" data-cart-badge hidden></span>
+              <span
+                class="cart-badge"
+                data-cart-badge
+                aria-hidden="true"
+                hidden
+              ></span>
             )}
-          </a>
+          </div>
         ))}
       </nav>
     </header>
@@ -70,7 +84,12 @@ const current = (href: string) =>
         <div class="nav-divider">MI PEDIDO</div>
         <a href="/carrito/" aria-current={current('/carrito/')}>
           <Icon name="cart" size={19} /> Carrito{' '}
-          <span class="cart-badge" data-cart-badge hidden></span>
+          <span
+            class="cart-badge"
+            data-cart-badge
+            aria-hidden="true"
+            hidden
+          ></span>
         </a>
         <div class="nav-divider">SOPORTE</div>
         <a href="/ayuda/" aria-current={current('/ayuda/')}>
@@ -90,15 +109,22 @@ const current = (href: string) =>
 {placement === 'bottom' && (
   <nav class="store-tablet-nav" aria-label="Principal">
     {destinations.map(({ label, icon, href }) => (
-      <a href={href} aria-current={current(href)}>
-        <span>
-          <Icon name={icon} />
-        </span>
-        {label}
+      <div class="nav-item">
+        <a href={href} aria-current={current(href)}>
+          <span>
+            <Icon name={icon} />
+          </span>
+          {label}
+        </a>
         {icon === 'cart' && (
-          <span class="cart-badge" data-cart-badge hidden></span>
+          <span
+            class="cart-badge"
+            data-cart-badge
+            aria-hidden="true"
+            hidden
+          ></span>
         )}
-      </a>
+      </div>
     ))}
   </nav>
 )}

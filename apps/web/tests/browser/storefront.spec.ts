@@ -45,6 +45,18 @@ test('catalogo busca por SKU, mantiene orden y pagina de 24 en 24 @e2e', async (
   );
 });
 
+test('Cotizar ahora añade la variante y abre el carrito @e2e', async ({
+  page,
+}) => {
+  await page.goto('/producto/cinta-satinada-100m/?opcion=satin-01');
+  await page.getByLabel('Cantidad').fill('12');
+  await page.getByRole('button', { name: 'Cotizar ahora' }).click();
+  await expect(page).toHaveURL(/\/carrito\/$/u);
+  await expect(
+    page.getByText('S/ 324.00', { exact: true }).first(),
+  ).toBeVisible();
+});
+
 test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e', async ({
   page,
 }) => {
@@ -69,7 +81,7 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
   const photo = page.locator('[data-product-photo] img');
   await expect(option).toHaveValue('satin-02');
   await expect(photo).toHaveAttribute('src', ribbon.variants[1]!.imageUrl!);
-  await expect(photo).toHaveCSS('object-fit', 'contain');
+  await expect(photo).toHaveCSS('object-fit', 'cover');
   await expect(
     page.getByText('S/ 29.00', { exact: true }).first(),
   ).toBeVisible();
@@ -80,7 +92,29 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
   await expect(
     page.getByRole('table', { name: 'Precios por volumen' }),
   ).toBeVisible();
-  const frame = await page.locator('[data-product-photo]').boundingBox();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await photo.evaluate((image: HTMLImageElement) => image.decode());
+  const photoFrame = page.locator('[data-product-photo]');
+  const measureFrame = () =>
+    photoFrame.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      const pageContent = element.closest('main')!.getBoundingClientRect();
+      return {
+        x: frame.x - pageContent.x,
+        y: frame.y - pageContent.y,
+        width: frame.width,
+        height: frame.height,
+        headingHeight: element
+          .closest('.storefront-page')!
+          .querySelector('h1')!
+          .getBoundingClientRect().height,
+        breadcrumbHeight: element
+          .closest('.storefront-page')!
+          .querySelector('.breadcrumbs')!
+          .getBoundingClientRect().height,
+      };
+    });
+  const frame = await measureFrame();
   await option.selectOption('satin-01');
   await expect(photo).toHaveAttribute('src', ribbon.variants[0]!.imageUrl!);
   await expect(page).toHaveURL(/opcion=satin-01$/u);
@@ -91,9 +125,7 @@ test('ficha respeta variante, cambia foto y escala los precios por cantidad @e2e
   await expect(photo).toBeVisible();
   await option.selectOption('satin-07');
   await expect(photo).toHaveCount(0);
-  expect(await page.locator('[data-product-photo]').boundingBox()).toEqual(
-    frame,
-  );
+  expect(await measureFrame()).toEqual(frame);
   await expect(
     page.getByRole('heading', { name: 'Productos relacionados' }),
   ).toBeVisible();
@@ -143,6 +175,7 @@ test('la portada integra un nuevo hero y texto sin perder la búsqueda por SKU @
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Materiales de prueba',
   );
+  await expect(page.locator('#home-heading em')).toHaveText('prueba');
   await expect(page.locator('.intro-photo img')).toHaveAttribute(
     'src',
     new RegExp(`${url}$`, 'u'),
@@ -152,10 +185,12 @@ test('la portada integra un nuevo hero y texto sin perder la búsqueda por SKU @
   await query.press('Enter');
   const exact = page.getByRole('article').filter({ hasText: 'CREMA' }).first();
   await expect(exact).toBeVisible();
-  await exact.getByRole('button').click();
-  await expect(
-    page.getByRole('link', { name: 'Ver ficha del producto' }),
-  ).toHaveAttribute('href', '/producto/cinta-satinada-100m/?opcion=satin-02');
+  await expect(exact.getByRole('link')).toHaveAttribute(
+    'href',
+    '/producto/cinta-satinada-100m/?opcion=satin-02',
+  );
+  await exact.getByRole('link').click();
+  await expect(page).toHaveURL(/opcion=satin-02$/u);
 });
 
 test('inicio, catálogo y ficha preservan CLS y descargan solo recursos de tienda @visual', async ({
@@ -216,9 +251,9 @@ test('una ficha abierta recibe el nombre nuevo y deja de ofrecer un producto ocu
     }),
   );
   await page.goto('/producto/cinta-satinada-100m/');
-  await expect(
-    page.getByRole('heading', { name: 'Cinta actualizada QA' }),
-  ).toBeVisible();
+  await expect(page.locator('[data-product-family]')).toHaveText(
+    'Cinta actualizada QA',
+  );
   await expect(page.getByText('Descripción modificada QA')).toBeVisible();
   visible = false;
   await page.clock.setFixedTime(new Date('2026-01-15T12:00:02-05:00'));

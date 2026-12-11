@@ -27,34 +27,77 @@ for (const { id, path, heading } of visualPages) {
   });
 }
 
-test('Diálogo, errores y estado vacío coinciden con la captura base @visual', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Abrir guía de Jashy' }).click();
-  const dialog = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
-  await expect(dialog).toHaveScreenshot('jashy.png', {
-    maxDiffPixelRatio: 0.002,
+test.describe('primera visita', () => {
+  test.use({ firstVisit: true });
+  test('Diálogo, errores y estado vacío coinciden con la captura base @visual', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const dialog = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(
+        [...document.images]
+          .filter(
+            (image) =>
+              image.currentSrc &&
+              image.getBoundingClientRect().top < window.innerHeight,
+          )
+          .map((image) => image.decode()),
+      );
+    });
+    await expect(dialog.locator('.guide-card')).toHaveScreenshot(
+      'jashy-card.png',
+      {
+        maxDiffPixelRatio: 0.002,
+        animations: 'disabled',
+        caret: 'hide',
+      },
+    );
+    const portrait = dialog.locator('.guide-portrait');
+    await expect(portrait).toBeVisible();
+    // Compara el personaje al tamaño real con fondo fijo. El catálogo que queda
+    // detrás de sus píxeles transparentes no pertenece a este componente.
+    await portrait.evaluate((element) => {
+      const image = element as HTMLImageElement;
+      const bounds = image.getBoundingClientRect();
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bounds.width);
+      canvas.height = Math.ceil(bounds.height);
+      canvas.dataset['portraitSnapshot'] = '';
+      const drawing = canvas.getContext('2d')!;
+      drawing.fillStyle = '#f7f4ef';
+      drawing.fillRect(0, 0, canvas.width, canvas.height);
+      drawing.drawImage(image, 0, 0, bounds.width, bounds.height);
+      image.closest('dialog')!.querySelector('.guide-card')!.append(canvas);
+    });
+    const portraitSnapshot = dialog.locator('[data-portrait-snapshot]');
+    await expect(portraitSnapshot).toHaveScreenshot('jashy-portrait.png', {
+      maxDiffPixelRatio: 0.002,
+      animations: 'disabled',
+      caret: 'hide',
+    });
+    await portraitSnapshot.evaluate((canvas) => canvas.remove());
+    await page.keyboard.press('Escape');
+    const search = page.getByRole('searchbox');
+    await search.fill('sin resultados qa');
+    await search.press('Enter');
+    await expect(page.locator('#catalogo .empty-state')).toHaveScreenshot(
+      'catalogo-vacio.png',
+      {
+        maxDiffPixelRatio: 0.002,
+      },
+    );
+    await page.goto('/admin/');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await expect(page.getByRole('alert')).toBeFocused();
+    await expect(page.locator('.admin-card')).toHaveScreenshot(
+      'admin-validacion.png',
+      {
+        maxDiffPixelRatio: 0.002,
+      },
+    );
   });
-  await page.keyboard.press('Escape');
-  const search = page.getByRole('searchbox');
-  await search.fill('sin resultados qa');
-  await search.press('Enter');
-  await expect(page.locator('#catalogo .empty-state')).toHaveScreenshot(
-    'catalogo-vacio.png',
-    {
-      maxDiffPixelRatio: 0.002,
-    },
-  );
-  await page.goto('/admin/');
-  await page.getByRole('button', { name: 'Ingresar' }).click();
-  await expect(page.getByRole('alert')).toBeFocused();
-  await expect(page.locator('.admin-card')).toHaveScreenshot(
-    'admin-validacion.png',
-    {
-      maxDiffPixelRatio: 0.002,
-    },
-  );
 });
 
 test('La estructura respeta las referencias Flutter y no desborda @visual', async ({
@@ -73,10 +116,10 @@ test('La estructura respeta las referencias Flutter y no desborda @visual', asyn
   const expectedPhotoTop = desktop
     ? 12
     : tablet
-      ? 356
+      ? 302
       : viewport.width === 320
-        ? 512
-        : 459;
+        ? 404
+        : 385;
   expect(Math.abs(intro!.x - expectedLeft)).toBeLessThanOrEqual(2);
   expect(Math.abs(intro!.y - expectedTop)).toBeLessThanOrEqual(2);
   expect(Math.abs(photo!.y - expectedPhotoTop)).toBeLessThanOrEqual(2);
@@ -142,7 +185,7 @@ test('Las tarjetas reservan la fotografía durante la carga y al fallar @visual'
   const ready = new Promise<void>((resolve) => {
     releaseRequest = resolve;
   });
-  await page.route('**/_astro/limpiapipas.*.webp', async (route) => {
+  await page.route('**/_astro/limpiapipas.*.jpg', async (route) => {
     await ready;
     await route.abort();
   });

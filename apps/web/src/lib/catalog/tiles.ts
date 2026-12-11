@@ -11,6 +11,12 @@ import type { CatalogCard } from './document';
 
 export type Tile = CatalogTile<CatalogProduct>;
 
+export function catalogTileCaption({ product, variant }: Tile) {
+  if (variant) return product.name;
+  if (product.category === 'korean_paper') return 'Papel Coreano';
+  return product.attributes['catalogGroup'] || 'Materiales';
+}
+
 export function tileCard({ product, variant }: Tile): CatalogCard {
   return {
     id: product.id,

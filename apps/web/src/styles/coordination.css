@@ -1,52 +1,89 @@
 #coordination {
   container-type: inline-size;
-  width: min(100%, 68rem);
+  width: 100%;
 }
-.coord-panel {
-  width: min(100%, 48rem);
+.coord-trail {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.coord-trail a {
+  text-decoration: none;
 }
 #coordination fieldset,
-.coord-panel,
 #coord-error {
-  border: 1px solid var(--store-border, #d7e1d9);
-  border-radius: 0.85rem;
-  margin: 0 0 1.25rem;
-  padding: 0.85rem 1rem 1rem;
+  position: relative;
   min-width: 0;
-}
-#coordination legend,
-.coord-panel dt {
-  font-weight: 700;
+  margin: 18px 0 0;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 #coordination legend {
-  padding-inline: 0.3rem;
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  font-size: 1.18rem;
+  font-weight: 600;
+}
+#coordination legend + * {
+  clear: both;
+}
+#coordination .coord-subtitle {
+  margin: -13px 0 20px 58px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.coord-step {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 14px;
+  background: var(--pink);
+}
+.coord-step b {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  border-radius: 50%;
+  min-width: 18px;
+  background: var(--ink);
+  color: var(--surface);
+  font: 600 0.74rem / 18px var(--body);
+  text-align: center;
 }
 #coordination p {
-  margin-block: 0.3rem 0.8rem;
-}
-.coord-panel dd {
-  margin: 0.2rem 0 0.8rem;
+  margin-block: 0.35rem 0.8rem;
 }
 .coord-pairs {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.85rem 1rem;
 }
 #coordination label {
   display: grid;
-  gap: 0.3rem;
-  font-weight: 600;
+  gap: 0.4rem;
   min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 #coordination label > :is(input:not([type='radio']), select, textarea) {
-  min-height: 2.75rem;
+  min-height: 3.4rem;
   width: 100%;
-  font: inherit;
-  font-weight: 400;
-  padding: 0.5rem;
-  color: inherit;
-  background: #fff;
-  border: 1px solid #768478;
-  border-radius: 0.45rem;
+  padding: 0.75rem 1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  font: 400 1rem var(--body);
 }
 #coordination label > textarea {
   resize: vertical;
@@ -54,26 +91,109 @@
 #coordination .coord-radio {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
+  gap: 0.85rem;
+  min-height: 6.5rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
   cursor: pointer;
 }
+.coord-radio span {
+  display: grid;
+  gap: 0.35rem;
+  flex: 1;
+}
+.coord-radio small,
+.coord-location-card {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+#coordination .coord-radio:has(:checked) {
+  color: var(--rose-deep);
+  border-color: var(--rose);
+  background: var(--pink);
+}
 .coord-radio input {
-  accent-color: #245c39;
+  flex: none;
+  margin: 0;
+  inline-size: 18px;
+  block-size: 18px;
+  appearance: none;
+  border-radius: 50%;
+}
+.coord-radio input:checked {
+  display: grid;
+  place-items: center;
+  background: var(--rose-deep);
+}
+.coord-radio input:checked::after {
+  content: '';
+  inline-size: 9px;
+  block-size: 6px;
+  border-left: 2px solid white;
+  border-bottom: 2px solid white;
+  transform: translateY(-1px) rotate(-45deg);
+}
+#coordination label:has(input:focus-visible) {
+  outline: 2px solid var(--rose-deep);
+  outline-offset: 3px;
+}
+.coord-location {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1.25rem;
+}
+.coord-location h2 {
+  margin: 0 0 8px;
+  font: 600 0.76rem var(--body);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.coord-location-card {
+  padding: 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.coord-location-title,
+.coord-location-card p:has(svg) {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.coord-location-title {
+  margin-bottom: 1rem;
+}
+.coord-location-title .coord-step {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  color: var(--rose-deep);
+}
+.coord-location-title small {
+  font-size: inherit;
+}
+.coord-location-title strong {
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+#coordination .coord-location-card p:last-child {
+  margin-block-end: 0;
 }
 .coord-map-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 1rem;
+  gap: 0 1rem;
+  font-size: 0.8rem;
 }
 .coord-link {
+  padding: 0;
+  min-height: 2.75rem;
   font: inherit;
   color: inherit;
   background: none;
   border: 0;
-  padding: 0;
-  min-height: 2.75rem;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -82,8 +202,8 @@
   background: #fff3f2;
 }
 #coord-error h2 {
-  font-size: 1rem;
   margin-block: 0;
+  font-size: 1rem;
 }
 #coord-error ul {
   margin-block: 0.4rem 0;
@@ -92,30 +212,49 @@
   margin-top: 0.75rem;
 }
 .coord-map-frame iframe {
+  display: block;
   width: 100%;
-  height: 18rem;
-  border: 1px solid #768478;
-  border-radius: 0.45rem;
+  height: 20rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
-@media (min-width: 38rem) {
-  .coord-pairs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-#coordination [hidden],
-.coord-panel[hidden] {
+#coordination [hidden] {
   display: none;
 }
 #coord-fields:not(:empty) {
   margin-block: 0.75rem;
 }
-
+#coordination button[type='submit'] {
+  margin-block-start: 1.25rem;
+}
+@container (min-width: 38rem) {
+  .coord-pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .coord-location {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  #coord-map {
+    padding-block-start: 1.45rem;
+  }
+}
 @container (min-width: 56.25rem) {
   .coord-details {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     align-items: start;
     gap: 1.125rem;
+  }
+}
+@container (max-width: 26rem) {
+  #coordination fieldset,
+  #coord-error {
+    padding: 14px;
+  }
+  #coordination legend {
+    font-size: 1rem;
+  }
+  .coord-map-frame iframe {
+    height: 14rem;
   }
 }

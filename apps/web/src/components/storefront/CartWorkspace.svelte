@@ -2,16 +2,13 @@
 
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import type { Snippet } from 'svelte';
   import {
     createCatalogClient,
     type CatalogStatus,
   } from '../../lib/catalog/browser';
   import { priceText } from '../../lib/catalog/product-view';
-  import {
-    cartLineKey,
-    cartQuantity,
-    MAX_LINE_QUANTITY,
-  } from '../../lib/domain/cart';
+  import { cartLineKey, MAX_LINE_QUANTITY } from '../../lib/domain/cart';
   import type { CatalogProduct } from '../../lib/domain/catalog';
   import type { QuoteLine } from '../../lib/domain/pricing';
   import {
@@ -26,7 +23,8 @@
   import { productPath } from '../../lib/routes';
   import { cartStore } from '../../stores/cart';
 
-  let { mode }: { mode: 'carrito' | 'cotizacion' } = $props();
+  let { mode, steps }: { mode: 'carrito' | 'cotizacion'; steps?: Snippet } =
+    $props();
   let draft = $state.raw<CartDraft>(emptyDraft);
   let persistence = $state<'loading' | 'disk' | 'memory'>('loading');
   let source = $state<CatalogStatus>('loading');
@@ -38,8 +36,6 @@
       ?.getAttribute('data-order-copy') || '{}',
   ) as Record<string, string | undefined>;
   let feedback = $state('');
-  let confirmation: HTMLDialogElement;
-  let keepProducts: HTMLButtonElement;
   let heading: HTMLHeadingElement;
   const prices = $derived(quoteFor(draft));
   const rows = $derived(
@@ -103,6 +99,16 @@
     );
   }
 
+  function changeExplanation(change: (typeof changes)[number]) {
+    if (change.type === 'unavailable') return 'Ya no está disponible.';
+    if (change.type === 'stock') return 'Revisa la cantidad disponible.';
+    if (change.type === 'restored')
+      return `Precio actual ${priceText(change.next!)} por unidad.`;
+    if (change.previous === change.next)
+      return 'Cambiaron los datos o las escalas.';
+    return `${priceText(change.previous!)} → ${priceText(change.next!)} por unidad.`;
+  }
+
   async function setQuantity(line: QuoteLine, input: HTMLInputElement) {
     const value = input.valueAsNumber;
     if (!Number.isInteger(value) || value < 1 || value > MAX_LINE_QUANTITY) {
@@ -137,24 +143,21 @@
       : 'No se pudo cambiar la cantidad. Comprueba la disponibilidad.';
   }
 
+  function changeBy(
+    line: QuoteLine,
+    button: HTMLButtonElement,
+    difference: number,
+  ) {
+    const input = button.parentElement!.querySelector('input')!;
+    input.valueAsNumber = line.quantity + difference;
+    void setQuantity(line, input);
+  }
+
   async function remove(line: QuoteLine) {
     await cartStore().apply((stored) => discardLine(stored, line));
     feedback = 'Producto quitado del carrito.';
     await tick();
     heading.focus();
-  }
-
-  async function clear() {
-    confirmation.close();
-    await cartStore().apply(() => emptyDraft);
-    feedback = 'Carrito vacío.';
-    await tick();
-    heading.focus();
-  }
-
-  function askToClear() {
-    confirmation.showModal();
-    keepProducts.focus();
   }
 
   async function confirmChanges() {
@@ -192,7 +195,9 @@
     {#if draft.lines.length === 0}
       <p>{copy['quote.emptyTitle'] || 'Tu carrito está vacío.'}</p>
       <p class="copy-note">{copy['quote.emptyBody']}</p>
-      <a href="/catalogo/" class="store-button">Ver catálogo</a>
+      <a href="/catalogo/" class="store-button cart-explore">
+        Explorar catálogo
+      </a>
     {:else}
       {#if source === 'error' || source === 'offline'}<p class="cart-notice">
           Se muestran los precios guardados. El catálogo se verificará al
@@ -208,22 +213,7 @@
             {#each review?.changes ?? [] as change (`${cartLineKey(change.line)}:${change.type}`)}
               <li>
                 <strong>{label(change.line)}</strong>
-                {#if change.type === 'unavailable'}<span>
-                    · Ya no está disponible.
-                  </span>
-                {:else if change.type === 'stock'}<span>
-                    · Revisa la cantidad disponible.
-                  </span>
-                {:else if change.type === 'restored'}<span>
-                    · Precio actual {priceText(change.next!)} por unidad.
-                  </span>
-                {:else if change.previous === change.next}<span>
-                    · Cambiaron los datos o las escalas.
-                  </span>
-                {:else}<span>
-                    · {priceText(change.previous!)} → {priceText(change.next!)} por
-                    unidad.
-                  </span>{/if}
+                <span>· {changeExplanation(change)}</span>
               </li>
             {/each}
           </ul>
@@ -237,36 +227,67 @@
         </section>
       {/if}
       <div class="cart-columns">
-        <div>
+        {#if mode === 'carrito'}
+          <p class="cart-count">
+            {draft.lines.length}
+            {draft.lines.length === 1 ? 'producto' : 'productos'}
+          </p>
+        {/if}
+        <div class="cart-order">
+          <p class="cart-order-title" aria-hidden="true">Tu pedido</p>
           {#each families as [id, lines] (id)}
             <section
               class="cart-family"
               aria-label={rows.get(cartLineKey(lines[0]!))?.product.name ?? id}
             >
-              <h3>
-                <a href={productPath(id)}>
-                  {rows.get(cartLineKey(lines[0]!))?.product.name ??
-                    live.get(id)?.name ??
-                    id.replaceAll('-', ' ')}
-                </a>
-              </h3>
               <ul>
                 {#each lines as line (cartLineKey(line))}
                   {@const row = rows.get(cartLineKey(line))}
+                  {@const liveProduct = live.get(id)}
+                  {@const lineLabel =
+                    label(line) +
+                    (line.customization ? ` · ${line.customization}` : '')}
+                  {@const href =
+                    productPath(id) +
+                    (line.variantId
+                      ? `?opcion=${encodeURIComponent(line.variantId)}`
+                      : '')}
+                  {@const thumbnail =
+                    liveProduct?.variants.find(
+                      ({ id }) => id === line.variantId,
+                    )?.thumbnailUrl ?? liveProduct?.thumbnailUrl}
                   <li class="cart-line">
-                    <div>
-                      {#if line.variantId}<strong>{label(line)}</strong>{/if}
+                    <div class="cart-photo">
+                      {#if thumbnail}<img
+                          src={thumbnail}
+                          width="52"
+                          height="52"
+                          alt=""
+                          loading="lazy"
+                        />{/if}
+                    </div>
+                    <div class="cart-line-copy">
+                      <a {href}>
+                        {row?.displayName ?? label(line)}
+                      </a>
                       {#if line.customization}<p>{line.customization}</p>{/if}
                       {#if row}<p>
-                          {priceText(row.unitPriceCents)} por unidad · {row.priceTierLabel}
+                          {priceText(row.unitPriceCents)} por {row.product.unitLabel.toLowerCase()}
                         </p>
                       {:else}<p>Precio por verificar</p>{/if}
-                    </div>
-                    <div class="cart-line-controls">
                       {#if mode === 'carrito'}
-                        <label>
-                          Cantidad <input
-                            aria-label={`Cantidad de ${label(line)}${line.customization ? ` · ${line.customization}` : ''}`}
+                        <div class="cart-quantity">
+                          <button
+                            type="button"
+                            aria-label="Restar una unidad"
+                            disabled={line.quantity <= 1}
+                            onclick={(event) =>
+                              changeBy(line, event.currentTarget, -1)}
+                          >
+                            −
+                          </button>
+                          <input
+                            aria-label={`Cantidad de ${lineLabel}`}
                             type="number"
                             min="1"
                             max={MAX_LINE_QUANTITY}
@@ -279,83 +300,69 @@
                                 event.currentTarget.blur();
                             }}
                           />
-                        </label>
-                        <button
-                          class="quick-chip"
-                          type="button"
-                          aria-label={`Quitar ${label(line)}${line.customization ? ` · ${line.customization}` : ''}`}
-                          onclick={() => void remove(line)}
-                        >
-                          Quitar
-                        </button>
-                      {:else}<p>
+                          <button
+                            type="button"
+                            aria-label="Sumar una unidad"
+                            disabled={line.quantity >= MAX_LINE_QUANTITY}
+                            onclick={(event) =>
+                              changeBy(line, event.currentTarget, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      {:else}
+                        <p>
                           {line.quantity}
                           {line.quantity === 1 ? 'unidad' : 'unidades'}
-                        </p>{/if}
+                        </p>
+                      {/if}
+                    </div>
+                    <div class="cart-line-end">
                       {#if row}<strong>{priceText(row.totalCents)}</strong>{/if}
+                      {#if mode === 'carrito'}
+                        <button
+                          class="cart-remove"
+                          type="button"
+                          aria-label={`Quitar ${lineLabel}`}
+                          onclick={() => void remove(line)}
+                        ></button>
+                      {/if}
                     </div>
                   </li>
                 {/each}
               </ul>
             </section>
           {/each}
-          {#if mode === 'carrito'}<button
-              class="quick-chip"
-              type="button"
-              onclick={askToClear}
-            >
-              Vaciar carrito
-            </button>{/if}
-        </div>
-        <aside class="cart-total" aria-label="Totales de la cotización">
-          <p>
-            {cartQuantity(draft.lines)}
-            {cartQuantity(draft.lines) === 1 ? 'unidad' : 'unidades'}
-          </p>
-          <p>
-            <strong>Total estimado</strong>
-            <span data-cart-total>
+          <p class="cart-subtotal">
+            <span>Subtotal</span>
+            <strong data-cart-total>
               {prices.total === null
                 ? 'Por verificar'
                 : priceText(prices.total)}
-            </span>
+            </strong>
           </p>
-          <p class="copy-note">{copy['quote.priceNote']}</p>
-          {#if mode === 'carrito'}<a href="/cotizacion/" class="store-button">
-              Ver cotización
+        </div>
+        <aside class="cart-total" aria-label="Siguiente paso de la cotización">
+          {@render steps?.()}
+          {#if source === 'ready' && version > 0 && !changes.length && !blockers.length && prices.total !== null}
+            <a href="/coordinar/" class="store-button">
+              {mode === 'carrito'
+                ? 'Continuar con la cotización'
+                : 'Coordinar entrega'}
             </a>
-          {:else}
-            <a href="/carrito/">Editar carrito</a>
-            {#if source === 'ready' && version > 0 && !changes.length && !blockers.length && prices.total !== null}<a
-                href="/coordinar/"
-                class="store-button"
-              >
-                Coordinar entrega
-              </a>{/if}
+          {:else if mode === 'carrito'}
+            <button type="button" class="store-button" disabled>
+              Continuar con la cotización
+            </button>
           {/if}
+          <a
+            class="cart-browse"
+            href={mode === 'carrito' ? '/catalogo/' : '/carrito/'}
+          >
+            {mode === 'carrito' ? 'Agregar más productos' : 'Editar carrito'}
+          </a>
         </aside>
       </div>
     {/if}
   {/if}
-  <dialog
-    bind:this={confirmation}
-    class="cart-dialog"
-    aria-labelledby="clear-heading"
-  >
-    <h3 id="clear-heading">¿Vaciar el carrito?</h3>
-    <p>Se quitarán todos los productos de esta cotización.</p>
-    <div class="cart-dialog-actions">
-      <button
-        class="quick-chip"
-        type="button"
-        bind:this={keepProducts}
-        onclick={() => confirmation.close()}
-      >
-        Conservar productos
-      </button>
-      <button class="store-button" type="button" onclick={() => void clear()}>
-        Vaciar carrito
-      </button>
-    </div>
-  </dialog>
 </section>

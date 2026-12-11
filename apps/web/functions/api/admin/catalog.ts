@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CatalogContext } from '../../catalog-runtime';
+import { adminImageResolver } from '../../admin/catalog-media';
 import { authorizeAdmin } from './session';
 import {
   blankVariant,
@@ -24,7 +25,7 @@ type Rpc = NonNullable<Awaited<ReturnType<typeof authorizeAdmin>>['rpc']>;
 const orderActions = ['first', 'up', 'down', 'last'];
 const stateActions = ['hide', 'restore', 'delete'];
 const editorActions =
-  /^(?:save|add-variant|remove-variant\.\d+|(?:add|remove)-tier\.(?:family|\d+)(?:\.\d+)?)$/u;
+  /^(?:save|add-variant|(?:remove|toggle|up|down)-variant\.\d{1,3}|move-variant\.\d{1,3}\.\d{1,3}|(?:add|remove)-tier\.(?:family|\d+)(?:\.\d+)?)$/u;
 const conflict =
   'Otra sesión cambió el catálogo. Abre la versión actual en otra pestaña y compara antes de guardar.';
 const notices = {
@@ -35,11 +36,22 @@ const notices = {
   deleted: 'Producto eliminado.',
 } as const;
 
-async function view(rpc: Rpc, id: string | null) {
-  const result = await rpc('admin_get_catalog_v1', { family_slug: id });
-  if (!result.ok) throw new Error();
-  return snapshotSchema.parse(await result.json());
+function view(rpc: Rpc, supabaseOrigin?: string) {
+  const resolve = adminImageResolver(supabaseOrigin);
+  return async (id: string | null) => {
+    const result = await rpc('admin_get_catalog_v1', { family_slug: id });
+    if (!result.ok) throw new Error();
+    const snapshot = snapshotSchema.parse(await result.json());
+    for (const item of snapshot.items) item.image = resolve(item.image);
+    if (snapshot.editor) {
+      snapshot.editor.image = resolve(snapshot.editor.image);
+      for (const variant of snapshot.editor.variants)
+        variant.image = resolve(variant.image);
+    }
+    return snapshot;
+  };
 }
+type Read = ReturnType<typeof view>;
 
 function fail(message: string, status: number, cookies: string[] = []) {
   return page(
@@ -130,10 +142,31 @@ function changeDraft(draft: Draft, action: string) {
     return true;
   }
   const [kind, destination, index] = action.split('.');
+  const from = Number(destination);
+  const variant = draft.variants[from];
   if (kind === 'remove-variant') {
-    const variant = draft.variants[Number(destination)];
-    if (!variant || variant.values['reference']) return false;
-    draft.variants.splice(Number(destination), 1);
+    if (!variant) return false;
+    draft.variants.splice(from, 1);
+    return true;
+  }
+  if (kind === 'toggle-variant') {
+    if (!variant) return false;
+    variant.values['isActive'] =
+      variant.values['isActive'] === 'true' ? 'false' : 'true';
+    return true;
+  }
+  if (
+    kind === 'up-variant' ||
+    kind === 'down-variant' ||
+    kind === 'move-variant'
+  ) {
+    const to =
+      kind === 'move-variant'
+        ? Number(index)
+        : from + (kind === 'up-variant' ? -1 : 1);
+    if (!variant || !draft.variants[to] || from === to) return false;
+    draft.variants.splice(from, 1);
+    draft.variants.splice(to, 0, variant);
     return true;
   }
   const tiers =
@@ -176,6 +209,7 @@ export function reorderedIds(
 
 async function processEditor(
   rpc: Rpc,
+  read: Read,
   cookies: string[],
   form: URLSearchParams,
   action: string,
@@ -184,7 +218,7 @@ async function processEditor(
   const reference = form.get('reference') || '';
   if (reference && !slug.safeParse(reference).success)
     return fail('Identificador incorrecto.', 400, cookies);
-  const snapshot = await view(rpc, reference || null);
+  const snapshot = await read(reference || null);
   let draft: Draft;
   try {
     draft = readDraft(form);
@@ -220,7 +254,7 @@ async function processEditor(
   );
 }
 
-async function post(rpc: Rpc, cookies: string[], request: Request) {
+async function post(rpc: Rpc, read: Read, cookies: string[], request: Request) {
   const form = await readForm(request);
   const rawVersion = form?.get('version');
   const version = Number(rawVersion);
@@ -233,7 +267,7 @@ async function post(rpc: Rpc, cookies: string[], request: Request) {
     return fail('El formulario administrativo es inválido.', 400, cookies);
   const action = form.get('action') ?? '';
   if (editorActions.test(action))
-    return processEditor(rpc, cookies, form, action, version);
+    return processEditor(rpc, read, cookies, form, action, version);
 
   const id = slug.safeParse(form.get('id'));
   if (!id.success) return fail('Identificador incorrecto.', 400, cookies);
@@ -246,7 +280,7 @@ async function post(rpc: Rpc, cookies: string[], request: Request) {
     });
     if (!result.ok) {
       const [status, message] = await rejected(result);
-      const current = await view(rpc, id.data);
+      const current = await read(id.data);
       return page(
         editor(
           current,
@@ -269,7 +303,7 @@ async function post(rpc: Rpc, cookies: string[], request: Request) {
   }
 
   if (orderActions.includes(action)) {
-    const current = await view(rpc, null);
+    const current = await read(null);
     const category = form.get('category') ?? '';
     const render = (message: string, status: number) =>
       page(
@@ -297,11 +331,11 @@ async function post(rpc: Rpc, cookies: string[], request: Request) {
   return fail('Acción administrativa inválida.', 400, cookies);
 }
 
-async function get(rpc: Rpc, cookies: string[], url: URL) {
+async function get(read: Read, cookies: string[], url: URL) {
   const id = url.searchParams.get('edit');
   if (id !== null && !slug.safeParse(id).success)
     return fail('Identificador incorrecto.', 400, cookies);
-  const snapshot = await view(rpc, id);
+  const snapshot = await read(id);
   const category = moduleId(snapshot, url.searchParams.get('category'));
   const requestedNotice = url.searchParams.get('notice') ?? '';
   const message = Object.hasOwn(notices, requestedNotice)
@@ -361,9 +395,10 @@ async function handle(context: CatalogContext, write: boolean) {
         auth.cookies,
       );
     }
+    const read = view(auth.rpc, context.env.CATALOG_SUPABASE_URL);
     return write
-      ? await post(auth.rpc, auth.cookies, request)
-      : await get(auth.rpc, auth.cookies, url);
+      ? await post(auth.rpc, read, auth.cookies, request)
+      : await get(read, auth.cookies, url);
   } catch {
     return fail('El catálogo está temporalmente indisponible.', 503);
   }

@@ -10,7 +10,10 @@ const raw = document.querySelector('[data-detail-data]')?.textContent;
 const controls = details?.querySelector('[data-product-options]');
 const figure = details?.querySelector<HTMLElement>('[data-product-photo]');
 const label = details?.querySelector<HTMLElement>('[data-product-label]');
-const heading = document.querySelector('h1');
+const family = details?.querySelector('[data-product-family]');
+const trail = document.querySelector('[data-crumb]');
+const description = details?.querySelector('[data-product-description]');
+const descriptionPanel = description?.parentElement;
 
 if (raw && details && controls && figure && label) {
   const product: unknown = JSON.parse(raw);
@@ -29,7 +32,7 @@ if (raw && details && controls && figure && label) {
       const view = productView(model.get(), option);
       optionId = view.variant?.id ?? null;
       label.textContent = view.label;
-      label.hidden = view.label === heading?.textContent;
+      if (trail) trail.textContent = view.label;
       let image = figure.querySelector('img');
       if (view.photo) {
         if (!image) {
@@ -98,20 +101,19 @@ if (raw && details && controls && figure && label) {
             );
             if (!catalog.products) return;
             version = catalog.version;
+            details.hidden = !incoming;
             if (!incoming) {
-              details.hidden = true;
-              if (heading) heading.textContent = 'Producto no disponible';
+              label.textContent = 'Producto no disponible';
+              details.before(label);
               return;
             }
-            details.hidden = false;
-            if (heading) heading.textContent = incoming.name;
-            const description = details.querySelector<HTMLElement>(
-              '[data-product-description]',
-            );
-            if (description) {
-              description.textContent = incoming.description;
-              description.hidden = !incoming.description;
+            if (family) {
+              family.textContent = incoming.name;
+              if (!details.contains(label)) family.after(label);
             }
+            if (description) description.textContent = incoming.description;
+            if (descriptionPanel)
+              descriptionPanel.hidden = !incoming.description;
             model.set(incoming);
             update(optionId, false);
           });

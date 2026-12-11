@@ -30,7 +30,9 @@ test('añade la variante y personalización de la ficha, y anuncia un fallo recu
   await fireEvent.input(screen.getByLabelText('Personalización (opcional)'), {
     target: { value: '  Para María  ' },
   });
-  const button = screen.getByRole('button', { name: 'Añadir al carrito' });
+  const button = screen.getByRole('button', {
+    name: /^Añadir al carrito · S\//u,
+  });
   await fireEvent.click(button);
   expect(
     await screen.findByText(

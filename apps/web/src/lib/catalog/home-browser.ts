@@ -1,6 +1,7 @@
 import { renderCatalogCard } from '../../components/storefront/catalog-card';
 import { catalogSearchDefaults } from '../domain/search';
 import type { CatalogDocument } from './document';
+import { homeTitleParts } from './home-title';
 import {
   availableTiles,
   featuredTiles,
@@ -54,8 +55,14 @@ export function updateHomeContent(home: CatalogDocument['home']) {
       target &&
       text &&
       target.textContent?.replace(/\s+/gu, ' ').trim() !== text
-    )
-      target.textContent = text;
+    ) {
+      if (selector === '#home-heading') {
+        const [start, accent, end] = homeTitleParts(text);
+        const emphasis = document.createElement('em');
+        emphasis.textContent = accent;
+        target.replaceChildren(start, emphasis, end);
+      } else target.textContent = text;
+    }
   }
   const search = document.querySelector<HTMLInputElement>('#buscar');
   if (search && home.searchHint) search.placeholder = home.searchHint;

@@ -1,6 +1,7 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
 import StoreFooter from './StoreFooter.astro';
+import Icon from './Icon.astro';
 import '../../styles/storefront-pages.css';
 
 interface Props {
@@ -10,29 +11,49 @@ interface Props {
   parent?: { name: string; href: string } | undefined;
   image?: string | undefined;
   product?: boolean;
+  compactHeading?: boolean;
   privatePage?: boolean;
   copyKey?: string | undefined;
 }
 
-const { title, parent, copyKey, ...page } = Astro.props;
+const { title, parent, copyKey, compactHeading, ...page } = Astro.props;
 ---
 
 <PageLayout {...page} layout="store" title={`${title} | Expresiones`}>
-  <div class="store-width storefront-page">
-    <nav aria-label="Ruta de navegación">
-      <ol class="breadcrumbs">
-        <li>
-          <a href="/">Inicio</a>
-        </li>
-        {parent && (
-          <li>
-            <a href={parent.href}>{parent.name}</a>
-          </li>
-        )}
-        <li aria-current="page">{title}</li>
-      </ol>
-    </nav>
-    <h1 data-store-copy={copyKey}>{title}</h1>
+  <div
+    class:list={[
+      'store-width storefront-page',
+      page.product && 'product-page',
+      compactHeading && 'compact-page',
+    ]}
+  >
+    <slot name="trail">
+      {compactHeading ? (
+        <nav class="compact-page-heading" aria-label="Ruta de navegación">
+          <a class="icon-button" href={parent?.href ?? '/'} aria-label="Volver">
+            <Icon name="back" size={16} />
+          </a>
+          <h1 data-store-copy={copyKey}>{title}</h1>
+        </nav>
+      ) : (
+        <nav aria-label="Ruta de navegación">
+          <ol class="breadcrumbs">
+            <li>
+              <a href="/">Inicio</a>
+            </li>
+            {parent && (
+              <li>
+                <a href={parent.href}>{parent.name}</a>
+              </li>
+            )}
+            <li aria-current="page">{title}</li>
+          </ol>
+        </nav>
+      )}
+    </slot>
+    {!page.product && !compactHeading && (
+      <h1 data-store-copy={copyKey}>{title}</h1>
+    )}
     <slot />
   </div>
   <StoreFooter />

@@ -75,6 +75,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-pub
+      - name: Verificar la trazabilidad de las 171 pruebas Flutter
+        if: github.event_name == 'pull_request' || github.ref_name == 'migracion/astro-web' || github.ref_name == 'migracion/fase-19-validacion-release'
+        run: |
+          flutter test --no-pub --machine > "$RUNNER_TEMP/flutter-baseline.jsonl"
+          node scripts/tests/fase19-trazabilidad.mjs "$RUNNER_TEMP/flutter-baseline.jsonl"
       - name: Regenerar y cotejar las referencias Dart del dominio
         run: |
           command -v pdftotext >/dev/null || sudo apt-get install -y --no-install-recommends poppler-utils
@@ -136,6 +141,20 @@ jobs:
             echo 'begin;'
             cat scripts/supabase/fase15-rollback-ajustes-admin.sql
             echo "select 1 / (to_regprocedure('public.admin_list_audit_v1(bigint)') is null)::int;"
+            echo 'rollback;'
+          } | psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres
+      - name: Ensayar rollback del tablero y la portada
+        env:
+          PGPASSWORD: postgres
+        run: |
+          {
+            echo 'begin;'
+            cat scripts/supabase/fase19-rollback-portada.sql
+            echo "select 1 / (to_regprocedure('public.admin_save_cover_v1(bigint,jsonb,text)') is null and to_regprocedure('public.admin_get_dashboard_v1()') is null)::int;"
+            cat scripts/supabase/fase19-rollback-fotos-catalogo.sql
+            echo "select 1 / (to_regprocedure('public.admin_get_catalog_v1(text)') is not null)::int;"
+            cat scripts/supabase/fase19-rollback-entrega.sql
+            echo "select 1 / (to_regprocedure('public.admin_save_delivery_v1(bigint,jsonb,jsonb)') is null)::int;"
             echo 'rollback;'
           } | psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54322 -U postgres -d postgres
       - run: supabase db lint --local --schema public,storefront_private --level error --fail-on error
@@ -237,18 +256,82 @@ jobs:
       - run: pnpm -C apps/web test:visual
       - run: pnpm -C apps/web test:a11y
       - run: pnpm -C apps/web test:lighthouse
+      - name: Conservar capturas y trazas si falla el navegador
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: navegador-capturas-${{ github.run_id }}
+          path: |
+            apps/web/test-results/
+            apps/web/tests/browser/visual.spec.ts-snapshots/ubuntu-24.04/
+          retention-days: 7
+
+  release-browser:
+    name: Compatibilidad de release (${{ matrix.engine }})
+    if: github.event_name == 'pull_request' || github.ref_name == 'migracion/astro-web' || github.ref_name == 'migracion/fase-19-validacion-release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: Chrome y Edge
+            browsers: chrome msedge
+            projects: --project=release-chrome --project=release-edge
+          - engine: Firefox
+            browsers: firefox
+            projects: --project=release-firefox
+          - engine: WebKit
+            browsers: webkit
+            projects: --project=release-webkit --project=release-iphone --project=release-tablet
+          - engine: Android
+            browsers: chromium
+            projects: --project=release-android-360 --project=release-android-412
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/web/package.json
+      - run: pnpm -C apps/web install --frozen-lockfile
+      - run: pnpm -C apps/web build
+      - name: Instalar los navegadores del grupo
+        env:
+          BROWSERS: ${{ matrix.browsers }}
+        run: pnpm -C apps/web exec playwright install --with-deps $BROWSERS
+      - name: Probar la tienda y el panel en el grupo
+        env:
+          PROJECTS: ${{ matrix.projects }}
+        run: pnpm -C apps/web test:release:browser $PROJECTS
+      - name: Conservar trazas del grupo si falla
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-${{ matrix.engine }}-${{ github.run_id }}
+          path: apps/web/test-results/release-browser/
+          retention-days: 7
 
   migration-gate:
     name: migration-gate
     if: ${{ always() }}
-    needs: [quality, database, build, browser]
+    needs: [quality, database, build, browser, release-browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Exigir que todas las comprobaciones pasen
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
-        run: jq -e 'to_entries | all(.value.result == "success")' <<< "$JOB_RESULTS"
+          RELEASE_REQUIRED: ${{ github.event_name == 'pull_request' || github.ref_name == 'migracion/astro-web' || github.ref_name == 'migracion/fase-19-validacion-release' }}
+        run: |
+          jq -e --argjson release "$RELEASE_REQUIRED" '
+            .["release-browser"].result == (if $release then "success" else "skipped" end)
+            and (del(.["release-browser"]) | to_entries | all(.value.result == "success"))
+          ' <<< "$JOB_RESULTS"
 
   deploy-test:
     name: Cloudflare Pages de pruebas
@@ -273,6 +356,7 @@ jobs:
        github.ref == 'refs/heads/migracion/fase-16-admin-publico' ||
        github.ref == 'refs/heads/migracion/fase-17-seguridad' ||
        github.ref == 'refs/heads/migracion/fase-18-rendimiento' ||
+       github.ref == 'refs/heads/migracion/fase-19-validacion-release' ||
        github.ref == 'refs/heads/migracion/astro-web')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -289,7 +373,7 @@ jobs:
           package_json_file: apps/web/package.json
       - run: pnpm -C apps/web install --frozen-lockfile
       - name: Instalar Chromium para comprobar CSP en Pages
-        if: github.ref_name == 'migracion/fase-17-seguridad' || github.ref_name == 'migracion/fase-18-rendimiento' || github.ref_name == 'migracion/astro-web'
+        if: github.ref_name == 'migracion/fase-17-seguridad' || github.ref_name == 'migracion/fase-18-rendimiento' || github.ref_name == 'migracion/fase-19-validacion-release' || github.ref_name == 'migracion/astro-web'
         run: pnpm -C apps/web exec playwright install --with-deps chromium
       - name: Publicar y probar primero la CSP en modo Report-Only
         if: github.ref_name == 'migracion/fase-17-seguridad'
@@ -334,7 +418,7 @@ jobs:
           CATALOG_STAGING_PUBLISHABLE_KEY: ${{ secrets.CATALOG_STAGING_PUBLISHABLE_KEY }}
         run: node apps/web/scripts/deploy-staging.mjs
       - name: Verificar cabeceras y CSP bloqueante en Pages
-        if: github.ref_name == 'migracion/fase-17-seguridad' || github.ref_name == 'migracion/fase-18-rendimiento' || github.ref_name == 'migracion/astro-web'
+        if: github.ref_name == 'migracion/fase-17-seguridad' || github.ref_name == 'migracion/fase-18-rendimiento' || github.ref_name == 'migracion/fase-19-validacion-release' || github.ref_name == 'migracion/astro-web'
         env:
           PREVIEW_URL: ${{ steps.publish.outputs.url }}
         run: |
@@ -347,7 +431,7 @@ jobs:
         if: github.ref_name == 'migracion/astro-web'
         run: node apps/web/scripts/zap-staging-passive.mjs
       - name: Comprobar los presupuestos móviles en Pages
-        if: github.ref_name == 'migracion/fase-18-rendimiento' || github.ref_name == 'migracion/astro-web'
+        if: github.ref_name == 'migracion/fase-18-rendimiento' || github.ref_name == 'migracion/fase-19-validacion-release' || github.ref_name == 'migracion/astro-web'
         env:
           PREVIEW_URL: ${{ steps.publish.outputs.url }}
         run: |

@@ -1,5 +1,14 @@
 import type { CatalogCard } from './document';
-import { productPath } from '../routes';
+import { modules, productPath } from '../routes';
+
+export function productModule(category: string) {
+  const entry = Object.entries(modules).find(
+    ([, module]) => module.category === category,
+  );
+  return entry
+    ? { name: entry[1].name, path: '/catalogo/' + entry[0] + '/' }
+    : { name: 'Catálogo', path: '/catalogo/' };
+}
 
 export function distinctProduct(
   product: CatalogCard,

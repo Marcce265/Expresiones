@@ -1,15 +1,43 @@
 ---
-import logo from '../../assets/storefront/logo.webp';
+import Icon from './Icon.astro';
+import { contactUrl } from '../../lib/routes';
+import wordmark from '../../assets/storefront/wordmark.webp';
+import yape from '../../assets/storefront/yape.webp';
+import plin from '../../assets/storefront/plin.webp';
+import interbank from '../../assets/storefront/interbank.webp';
+
+const socialLinks = [
+  [
+    'Facebook',
+    'facebook',
+    'https://www.facebook.com/profile.php?id=61574939932181',
+  ],
+  ['Instagram', 'instagram', 'https://www.instagram.com/expreciones_eternas'],
+  ['TikTok', 'tiktok', 'https://www.tiktok.com/@expresiones_eternas'],
+] as const;
+const payments = [
+  ['Yape', yape],
+  ['Plin', plin],
+  ['Interbank', interbank],
+] as const;
+const policies = [
+  ['terminos', 'Términos y condiciones'],
+  ['privacidad', 'Política de privacidad'],
+  ['reembolsos', 'Políticas de entrega y devolución'],
+  ['cookies', 'Política de cookies'],
+  ['libro-de-reclamaciones', 'Libro de reclamaciones'],
+] as const;
 ---
 
 <footer class="store-footer">
   <div class="store-width footer-inner">
     <section aria-label="Expresiones">
       <img
-        src={logo.src}
-        width="132"
-        height="44"
-        alt="Expresiones Flores Eternas"
+        class="footer-wordmark"
+        src={wordmark.src}
+        width={wordmark.width}
+        height={wordmark.height}
+        alt="Expresiones"
         data-store-brand
         loading="lazy"
       />
@@ -19,34 +47,62 @@ import logo from '../../assets/storefront/logo.webp';
         a todo el Perú.
       </p>
       <ul class="footer-social">
+        {socialLinks.map(([name, icon, href]) => (
+          <li>
+            <a href={href} aria-label={name}>
+              <Icon name={icon} size={17} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section aria-label="Políticas">
+      <h2 id="footer-policies">Políticas</h2>
+      <ul class="footer-links">
+        {policies.map(([slug, title]) => (
+          <li>
+            <a href={`/${slug}/`}>{title}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section aria-label="Información">
+      <h2 id="footer-info">Información</h2>
+      <ul class="footer-info">
         <li>
-          <a href="https://www.facebook.com/profile.php?id=61574939932181">
-            Facebook
+          <Icon name="pin" size={16} /> Recojo en tienda · Huancayo
+        </li>
+        <li>
+          <a href={contactUrl}>
+            <Icon name="phone" size={16} />
+            <span data-store-copy="help.contactButton">
+              +51 956 744 914 (WhatsApp)
+            </span>
           </a>
         </li>
         <li>
-          <a href="https://www.instagram.com/expreciones_eternas">Instagram</a>
+          <Icon name="clock" size={16} /> Lun a Sáb: 11:00 AM - 5:00 PM
         </li>
         <li>
-          <a href="https://www.tiktok.com/@expresiones_eternas">TikTok</a>
+          <Icon name="truck" size={16} /> Envíos a todo el Perú vía Shalom
         </li>
       </ul>
     </section>
-    <section>
-      <h2>Políticas</h2>
-      <a href="/privacidad/">Política de privacidad</a>
-    </section>
-    <section>
-      <h2>Información</h2>
-      <a href="/catalogo/materiales/">Materiales</a>
-      <a href="/catalogo/papel-coreano/">Papel Coreano</a>
-      <a href="/carrito/">Carrito</a>
-      <a href="/ayuda/">Ayuda</a>
-      <a href="/admin/">Administración</a>
-    </section>
-    <section>
-      <h2>Medios de pago</h2>
-      <p>Yape · Plin · Transferencia</p>
+    <section aria-label="Formas de pago">
+      <h2 id="footer-payment">Formas de pago</h2>
+      <ul class="footer-payments">
+        {payments.map(([name, image]) => (
+          <li>
+            <img
+              src={image.src}
+              width="28"
+              height="28"
+              alt={name}
+              loading="lazy"
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   </div>
 </footer>

@@ -1,6 +1,13 @@
 #quote-review [hidden] {
   display: none;
 }
+#quote-review .coord-panel {
+  margin-block: 18px;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
 #quote-review h2 {
   margin: 0 0 0.75rem;
   font-size: 1.25rem;
@@ -14,15 +21,44 @@
 }
 .review-items li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.2rem 0.8rem;
-  padding-block: 0.65rem;
-  border-bottom: 1px solid #e3dcd8;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding-block: 8px;
   overflow-wrap: anywhere;
 }
-.review-items li small {
-  grid-column: 1 / -1;
+.review-items .review-family-end {
+  border-bottom: 1px solid #e3dcd8;
 }
+.review-items .review-family-title {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding-bottom: 0;
+}
+.review-line-copy {
+  display: grid;
+  gap: 3px;
+}
+.review-line-copy strong {
+  font-weight: 600;
+}
+.review-photo {
+  inline-size: 40px;
+  block-size: 40px;
+  overflow: hidden;
+  background: var(--canvas);
+  border-radius: 10px;
+}
+.review-photo img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.review-items li > span:last-child {
+  font: 500 12px / 1.5 var(--display);
+}
+
 .review-amounts {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -50,24 +86,130 @@
 .review-legal a {
   grid-column: 2;
 }
-#review-actions details {
-  margin-top: 1rem;
+#review-actions h2 {
+  font: 600 0.94rem / 1.4 var(--body);
 }
-#review-actions textarea {
-  margin-top: 0.35rem;
-  width: 100%;
-  font: inherit;
-  resize: vertical;
+.review-message {
+  max-height: 320px;
+  overflow: auto;
+  padding: 16px;
+  margin-block: 14px 16px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--canvas);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
 }
-#review-actions details label {
-  display: block;
-  margin-top: 0.5rem;
-}
-.review-files {
+#review-whatsapp {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.review-edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
 }
 #review-status:not(:empty) {
   font-weight: 650;
+}
+
+#quote-review {
+  container-type: inline-size;
+}
+.review-grid {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+}
+.review-overview {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+#review-current .coord-panel {
+  margin: 0;
+}
+#review-current h2 {
+  font: 600 14px / 1.5 var(--body);
+}
+#review-current .review-overview > section:first-child {
+  padding: 16px;
+}
+.review-items,
+.review-amounts,
+.review-details {
+  font-size: 12px;
+}
+.review-items {
+  margin-block: 4px 8px;
+}
+.review-amounts {
+  row-gap: 6px;
+  margin-bottom: 0;
+}
+#review-total {
+  font: 500 14px / 1.5 var(--display);
+}
+.review-contact-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+#review-current .review-contact-heading h2 {
+  margin: 0;
+}
+.review-contact-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.review-details {
+  margin-bottom: 0;
+}
+.review-details dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.review-details dd {
+  margin: 0 0 12px;
+}
+.review-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.review-detail-row > [data-detail-icon] {
+  flex: 0 0 20px;
+  color: var(--muted);
+}
+.review-detail-row > span:last-child {
+  min-width: 0;
+}
+.review-note-title {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--ink);
+  font-weight: 600;
+}
+#review-map {
+  width: 100%;
+  height: 250px;
+  border: 0;
+  border-radius: 14px;
+  margin-top: 4px;
+}
+@container (min-width: 980px) {
+  .review-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 28px;
+    align-items: start;
+  }
 }

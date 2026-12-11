@@ -1,3 +1,4 @@
+import { serveAdminAssets } from './admin-assets';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
@@ -11,15 +12,26 @@ import {
 const path = '/api/admin/settings';
 const upstream = 'https://clvxfpvkufuixfraqwil.supabase.co';
 
-async function panel() {
+async function panel(withMap = false) {
   const realFetch = globalThis.fetch;
   let version = 10;
   let failNext = false;
   let data: Record<string, unknown> = {
     whatsappNumber: '00000000000',
     texts: { 'home.title': 'Portada inicial' },
-    pickupLocation: {},
+    pickupLocation: withMap
+      ? {
+          name: 'Expresiones QA',
+          address: 'Dirección de prueba',
+          latitude: -12.0729918,
+          longitude: -75.2000781,
+        }
+      : {},
     checkoutFields: [],
+  };
+  let schedule: Record<string, unknown> = {
+    deliveryWeekdays: { pickup: [3, 7], shalom: [1, 6] },
+    pickupTimeSlots: ['12:00 - 13:00', '13:00 - 14:00'],
   };
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
@@ -37,7 +49,14 @@ async function panel() {
       });
     if (url.pathname.endsWith('/can_admin_write')) return Response.json(true);
     if (url.pathname.endsWith('/admin_get_storefront_document_v1'))
-      return Response.json({ version, data, images: [] });
+      return Response.json({
+        version,
+        data:
+          JSON.parse(String(init?.body)).target === 'capacity'
+            ? schedule
+            : data,
+        images: [],
+      });
     if (url.pathname.endsWith('/admin_list_audit_v1'))
       return Response.json([
         {
@@ -50,6 +69,14 @@ async function panel() {
           created_at: '2026-12-05T17:00:00Z',
         },
       ]);
+    if (url.pathname.endsWith('/admin_save_delivery_v1')) {
+      const body = JSON.parse(String(init?.body));
+      if (body.expected_version !== version)
+        return Response.json({ code: '40001' }, { status: 409 });
+      data = { ...data, ...body.settings_payload };
+      schedule = { ...schedule, ...body.schedule_payload };
+      return Response.json(++version);
+    }
     if (!url.pathname.endsWith('/admin_save_storefront_document_v1'))
       throw new Error('RPC inesperada.');
     if (failNext) {
@@ -78,7 +105,8 @@ async function panel() {
         { code: '22023', message: 'Documento de horarios inválido.' },
         { status: 400 },
       );
-    data = payload;
+    if (target === 'capacity') schedule = payload;
+    else data = payload;
     return Response.json(++version);
   };
   const jwt =
@@ -92,6 +120,7 @@ async function panel() {
     '.fixture';
   const server = createServer(async (incoming, outgoing) => {
     const url = new URL(incoming.url!, 'http://' + incoming.headers.host);
+    if (await serveAdminAssets(url.pathname, outgoing)) return;
     if (url.pathname !== path) {
       outgoing.writeHead(404).end();
       return;
@@ -134,6 +163,7 @@ async function panel() {
     throw new Error('El panel de prueba no arrancó.');
   return {
     base: `http://127.0.0.1:${address.port}${path}`,
+    state: () => ({ data, schedule }),
     fail() {
       failNext = true;
     },
@@ -214,7 +244,13 @@ test('ajustes, calendario y auditoría pasan axe y caben en la pantalla @a11y', 
 }, testInfo) => {
   const fixture = await panel();
   try {
-    for (const section of ['settings', 'checkout', 'capacity', 'audit']) {
+    for (const section of [
+      'settings',
+      'checkout',
+      'delivery',
+      'capacity',
+      'audit',
+    ]) {
       await page.goto(fixture.base + '?section=' + section);
       const results = await new AxeBuilder({ page }).analyze();
       expect(
@@ -254,13 +290,98 @@ test('el escaparate no solicita analítica, popularidad ni Realtime @e2e', async
     else await route.abort();
   });
   await page.goto('/');
+  const greeting = page.getByRole('dialog', { name: '¡Hola! Soy Jashy' });
+  await greeting.getByRole('button', { name: 'Cerrar guía de Jashy' }).click();
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: /Más consultados/u }),
   ).toBeVisible();
   await page.goto('/ayuda/');
   await expect(
-    page.getByRole('heading', { name: 'Guía de Jashy' }),
+    page.getByRole('link', { name: 'Repetir guía de Jashy' }),
   ).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test('entrega reúne mapa, días, horarios y campos en una sola publicación @e2e', async ({
+  page,
+}, info) => {
+  const fixture = await panel(true);
+  try {
+    await page.route(
+      'https://www.openstreetmap.org/export/embed.html?*',
+      (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: '<!doctype html><html lang="es"><title>Mapa de prueba</title><body><p>Mapa simulado · sin red externa</p></body></html>',
+        }),
+    );
+    const response = await page.goto(fixture.base + '?section=delivery');
+    expect(response?.headers()['content-security-policy']).toContain(
+      'frame-src https://www.openstreetmap.org',
+    );
+    await expect(
+      page.getByRole('heading', { name: 'Entrega y formulario' }),
+    ).toBeVisible();
+    await expect(
+      page.locator('iframe[title="Mapa del punto de recojo"]'),
+    ).toHaveAttribute('src', /marker=-12\.0729918%2C-75\.2000781/u);
+    await expect(
+      page.getByRole('link', { name: 'Abrir mapa en OpenStreetMap' }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Inicio de recojo el Lunes')).toBeHidden();
+    await page
+      .getByLabel('Dirección del local')
+      .fill('Dirección de prueba editada');
+    await expect(page.locator('[data-map-address]')).toHaveText(
+      'Dirección de prueba editada',
+    );
+    const pickup = page
+      .getByRole('region', { name: 'Días de entrega' })
+      .locator('label')
+      .filter({ has: page.locator('input[name=pickup][value="3"]') });
+    await expect(pickup.locator('input')).toBeChecked();
+    const wednesday = page.locator('[data-pickup-day="3"] summary');
+    await expect(wednesday).toContainText('12:00 – 14:00');
+    await expect(page.getByLabel('Inicio de recojo el Miércoles')).toBeHidden();
+    await wednesday.press('Enter');
+    await page.getByLabel('Inicio de recojo el Miércoles').fill('15:30');
+    await page.getByLabel('Fin de recojo el Miércoles').fill('14:00');
+    await page.getByRole('button', { name: 'Publicar cambios' }).click();
+    await expect(page.getByRole('alert')).toContainText('inicio y fin válido');
+    await expect(page.getByLabel('Dirección del local')).toHaveValue(
+      'Dirección de prueba editada',
+    );
+    await expect(page.getByLabel('Inicio de recojo el Miércoles')).toHaveValue(
+      '15:30',
+    );
+    await page.getByLabel('Fin de recojo el Miércoles').fill('17:00');
+    await page.getByRole('button', { name: 'Agregar campo' }).click();
+    await page.getByLabel('Identificador').fill('referencia');
+    await page.getByLabel('Etiqueta').fill('Referencia');
+    await page.getByRole('button', { name: 'Publicar cambios' }).click();
+    await expect(page.getByRole('status')).toHaveText('Cambios publicados.');
+    expect(fixture.state()).toMatchObject({
+      data: {
+        pickupLocation: { address: 'Dirección de prueba editada' },
+        checkoutFields: [{ id: 'referencia' }],
+      },
+      schedule: {
+        deliveryWeekdays: { pickup: [3, 7], shalom: [1, 6] },
+        pickupTimeSlotsByWeekday: { '3': ['15:30 - 16:30', '16:30 - 17:00'] },
+      },
+    });
+    await expect(wednesday).toContainText('15:30 – 17:00');
+    await wednesday.press('Enter');
+    await expect(page.getByLabel('Fin de recojo el Miércoles')).toHaveValue(
+      '17:00',
+    );
+    await wednesday.press('Enter');
+    await page.screenshot({
+      path: info.outputPath('entrega.png'),
+      fullPage: true,
+    });
+  } finally {
+    await fixture.close();
+  }
 });

@@ -3,8 +3,10 @@ import { atom } from 'nanostores';
 import { render } from 'svelte/server';
 import PublicPage from './PublicPage.astro';
 import ProductOptions from './ProductOptions.svelte';
+import Icon from './Icon.astro';
 import {
   productDescription,
+  productModule,
   productSchema,
 } from '../../lib/catalog/product-page';
 import type { CatalogCard } from '../../lib/catalog/document';
@@ -15,6 +17,7 @@ import {
   productView,
 } from '../../lib/catalog/product-view';
 import { contactUrl, productPath } from '../../lib/routes';
+import { familyDisplayName } from '../../lib/domain/search';
 
 interface Props {
   card: CatalogCard;
@@ -27,6 +30,9 @@ const { card, template, item, related, version } = Astro.props;
 const site = Astro.site!;
 const path = productPath(card.id);
 const view = item && productView(item, null);
+const module = template
+  ? { name: 'SEO_PRODUCT_MODULE', path: '/catalogo/modulo-ficha-del-catalogo/' }
+  : productModule(card.category);
 const image = view?.photo || card.detail || card.thumbnail;
 const options =
   item &&
@@ -44,10 +50,51 @@ const options =
   title={card.caption}
   description={productDescription(card)}
   path={path}
-  parent={{ name: 'Catálogo', href: '/catalogo/' }}
   image={image ?? undefined}
   product
 >
+  <nav slot="trail" class="product-trail" aria-label="Ruta de navegación">
+    <a class="icon-button" href={module.path} aria-label="Volver al catálogo">
+      <Icon name="back" size={18} />
+    </a>
+    <ol class="breadcrumbs">
+      <li>
+        <a href={module.path}>{module.name}</a>
+      </li>
+      <li data-product-trail-family hidden={!template && !view?.variant}>
+        {template
+          ? 'SEO_PRODUCT_FAMILY'
+          : item
+            ? familyDisplayName(item)
+            : card.caption}
+      </li>
+      <li aria-current="page" data-crumb>
+        {view?.label ?? card.label}
+      </li>
+    </ol>
+    <div class="product-trail-actions">
+      <a
+        class="icon-button product-trail-cart"
+        href="/carrito/"
+        aria-label="Carrito"
+      >
+        <Icon name="cart" size={18} />
+        <span
+          class="cart-badge"
+          data-cart-badge
+          aria-hidden="true"
+          hidden
+        ></span>
+      </a>
+      <a
+        class="icon-button"
+        href="/ayuda/"
+        aria-label="Ayuda con tu cotización"
+      >
+        <Icon name="help" size={18} />
+      </a>
+    </div>
+  </nav>
   <div
     class="catalog-detail"
     data-product-details
@@ -72,15 +119,10 @@ const options =
       )}
     </figure>
     <div class="storefront-copy">
-      <p
-        data-product-label
-        hidden={!template && (view?.label ?? card.label) === card.caption}
-      >
-        {view?.label ?? card.label}
+      <p class="product-family" data-product-family>
+        {card.caption}
       </p>
-      <p data-product-description hidden={!item?.description && !template}>
-        {item?.description ?? (template ? 'SEO_PRODUCT_DESCRIPTION' : '')}
-      </p>
+      <h1 data-product-label>{view?.label ?? card.label}</h1>
       <div data-product-options>
         {options ? (
           <fieldset class="product-options-preview" disabled>
@@ -98,7 +140,27 @@ const options =
           </>
         )}
       </div>
+      <p class="product-schedule">
+        Puedes programar la fecha y horario de entrega o recojo en tu carrito.
+      </p>
     </div>
+    <section
+      class="product-description"
+      data-product-description-panel
+      hidden={!item?.description && !template}
+    >
+      <h2>Descripción del producto</h2>
+      <p data-product-description>
+        {item?.description ?? (template ? 'SEO_PRODUCT_DESCRIPTION' : '')}
+      </p>
+    </section>
+    <aside class="product-benefits" aria-label="Servicio de Expresiones">
+      <strong>Calidad premium</strong>
+      <span>Materiales y acabados impecables</span>
+      <strong>Productos seleccionados</strong>
+      <span>Insumos importados duraderos</span>
+      <strong>Atención personalizada</strong>
+    </aside>
   </div>
   <script
     type="application/ld+json"

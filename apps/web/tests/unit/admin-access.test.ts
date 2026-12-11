@@ -104,6 +104,7 @@ test('inscribe un factor, anuncia el rechazo y limpia los datos al cerrar', asyn
 });
 
 test('una sesión activa cambia la contraseña y cierra aunque el proveedor falle', async () => {
+  window.history.replaceState(null, '', '/admin/?view=cuenta');
   const send = vi.fn(async (_path, request?: RequestInit) => {
     if (!request) return Response.json({ step: 'ready' });
     return Response.json({ message: 'Acceso indisponible.' }, { status: 503 });

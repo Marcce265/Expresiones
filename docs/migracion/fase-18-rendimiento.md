@@ -1,22 +1,17 @@
 # Fase 18. Rendimiento y cuotas
 
-## Presupuestos de navegación
+## Mediciones de navegación
+
+La decisión de producto de Fase 19 prioriza la paridad y calidad originales sin umbrales de velocidad o peso. Se conservan todas las mediciones de Lighthouse y las cinco visitas móviles por ruta. Los límites de esta tabla que correspondían a rendimiento pasan a ser informativos. Se mantienen los controles funcionales, de seguridad, caché del backend y cuotas del servicio.
 
 | Medición | Aprobación |
 |---|---:|
-| LCP móvil p75 | ≤2.500 ms |
-| INP de las interacciones medidas p75 | ≤200 ms |
-| CLS móvil | ≤0,10, objetivo ≤0,05 |
-| TTFB p95 de una página estática, ejecutado desde Perú | ≤800 ms |
-| Lighthouse móvil en inicio, ficha, legales y acceso administrativo | ≥0,95 |
-| Lighthouse móvil en catálogo y cotización | ≥0,90 |
-| JS comprimido de la carga inicial de inicio y legales | ≤120 KB |
-| JS comprimido de catálogo, ficha y cotización | ≤200 KB |
-| JS comprimido de coordinación antes de abrir el mapa | ≤250 KB |
-| Transferencia inicial por ruta | ≤700 KB |
-| Hero de 440 px, fuentes WOFF2 iniciales | ≤180 KB, ≤120 KB |
-| Miniatura y detalle WebP de referencia | ≤90 KB, ≤350 KB |
-| Snapshot comprimido con Brotli | objetivo ≤40 KB, tope 75 KB |
+| LCP móvil p75, INP p75 y CLS | Medición informativa por ruta |
+| TTFB p95 de una página estática, ejecutado desde Perú | Medición informativa |
+| Lighthouse móvil en las seis rutas | Tres mediciones por ruta, sin puntuación mínima de rendimiento |
+| JavaScript comprimido por ruta y del build | Medición informativa |
+| Transferencia inicial y peso de fotografías | Se registran sin límite de bytes; calidad original prioritaria por decisión de Fase 19 |
+| Fuentes WOFF2 iniciales y snapshot comprimido con Brotli | Medición informativa |
 | Catálogo desde caché p95 y tasa de aciertos | <300 ms y >95 % |
 | WebSockets públicos y peticiones prematuras de mapa, exportación o admin | 0 |
 

@@ -4,7 +4,13 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const stage = 'https://expresiones-astro-staging.pages.dev';
+const stage =
+  process.env.RELEASE_STAGING_URL ??
+  'https://expresiones-astro-staging.pages.dev';
+assert.match(
+  stage,
+  /^https:\/\/(?:[a-f0-9]{8}\.)?expresiones-astro-staging\.pages\.dev$/u,
+);
 const routes = [
   '/',
   '/ayuda/',

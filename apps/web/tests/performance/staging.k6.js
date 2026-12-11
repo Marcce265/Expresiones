@@ -1,9 +1,17 @@
+/* global __ENV */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
 import exec from 'k6/execution';
 
-const staging = 'https://expresiones-astro-staging.pages.dev';
+const staging =
+  __ENV.RELEASE_STAGING_URL || 'https://expresiones-astro-staging.pages.dev';
+if (
+  !/^https:\/\/(?:[a-f0-9]{8}\.)?expresiones-astro-staging\.pages\.dev$/u.test(
+    staging,
+  )
+)
+  throw new Error('La carga solo se puede ejecutar en staging de Expresiones.');
 const hit = new Rate('catalog_hit');
 const warm = new Trend('catalog_warm_ms', true);
 const ttfb = new Trend('static_ttfb_ms', true);

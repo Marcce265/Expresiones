@@ -337,7 +337,17 @@ test('admite añadir y quitar tramos y variantes nuevas sin persistir', async ()
   basic.set('action', 'remove-variant.0');
   expect((await call('', basic)).status).toBe(200);
   basic.set('v.0.reference', '123e4567-e89b-42d3-a456-426614174000');
+  expect((await call('', basic)).status).toBe(200);
+  basic.set('action', 'toggle-variant.0');
+  basic.set('v.0.isActive', 'true');
+  expect(await (await call('', basic)).text()).toContain('Oculta en la tienda');
+  basic.set('action', 'up-variant.0');
   expect((await call('', basic)).status).toBe(400);
+  basic.set('v.count', '2');
+  basic.set('action', 'down-variant.0');
+  expect((await call('', basic)).status).toBe(200);
+  basic.set('action', 'move-variant.1.0');
+  expect((await call('', basic)).status).toBe(200);
   basic.set('action', 'remove-variant.2');
   expect((await call('', basic)).status).toBe(400);
   basic.set('reference', 'ID_MALO');

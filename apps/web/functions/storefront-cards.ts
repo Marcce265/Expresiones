@@ -17,14 +17,13 @@ function photo(card: CatalogCard, lazy: boolean) {
 }
 
 function homeCard(card: CatalogCard, href: string) {
-  return `<article class="product-card" data-product data-category="${escape(card.category)}" data-href="${escape(href)}">
+  return `<article class="product-card" data-product data-category="${escape(card.category)}">
     <div class="product-media">${card.thumbnail ? `<div class="skeleton product-skeleton" aria-hidden="true"></div><template>${photo(card, false)}</template><noscript>${photo(card, true)}</noscript>` : ''}</div>
     <div class="product-copy">
       <p class="product-caption">${escape(card.caption)}</p><h3>${escape(card.label)}</h3>
-      <noscript><a href="${escape(href)}">Ver ficha del producto</a></noscript>
       <p class="product-unit">Por ${escape(card.unit)}</p>
       <div class="product-price"><span>${priceText(card.priceCents)}</span>
-        <button type="button" class="icon-button product-open" data-open-product aria-label="Ver ${escape(card.label)}">→</button>
+        <a href="${escape(href)}" class="icon-button product-open" aria-label="Ver ${escape(card.label)}"><span aria-hidden="true">→</span></a>
       </div>
     </div></article>`;
 }

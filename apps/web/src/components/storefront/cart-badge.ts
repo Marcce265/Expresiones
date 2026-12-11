@@ -8,13 +8,13 @@ const render = (units: unknown) => {
   for (const badge of badges) {
     badge.textContent = count > 99 ? '99+' : count ? String(count) : '';
     badge.hidden = count === 0;
-    const link = badge.closest('a');
+    const link = badge.closest('a') ?? badge.previousElementSibling;
     if (count)
       link?.setAttribute(
-        'aria-label',
-        `Carrito, ${count} ${count === 1 ? 'unidad' : 'unidades'}`,
+        'aria-description',
+        `${count} ${count === 1 ? 'unidad' : 'unidades'}`,
       );
-    else link?.setAttribute('aria-label', 'Carrito');
+    else link?.removeAttribute('aria-description');
   }
 };
 const load = () =>

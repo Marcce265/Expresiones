@@ -50,7 +50,7 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-test('revisa cantidad, quita una línea y vacía el carrito desde el diálogo', async () => {
+test('revisa cantidad y vacía el carrito al quitar su última línea', async () => {
   render(CartWorkspace, { props: { mode: 'carrito' } });
   expect(screen.getByText('Tu carrito está vacío.')).toBeTruthy();
   const notice = await addSelection(ribbon, line);
@@ -74,25 +74,8 @@ test('revisa cantidad, quita una línea y vacía el carrito desde el diálogo', 
     screen.getByRole('button', { name: /quitar.*diana/iu }),
   );
   await waitFor(() => expect(total()).toBe('S/ 29.00'));
-  const modal = document.querySelector('dialog')!;
-  modal.showModal = () => {
-    modal.open = true;
-  };
-  modal.close = () => {
-    modal.open = false;
-  };
-  const focus = vi.spyOn(modal.querySelector('button')!, 'focus');
-  await fireEvent.click(screen.getByRole('button', { name: 'Vaciar carrito' }));
-  expect(focus).toHaveBeenCalledTimes(1);
   await fireEvent.click(
-    screen.getByRole('button', { name: 'Conservar productos' }),
-  );
-  expect(modal.open).toBe(false);
-  await fireEvent.click(screen.getByRole('button', { name: 'Vaciar carrito' }));
-  await fireEvent.click(
-    screen
-      .getByRole('dialog')
-      .querySelector<HTMLButtonElement>('.store-button')!,
+    screen.getByRole('button', { name: /quitar.*blanco/iu }),
   );
   await waitFor(() =>
     expect(screen.getByText('Tu carrito está vacío.')).toBeTruthy(),
