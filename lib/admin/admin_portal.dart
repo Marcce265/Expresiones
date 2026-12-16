@@ -2638,7 +2638,6 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
   late final AdminImageDraft _image;
   late final TextEditingController _unitLabel;
   late final TextEditingController _basePrice;
-  final _kilo = TextEditingController();
   bool get _wire => widget.product?.isWire == true;
   bool get _unitSales => widget.product?.usesUnitSales == true;
   late final List<_PriceTierDraft> _priceTiers;
@@ -2661,7 +2660,6 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
     _sku = TextEditingController(text: product?.sku ?? '');
     _description = TextEditingController(text: product?.description ?? '');
     _image = AdminImageDraft.fromProduct(product);
-    if (_wire) _kilo.text = product!.kiloPrice.toStringAsFixed(2);
     _unitLabel = TextEditingController(
       text: _unitSales ? product!.saleUnit : product?.unitLabel ?? 'unidad',
     );
@@ -2702,7 +2700,6 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
       _description,
       _unitLabel,
       _basePrice,
-      _kilo,
     ]) {
       controller.dispose();
     }
@@ -2737,7 +2734,6 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
     'description': _description.text,
     'unitLabel': _unitLabel.text,
     'basePrice': _basePrice.text,
-    'kilo': _kilo.text,
     'isActive': _isActive,
     'isFeatured': _isFeatured,
     'priceIsEstimate': _priceIsEstimate,
@@ -2826,10 +2822,10 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
         'attributes': {
           ...widget.product?.attributes ?? const <String, String>{},
           if (_unitSales) ...{
-            'unitBase': unitAmount(_decimal(_basePrice.text)),
-            'unitRates':
+            if (!_wire) 'largeBag': unitAmount(_decimal(_basePrice.text)),
+            if (_wire) 'kiloPrice': unitAmount(_decimal(_basePrice.text)),
+            'packRates':
                 'V1;${_priceTiers.map((t) => '${int.parse(t.quantity.text.trim())}:${unitAmount(_decimal(t.unitPrice.text))}').join(';')}',
-            if (_wire) 'kiloPrice': _decimal(_kilo.text).toStringAsFixed(2),
           },
           'module': _category.key,
           if (_category == ProductCategory.koreanPaper)
@@ -2919,19 +2915,17 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
           : variant.name.text.trim();
     }
     if (_unitSales) {
+      if (!_wire &&
+          _priceTiers.any((t) => int.tryParse(t.quantity.text) == 1800)) {
+        return 'El paquete de 1800 ya tiene su propio campo.';
+      }
       for (final field in [
         _basePrice,
-        if (_wire) _kilo,
-        for (final tier in _priceTiers) tier.unitPrice,
+        for (final t in _priceTiers) t.unitPrice,
       ]) {
-        final value = _optionalDecimal(field.text);
-        if (value == null ||
-            !value.isFinite ||
-            value <= 0 ||
-            !RegExp(r'^\d{1,8}([.,]\d{1,8})?$').hasMatch(field.text.trim()) ||
-            (field == _kilo &&
-                (value * 100 - (value * 100).round()).abs() > 0.000001)) {
-          return 'Usa precios positivos, con hasta 8 decimales por unidad y 2 por kilo.';
+        if (!RegExp(r'^\d{1,8}([.,]\d{1,2})?$').hasMatch(field.text.trim()) ||
+            _decimal(field.text) <= 0) {
+          return 'Usa precios positivos con hasta dos decimales.';
         }
       }
     }
@@ -3256,8 +3250,8 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(
                     _wire
-                        ? 'Precio por varilla. El kilo se vende por separado.'
-                        : 'Precio por perla. Se suman los colores para aplicar la escala. Puedes usar hasta 8 decimales.',
+                        ? 'Indica cuántas varillas contiene cada paquete y su precio completo.'
+                        : 'Indica cuántas perlas contiene cada bolsa y su precio completo para todos los colores.',
                   ),
                 ),
               LayoutBuilder(
@@ -3277,8 +3271,12 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Precio base (S/) *',
+                        decoration: InputDecoration(
+                          labelText: _wire
+                              ? '1 kg'
+                              : _unitSales
+                              ? 'Paquete de 1800 unidades'
+                              : 'Precio base (S/) *',
                           prefixText: 'S/ ',
                           hintText: '0.00',
                         ),
@@ -3289,24 +3287,8 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
                 },
               ),
               const SizedBox(height: 14),
-              if (_wire) ...[
-                SizedBox(
-                  width: 280,
-                  child: TextFormField(
-                    controller: _kilo,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: '1 kg',
-                      prefixText: 'S/ ',
-                    ),
-                    validator: _nonNegativeDecimal,
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
               _PriceTiersEditor(
+                packs: _unitSales,
                 tiers: _priceTiers,
                 onAdd: (quantity) => _addPriceTier(_priceTiers, quantity),
                 onRemove: (tier) => _removePriceTier(_priceTiers, tier),
@@ -3739,7 +3721,9 @@ class _PriceTierDraft {
 }
 
 class _PriceTiersEditor extends StatelessWidget {
+  final bool packs;
   const _PriceTiersEditor({
+    required this.packs,
     required this.tiers,
     required this.onAdd,
     required this.onRemove,
@@ -3788,7 +3772,11 @@ class _PriceTiersEditor extends StatelessWidget {
         if (tiers.isNotEmpty) ...[
           const SizedBox(height: 8),
           for (final tier in tiers) ...[
-            _PriceTierRow(tier: tier, onRemove: () => onRemove(tier)),
+            _PriceTierRow(
+              packs: packs,
+              tier: tier,
+              onRemove: () => onRemove(tier),
+            ),
             if (tier != tiers.last) const SizedBox(height: 8),
           ],
         ],
@@ -3798,7 +3786,12 @@ class _PriceTiersEditor extends StatelessWidget {
 }
 
 class _PriceTierRow extends StatefulWidget {
-  const _PriceTierRow({required this.tier, required this.onRemove});
+  final bool packs;
+  const _PriceTierRow({
+    required this.packs,
+    required this.tier,
+    required this.onRemove,
+  });
 
   final _PriceTierDraft tier;
   final VoidCallback onRemove;
@@ -3816,7 +3809,11 @@ class _PriceTierRowState extends State<_PriceTierRow> {
     final total = quantity == null || quantity < 1 || unitPrice == null
         ? null
         : unitPrice * quantity;
-    final hint = total == null
+    final hint = widget.packs
+        ? (total == null
+              ? 'Completa cantidad y precio del paquete.'
+              : 'Paquete de $quantity · S/ ${unitPrice!.toStringAsFixed(2)}')
+        : total == null
         ? 'Completa cantidad y precio por unidad.'
         : '${_presentationName(quantity!)} · '
               'Total S/ ${total.toStringAsFixed(2)} '
@@ -3843,8 +3840,10 @@ class _PriceTierRowState extends State<_PriceTierRow> {
             controller: tier.unitPrice,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             scrollPadding: const EdgeInsets.fromLTRB(20, 80, 20, 140),
-            decoration: const InputDecoration(
-              labelText: 'Precio por unidad (S/)',
+            decoration: InputDecoration(
+              labelText: widget.packs
+                  ? 'Precio por paquete (S/)'
+                  : 'Precio por unidad (S/)',
               hintText: 'Ej. 4.00',
             ),
             validator: _nonNegativeDecimal,

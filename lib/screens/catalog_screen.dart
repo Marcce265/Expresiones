@@ -274,7 +274,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                         ProductCategory.materials,
                                 showPrice: !sharedPricing,
                                 onAdd:
-                                    isIndividual && widget.onAddToCart != null
+                                    isIndividual &&
+                                        !tile.product.usesUnitSales &&
+                                        widget.onAddToCart != null
                                     ? () => widget.onAddToCart!(
                                         tile.product,
                                         variantId,
@@ -600,41 +602,58 @@ class _FamilyPricePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow('Precios de la familia'),
-          const SizedBox(height: 7),
-          Text(
-            sharedPricing
-                ? 'Mismos precios para todas las opciones'
-                : 'El precio depende de la presentación',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 5),
-          Text(
-            sharedPricing
-                ? 'Elige la opción que prefieras; la escala de precios es la '
-                      'misma y las cantidades se suman entre opciones.'
-                : 'Revisa el precio indicado en cada modelo antes de elegir.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 14),
-          if (sharedPricing) ...[
-            _PriceRow(
-              label: 'Por ${product.unitLabel}',
-              price: product.basePrice,
-            ),
-            for (final tier in product.priceTiers) ...[
+          if (product.isPearl) ...[
+            const Eyebrow('Precios por paquete'),
+            const SizedBox(height: 8),
+            const Text('El mismo precio para todos los colores'),
+            for (final pack in product.packages) ...[
               const Divider(height: 18),
-              _PriceRow(
-                label: tier.label ?? 'Desde ${tier.minQuantity}',
-                price: tier.unitPrice,
+              Row(
+                children: [
+                  Expanded(child: Text(pack.label)),
+                  Text(
+                    'S/ ${pack.price.toStringAsFixed(2)}',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ],
               ),
             ],
-          ] else
-            const InfoBanner(
-              title: 'Precios individuales',
-              message: 'Cada presentación conserva su propio precio.',
-              color: AppColors.canvas,
+          ] else ...[
+            const Eyebrow('Precios de la familia'),
+            const SizedBox(height: 7),
+            Text(
+              sharedPricing
+                  ? 'Mismos precios para todas las opciones'
+                  : 'El precio depende de la presentación',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
+            const SizedBox(height: 5),
+            Text(
+              sharedPricing
+                  ? 'Elige la opción que prefieras; la escala de precios es la misma y las cantidades se suman entre opciones.'
+                  : 'Revisa el precio indicado en cada modelo antes de elegir.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            if (sharedPricing) ...[
+              _PriceRow(
+                label: 'Por ${product.unitLabel}',
+                price: product.basePrice,
+              ),
+              for (final tier in product.priceTiers) ...[
+                const Divider(height: 18),
+                _PriceRow(
+                  label: tier.label ?? 'Desde ${tier.minQuantity}',
+                  price: tier.unitPrice,
+                ),
+              ],
+            ] else
+              const InfoBanner(
+                title: 'Precios individuales',
+                message: 'Cada presentación conserva su propio precio.',
+                color: AppColors.canvas,
+              ),
+          ],
         ],
       ),
     );

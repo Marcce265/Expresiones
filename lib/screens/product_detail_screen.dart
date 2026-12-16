@@ -53,7 +53,7 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  late String? _variantId =
+  late final String? _variantId =
       widget.initialVariantId ??
       (widget.product.variants.isEmpty
           ? null
@@ -61,9 +61,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _quantity = 1;
   bool _isFavorite = false;
 
-  CatalogProduct get product => widget.product.isWire && _variantId == 'kilo'
-      ? widget.product.byKilo
-      : widget.product;
+  late Pack? _pack = widget.product.usesUnitSales
+      ? widget.product.packages.first
+      : null;
+  CatalogProduct get product =>
+      _pack == null ? widget.product : widget.product.forPackage(_pack!);
+  String? get cartId =>
+      _pack == null ? _variantId : '${_variantId ?? ""}--pack-${_pack!.size}';
   ProductVariant? get variant => product.variantById(_variantId);
   double get unitPrice =>
       product.unitPriceFor(_quantity, variantId: _variantId);
@@ -118,14 +122,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   void _handleAdd() {
-    widget.onAdd(quantity: _quantity, variantId: _variantId, customization: '');
+    widget.onAdd(quantity: _quantity, variantId: cartId, customization: '');
   }
 
   void _handleBuyNow() {
     if (widget.onBuyNow != null) {
       widget.onBuyNow!(
         quantity: _quantity,
-        variantId: _variantId,
+        variantId: cartId,
         customization: '',
       );
     } else {
@@ -312,31 +316,33 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            if (product.isWire) ...[
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  ChoiceChip(
-                                    label: const Text('Por varilla'),
-                                    selected: _variantId == null,
-                                    onSelected: (_) => setState(() {
-                                      _variantId = null;
-                                      _quantity = 1;
-                                    }),
-                                  ),
-                                  ChoiceChip(
-                                    label: Text(
-                                      '1 kg · S/ ${product.kiloPrice.toStringAsFixed(2)}',
+                            if (_pack != null) ...[
+                              const Text('Presentación'),
+                              for (final p in widget.product.packages)
+                                Material(
+                                  color: Colors.transparent,
+                                  child: ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    selected: p == _pack,
+                                    leading: Icon(
+                                      p == _pack
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_off,
+                                      size: 18,
                                     ),
-                                    selected: _variantId == 'kilo',
-                                    onSelected: (_) => setState(() {
-                                      _variantId = 'kilo';
+                                    title: Text(
+                                      p.label,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                    trailing: Text(
+                                      'S/ ${p.price.toStringAsFixed(2)}',
+                                    ),
+                                    onTap: () => setState(() {
+                                      _pack = p;
                                       _quantity = 1;
                                     }),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
+                                ),
                             ],
                             // Precio Prominente estilo Rosatel
                             Wrap(
