@@ -273,7 +273,7 @@ class _OrderFamily extends StatelessWidget {
 String _unitPriceText(ResolvedQuoteLine line) {
   final unit = line.product.unitLabel.toLowerCase();
   final tier = line.appliedPriceTierLabel?.toLowerCase();
-  final price = 'S/ ${line.unitPrice.toStringAsFixed(2)} por $unit';
+  final price = 'S/ ${unitAmount(line.unitPrice)} por $unit';
   return tier == null ? price : '$price · $tier';
 }
 
@@ -640,7 +640,7 @@ class _PriceAndQuantity extends StatelessWidget {
             ),
             if (resolved.line.quantity > 1)
               Text(
-                'S/ ${resolved.unitPrice.toStringAsFixed(2)} por ${resolved.product.unitLabel}',
+                'S/ ${unitAmount(resolved.unitPrice)} por ${resolved.product.unitLabel}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
           ],

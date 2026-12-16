@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../models/catalog_models.dart';
 
 import '../models/checkout_order.dart';
 import '../models/coordination_details.dart';
@@ -37,7 +38,7 @@ abstract final class QuoteMessageBuilder {
       final sharedTier = items.every(
         (item) => item.priceTierLabel == first.priceTierLabel,
       );
-      final unitPrice = 'S/ ${first.unitPrice.toStringAsFixed(2)} c/u';
+      final unitPrice = 'S/ ${unitAmount(first.unitPrice)} c/u';
       final tier = sharedTier && first.priceTierLabel.toUpperCase() == 'DOCENA';
       final unit = first.product.unitLabel;
       final count = quantity == 12 && tier && unit == 'PAQUETE'

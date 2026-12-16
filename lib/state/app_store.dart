@@ -154,11 +154,10 @@ class AppStore extends ChangeNotifier {
     String? variantId,
     String customization = '',
   }) {
-    if (product.hasPresentations &&
-        product.variantById(variantId)?.isActive != true) {
-      return false;
-    }
-    final safeQuantity = quantity.clamp(1, maxLineQuantity);
+    final limit = product.usesUnitSales && variantId != 'kilo'
+        ? 100000
+        : maxLineQuantity;
+    final safeQuantity = quantity.clamp(1, limit);
     final cleanCustomization = InputSanitizer.sanitizeText(
       customization,
       maxLength: 160,
@@ -174,10 +173,7 @@ class AppStore extends ChangeNotifier {
       return false;
     }
     final previousQuantity = current?.quantity ?? 0;
-    final nextQuantity = (previousQuantity + safeQuantity).clamp(
-      1,
-      maxLineQuantity,
-    );
+    final nextQuantity = (previousQuantity + safeQuantity).clamp(1, limit);
     final addedDelta = nextQuantity - previousQuantity;
     if (addedDelta == 0 ||
         !product.canRequest(nextQuantity, variantId: variantId)) {
@@ -212,7 +208,10 @@ class AppStore extends ChangeNotifier {
       removeLine(line);
       return;
     }
-    final safeQuantity = quantity.clamp(1, maxLineQuantity);
+    final units =
+        line.variantId != 'kilo' &&
+        _products.any((p) => p.id == line.productId && p.usesUnitSales);
+    final safeQuantity = quantity.clamp(1, units ? 100000 : maxLineQuantity);
     final current = _cart[line.key];
     if (current == null || current.quantity == safeQuantity) return;
     _cart[line.key] = line.copyWith(quantity: safeQuantity);
@@ -314,7 +313,10 @@ class AppStore extends ChangeNotifier {
             );
             final line = QuoteLine.fromJson(map);
             if (line.productId.isNotEmpty && line.quantity > 0) {
-              _cart[line.key] = line;
+              final previous = _cart[line.key];
+              _cart[line.key] = previous == null
+                  ? line
+                  : line.copyWith(quantity: line.quantity + previous.quantity);
             }
           }
         }
@@ -515,7 +517,8 @@ class AppStore extends ChangeNotifier {
       if (updated == null) continue;
       final product = productsById[updated.productId];
       if (product == null) continue;
-      if (updated.variantId != null &&
+      if (!(product.isWire && updated.variantId == "kilo") &&
+          updated.variantId != null &&
           product.variantById(updated.variantId) == null) {
         continue;
       }

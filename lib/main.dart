@@ -394,7 +394,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final profile = _customerProfile;
     return CoordinationScreen(
       settings: store.storefrontSettings,
-      cartQuantity: store.cartQuantity,
+      cartQuantity: store.resolvedLines.fold(0,(n,line)=>n+line.packingUnits),
       useInlineAgencyPicker: kIsWeb,
       onSelectCategory: (category) {
         Navigator.of(checkoutContext).popUntil((route) => route.isFirst);

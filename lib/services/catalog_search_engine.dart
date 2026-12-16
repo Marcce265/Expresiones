@@ -246,7 +246,9 @@ abstract final class CatalogSearchEngine {
           final variantHasDirectHit = tokens.any(
             (token) =>
                 vText.contains(token) ||
-                vText.split(' ').any((w) => stemToken(w).startsWith(token)),
+                vText
+                    .split(' ')
+                    .any((w) => stemToken(w).startsWith(token)),
           );
           if (variantHasDirectHit) {
             anyVariantSpecificToken = true;
@@ -264,15 +266,6 @@ abstract final class CatalogSearchEngine {
         }
       }
 
-      if (product.hasPresentations) {
-        if (matchingVariants.isNotEmpty || productMatchesAll) {
-          scored.add((
-            tile: (product: product, variant: null),
-            score: matchingVariants.isEmpty ? 0 : matchingVariants.first.score,
-          ));
-        }
-        continue;
-      }
       if (productMatchesAll && !expandFamilyMatches) {
         // Caso "cintas", "cinta satinada", "limpiapipas": devolver la familia
         // agrupada con máxima prioridad para evitar 80 tarjetas repetidas.
