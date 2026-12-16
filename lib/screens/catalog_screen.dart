@@ -274,7 +274,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                         ProductCategory.materials,
                                 showPrice: !sharedPricing,
                                 onAdd:
-                                    isIndividual && widget.onAddToCart != null
+                                    isIndividual &&
+                                        !tile.product.hasPresentations &&
+                                        widget.onAddToCart != null
                                     ? () => widget.onAddToCart!(
                                         tile.product,
                                         variantId,
@@ -312,7 +314,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final selectedId = _selectedFamilyId;
     if (selectedId == null) return null;
     for (final product in widget.products) {
-      if (product.id == selectedId &&
+      if (!product.hasPresentations &&
+          product.id == selectedId &&
           product.isActive &&
           product.category == _selectedCategory) {
         return product;
@@ -378,6 +381,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         .where((variant) => variant.isActive)
         .toList();
     if (_selectedFamilyId == null &&
+        !tile.product.hasPresentations &&
         tile.variant == null &&
         variants.length > 1) {
       _searchController.clear();

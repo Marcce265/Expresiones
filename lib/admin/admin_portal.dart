@@ -239,8 +239,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
         'admin_login',
         maxAttempts: 5,
         window: const Duration(minutes: 1),
-        message:
-            'Demasiados intentos de inicio de sesión. Espera un minuto antes de reintentar.',
+        message: 'Demasiados intentos de inicio de sesión. Espera un minuto antes de reintentar.',
       );
       final cleanEmail = InputSanitizer.sanitizeText(
         _email.text,
@@ -2639,6 +2638,7 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
   late final AdminImageDraft _image;
   late final TextEditingController _unitLabel;
   late final TextEditingController _basePrice;
+  final _packPrices = <String, TextEditingController>{};
   late final List<_PriceTierDraft> _priceTiers;
   late final List<_VariantDraft> _variants;
   late final String _initialDraftSnapshot;
@@ -2663,9 +2663,17 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
     _basePrice = TextEditingController(
       text: product == null ? '' : product.basePrice.toStringAsFixed(2),
     );
+    if (product != null) {
+      for (final pack in product.packs.where((p) => p.initial != null)) {
+        _packPrices[pack.key] = TextEditingController(
+          text: product.packPrice(pack).toStringAsFixed(2),
+        );
+      }
+    }
     _priceTiers = [
-      for (final tier in product?.priceTiers ?? const <PriceTier>[])
-        _PriceTierDraft.fromTier(tier),
+      if (_packPrices.isEmpty)
+        for (final tier in product?.priceTiers ?? const <PriceTier>[])
+          _PriceTierDraft.fromTier(tier),
     ];
     _category =
         product?.category ??
@@ -2690,6 +2698,7 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
       _description,
       _unitLabel,
       _basePrice,
+      ..._packPrices.values,
     ]) {
       controller.dispose();
     }
@@ -2724,6 +2733,7 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
     'description': _description.text,
     'unitLabel': _unitLabel.text,
     'basePrice': _basePrice.text,
+    for (final e in _packPrices.entries) 'packPrice_${e.key}': e.value.text,
     'isActive': _isActive,
     'isFeatured': _isFeatured,
     'priceIsEstimate': _priceIsEstimate,
@@ -2808,6 +2818,8 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
         'tags': widget.product?.tags ?? const <String>[],
         'attributes': {
           ...widget.product?.attributes ?? const <String, String>{},
+          for (final e in _packPrices.entries)
+            'packPrice_${e.key}': _decimal(e.value.text).toStringAsFixed(2),
           'module': _category.key,
           if (_category == ProductCategory.koreanPaper)
             'catalogGroup': 'Papel Coreano',
@@ -3209,42 +3221,74 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
 
           final pricingCard = _cardContainer(
             context: context,
-            title: 'Precios',
+            title: _packPrices.isEmpty ? 'Precios' : 'Precios por presentación',
             children: [
-              LayoutBuilder(
-                builder: (context, c) {
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: c.maxWidth < 280 ? c.maxWidth : 280,
-                      child: TextFormField(
-                        controller: _basePrice,
-                        scrollPadding: const EdgeInsets.fromLTRB(
-                          20,
-                          80,
-                          20,
-                          140,
-                        ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Precio base (S/) *',
-                          prefixText: 'S/ ',
-                          hintText: '0.00',
-                        ),
-                        validator: _nonNegativeDecimal,
+              if (_packPrices.isNotEmpty)
+                Text(
+                  widget.product!.hasPackColors
+                      ? 'El precio de cada bolsa se aplica a todos los colores.'
+                      : 'Indica el precio completo de cada presentación, sin dividirlo entre las varillas.',
+                ),
+              if (_packPrices.isNotEmpty)
+                for (final pack in widget.product!.packs)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: TextFormField(
+                      controller: _packPrices[pack.key] ?? _basePrice,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      decoration: InputDecoration(
+                        labelText: pack.label,
+                        prefixText: 'S/ ',
+                      ),
+                      validator: (value) {
+                        final amount = _optionalDecimal(value ?? '');
+                        return amount != null &&
+                                amount > 0 &&
+                                RegExp(r'^\d{1,8}([.,]\d{1,2})?$')
+                                    .hasMatch(value!.trim())
+                            ? null
+                            : 'Ingresa un precio positivo con hasta dos decimales.';
+                      },
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: 14),
-              _PriceTiersEditor(
-                tiers: _priceTiers,
-                onAdd: (quantity) => _addPriceTier(_priceTiers, quantity),
-                onRemove: (tier) => _removePriceTier(_priceTiers, tier),
-              ),
+                  ),
+              if (_packPrices.isEmpty) ...[
+                LayoutBuilder(
+                  builder: (context, c) {
+                    return Align(
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: c.maxWidth < 280 ? c.maxWidth : 280,
+                        child: TextFormField(
+                          controller: _basePrice,
+                          scrollPadding: const EdgeInsets.fromLTRB(
+                            20,
+                            80,
+                            20,
+                            140,
+                          ),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Precio base (S/) *',
+                            prefixText: 'S/ ',
+                            hintText: '0.00',
+                          ),
+                          validator: _nonNegativeDecimal,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 14),
+                _PriceTiersEditor(
+                  tiers: _priceTiers,
+                  onAdd: (quantity) => _addPriceTier(_priceTiers, quantity),
+                  onRemove: (tier) => _removePriceTier(_priceTiers, tier),
+                ),
+              ],
             ],
           );
 
@@ -3309,7 +3353,11 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
 
           final variantsCard = _cardContainer(
             context: context,
-            title: 'Variantes (${_variants.length})',
+            title: widget.product?.hasPackColors == true
+                ? 'Colores (${_variants.length})'
+                : widget.product?.hasPresentations == true
+                ? 'Presentaciones (${_variants.length})'
+                : 'Variantes (${_variants.length})',
             subtitle: _variants.isEmpty
                 ? 'Opcional: déjalo vacío si es un producto único como una corona o artículo individual.'
                 : 'Arrastra la foto de una opción para cambiar su orden.',
@@ -4765,8 +4813,7 @@ class _TotpChallengeScreenState extends State<_TotpChallengeScreen> {
         'admin_mfa_verify',
         maxAttempts: 5,
         window: const Duration(minutes: 1),
-        message:
-            'Demasiados intentos de código 2FA. Espera un minuto antes de reintentar.',
+        message: 'Demasiados intentos de código 2FA. Espera un minuto antes de reintentar.',
       );
       await widget.client.auth.mfa.challengeAndVerify(
         factorId: widget.factorId,

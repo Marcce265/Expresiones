@@ -1,3 +1,5 @@
+part 'sale_presentations.dart';
+
 /// Sections shown in the public catalog.
 enum ProductCategory {
   materials('materials', 'Materiales'),

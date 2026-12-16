@@ -218,7 +218,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final activeVariants = product.variants
         .where((v) => v.isActive)
         .toList(growable: false);
-    if (variantId == null &&
+    if (!product.hasPresentations &&
+        variantId == null &&
         activeVariants.length > 1 &&
         widget.onOpenFamily != null) {
       widget.onOpenFamily!(product);
@@ -1210,7 +1211,12 @@ List<CatalogTile> _featuredProductTiles(
     if (!hasActiveVariants && product.stockStatus == StockStatus.outOfStock) {
       continue;
     }
-    add((product: product, variant: variants.isEmpty ? null : variants.first));
+    add((
+      product: product,
+      variant: product.hasPresentations || variants.isEmpty
+          ? null
+          : variants.first,
+    ));
     if (tiles.length == 6) return List.unmodifiable(tiles);
   }
 

@@ -103,6 +103,7 @@ class ProductDescriptionCard extends StatelessWidget {
   }
 
   List<String> _badges() {
+    if (product.hasPresentations) return const [];
     final entries = product.attributes.entries.where((entry) {
       final key = entry.key.toLowerCase();
       if (key.startsWith('merged') || _hiddenAttributeKeys.contains(key)) {
