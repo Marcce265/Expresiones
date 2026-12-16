@@ -2638,7 +2638,9 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
   late final AdminImageDraft _image;
   late final TextEditingController _unitLabel;
   late final TextEditingController _basePrice;
-  final _packPrices = <String, TextEditingController>{};
+  final _kilo = TextEditingController();
+  bool get _wire => widget.product?.isWire == true;
+  bool get _unitSales => widget.product?.usesUnitSales == true;
   late final List<_PriceTierDraft> _priceTiers;
   late final List<_VariantDraft> _variants;
   late final String _initialDraftSnapshot;
@@ -2659,21 +2661,23 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
     _sku = TextEditingController(text: product?.sku ?? '');
     _description = TextEditingController(text: product?.description ?? '');
     _image = AdminImageDraft.fromProduct(product);
-    _unitLabel = TextEditingController(text: product?.unitLabel ?? 'unidad');
-    _basePrice = TextEditingController(
-      text: product == null ? '' : product.basePrice.toStringAsFixed(2),
+    if (_wire) _kilo.text = product!.kiloPrice.toStringAsFixed(2);
+    _unitLabel = TextEditingController(
+      text: _unitSales ? product!.saleUnit : product?.unitLabel ?? 'unidad',
     );
-    if (product != null) {
-      for (final pack in product.packs.where((p) => p.initial != null)) {
-        _packPrices[pack.key] = TextEditingController(
-          text: product.packPrice(pack).toStringAsFixed(2),
-        );
-      }
-    }
+    _basePrice = TextEditingController(
+      text: product == null
+          ? ''
+          : _unitSales
+          ? product.saleBase
+          : product.basePrice.toStringAsFixed(2),
+    );
     _priceTiers = [
-      if (_packPrices.isEmpty)
-        for (final tier in product?.priceTiers ?? const <PriceTier>[])
-          _PriceTierDraft.fromTier(tier),
+      for (final tier
+          in _unitSales
+              ? product!.unitTiers
+              : product?.priceTiers ?? const <PriceTier>[])
+        _PriceTierDraft.fromTier(tier),
     ];
     _category =
         product?.category ??
@@ -2685,7 +2689,7 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
     _stockStatus = product?.stockStatus ?? StockStatus.inStock;
     _variants = [
       for (final variant in product?.variants ?? const <ProductVariant>[])
-        if (variant.isActive) _VariantDraft(variant),
+        if (!_wire && variant.isActive) _VariantDraft(variant),
     ];
     _initialDraftSnapshot = _draftSnapshot();
   }
@@ -2698,7 +2702,7 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
       _description,
       _unitLabel,
       _basePrice,
-      ..._packPrices.values,
+      _kilo,
     ]) {
       controller.dispose();
     }
@@ -2733,7 +2737,7 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
     'description': _description.text,
     'unitLabel': _unitLabel.text,
     'basePrice': _basePrice.text,
-    for (final e in _packPrices.entries) 'packPrice_${e.key}': e.value.text,
+    'kilo': _kilo.text,
     'isActive': _isActive,
     'isFeatured': _isFeatured,
     'priceIsEstimate': _priceIsEstimate,
@@ -2808,7 +2812,10 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
         'basePrice': _decimal(_basePrice.text),
         'startingAt': widget.product?.startingAt ?? false,
         'priceIsEstimate': _priceIsEstimate,
-        'priceTiers': [for (final tier in _priceTiers) tier.toMap()],
+        'priceTiers': [
+          if (!_unitSales)
+            for (final tier in _priceTiers) tier.toMap(),
+        ],
         'variants': [for (final variant in _variants) variant.toMap()],
         'stock': null,
         'stockStatus': familyStockStatus.key,
@@ -2818,8 +2825,12 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
         'tags': widget.product?.tags ?? const <String>[],
         'attributes': {
           ...widget.product?.attributes ?? const <String, String>{},
-          for (final e in _packPrices.entries)
-            'packPrice_${e.key}': _decimal(e.value.text).toStringAsFixed(2),
+          if (_unitSales) ...{
+            'unitBase': unitAmount(_decimal(_basePrice.text)),
+            'unitRates':
+                'V1;${_priceTiers.map((t) => '${int.parse(t.quantity.text.trim())}:${unitAmount(_decimal(t.unitPrice.text))}').join(';')}',
+            if (_wire) 'kiloPrice': _decimal(_kilo.text).toStringAsFixed(2),
+          },
           'module': _category.key,
           if (_category == ProductCategory.koreanPaper)
             'catalogGroup': 'Papel Coreano',
@@ -2906,6 +2917,23 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
       skuOwners[normalized] = variant.name.text.trim().isEmpty
           ? 'una opción sin nombre'
           : variant.name.text.trim();
+    }
+    if (_unitSales) {
+      for (final field in [
+        _basePrice,
+        if (_wire) _kilo,
+        for (final tier in _priceTiers) tier.unitPrice,
+      ]) {
+        final value = _optionalDecimal(field.text);
+        if (value == null ||
+            !value.isFinite ||
+            value <= 0 ||
+            !RegExp(r'^\d{1,8}([.,]\d{1,8})?$').hasMatch(field.text.trim()) ||
+            (field == _kilo &&
+                (value * 100 - (value * 100).round()).abs() > 0.000001)) {
+          return 'Usa precios positivos, con hasta 8 decimales por unidad y 2 por kilo.';
+        }
+      }
     }
     final productError = _priceTierListError(_priceTiers, owner: 'el producto');
     if (productError != null) return productError;
@@ -3221,74 +3249,68 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
 
           final pricingCard = _cardContainer(
             context: context,
-            title: _packPrices.isEmpty ? 'Precios' : 'Precios por presentación',
+            title: 'Precios',
             children: [
-              if (_packPrices.isNotEmpty)
-                Text(
-                  widget.product!.hasPackColors
-                      ? 'El precio de cada bolsa se aplica a todos los colores.'
-                      : 'Indica el precio completo de cada presentación, sin dividirlo entre las varillas.',
-                ),
-              if (_packPrices.isNotEmpty)
-                for (final pack in widget.product!.packs)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: TextFormField(
-                      controller: _packPrices[pack.key] ?? _basePrice,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: pack.label,
-                        prefixText: 'S/ ',
-                      ),
-                      validator: (value) {
-                        final amount = _optionalDecimal(value ?? '');
-                        return amount != null &&
-                                amount > 0 &&
-                                RegExp(r'^\d{1,8}([.,]\d{1,2})?$')
-                                    .hasMatch(value!.trim())
-                            ? null
-                            : 'Ingresa un precio positivo con hasta dos decimales.';
-                      },
-                    ),
+              if (_unitSales)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Text(
+                    _wire
+                        ? 'Precio por varilla. El kilo se vende por separado.'
+                        : 'Precio por perla. Se suman los colores para aplicar la escala. Puedes usar hasta 8 decimales.',
                   ),
-              if (_packPrices.isEmpty) ...[
-                LayoutBuilder(
-                  builder: (context, c) {
-                    return Align(
-                      alignment: Alignment.centerLeft,
-                      child: SizedBox(
-                        width: c.maxWidth < 280 ? c.maxWidth : 280,
-                        child: TextFormField(
-                          controller: _basePrice,
-                          scrollPadding: const EdgeInsets.fromLTRB(
-                            20,
-                            80,
-                            20,
-                            140,
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Precio base (S/) *',
-                            prefixText: 'S/ ',
-                            hintText: '0.00',
-                          ),
-                          validator: _nonNegativeDecimal,
+                ),
+              LayoutBuilder(
+                builder: (context, c) {
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: c.maxWidth < 280 ? c.maxWidth : 280,
+                      child: TextFormField(
+                        controller: _basePrice,
+                        scrollPadding: const EdgeInsets.fromLTRB(
+                          20,
+                          80,
+                          20,
+                          140,
                         ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Precio base (S/) *',
+                          prefixText: 'S/ ',
+                          hintText: '0.00',
+                        ),
+                        validator: _nonNegativeDecimal,
                       ),
-                    );
-                  },
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+              if (_wire) ...[
+                SizedBox(
+                  width: 280,
+                  child: TextFormField(
+                    controller: _kilo,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: '1 kg',
+                      prefixText: 'S/ ',
+                    ),
+                    validator: _nonNegativeDecimal,
+                  ),
                 ),
                 const SizedBox(height: 14),
-                _PriceTiersEditor(
-                  tiers: _priceTiers,
-                  onAdd: (quantity) => _addPriceTier(_priceTiers, quantity),
-                  onRemove: (tier) => _removePriceTier(_priceTiers, tier),
-                ),
               ],
+              _PriceTiersEditor(
+                tiers: _priceTiers,
+                onAdd: (quantity) => _addPriceTier(_priceTiers, quantity),
+                onRemove: (tier) => _removePriceTier(_priceTiers, tier),
+              ),
             ],
           );
 
@@ -3353,11 +3375,7 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
 
           final variantsCard = _cardContainer(
             context: context,
-            title: widget.product?.hasPackColors == true
-                ? 'Colores (${_variants.length})'
-                : widget.product?.hasPresentations == true
-                ? 'Presentaciones (${_variants.length})'
-                : 'Variantes (${_variants.length})',
+            title: 'Variantes (${_variants.length})',
             subtitle: _variants.isEmpty
                 ? 'Opcional: déjalo vacío si es un producto único como una corona o artículo individual.'
                 : 'Arrastra la foto de una opción para cambiar su orden.',
@@ -3451,10 +3469,11 @@ class _AdminProductEditorDialogState extends State<AdminProductEditorDialog> {
                 padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
                 sliver: SliverToBoxAdapter(child: topContent),
               ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(padding, 18, padding, 0),
-                sliver: SliverToBoxAdapter(child: variantsCard),
-              ),
+              if (!_wire)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(padding, 18, padding, 0),
+                  sliver: SliverToBoxAdapter(child: variantsCard),
+                ),
               if (_variants.isNotEmpty)
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(padding, 14, padding, 0),
@@ -3685,7 +3704,7 @@ class _PriceTierDraft {
   }) : initialQuantity = minQuantity,
        quantity = TextEditingController(text: '$minQuantity'),
        unitPrice = TextEditingController(
-         text: unitPrice?.toStringAsFixed(2) ?? '',
+         text: unitPrice == null ? '' : unitAmount(unitPrice),
        );
 
   factory _PriceTierDraft.fromTier(PriceTier tier) => _PriceTierDraft._(
@@ -3801,7 +3820,7 @@ class _PriceTierRowState extends State<_PriceTierRow> {
         ? 'Completa cantidad y precio por unidad.'
         : '${_presentationName(quantity!)} · '
               'Total S/ ${total.toStringAsFixed(2)} '
-              '($quantity × S/ ${unitPrice!.toStringAsFixed(2)})';
+              '($quantity × S/ ${unitAmount(unitPrice!)})';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 8, 10),

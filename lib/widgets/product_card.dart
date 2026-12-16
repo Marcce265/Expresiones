@@ -14,8 +14,7 @@ typedef ProductSelected = void Function(
 List<CatalogTile> expandCatalogTiles(Iterable<CatalogProduct> products) {
   return [
     for (final product in products)
-      if (product.hasPresentations ||
-          product.variants.where((variant) => variant.isActive).isEmpty)
+      if (product.variants.where((variant) => variant.isActive).isEmpty)
         (product: product, variant: null)
       else
         for (final variant in product.variants.where(
@@ -78,9 +77,7 @@ class _ProductCardState extends State<ProductCard> {
     final pricePrefix = widget.product.startingAt ? 'Desde ' : '';
     final imageFit = productImageFit(widget.product, variant: widget.variant);
     final content = widget.product.attributes['contenido']?.trim();
-    final detailLine = widget.product.hasPresentations
-        ? 'Ver presentaciones'
-        : widget.homePresentation
+    final detailLine = widget.homePresentation
         ? 'Por ${widget.product.unitLabel}${content == null || content.isEmpty ? '' : ' ($content)'}'
         : 'Por ${widget.product.unitLabel}';
     final cardRadius = widget.homePresentation ? 14.0 : 18.0;
@@ -103,7 +100,11 @@ class _ProductCardState extends State<ProductCard> {
               ),
             ),
             icon: widget.onAdd == null
-                ? Icon(widget.trailingIcon, size: 17, color: AppColors.roseDeep)
+                ? Icon(
+                    widget.trailingIcon,
+                    size: 17,
+                    color: AppColors.roseDeep,
+                  )
                 : const Icon(
                     Icons.add_shopping_cart_rounded,
                     size: 17,
@@ -263,20 +264,16 @@ class _ProductCardState extends State<ProductCard> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      '$pricePrefix${_priceLabel(price)}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTheme.priceStyle(
-                                        fontSize: widget.homePresentation
-                                            ? 13.5
-                                            : widget.compact
-                                            ? 16
-                                            : 17,
-                                      ),
+                                  child: Text(
+                                    '$pricePrefix${_priceLabel(price)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.priceStyle(
+                                      fontSize: widget.homePresentation
+                                          ? 13.5
+                                          : widget.compact
+                                          ? 16
+                                          : 17,
                                     ),
                                   ),
                                 ),
@@ -375,4 +372,4 @@ String _visualCategory(ProductCategory category) => switch (category) {
   ProductCategory.crowns => 'materials',
 };
 
-String _priceLabel(double value) => 'S/ ${value.toStringAsFixed(2)}';
+String _priceLabel(double value) => 'S/ ${unitAmount(value)}';

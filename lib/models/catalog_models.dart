@@ -366,7 +366,8 @@ class CatalogProduct {
 
   double totalFor(int quantity, {String? variantId}) {
     final safeQuantity = quantity < 1 ? 1 : quantity;
-    return unitPriceFor(safeQuantity, variantId: variantId) * safeQuantity;
+    final price = unitPriceFor(safeQuantity,variantId:variantId);
+    return usesUnitSales ? unitTotalCents(price,safeQuantity)/100 : price*safeQuantity;
   }
 
   int productionPointsFor(String? variantId) =>

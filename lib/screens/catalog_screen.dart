@@ -274,9 +274,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                         ProductCategory.materials,
                                 showPrice: !sharedPricing,
                                 onAdd:
-                                    isIndividual &&
-                                        !tile.product.hasPresentations &&
-                                        widget.onAddToCart != null
+                                    isIndividual && widget.onAddToCart != null
                                     ? () => widget.onAddToCart!(
                                         tile.product,
                                         variantId,
@@ -314,8 +312,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final selectedId = _selectedFamilyId;
     if (selectedId == null) return null;
     for (final product in widget.products) {
-      if (!product.hasPresentations &&
-          product.id == selectedId &&
+      if (product.id == selectedId &&
           product.isActive &&
           product.category == _selectedCategory) {
         return product;
@@ -381,7 +378,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
         .where((variant) => variant.isActive)
         .toList();
     if (_selectedFamilyId == null &&
-        !tile.product.hasPresentations &&
         tile.variant == null &&
         variants.length > 1) {
       _searchController.clear();
@@ -658,7 +654,7 @@ class _PriceRow extends StatelessWidget {
       style: Theme.of(context).textTheme.bodyMedium,
     );
     final priceText = Text(
-      'S/ ${price.toStringAsFixed(2)} c/u',
+      'S/ ${unitAmount(price)} c/u',
       style: Theme.of(context).textTheme.labelLarge,
     );
     final usesLargeText = MediaQuery.textScalerOf(context).scale(16) >= 24;

@@ -32,12 +32,33 @@ class QuoteLine {
 
   Map<String, Object?> toJson() => {
     'productId': productId,
+    'unitVersion': 2,
     'variantId': variantId,
     'quantity': quantity,
     'customization': customization,
   };
 
   factory QuoteLine.fromJson(Map<String, Object?> json) {
+    if (json['unitVersion'] == null) {
+      final id = json['variantId'] as String?;
+      final count = (json['quantity'] as num?)?.toInt() ?? 1;
+      if (json['productId'] == 'perlas-decorativas' && id != null) {
+        final bits = id.split('--');
+        return QuoteLine(
+          productId: 'perlas-decorativas',
+          variantId: bits.first,
+          quantity:
+              count * (bits.length == 1 ? 1800 : int.tryParse(bits.last) ?? 1),
+        );
+      }
+      if (json['productId'] == 'alambre-floral' &&
+          (id == 'medio-ciento' || id == 'ciento')) {
+        return QuoteLine(
+          productId: 'alambre-floral',
+          quantity: count * (id == 'ciento' ? 100 : 50),
+        );
+      }
+    }
     return QuoteLine(
       productId: json['productId'] as String? ?? '',
       variantId: json['variantId'] as String?,
@@ -52,6 +73,7 @@ class ResolvedQuoteLine {
     required this.line,
     required this.product,
     this.pricingQuantity,
+    this.priorUnits = 0,
   });
 
   final QuoteLine line;
@@ -60,18 +82,34 @@ class ResolvedQuoteLine {
   /// Total units of the same product family in the quote. Quantity tiers use
   /// this value, so one unit of each colour still reaches the dozen price.
   final int? pricingQuantity;
+  final int priorUnits;
+  int get packingUnits {
+    if (product.isPearl) return (line.quantity + 1799) ~/ 1800;
+    if (product.isWire && line.variantId != 'kilo') {
+      return (line.quantity + 99) ~/ 100;
+    }
+    return line.quantity;
+  }
 
   int get tierQuantity => pricingQuantity ?? line.quantity;
 
   ProductVariant? get variant => product.variantById(line.variantId);
   double get unitPrice =>
       product.unitPriceFor(tierQuantity, variantId: line.variantId);
-  double get total => unitPrice * (line.quantity < 1 ? 1 : line.quantity);
+  double get total {
+    final amount = unitPrice * (line.quantity < 1 ? 1 : line.quantity);
+    if (!product.usesUnitSales) return amount;
+    // Round once across tones, assigning any leftover cent to the next line.
+    return (unitTotalCents(unitPrice, priorUnits + line.quantity) -
+            unitTotalCents(unitPrice, priorUnits)) /
+        100;
+  }
+
   String get displayName =>
       variant == null ? product.name : '${product.name} · ${variant!.name}';
   String? get code => variant?.sku ?? product.sku;
   int get productionPoints =>
-      product.productionPointsFor(line.variantId) * line.quantity;
+      product.productionPointsFor(line.variantId) * packingUnits;
 
   String? get appliedPriceTierLabel {
     final tiers = variant != null && variant!.priceTiers.isNotEmpty
@@ -95,7 +133,9 @@ Iterable<List<ResolvedQuoteLine>> groupQuoteLines(
 ) {
   final families = <String, List<ResolvedQuoteLine>>{};
   for (final line in lines) {
-    families.putIfAbsent(line.product.id, () => []).add(line);
+    families
+        .putIfAbsent('${line.product.id}:${line.product.unitLabel}', () => [])
+        .add(line);
   }
   return families.values;
 }
@@ -112,7 +152,7 @@ bool sharesQuoteUnitPrice(List<ResolvedQuoteLine> family) => family.every(
 ) {
   final subtotal = lines.fold<double>(0, (sum, line) => sum + line.total);
   final transportAndPacking = method == DeliveryMethod.shalom
-      ? shalomPackingFee(lines.fold(0, (sum, line) => sum + line.line.quantity))
+      ? shalomPackingFee(lines.fold(0, (sum, line) => sum + line.packingUnits))
       : 0.0;
   return (
     subtotal: subtotal,
@@ -133,25 +173,30 @@ List<ResolvedQuoteLine> resolveQuoteLines({
   final resolved = <({QuoteLine line, CatalogProduct product})>[];
   final quantities = <String, int>{};
   for (final line in lines) {
-    final product = products[line.productId];
+    var product = products[line.productId];
     if (product == null) continue;
+    if (product.isWire && line.variantId == 'kilo') product = product.byKilo;
     resolved.add((line: line, product: product));
     final group = _pricingGroup(product, line.variantId);
     final quantity = line.quantity < 1 ? 1 : line.quantity;
     quantities[group] = (quantities[group] ?? 0) + quantity;
   }
-  return [
-    for (final item in resolved)
-      ResolvedQuoteLine(
-        line: item.line,
-        product: item.product,
-        pricingQuantity:
-            quantities[_pricingGroup(item.product, item.line.variantId)]!,
-      ),
-  ];
+  final offsets = <String, int>{};
+  return resolved.map((item) {
+    final key = _pricingGroup(item.product, item.line.variantId);
+    final offset = offsets[key] ?? 0;
+    offsets[key] = offset + item.line.quantity;
+    return ResolvedQuoteLine(
+      line: item.line,
+      product: item.product,
+      pricingQuantity: quantities[key],
+      priorUnits: offset,
+    );
+  }).toList();
 }
 
 String _pricingGroup(CatalogProduct product, String? variantId) {
+  if (product.isWire && variantId == 'kilo') return '${product.id}::kilo';
   final variant = product.variantById(variantId);
   return variant != null && variant.priceTiers.isNotEmpty
       ? '${product.id}::${variant.id}'

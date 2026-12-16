@@ -5,7 +5,7 @@ import 'package:expresiones/models/catalog_models.dart';
 import 'package:expresiones/models/coordination_details.dart';
 import 'package:expresiones/models/quote_line.dart';
 import 'package:expresiones/screens/product_detail_screen.dart';
-import 'package:expresiones/services/catalog_search_engine.dart';
+
 import 'package:expresiones/services/quote_message.dart';
 import 'package:expresiones/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -37,58 +37,68 @@ void main() {
   );
   final pearls = raw.forStorefront();
   final wire = seedCatalogProducts.firstWhere((p) => p.id == 'alambre-floral');
-  test(
-    'Cada combinación tiene identidad propia y WhatsApp conserva el contenido',
-    () {
-      expect(pearls.variants.length, 12);
-      expect(pearls.variants.map((v) => v.id).toSet().length, 12);
-      expect(pearls.unitPriceFor(1, variantId: 'catalogo-128'), 30);
-      expect(
-        CatalogSearchEngine.searchProducts(
-          [pearls],
-          'perlas',
-          expandFamilyMatches: true,
-        ),
-        hasLength(1),
-      );
-      final lines = resolveQuoteLines(
-        lines: [
-          for (final id in [
-            'catalogo-128--100',
-            'catalogo-128--200',
-            'catalogo-129--300',
-            'catalogo-128',
-          ])
-            QuoteLine(productId: pearls.id, variantId: id, quantity: 2),
-        ],
-        products: {pearls.id: pearls},
-      );
-      expect(lines.map((v) => v.unitPrice), [2.5, 4.5, 6, 30]);
-      expect(quoteAmounts(lines, DeliveryMethod.shalom).total, 91);
-      final message = QuoteMessageBuilder.build(
-        id: 'COT-TEST',
+  test('Perlas por unidad con escalas entre tonos y compatibilidad con carritos anteriores', () {
+    expect(pearls.variants.length, 3);
+    expect(pearls.totalFor(100), 2.5);
+    expect(pearls.totalFor(200), 4.5);
+    expect(pearls.totalFor(1800), 30);
+    final old = QuoteLine.fromJson({
+      'productId': raw.id,
+      'variantId': 'catalogo-128--100',
+      'quantity': 2,
+    });
+    expect(old.quantity, 200);
+    expect(QuoteLine.fromJson(old.toJson()).quantity, 200);
+    final lines = resolveQuoteLines(
+      lines: [
+        old,
+        QuoteLine(productId: raw.id, variantId: 'catalogo-129', quantity: 100),
+      ],
+      products: {raw.id: pearls},
+    );
+    expect(quoteAmounts(lines, DeliveryMethod.pickup).total, 6);
+    expect(
+      QuoteMessageBuilder.build(
+        id: 'test',
         lines: lines,
         details: const CoordinationDetails(),
-      );
-      expect(message, contains('DORADO · 100 PERLAS · S/ 2.50'));
-      expect(message, contains('BLANCO · 300 PERLAS · S/ 6.00'));
-    },
-  );
-  test('Alambre sin escala antigua ni división del precio por varillas', () {
-    final p = CatalogProduct.fromMap({
-      ...wire.toMap(),
-      'priceTiers': [
-        {'minQuantity': 100, 'unitPrice': 0.26},
-      ],
-    }).forStorefront();
-    expect(p.unitPriceFor(100, variantId: 'medio-ciento'), 4);
-    expect(p.totalFor(2, variantId: 'ciento'), 14);
-    expect(p.totalFor(1, variantId: 'kilo'), 13);
-    expect(p.priceTiers, isEmpty);
+      ),
+      contains('300 × PERLA'),
+    );
   });
-  testWidgets('Seleccionar tamaño y luego tono conserva el tamaño en móvil', (
-    tester,
-  ) async {
+  test('El redondeo de 49 y 51 perlas respeta el ciento y el embalaje', () {
+    final lines = resolveQuoteLines(
+      lines: [
+        QuoteLine(productId: raw.id, variantId: 'catalogo-128', quantity: 49),
+        QuoteLine(productId: raw.id, variantId: 'catalogo-129', quantity: 51),
+      ],
+      products: {raw.id: pearls},
+    );
+    expect(quoteAmounts(lines, DeliveryMethod.shalom).total, 7.5);
+  });
+  test('Alambre por varilla y por kilo separados', () {
+    final p = wire.forStorefront();
+    expect(p.variants, isEmpty);
+    expect(p.totalFor(50), 4);
+    final lines = resolveQuoteLines(
+      lines: [
+        QuoteLine(productId: p.id, quantity: 100),
+        QuoteLine(productId: p.id, variantId: 'kilo', quantity: 2),
+      ],
+      products: {p.id: p},
+    );
+    expect(lines.map((l) => l.total), [7, 26]);
+    expect(groupQuoteLines(lines).length, 2);
+    expect(
+      QuoteMessageBuilder.build(
+        id: 'test',
+        lines: lines,
+        details: const CoordinationDetails(),
+      ),
+      contains('2 × KG'),
+    );
+  });
+  testWidgets('En móvil el kilo mantiene su precio propio', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -98,7 +108,7 @@ void main() {
         theme: AppTheme.light,
         home: Scaffold(
           body: ProductDetailScreen(
-            product: pearls,
+            product: wire.forStorefront(),
             onAdd: ({required quantity, variantId, required customization}) {
               added = variantId;
             },
@@ -107,18 +117,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final label in [
-      '200 perlas',
-      'BLANCO',
-      'Añadir al carrito · S/ 4.50',
-    ]) {
+    for (final label in ['1 kg · S/ 13.00', 'Añadir al carrito · S/ 13.00']) {
       final target = find.text(label);
       await tester.ensureVisible(target);
       await tester.pumpAndSettle();
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
-    expect(added, 'catalogo-129--200');
+    expect(added, 'kilo');
   });
   for (final p in [raw, wire]) {
     testWidgets('Admin guarda un precio de ${p.id} sin duplicar variantes', (
@@ -139,9 +145,15 @@ void main() {
       final field = find.byWidgetPredicate(
         (w) =>
             w is TextFormField &&
-            w.controller?.text == p.packPrice(p.packs.first).toStringAsFixed(2),
+            w.controller?.text == unitAmount(p.unitTiers.first.unitPrice),
       );
-      await tester.enterText(field, '3,25');
+      await tester.enterText(field, '0,015');
+      final qty = find.byWidgetPredicate(
+        (w) =>
+            w is TextFormField &&
+            w.controller?.text == p.unitTiers.first.minQuantity.toString(),
+      );
+      await tester.enterText(qty, '40');
       await tester.scrollUntilVisible(
         find.text('Guardar cambios'),
         350,
@@ -150,10 +162,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Guardar cambios'));
       await tester.pumpAndSettle();
-      expect(repo.saved?.variants.length, 3);
+      expect(repo.saved?.variants.length, p.isWire ? 0 : 3);
       final result = repo.saved!.forStorefront();
-      expect(result.variants.first.priceOverride, 3.25);
-      expect(result.variants.last.priceOverride, p.basePrice);
+      expect(result.unitPriceFor(40), 0.015);
+      if (p.isWire) {
+        expect(result.kiloPrice, 13);
+      } else {
+        expect(result.totalFor(1800).toStringAsFixed(2), "30.00");
+      }
     });
   }
 }
