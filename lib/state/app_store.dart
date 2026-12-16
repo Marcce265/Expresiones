@@ -154,6 +154,10 @@ class AppStore extends ChangeNotifier {
     String? variantId,
     String customization = '',
   }) {
+    if (product.hasPresentations &&
+        product.variantById(variantId)?.isActive != true) {
+      return false;
+    }
     final safeQuantity = quantity.clamp(1, maxLineQuantity);
     final cleanCustomization = InputSanitizer.sanitizeText(
       customization,
@@ -335,11 +339,15 @@ class AppStore extends ChangeNotifier {
   }
 
   void _applyProducts(List<CatalogProduct> loaded) {
-    _products = loaded.where((product) => product.isActive).toList()
-      ..sort((a, b) {
-        final order = a.sortOrder.compareTo(b.sortOrder);
-        return order == 0 ? a.name.compareTo(b.name) : order;
-      });
+    _products =
+        loaded
+            .where((product) => product.isActive)
+            .map((p) => p.forStorefront())
+            .toList()
+          ..sort((a, b) {
+            final order = a.sortOrder.compareTo(b.sortOrder);
+            return order == 0 ? a.name.compareTo(b.name) : order;
+          });
     _errorMessage = _products.isEmpty
         ? 'El catálogo está vacío por el momento.'
         : null;

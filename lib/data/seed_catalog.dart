@@ -15,6 +15,8 @@ final List<CatalogProduct> seedCatalogProducts = List.unmodifiable(
 
 Map<String, dynamic> _withModuleCover(Map<String, dynamic> product) {
   final slug = product['id']?.toString();
+  // The original seed priced a small bag, not the full 1,800-pearl pack.
+  if (slug == 'perlas-decorativas') product = {...product, 'basePrice': 30};
   final cover = _moduleCoverPaths[slug];
   if (cover == null) return product;
   return {...product, 'imageUrl': cover.$1, 'thumbnailUrl': cover.$2};

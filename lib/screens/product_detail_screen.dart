@@ -53,11 +53,118 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  late final String? _variantId =
+  late String? _variantId =
       widget.initialVariantId ??
-      (widget.product.variants.isEmpty
-          ? null
-          : widget.product.variants.first.id);
+      (product.hasPresentations
+          ? product.variants
+                .where(
+                  (v) => v.isActive && v.stockStatus != StockStatus.outOfStock,
+                )
+                .firstOrNull
+                ?.id
+          : null) ??
+      product.variants.firstOrNull?.id;
+
+  void _select(ProductVariant option) {
+    setState(() {
+      _variantId = option.id;
+      _quantity = 1;
+    });
+  }
+
+  Widget _packOptions(BuildContext context, ProductVariant selected) {
+    final tone = selected.attributes['toneId'];
+    final options = product.variants.where((v) => v.isActive);
+    final tones = <String, ProductVariant>{
+      for (final v in options)
+        if (v.attributes['packKey'] == selected.attributes['packKey'] &&
+            v.attributes['toneId'] != null)
+          v.attributes['toneId']!: v,
+    };
+    final heading = Theme.of(context).textTheme.titleSmall;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (tones.isNotEmpty) ...[
+          Text('Color', style: heading),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final entry in tones.entries)
+                ChoiceChip(
+                  label: Text(entry.value.attributes['toneName']!),
+                  selected: entry.key == tone,
+                  onSelected: (_) => _select(entry.value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+        Text('Presentación', style: heading),
+        const SizedBox(height: 8),
+        for (final option in options.where(
+          (v) => v.attributes['toneId'] == tone,
+        ))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Material(
+              color: option.id == selected.id
+                  ? AppColors.pinkSoft
+                  : AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: option.id == selected.id
+                      ? AppColors.pinkStrong
+                      : AppColors.border,
+                ),
+              ),
+              child: Semantics(
+                selected: option.id == selected.id,
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _select(option),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 13,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          option.id == selected.id
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                          size: 18,
+                          color: option.id == selected.id
+                              ? AppColors.pinkStrong
+                              : AppColors.muted,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            option.attributes['packLabel'] ?? option.name,
+                          ),
+                        ),
+                        Text(
+                          'S/ ${option.priceOverride!.toStringAsFixed(2)}',
+                          style: heading,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+
   int _quantity = 1;
   bool _isFavorite = false;
 
@@ -140,9 +247,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         product.thumbnailUrl;
     final previewImage =
         variant?.thumbnailUrl ?? product.thumbnailUrl ?? detailImage;
-    final title = variant == null ? product.name : variantDisplayName(variant!);
+    final title = product.hasPresentations || variant == null
+        ? product.name
+        : variantDisplayName(variant!);
     final total = product.totalFor(_quantity, variantId: _variantId);
-    final canAdd = product.canRequest(_quantity, variantId: _variantId);
+    final canAdd =
+        (!product.hasPresentations || variant != null) &&
+        product.canRequest(_quantity, variantId: _variantId);
     final imageFit = productImageFit(product, variant: variant);
     return Stack(
       children: [
@@ -167,7 +278,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           }
                         },
                       ),
-                      if (variant != null) ...[
+                      if (!product.hasPresentations && variant != null) ...[
                         BreadcrumbItem(
                           label: familyDisplayName(product),
                           onTap: () => Navigator.maybePop(context),
@@ -256,7 +367,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    '${product.category.label.toUpperCase()} · ${product.name.toUpperCase()}',
+                                    product.hasPresentations
+                                        ? product.category.label.toUpperCase()
+                                        : '${product.category.label.toUpperCase()} · ${product.name.toUpperCase()}',
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelSmall
@@ -310,13 +423,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            // Precio Prominente estilo Rosatel
+                            if (product.hasPresentations && variant != null)
+                              _packOptions(context, variant!),
                             Wrap(
                               crossAxisAlignment: WrapCrossAlignment.center,
                               spacing: 8,
                               children: [
                                 Text(
-                                  '${product.startingAt ? 'Desde ' : ''}S/ ${unitPrice.toStringAsFixed(2)}',
+                                  '${product.startingAt && !product.hasPresentations ? 'Desde ' : ''}S/ ${unitPrice.toStringAsFixed(2)}',
                                   style: AppTheme.priceStyle(
                                     fontSize: 28,
                                     fontWeight: FontWeight.w600,
@@ -324,7 +438,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'por ${product.unitLabel}',
+                                  product.hasPresentations
+                                      ? 'por ${variant?.attributes['packLabel'] ?? product.unitLabel}'
+                                      : 'por ${product.unitLabel}',
                                   style: const TextStyle(
                                     fontSize: 13,
                                     color: AppColors.muted,
