@@ -21,10 +21,7 @@ enum ProductCategory {
       'papelcoreano' ||
       'papel_coreano' ||
       'papel' => koreanPaper,
-      'crown' ||
-      'crowns' ||
-      'corona' ||
-      'coronas' => crowns,
+      'crown' || 'crowns' || 'corona' || 'coronas' => crowns,
       'bouquet' || 'bouquets' || 'ramo' || 'ramos' => bouquets,
       'personalizedgift' ||
       'personalizedgifts' ||
@@ -252,9 +249,10 @@ String familyDisplayName(CatalogProduct product) => switch (product.id) {
   'limpiapipas-premium-8mm' => 'Limpiapipas',
   'cinta-satinada-100m' => 'Cinta satinada',
   'papel-coreano-impermeable' || 'papel-coreano' => 'Papel Coreano',
-  _ => product.category == ProductCategory.koreanPaper
-      ? 'Papel Coreano'
-      : product.name,
+  _ =>
+    product.category == ProductCategory.koreanPaper
+        ? 'Papel Coreano'
+        : product.name,
 };
 
 /// Public-facing variant name without internal palette numbering.
@@ -341,6 +339,7 @@ class CatalogProduct {
 
   ProductVariant? variantById(String? variantId) {
     if (variantId == null || variantId.isEmpty) return null;
+    if (usesUnitSales) variantId = variantId.split("--pack-").first;
     for (final variant in variants) {
       if (variant.id == variantId) return variant;
     }
@@ -366,8 +365,10 @@ class CatalogProduct {
 
   double totalFor(int quantity, {String? variantId}) {
     final safeQuantity = quantity < 1 ? 1 : quantity;
-    final price = unitPriceFor(safeQuantity,variantId:variantId);
-    return usesUnitSales ? unitTotalCents(price,safeQuantity)/100 : price*safeQuantity;
+    final price = unitPriceFor(safeQuantity, variantId: variantId);
+    return usesUnitSales
+        ? unitTotalCents(price, safeQuantity) / 100
+        : price * safeQuantity;
   }
 
   int productionPointsFor(String? variantId) =>
@@ -412,13 +413,18 @@ class CatalogProduct {
     final rawAttributes = _stringMap(
       _first(map, const ['attributes', 'atributos', 'metadata']),
     );
-    final moduleAttr = (rawAttributes['module'] ??
-            rawAttributes['MODULE'] ??
-            rawAttributes['catalogGroup'] ??
-            rawAttributes['CATALOGGROUP'] ??
-            '')
-        .toLowerCase();
-    final categoryValue = _first(map, const ['category', 'categoryId', 'categoria']);
+    final moduleAttr =
+        (rawAttributes['module'] ??
+                rawAttributes['MODULE'] ??
+                rawAttributes['catalogGroup'] ??
+                rawAttributes['CATALOGGROUP'] ??
+                '')
+            .toLowerCase();
+    final categoryValue = _first(map, const [
+      'category',
+      'categoryId',
+      'categoria',
+    ]);
     final ProductCategory resolvedCategory;
     if (moduleAttr.contains('papel_coreano') ||
         moduleAttr.contains('korean_paper') ||

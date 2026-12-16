@@ -37,66 +37,46 @@ void main() {
   );
   final pearls = raw.forStorefront();
   final wire = seedCatalogProducts.firstWhere((p) => p.id == 'alambre-floral');
-  test('Perlas por unidad con escalas entre tonos y compatibilidad con carritos anteriores', () {
-    expect(pearls.variants.length, 3);
-    expect(pearls.totalFor(100), 2.5);
-    expect(pearls.totalFor(200), 4.5);
-    expect(pearls.totalFor(1800), 30);
-    final old = QuoteLine.fromJson({
-      'productId': raw.id,
-      'variantId': 'catalogo-128--100',
-      'quantity': 2,
-    });
-    expect(old.quantity, 200);
-    expect(QuoteLine.fromJson(old.toJson()).quantity, 200);
+  test('Perlas por paquete, sin dividir el precio', () {
+    final p = CatalogProduct.fromMap({...raw.toMap(), 'basePrice': 107})
+        .forStorefront();
+    expect(p.variants.length, 3);
+    expect(p.packages.map((v) => v.price), [30, 2.5, 4.5, 6]);
     final lines = resolveQuoteLines(
       lines: [
-        old,
-        QuoteLine(productId: raw.id, variantId: 'catalogo-129', quantity: 100),
-      ],
-      products: {raw.id: pearls},
-    );
-    expect(quoteAmounts(lines, DeliveryMethod.pickup).total, 6);
-    expect(
-      QuoteMessageBuilder.build(
-        id: 'test',
-        lines: lines,
-        details: const CoordinationDetails(),
-      ),
-      contains('300 × PERLA'),
-    );
-  });
-  test('El redondeo de 49 y 51 perlas respeta el ciento y el embalaje', () {
-    final lines = resolveQuoteLines(
-      lines: [
-        QuoteLine(productId: raw.id, variantId: 'catalogo-128', quantity: 49),
-        QuoteLine(productId: raw.id, variantId: 'catalogo-129', quantity: 51),
-      ],
-      products: {raw.id: pearls},
-    );
-    expect(quoteAmounts(lines, DeliveryMethod.shalom).total, 7.5);
-  });
-  test('Alambre por varilla y por kilo separados', () {
-    final p = wire.forStorefront();
-    expect(p.variants, isEmpty);
-    expect(p.totalFor(50), 4);
-    final lines = resolveQuoteLines(
-      lines: [
-        QuoteLine(productId: p.id, quantity: 100),
-        QuoteLine(productId: p.id, variantId: 'kilo', quantity: 2),
+        for (final n in [1800, 100])
+          QuoteLine(
+            productId: p.id,
+            variantId: 'catalogo-128--pack-$n',
+            quantity: 2,
+          ),
       ],
       products: {p.id: p},
     );
-    expect(lines.map((l) => l.total), [7, 26]);
-    expect(groupQuoteLines(lines).length, 2);
+    expect(quoteAmounts(lines, DeliveryMethod.pickup).total, 65);
     expect(
       QuoteMessageBuilder.build(
         id: 'test',
         lines: lines,
         details: const CoordinationDetails(),
       ),
-      contains('2 × KG'),
+      contains('PAQUETE (100 UNIDADES)'),
     );
+  });
+  test('Alambre separado por paquete', () {
+    final p = wire.forStorefront();
+    expect(p.variants, isEmpty);
+    expect(p.packages.map((v) => v.price), [13, 4, 7]);
+  });
+  test('El carrito anterior convierte piezas a un paquete', () {
+    final line = QuoteLine.fromJson({
+      'unitVersion': 2,
+      'productId': pearls.id,
+      'variantId': 'catalogo-128',
+      'quantity': 200,
+    });
+    expect(line.quantity, 1);
+    expect(pearls.packageFor(line.variantId)?.price, 4.5);
   });
   testWidgets('En móvil el kilo mantiene su precio propio', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -117,14 +97,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final label in ['1 kg · S/ 13.00', 'Añadir al carrito · S/ 13.00']) {
+    for (final label in ['1 kg', 'Añadir al carrito · S/ 13.00']) {
       final target = find.text(label);
       await tester.ensureVisible(target);
       await tester.pumpAndSettle();
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
-    expect(added, 'kilo');
+    expect(added, '--pack-0');
   });
   for (final p in [raw, wire]) {
     testWidgets('Admin guarda un precio de ${p.id} sin duplicar variantes', (
@@ -147,7 +127,7 @@ void main() {
             w is TextFormField &&
             w.controller?.text == unitAmount(p.unitTiers.first.unitPrice),
       );
-      await tester.enterText(field, '0,015');
+      await tester.enterText(field, '3,25');
       final qty = find.byWidgetPredicate(
         (w) =>
             w is TextFormField &&
@@ -164,11 +144,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.saved?.variants.length, p.isWire ? 0 : 3);
       final result = repo.saved!.forStorefront();
-      expect(result.unitPriceFor(40), 0.015);
+      expect(result.packageFor('--pack-40')?.price, 3.25);
       if (p.isWire) {
         expect(result.kiloPrice, 13);
       } else {
-        expect(result.totalFor(1800).toStringAsFixed(2), "30.00");
+        expect(result.saleBase, "30.00");
       }
     });
   }

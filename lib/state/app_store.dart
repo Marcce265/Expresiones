@@ -154,9 +154,10 @@ class AppStore extends ChangeNotifier {
     String? variantId,
     String customization = '',
   }) {
-    final limit = product.usesUnitSales && variantId != 'kilo'
-        ? 100000
-        : maxLineQuantity;
+    if (product.usesUnitSales && product.packageFor(variantId) == null) {
+      return false;
+    }
+    const limit = maxLineQuantity;
     final safeQuantity = quantity.clamp(1, limit);
     final cleanCustomization = InputSanitizer.sanitizeText(
       customization,
@@ -208,10 +209,7 @@ class AppStore extends ChangeNotifier {
       removeLine(line);
       return;
     }
-    final units =
-        line.variantId != 'kilo' &&
-        _products.any((p) => p.id == line.productId && p.usesUnitSales);
-    final safeQuantity = quantity.clamp(1, units ? 100000 : maxLineQuantity);
+    final safeQuantity = quantity.clamp(1, maxLineQuantity);
     final current = _cart[line.key];
     if (current == null || current.quantity == safeQuantity) return;
     _cart[line.key] = line.copyWith(quantity: safeQuantity);
@@ -517,7 +515,11 @@ class AppStore extends ChangeNotifier {
       if (updated == null) continue;
       final product = productsById[updated.productId];
       if (product == null) continue;
-      if (!(product.isWire && updated.variantId == "kilo") &&
+      if (product.usesUnitSales &&
+          product.packageFor(updated.variantId) == null) {
+        continue;
+      }
+      if (!product.isWire &&
           updated.variantId != null &&
           product.variantById(updated.variantId) == null) {
         continue;

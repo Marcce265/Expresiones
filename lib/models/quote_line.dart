@@ -32,32 +32,35 @@ class QuoteLine {
 
   Map<String, Object?> toJson() => {
     'productId': productId,
-    'unitVersion': 2,
+    'unitVersion': 3,
     'variantId': variantId,
     'quantity': quantity,
     'customization': customization,
   };
 
   factory QuoteLine.fromJson(Map<String, Object?> json) {
-    if (json['unitVersion'] == null) {
-      final id = json['variantId'] as String?;
+    final pid = json['productId'];
+    if (json['unitVersion'] != 3 &&
+        (pid == 'perlas-decorativas' || pid == 'alambre-floral')) {
+      final id = json['variantId'] as String? ?? '';
+      final bits = id.split('--');
       final count = (json['quantity'] as num?)?.toInt() ?? 1;
-      if (json['productId'] == 'perlas-decorativas' && id != null) {
-        final bits = id.split('--');
-        return QuoteLine(
-          productId: 'perlas-decorativas',
-          variantId: bits.first,
-          quantity:
-              count * (bits.length == 1 ? 1800 : int.tryParse(bits.last) ?? 1),
-        );
-      }
-      if (json['productId'] == 'alambre-floral' &&
-          (id == 'medio-ciento' || id == 'ciento')) {
-        return QuoteLine(
-          productId: 'alambre-floral',
-          quantity: count * (id == 'ciento' ? 100 : 50),
-        );
-      }
+      final units = json['unitVersion'] == 2 && id != 'kilo';
+      final size = units
+          ? count
+          : pid == 'perlas-decorativas'
+          ? (bits.length > 1 ? int.tryParse(bits.last) ?? 1800 : 1800)
+          : id == 'kilo'
+          ? 0
+          : id == 'ciento'
+          ? 100
+          : 50;
+      final tone = pid == 'perlas-decorativas' ? bits.first : '';
+      return QuoteLine(
+        productId: pid as String,
+        variantId: '$tone--pack-$size',
+        quantity: units ? 1 : count,
+      );
     }
     return QuoteLine(
       productId: json['productId'] as String? ?? '',
@@ -83,14 +86,7 @@ class ResolvedQuoteLine {
   /// this value, so one unit of each colour still reaches the dozen price.
   final int? pricingQuantity;
   final int priorUnits;
-  int get packingUnits {
-    if (product.isPearl) return (line.quantity + 1799) ~/ 1800;
-    if (product.isWire && line.variantId != 'kilo') {
-      return (line.quantity + 99) ~/ 100;
-    }
-    return line.quantity;
-  }
-
+  int get packingUnits => line.quantity;
   int get tierQuantity => pricingQuantity ?? line.quantity;
 
   ProductVariant? get variant => product.variantById(line.variantId);
@@ -175,7 +171,11 @@ List<ResolvedQuoteLine> resolveQuoteLines({
   for (final line in lines) {
     var product = products[line.productId];
     if (product == null) continue;
-    if (product.isWire && line.variantId == 'kilo') product = product.byKilo;
+    if (product.usesUnitSales) {
+      final pack = product.packageFor(line.variantId);
+      if (pack == null) continue;
+      product = product.forPackage(pack);
+    }
     resolved.add((line: line, product: product));
     final group = _pricingGroup(product, line.variantId);
     final quantity = line.quantity < 1 ? 1 : line.quantity;
@@ -196,7 +196,7 @@ List<ResolvedQuoteLine> resolveQuoteLines({
 }
 
 String _pricingGroup(CatalogProduct product, String? variantId) {
-  if (product.isWire && variantId == 'kilo') return '${product.id}::kilo';
+  if (product.usesUnitSales) return '${product.id}::${product.unitLabel}';
   final variant = product.variantById(variantId);
   return variant != null && variant.priceTiers.isNotEmpty
       ? '${product.id}::${variant.id}'

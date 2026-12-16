@@ -1,77 +1,94 @@
 part of 'catalog_models.dart';
 
-String unitAmount(double price) =>
-    price.toStringAsFixed(8).replaceFirst(RegExp(r'0{1,6}$'), '');
+String unitAmount(double price) => price.toStringAsFixed(2);
+int unitTotalCents(double rate, int count) => (rate * 100).round() * count;
 
-int unitTotalCents(double rate, int count) =>
-    ((rate * 100000000).round() * count + 500000) ~/ 1000000;
+typedef Pack = ({int size, String label, double price});
 
 extension UnitSales on CatalogProduct {
   bool get isWire => id == 'alambre-floral';
   bool get isPearl => id == 'perlas-decorativas';
   bool get usesUnitSales => isWire || isPearl;
-  String get saleUnit => isWire ? 'VARILLA' : 'PERLA';
+  String get saleUnit => 'PAQUETE';
   double get kiloPrice =>
       double.tryParse(attributes['kiloPrice'] ?? '') ?? basePrice;
-  String get saleBase => attributes['unitBase'] ?? (isWire ? '0.10' : '0.03');
+  String get saleBase =>
+      (isWire
+              ? kiloPrice
+              : double.tryParse(attributes['largeBag'] ?? '') ?? 30.0)
+          .toStringAsFixed(2);
 
-  // Supabase's numeric(12,2) tiers cannot store fractional céntimos.
-  // Store exact unit rates in attributes, independently of the kilo.
+  // The editor reuses quantity rows. Prices here are for whole packs.
   List<PriceTier> get unitTiers {
-    final saved = attributes['unitRates'];
-    if (saved != null) {
-      final tiers = <PriceTier>[];
-      for (final row in saved.split(';')) {
+    final rates = attributes['packRates'] ?? attributes['unitRates'];
+    if (rates != null) {
+      final rows = <PriceTier>[];
+      for (final row in rates.split(';')) {
         final fields = row.split(':');
         if (fields.length != 2) continue;
-        final qty = int.tryParse(fields.first);
-        final rate = double.tryParse(fields.last);
-        if (qty != null &&
-            qty > 1 &&
-            rate != null &&
-            rate.isFinite &&
-            rate > 0) {
-          tiers.add(PriceTier(minQuantity: qty, unitPrice: rate));
+        final n = int.tryParse(fields.first);
+        final value = double.tryParse(fields.last);
+        if (n == null ||
+            n < 2 ||
+            value == null ||
+            value <= 0 ||
+            !value.isFinite ||
+            isPearl && n == 1800) {
+          continue;
         }
-      }
-      return tiers..sort((a, b) => a.minQuantity.compareTo(b.minQuantity));
-    }
-    PriceTier legacy(int count, String key, double total) =>
-        PriceTier.fromPresentationTotal(
-          minQuantity: count,
-          totalPrice:
-              double.tryParse(attributes['packPrice_$key'] ?? '') ?? total,
+        rows.add(
+          PriceTier(
+            minQuantity: n,
+            unitPrice: attributes.containsKey('packRates')
+                ? value
+                : (value * n * 100).round() / 100,
+          ),
         );
+      }
+      return rows..sort((a, b) => a.minQuantity.compareTo(b.minQuantity));
+    }
+    PriceTier pack(int n, String key, double price) => PriceTier(
+      minQuantity: n,
+      unitPrice: double.tryParse(attributes['packPrice_$key'] ?? '') ?? price,
+    );
     return isWire
-        ? [legacy(50, 'medio-ciento', 4), legacy(100, 'ciento', 7)]
-        : [
-            legacy(100, '100', 2.5),
-            legacy(200, '200', 4.5),
-            legacy(300, '300', 6),
-            PriceTier.fromPresentationTotal(
-              minQuantity: 1800,
-              totalPrice: basePrice,
-            ),
-          ];
+        ? [pack(50, 'medio-ciento', 4), pack(100, 'ciento', 7)]
+        : [pack(100, '100', 2.5), pack(200, '200', 4.5), pack(300, '300', 6)];
+  }
+
+  List<Pack> get packages => [
+    (
+      size: isWire ? 0 : 1800,
+      label: isWire ? '1 kg' : 'Paquete (1.800 unidades)',
+      price: double.parse(saleBase),
+    ),
+    for (final t in unitTiers)
+      (
+        size: t.minQuantity,
+        label: 'Paquete (${t.minQuantity} ${isWire ? 'varillas' : 'unidades'})',
+        price: t.unitPrice,
+      ),
+  ];
+
+  Pack? packageFor(String? key) {
+    if (key == 'kilo' && isWire) return packages.first;
+    final size = int.tryParse(key?.split('--pack-').last ?? '');
+    return packages.where((p) => p.size == size).firstOrNull;
   }
 
   CatalogProduct forStorefront() {
-    if (!usesUnitSales || attributes['storeUnits'] == 'YES') return this;
+    if (!usesUnitSales) return this;
     return CatalogProduct.fromMap({
       ...toMap(),
       'description': description.replaceFirst(
         RegExp(r' POR PQT \(1800 PERLAS\)$', caseSensitive: false),
         '',
       ),
-      'unitLabel': saleUnit,
-      'basePrice': double.parse(saleBase),
-      'attributes': {
-        ...attributes,
-        'storeUnits': 'YES',
-        if (isWire) 'kiloPrice': kiloPrice.toString(),
-      },
-      'startingAt': false,
-      'priceTiers': [for (final tier in unitTiers) tier.toMap()],
+      'unitLabel': 'PAQUETE',
+      'basePrice': packages.map((p) => p.price).reduce((a, b) => a < b ? a : b),
+      'attributes': {...attributes, if (isWire) 'kiloPrice': saleBase},
+      'startingAt': true,
+      'priceTiers': [],
       'variants': [
         if (isPearl)
           for (final v in variants)
@@ -80,11 +97,11 @@ extension UnitSales on CatalogProduct {
     });
   }
 
-  CatalogProduct get byKilo => CatalogProduct.fromMap({
+  CatalogProduct forPackage(Pack pack) => CatalogProduct.fromMap({
     ...toMap(),
-    'unitLabel': 'KG',
-    'basePrice': kiloPrice,
+    'unitLabel': pack.label,
+    'basePrice': pack.price,
+    'startingAt': false,
     'priceTiers': [],
-    'variants': [],
   });
 }
