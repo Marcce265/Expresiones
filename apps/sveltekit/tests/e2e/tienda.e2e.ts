@@ -1,0 +1,211 @@
+import { expect, test, type Page } from './fixtures';
+
+const viewports = [
+	{ name: 'móvil', width: 390, height: 844 },
+	{ name: 'tableta', width: 768, height: 1024 },
+	{ name: 'escritorio', width: 1366, height: 768 }
+];
+
+const slow = { timeout: 25_000 };
+
+async function openCatalog(page: Page, query = 'categoria=materials'): Promise<void> {
+	await page.goto(`/catalogo?${query}`);
+	await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
+}
+
+const badge = (page: Page) => page.locator('[data-testid="cart-badge"]:visible');
+
+for (const vp of viewports) {
+	test.describe(`${vp.name} ${vp.width}x${vp.height}`, () => {
+		test.beforeEach(async ({ page }) => {
+			await page.setViewportSize({ width: vp.width, height: vp.height });
+		});
+
+		test('catálogo: secciones, tarjetas, buscador y estado sin resultados', async ({ page }) => {
+			await openCatalog(page);
+			const cards = page.getByTestId('catalog-grid').getByTestId('product-card');
+			expect(await cards.count()).toBeGreaterThan(10);
+			await expect(cards.first()).toContainText(/S\/ \d+\.\d{2}/);
+			await expect(page.getByRole('button', { name: 'Materiales', pressed: true })).toBeVisible();
+
+			// Filtro por sección.
+			await page.getByRole('button', { name: 'Papel Coreano' }).click();
+			await expect(page).toHaveURL(/categoria=korean_paper/);
+			await expect(page.getByRole('button', { name: 'Papel Coreano', pressed: true })).toBeVisible();
+			await expect(page.getByTestId('catalog-grid').getByTestId('product-card').first()).toContainText(/PAPEL COREANO/);
+
+			// Buscador: sin resultados y limpiar.
+			await page.getByRole('searchbox', { name: 'Buscar en el catálogo' }).fill('zzzzzz');
+			await expect(page.getByTestId('empty-state')).toContainText('No encontramos productos', slow);
+			await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
+			await expect(page.getByTestId('catalog-grid')).toBeVisible();
+
+			// Buscador con resultados dentro de la sección.
+			await page.getByRole('button', { name: 'Materiales' }).click();
+			await page.getByRole('searchbox', { name: 'Buscar en el catálogo' }).fill('floratape');
+			await page.keyboard.press('Enter');
+			await expect(page.getByTestId('catalog-grid').getByTestId('product-card').first()).toContainText(/FLORATAPE/i);
+		});
+
+		test('familia Limpiapipas: todas las variantes visibles y sin precio repetido', async ({ page }) => {
+			await openCatalog(page);
+			await page.getByRole('link', { name: 'LIMPIAPIPAS PREMIUM' }).click();
+			await expect(page).toHaveURL(/familia=limpiapipas-premium-8mm/);
+			await expect(page.getByTestId('family-overview')).toBeVisible();
+			await expect(page.getByTestId('family-prices')).toContainText('Mismos precios para todas las opciones');
+			await expect(page.getByText('Elige un color')).toBeVisible();
+
+			const badgeText = await page.getByTestId('description-card').getByText(/^OPCIONES: \d+ TONOS$/).innerText();
+			const expected = Number(/\d+/.exec(badgeText)![0]);
+			expect(expected).toBeGreaterThanOrEqual(34);
+			const cards = page.getByTestId('catalog-grid').getByTestId('product-card');
+			await expect(cards).toHaveCount(expected);
+			// El precio es compartido: las tarjetas de la familia no lo repiten.
+			await expect(cards.first()).not.toContainText('S/');
+			await expect(cards.first().getByRole('button', { name: /al carrito/ })).toBeVisible();
+
+			// El buscador filtra por color dentro de la familia.
+			await page.getByRole('searchbox', { name: 'Buscar en el catálogo' }).fill('verde militar');
+			// El filtro espera 450 ms tras la última tecla.
+			await expect.poll(() => cards.count(), slow).toBeLessThan(expected);
+			await expect(cards.first()).toContainText('VERDE MILITAR');
+
+			// Volver a la sección.
+			await page.getByRole('button', { name: 'Volver' }).click();
+			await expect(page).toHaveURL(/\/catalogo\?categoria=materials$/);
+			await expect(page.getByTestId('family-overview')).toBeHidden();
+		});
+
+		test('producto único: detalle, precio y añadir al carrito sube el contador', async ({ page }) => {
+			await openCatalog(page);
+			await page.getByRole('link', { name: 'CORONITA 3CM DORADA' }).click();
+			await expect(page).toHaveURL(/\/producto\/coronitas-decorativas/);
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText('CORONITA 3CM DORADA');
+			await expect(page.getByTestId('unit-price')).toHaveText('S/ 4.00');
+			await expect(page.getByTestId('availability')).toContainText('Disponible');
+			await expect(page.getByTestId('tiers')).toContainText('Ahorra por mayor');
+			await expect(badge(page)).toHaveCount(0);
+
+			// Cantidad: el total del botón se recalcula con las escalas.
+			await page.getByRole('button', { name: 'Aumentar cantidad' }).click();
+			await expect(page.getByTestId('add-to-cart')).toContainText('Añadir al carrito · S/ 8.00');
+			await page.getByRole('button', { name: 'Reducir cantidad' }).click();
+			await page.getByTestId('add-to-cart').click();
+
+			await expect(page.getByTestId('notice')).toContainText('1 × CORONITA 3CM DORADA agregado a tu carrito.');
+			await expect(badge(page)).toHaveText('1');
+			// Como `Navigator.pop`: vuelve a la lista de la sección.
+			await expect(page).toHaveURL(/\/catalogo\?categoria=materials$/);
+
+			// El aviso lleva al carrito, con la línea y el subtotal.
+			await page.getByTestId('notice').getByRole('button', { name: 'Ver' }).click();
+			await expect(page).toHaveURL(/\/carrito$/);
+			await expect(page.getByTestId('cart-lines')).toContainText('CORONITA 3CM DORADA');
+			await expect(page.getByTestId('cart-subtotal')).toHaveText('S/ 4.00');
+			await expect(badge(page)).toHaveText('1');
+		});
+
+		test('tarjeta con botón del carrito: añade sin salir del catálogo y persiste al recargar', async ({ page }) => {
+			await openCatalog(page);
+			await page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' }).click();
+			await expect(page.getByTestId('notice')).toContainText('CORONITA 3CM DORADA agregado al carrito.');
+			await expect(badge(page)).toHaveText('1');
+			await page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' }).click();
+			await expect(badge(page)).toHaveText('2');
+			await page.reload();
+			await expect(badge(page)).toHaveText('2', slow);
+		});
+
+		test('alambre floral: presentaciones con sus precios y paquetes completos', async ({ page }) => {
+			await page.goto('/producto/alambre-floral');
+			const packs = page.getByTestId('presentations');
+			await expect(packs).toBeVisible(slow);
+			await expect(packs).toContainText('1 kg');
+			await expect(packs.getByRole('radio', { name: /1 kg/ })).toContainText('S/ 35.00');
+			await expect(packs.getByRole('radio', { name: /25 varillas/ })).toContainText('S/ 8.00');
+			await expect(packs.getByRole('radio', { name: /50 varillas/ })).toContainText('S/ 13.00');
+			await expect(packs.getByRole('radio', { name: /100 varillas/ })).toContainText('S/ 26.00');
+			await expect(page.getByTestId('tiers')).toHaveCount(0);
+
+			await packs.getByRole('radio', { name: /50 varillas/ }).click();
+			await expect(page.getByTestId('unit-price')).toHaveText('S/ 13.00');
+			await page.getByRole('button', { name: 'Aumentar cantidad' }).click();
+			await page.getByRole('button', { name: 'Aumentar cantidad' }).click();
+			// 3 paquetes de 50 varillas: precio del paquete por la cantidad, nunca dividido.
+			await expect(page.getByTestId('add-to-cart')).toContainText('Añadir al carrito · S/ 39.00');
+			await page.getByTestId('add-to-cart').click();
+			await expect(badge(page)).toHaveText('3');
+
+			await page.goto('/carrito');
+			await expect(page.getByTestId('cart-lines')).toContainText(/por paquete \(50 varillas\)/);
+			await expect(page.getByTestId('cart-subtotal')).toHaveText('S/ 39.00');
+		});
+
+		test('carrito: cantidad editable, quitar y estado vacío', async ({ page }) => {
+			await page.goto('/producto/coronitas-decorativas');
+			await page.getByTestId('add-to-cart').click({ timeout: 25_000 });
+			await expect(badge(page)).toHaveText('1');
+			await page.goto('/carrito');
+			const line = page.getByTestId('cart-line');
+			await expect(line).toHaveCount(1, slow);
+			await line.getByRole('button', { name: 'Aumentar cantidad' }).click();
+			await expect(page.getByTestId('cart-subtotal')).toHaveText('S/ 8.00');
+			await expect(badge(page)).toHaveText('2');
+			await line.getByRole('button', { name: /^Quitar/ }).click();
+			await expect(page.getByTestId('empty-state')).toContainText('vacía');
+			await expect(badge(page)).toHaveCount(0);
+		});
+	});
+}
+
+test('métricas públicas: vista, añadido y búsqueda sin resultados (silenciosas)', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	const calls: { name: string; body: Record<string, unknown> }[] = [];
+	await page.route('**/rest/v1/rpc/record_*', async (route) => {
+		calls.push({
+			name: route.request().url().split('/').pop()!,
+			body: route.request().postDataJSON() as Record<string, unknown>
+		});
+		// Un fallo del servidor no debe romper nada.
+		await route.fulfill({ status: 500, body: '{}' });
+	});
+
+	await page.goto('/producto/coronitas-decorativas');
+	await expect(page.getByTestId('buy-box')).toBeVisible(slow);
+	await page.getByTestId('add-to-cart').click();
+	await expect(page.getByTestId('notice')).toBeVisible();
+	await expect.poll(() => calls.length).toBeGreaterThanOrEqual(4);
+	expect(calls).toContainEqual({
+		name: 'record_product_popularity',
+		body: { p_product_slug: 'coronitas-decorativas', p_action: 'view', p_quantity: 1 }
+	});
+	expect(calls).toContainEqual({
+		name: 'record_commerce_event',
+		body: { p_event: 'product_view', p_key: 'coronitas-decorativas' }
+	});
+	expect(calls).toContainEqual({
+		name: 'record_product_popularity',
+		body: { p_product_slug: 'coronitas-decorativas', p_action: 'add', p_quantity: 1 }
+	});
+	expect(calls).toContainEqual({
+		name: 'record_commerce_event',
+		body: { p_event: 'product_added', p_key: 'coronitas-decorativas' }
+	});
+
+	await openCatalog(page);
+	await page.getByRole('searchbox', { name: 'Buscar en el catálogo' }).fill('tul dorado imposible');
+	await page.keyboard.press('Enter');
+	await expect(page.getByTestId('empty-state')).toBeVisible();
+	await expect
+		.poll(() => calls.some((call) => call.body.p_event === 'zero_result_search'))
+		.toBe(true);
+	expect(calls.filter((call) => call.body.p_event === 'zero_result_search')).toEqual([
+		{ name: 'record_commerce_event', body: { p_event: 'zero_result_search', p_key: 'tul dorado imposible' } }
+	]);
+});
+
+test('producto inexistente: aviso y camino al catálogo', async ({ page }) => {
+	await page.goto('/producto/no-existe-este-producto');
+	await expect(page.getByTestId('empty-state')).toContainText('No encontramos este producto', slow);
+	await expect(page.getByRole('link', { name: 'Explorar catálogo' })).toHaveAttribute('href', '/catalogo');
+});

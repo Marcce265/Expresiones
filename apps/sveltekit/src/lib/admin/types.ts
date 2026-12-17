@@ -1,0 +1,134 @@
+import type {
+	SnapshotFamily,
+	SnapshotPresentation,
+	SnapshotTier,
+	SnapshotVariant
+} from '#lib/catalog/types.ts';
+
+/** Fila de `families` tal como la lee el administrador (incluye la versión para el control de revisión). */
+export interface RawFamily extends SnapshotFamily {
+	updated_at?: string | null;
+}
+
+export type RawVariant = SnapshotVariant;
+
+/** Fila de `family_presentations`; el snapshot público solo trae las activas. */
+export interface RawPresentation extends SnapshotPresentation {
+	active?: boolean;
+	sort_order?: number;
+}
+
+/** Lo que el panel lee de la base: todas las familias (también las ocultas) con sus escalas. */
+export interface AdminRaw {
+	families: RawFamily[];
+	variants: RawVariant[];
+	familyPriceTiers: SnapshotTier[];
+	variantPriceTiers: SnapshotTier[];
+	presentations: RawPresentation[];
+}
+
+export type StockKey =
+	| 'in_stock'
+	| 'low_stock'
+	| 'out_of_stock'
+	| 'made_to_order'
+	| 'check_availability';
+
+/** Disponibilidades que el editor ofrece (`_adminStockStatuses`). */
+export const adminStockStatuses: readonly { key: StockKey; label: string }[] = [
+	{ key: 'in_stock', label: 'Disponible' },
+	{ key: 'low_stock', label: 'Pocas unidades' },
+	{ key: 'out_of_stock', label: 'Agotado' }
+];
+
+export type ModuleKey = 'materials' | 'korean_paper' | 'crowns' | 'bouquets' | 'personalized_gifts';
+
+export const moduleLabels: Record<ModuleKey, string> = {
+	materials: 'Materiales',
+	korean_paper: 'Papel Coreano',
+	crowns: 'Coronas',
+	bouquets: 'Ramos',
+	personalized_gifts: 'Regalos personalizados'
+};
+
+/** Módulos que el administrador puede elegir (menú desplegable y pestañas del catálogo). */
+export const editableModules: readonly ModuleKey[] = ['materials', 'korean_paper', 'crowns'];
+
+/** Imagen en edición: la foto guardada y la miniatura que se previsualiza. */
+export interface ImageDraft {
+	/** Ruta de la foto en el bucket (o URL externa); es lo que se guarda en `cover_path`/`image_path`. */
+	persisted: string;
+	/** Ruta que se muestra como vista previa (miniatura si existe). */
+	preview: string;
+	/** Valor inicial para saber si el administrador la cambió. */
+	initial: string;
+	/** Derivadas de una foto recién subida. */
+	replacement: { detailPath: string; thumbPath: string } | null;
+}
+
+export interface TierDraft {
+	key: string;
+	quantity: string;
+	unitPrice: string;
+	label: string | null;
+	initialQuantity: number;
+}
+
+export interface PresentationDraft {
+	key: string;
+	/** Clave estable de la presentación (`pack-100`). */
+	slug: string;
+	label: string;
+	contentQuantity: string;
+	contentUnit: string;
+	price: string;
+	isActive: boolean;
+}
+
+export interface VariantDraft {
+	key: string;
+	/** Slug de la variante (`variants.slug`). */
+	slug: string;
+	name: string;
+	sku: string;
+	status: StockKey;
+	active: boolean;
+	image: ImageDraft;
+	raw: {
+		variant: RawVariant;
+		tiers: SnapshotTier[];
+	} | null;
+}
+
+export interface ProductDraft {
+	isNew: boolean;
+	slug: string;
+	name: string;
+	category: ModuleKey;
+	sku: string;
+	description: string;
+	unitLabel: string;
+	basePrice: string;
+	isActive: boolean;
+	isFeatured: boolean;
+	priceIsEstimate: boolean;
+	stockStatus: StockKey;
+	image: ImageDraft;
+	tiers: TierDraft[];
+	/** `null` si la familia no se vende por paquetes. */
+	presentations: PresentationDraft[] | null;
+	variants: VariantDraft[];
+	raw: { family: RawFamily; tiers: SnapshotTier[] } | null;
+}
+
+export interface FieldErrors {
+	[field: string]: string;
+}
+
+export interface DraftValidation {
+	fields: FieldErrors;
+	/** Mensaje de precios/códigos que va en el recuadro de error del editor. */
+	banner: string | null;
+}
+
+export type SectionKey = 'home' | 'catalog' | 'cart' | 'audit';

@@ -1,0 +1,126 @@
+import { adaptSnapshot } from '#lib/catalog/adapter.ts';
+import type { StorefrontCatalog, StorefrontSnapshot } from '#lib/catalog/types.ts';
+import type { AdminRaw } from './types.ts';
+import type { SavePayload } from './form.ts';
+
+/** Subconjunto de `SupabaseClient` que usa el panel (permite simularlo en pruebas). */
+export interface DbError {
+	code?: string;
+	message: string;
+	details?: string | null;
+}
+export interface DbResult<T> {
+	data: T | null;
+	error: DbError | null;
+}
+export interface AdminDb {
+	from(table: string): {
+		select(columns: string): PromiseLike<DbResult<unknown[]>>;
+	};
+	rpc(name: string, args: Record<string, unknown>): PromiseLike<DbResult<unknown>>;
+}
+
+async function rows<T>(db: AdminDb, table: string): Promise<T[]> {
+	const { data, error } = await db.from(table).select('*');
+	if (error) throw new Error(`${table}: ${error.message}`);
+	return (data ?? []) as T[];
+}
+
+/** Lee todo el catálogo (también lo oculto): las políticas RLS dejan leer todo a un administrador. */
+export async function loadAdminRaw(db: AdminDb): Promise<AdminRaw> {
+	const [families, variants, familyPriceTiers, variantPriceTiers, presentations] = await Promise.all([
+		rows<AdminRaw['families'][number]>(db, 'families'),
+		rows<AdminRaw['variants'][number]>(db, 'variants'),
+		rows<AdminRaw['familyPriceTiers'][number]>(db, 'family_price_tiers'),
+		rows<AdminRaw['variantPriceTiers'][number]>(db, 'variant_price_tiers'),
+		rows<AdminRaw['presentations'][number]>(db, 'family_presentations')
+	]);
+	return { families, variants, familyPriceTiers, variantPriceTiers, presentations };
+}
+
+/** Catálogo con la misma forma que ve la tienda (para tarjetas y búsqueda), incluidos los ocultos. */
+export function adminCatalog(raw: AdminRaw, supabaseUrl: string): StorefrontCatalog {
+	const snapshot: StorefrontSnapshot = {
+		version: 0,
+		categories: [],
+		families: raw.families,
+		variants: raw.variants,
+		familyPriceTiers: raw.familyPriceTiers,
+		variantPriceTiers: raw.variantPriceTiers,
+		presentations: raw.presentations,
+		settings: null,
+		availability: null
+	};
+	return adaptSnapshot(snapshot, { supabaseUrl });
+}
+
+export class AdminSaveError extends Error {
+	constructor(
+		message: string,
+		readonly kind: 'conflict' | 'duplicate' | 'forbidden' | 'other'
+	) {
+		super(message);
+	}
+}
+
+export const conflictMessage = 'Otro administrador modificó este producto. Recarga antes de guardar.';
+
+/** `_duplicateSkuMessage`. */
+export function duplicateMessage(error: DbError, slug: string, isNew: boolean): string {
+	if (isNew && /identificador/i.test(error.message)) return `Ya existe un producto con el código ${slug}.`;
+	const match = /lower\(sku\)\)\s*=\s*\(([^)]+)\)/i.exec(`${error.details ?? ''} ${error.message}`);
+	const sku = match?.[1]?.trim();
+	return `${sku ? `El código ${sku}` : 'Ese código'} ya está usado por otra opción del catálogo. Escribe un código diferente y vuelve a guardar.`;
+}
+
+export interface SaveResult {
+	id: string;
+	slug: string;
+	updated_at: string;
+}
+
+/** Guarda un producto completo con una sola llamada atómica. */
+export async function saveFamily(db: AdminDb, payload: SavePayload): Promise<SaveResult | null> {
+	const { data, error } = await db.rpc('admin_save_catalog_family', { payload });
+	if (error) {
+		if (error.code === '40001') throw new AdminSaveError(conflictMessage, 'conflict');
+		if (error.code === '23505') {
+			throw new AdminSaveError(duplicateMessage(error, String(payload.id ?? ''), payload.isNew === true), 'duplicate');
+		}
+		if (error.code === '42501') throw new AdminSaveError(error.message, 'forbidden');
+		throw new AdminSaveError(error.message, 'other');
+	}
+	const first = Array.isArray(data) ? data[0] : data;
+	return (first ?? null) as SaveResult | null;
+}
+
+export async function deleteFamily(db: AdminDb, slug: string): Promise<void> {
+	const { error } = await db.rpc('admin_delete_catalog_family', { family_slug: slug });
+	if (error) throw new Error(error.message);
+}
+
+export async function reorderFamilies(db: AdminDb, slugs: readonly string[]): Promise<void> {
+	const { error } = await db.rpc('admin_reorder_families', { family_slugs: [...slugs] });
+	if (error) throw new Error(error.message);
+}
+
+/**
+ * Orden global tras mover un producto dentro de su módulo: los productos del módulo ocupan
+ * sus mismos huecos, en el nuevo orden; el resto del catálogo no cambia de sitio.
+ */
+export function globalOrderAfterMove(
+	globalSlugs: readonly string[],
+	moduleSlugsReordered: readonly string[]
+): string[] {
+	const moved = new Set(moduleSlugsReordered);
+	const queue = [...moduleSlugsReordered];
+	return globalSlugs.map((slug) => (moved.has(slug) ? (queue.shift() as string) : slug));
+}
+
+/** Mueve un elemento de `from` a `to` (flechas y arrastre de la grilla). */
+export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+	const next = [...items];
+	const [item] = next.splice(from, 1);
+	next.splice(to, 0, item);
+	return next;
+}

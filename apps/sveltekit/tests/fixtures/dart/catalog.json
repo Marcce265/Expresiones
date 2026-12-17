@@ -1,0 +1,238 @@
+{
+  "input": {
+    "schemaVersion": 1,
+    "contentVersion": 7,
+    "categories": [
+      {
+        "id": "fc000000-0000-4000-8000-000000000001",
+        "slug": "materials",
+        "kind": "material",
+        "name": "Materiales",
+        "description": "",
+        "sort_order": 0
+      }
+    ],
+    "families": [
+      {
+        "id": "fc000000-0000-4000-8000-000000000002",
+        "category_id": "fc000000-0000-4000-8000-000000000001",
+        "kind": "material",
+        "slug": "papel-qa",
+        "name": "Papel QA",
+        "description": "Envoltura de prueba",
+        "sku": "qa-01",
+        "sale_unit": "paquete",
+        "base_price": 4.3,
+        "starting_at": true,
+        "price_is_reference": true,
+        "stock_count": 40,
+        "stock_status": "in_stock",
+        "prep_days": 2,
+        "production_points": 4,
+        "tags": [
+          "papel",
+          "niño"
+        ],
+        "cover_path": "storage://catalog/demo/papel.webp",
+        "cover_thumb_path": "catalog/demo/anterior-thumb.webp",
+        "cover_detail_path": "catalog/demo/anterior.webp",
+        "attributes": {
+          "catalogGroup": "Papel Coreano",
+          "contenido": "5 Unidades"
+        },
+        "featured": true,
+        "sort_order": 0
+      },
+      {
+        "id": "fc000000-0000-4000-8000-000000000003",
+        "category_id": "fc000000-0000-4000-8000-000000000001",
+        "kind": "material",
+        "slug": "accesorio-qa",
+        "name": "Accesorio QA",
+        "description": "",
+        "sku": null,
+        "sale_unit": "unidad",
+        "base_price": "2.15",
+        "starting_at": false,
+        "price_is_reference": false,
+        "stock_count": null,
+        "stock_status": "check_availability",
+        "prep_days": 0,
+        "production_points": 0,
+        "tags": [],
+        "cover_path": "assets/images/module_covers/demo.jpg",
+        "cover_thumb_path": null,
+        "cover_detail_path": null,
+        "featured": false,
+        "sort_order": 0
+      }
+    ],
+    "variants": [
+      {
+        "id": "fc000000-0000-4000-8000-000000000004",
+        "family_id": "fc000000-0000-4000-8000-000000000002",
+        "slug": "azul",
+        "name": "Azul",
+        "sku": "qa-azul",
+        "color_hex": "#112255",
+        "base_price": null,
+        "price_is_reference": false,
+        "stock_count": null,
+        "stock_status": "in_stock",
+        "prep_days": null,
+        "production_points": null,
+        "image_path": null,
+        "thumb_path": null,
+        "detail_path": "demo/azul.webp",
+        "attributes": {
+          "paletteNumber": "01"
+        },
+        "sort_order": 0
+      },
+      {
+        "id": "fc000000-0000-4000-8000-000000000005",
+        "family_id": "fc000000-0000-4000-8000-000000000002",
+        "slug": "amarillo",
+        "name": "Amarillo",
+        "sku": null,
+        "color_hex": "#112255",
+        "base_price": null,
+        "price_is_reference": false,
+        "stock_count": null,
+        "stock_status": "in_stock",
+        "prep_days": null,
+        "production_points": null,
+        "image_path": null,
+        "thumb_path": null,
+        "detail_path": "demo/amarillo.webp",
+        "attributes": {
+          "paletteNumber": "01"
+        },
+        "sort_order": 0
+      }
+    ],
+    "familyPriceTiers": [
+      {
+        "family_id": "fc000000-0000-4000-8000-000000000002",
+        "min_qty": 20,
+        "unit_price": 3.65,
+        "label": "Oferta"
+      },
+      {
+        "family_id": "fc000000-0000-4000-8000-000000000002",
+        "min_qty": 12,
+        "unit_price": 4.1,
+        "label": null
+      }
+    ],
+    "variantPriceTiers": [
+      {
+        "variant_id": "fc000000-0000-4000-8000-000000000004",
+        "min_qty": 25,
+        "unit_price": 4.2,
+        "label": "Especial"
+      }
+    ],
+    "capacity": {},
+    "settings": {
+      "pickupLocation": {},
+      "texts": {},
+      "checkoutFields": []
+    }
+  },
+  "expected": [
+    {
+      "id": "accesorio-qa",
+      "name": "ACCESORIO QA",
+      "category": "materials",
+      "description": "",
+      "unitLabel": "UNIDAD",
+      "basePrice": 2.15,
+      "startingAt": false,
+      "priceIsEstimate": false,
+      "priceTiers": [],
+      "variants": [],
+      "stockStatus": "check_availability",
+      "productionPoints": 0,
+      "isActive": true,
+      "isFeatured": false,
+      "sortOrder": 0,
+      "imageUrl": "/assets/images/module_covers/demo.webp",
+      "thumbnailUrl": "/assets/images/module_covers/demo.webp",
+      "tags": []
+    },
+    {
+      "id": "papel-qa",
+      "name": "PAPEL QA",
+      "category": "korean_paper",
+      "description": "ENVOLTURA DE PRUEBA",
+      "sku": "QA-01",
+      "unitLabel": "PAQUETE",
+      "basePrice": 4.3,
+      "startingAt": true,
+      "priceIsEstimate": true,
+      "priceTiers": [
+        {
+          "minQuantity": 12,
+          "unitPrice": 4.1
+        },
+        {
+          "minQuantity": 20,
+          "unitPrice": 3.65,
+          "label": "OFERTA"
+        }
+      ],
+      "variants": [
+        {
+          "id": "amarillo",
+          "name": "AMARILLO",
+          "colorHex": "#112255",
+          "imageUrl": "https://media.example.invalid/catalog/demo/amarillo.webp",
+          "thumbnailUrl": "https://media.example.invalid/catalog/demo/amarillo.webp",
+          "priceTiers": [],
+          "stockStatus": "in_stock",
+          "isActive": true,
+          "attributes": {
+            "paletteNumber": "01"
+          }
+        },
+        {
+          "id": "azul",
+          "name": "AZUL",
+          "sku": "QA-AZUL",
+          "colorHex": "#112255",
+          "imageUrl": "https://media.example.invalid/catalog/demo/azul.webp",
+          "thumbnailUrl": "https://media.example.invalid/catalog/demo/azul.webp",
+          "priceTiers": [
+            {
+              "minQuantity": 25,
+              "unitPrice": 4.2,
+              "label": "ESPECIAL"
+            }
+          ],
+          "stockStatus": "in_stock",
+          "isActive": true,
+          "attributes": {
+            "paletteNumber": "01"
+          }
+        }
+      ],
+      "stock": 40,
+      "stockStatus": "in_stock",
+      "productionPoints": 4,
+      "isActive": true,
+      "isFeatured": true,
+      "sortOrder": 0,
+      "imageUrl": "https://media.example.invalid/catalog/demo/papel.webp",
+      "thumbnailUrl": "https://media.example.invalid/catalog/demo/papel.webp",
+      "tags": [
+        "PAPEL",
+        "NIÑO"
+      ],
+      "attributes": {
+        "catalogGroup": "PAPEL COREANO",
+        "contenido": "5 UNIDADES"
+      }
+    }
+  ]
+}

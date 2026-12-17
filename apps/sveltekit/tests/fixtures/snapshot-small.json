@@ -1,0 +1,498 @@
+{
+ "version": 23,
+ "families": [
+  {
+   "id": "cab10230-607a-43af-98d5-e9dfad28d614",
+   "sku": "XS",
+   "kind": "material",
+   "name": "LIMPIAPIPAS PREMIUM",
+   "slug": "limpiapipas-premium-8mm",
+   "tags": [
+    "CHENIL",
+    "LIMPIAPIPA",
+    "ROSA ETERNA",
+    "COLORES"
+   ],
+   "active": true,
+   "featured": true,
+   "prep_days": 0,
+   "sale_unit": "PAQUETE",
+   "attributes": {
+    "ancho": "8 MM",
+    "module": "materials",
+    "contenido": "100 UNIDADES",
+    "assetCount": "34",
+    "catalogGroup": "LIMPIAPIPAS"
+   },
+   "base_price": 5,
+   "cover_path": "products/limpiapipas-premium-8mm/1792640386555000-whatsapp-image-2026-10-19-at-19-51-30.jpg",
+   "sort_order": 10,
+   "updated_at": "2026-12-16T13:23:38.304932+00:00",
+   "category_id": "8ee64c1b-17d7-4d46-b968-aa6d36dacdd4",
+   "description": "LIMPIAPIPAS PREMIUM DE 8MM; PAQUETE DE 100 CHENILES PARA ELABORAR ROSAS ETERNAS.",
+   "starting_at": false,
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "cover_thumb_path": "products/limpiapipas-premium-8mm/1792640386555000-whatsapp-image-2026-10-19-at-19-51-30_thumb480.webp",
+   "cover_detail_path": "products/limpiapipas-premium-8mm/1792640386555000-whatsapp-image-2026-10-19-at-19-51-30.jpg",
+   "production_points": 0,
+   "price_is_reference": false
+  },
+  {
+   "id": "35239cc3-4a93-4ff9-a91a-bf1b389cd5e2",
+   "sku": null,
+   "kind": "material",
+   "name": "PERLAS DECORATIVAS",
+   "slug": "perlas-decorativas",
+   "tags": [
+    "PERLAS",
+    "DECORACIÓN",
+    "COLORES"
+   ],
+   "active": true,
+   "featured": false,
+   "prep_days": 0,
+   "sale_unit": "PAQUETE",
+   "attributes": {
+    "module": "materials",
+    "largeBag": "30.00",
+    "packRates": "V1;100:3.00;300:8.00",
+    "assetCount": "3",
+    "catalogGroup": "ACCESORIOS",
+    "packPrice_100": "2.50",
+    "packPrice_200": "4.50",
+    "packPrice_300": "6.00"
+   },
+   "base_price": 30,
+   "cover_path": "assets/images/module_covers/perlas-decorativas.webp",
+   "sort_order": 180,
+   "updated_at": "2026-12-16T13:09:58.983981+00:00",
+   "category_id": "8ee64c1b-17d7-4d46-b968-aa6d36dacdd4",
+   "description": "PERLAS PARA CENTROS DE FLORES Y DETALLES ARTESANALES",
+   "starting_at": false,
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "cover_thumb_path": "assets/images/module_covers/perlas-decorativas_thumb.webp",
+   "cover_detail_path": "assets/images/module_covers/perlas-decorativas.webp",
+   "production_points": 0,
+   "price_is_reference": false
+  },
+  {
+   "id": "be5932a7-3d19-409a-b7f9-b106d1165f03",
+   "sku": null,
+   "kind": "material",
+   "name": "FLORATAPE",
+   "slug": "floratape",
+   "tags": [
+    "FLORATAPE",
+    "CINTA FLORAL",
+    "VERDE"
+   ],
+   "active": true,
+   "featured": false,
+   "prep_days": 0,
+   "sale_unit": "ROLLO",
+   "attributes": {
+    "module": "materials",
+    "assetCount": "3",
+    "catalogGroup": "ACCESORIOS"
+   },
+   "base_price": 3,
+   "cover_path": "assets/images/module_covers/floratape.webp",
+   "sort_order": 210,
+   "updated_at": "2026-12-16T13:09:58.983981+00:00",
+   "category_id": "8ee64c1b-17d7-4d46-b968-aa6d36dacdd4",
+   "description": "CINTA FLORAL PARA TALLOS Y UNIONES.",
+   "starting_at": false,
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "cover_thumb_path": "assets/images/module_covers/floratape_thumb.webp",
+   "cover_detail_path": "assets/images/module_covers/floratape.webp",
+   "production_points": 0,
+   "price_is_reference": false
+  },
+  {
+   "id": "b2e179b1-f43a-460e-89ef-df5a304dd17d",
+   "sku": "CAT-178",
+   "kind": "material",
+   "name": "MÁQUINA CORTADORA AUTOMÁTICA",
+   "slug": "maquina-cortadora",
+   "tags": [
+    "MÁQUINA",
+    "CORTADORA",
+    "HERRAMIENTA"
+   ],
+   "active": true,
+   "featured": false,
+   "prep_days": 0,
+   "sale_unit": "UNIDAD",
+   "attributes": {
+    "module": "materials",
+    "assetCount": "1",
+    "catalogGroup": "HERRAMIENTAS"
+   },
+   "base_price": 410,
+   "cover_path": "products/maquina-cortadora/1794374519875000-source-71298670-c7f8-4004-a0b6-32ab76433f5c.webp",
+   "sort_order": 290,
+   "updated_at": "2026-11-11T12:28:08.407956+00:00",
+   "category_id": "8ee64c1b-17d7-4d46-b968-aa6d36dacdd4",
+   "description": "MÁQUINA AUTOMÁTICA PARA CORTAR CINTAS Y MATERIALES.",
+   "starting_at": false,
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "cover_thumb_path": "products/maquina-cortadora/thumbnails/1794374519875000-source-71298670-c7f8-4004-a0b6-32ab76433f5c.webp",
+   "cover_detail_path": "products/maquina-cortadora/1794374519875000-source-71298670-c7f8-4004-a0b6-32ab76433f5c.webp",
+   "production_points": 0,
+   "price_is_reference": false
+  },
+  {
+   "id": "1a4106f0-f1ac-4c76-8120-6cf868bd1982",
+   "sku": "PA-01",
+   "kind": "material",
+   "name": "PAPEL COREANO PASTEL",
+   "slug": "papel-coreano-m-01",
+   "tags": [
+    "PAPEL COREANO",
+    "IMPERMEABLE",
+    "BORDE DORADO",
+    "CLÁSICO",
+    "58X58",
+    "20 PLIEGOS"
+   ],
+   "active": true,
+   "featured": false,
+   "prep_days": 0,
+   "sale_unit": "PAQUETE",
+   "attributes": {
+    "codigo": "M-01",
+    "medida": "58 × 58 CM",
+    "module": "korean_paper",
+    "material": "IMPERMEABLE",
+    "contenido": "20 PLIEGOS POR PAQUETE",
+    "catalogGroup": "Papel Coreano"
+   },
+   "base_price": 10,
+   "cover_path": "products/korean-paper/m-01.webp",
+   "sort_order": 310,
+   "updated_at": "2026-11-17T16:46:21.586934+00:00",
+   "category_id": "8ee64c1b-17d7-4d46-b968-aa6d36dacdd4",
+   "description": "PLIEGOS DE PAPEL COREANO IMPERMEABLE (58 × 58 CM, PAQUETE X 20) CON FILO ELEGANTE Y ACABADO MATE SEDOSO EN TONOS PASTELES Y NEUTROS.",
+   "starting_at": false,
+   "stock_count": null,
+   "stock_status": "check_availability",
+   "cover_thumb_path": "products/korean-paper/thumbnails/m-01.webp",
+   "cover_detail_path": "products/korean-paper/m-01.webp",
+   "production_points": 0,
+   "price_is_reference": false
+  }
+ ],
+ "settings": {
+  "texts": {
+   "home.title": "Encuentra lo que necesitas",
+   "home.subtitle": "Materiales, colores y acabados para crear detalles que expresan más."
+  },
+  "whatsappNumber": "51956744914"
+ },
+ "variants": [
+  {
+   "id": "2b5104cb-9e15-4475-aece-1a3265a44f74",
+   "sku": "XS-1",
+   "name": "VERDE MILITAR",
+   "slug": "verde-militar",
+   "active": true,
+   "color_hex": null,
+   "family_id": "cab10230-607a-43af-98d5-e9dfad28d614",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_verde_militar_clean.webp",
+    "catalogIndex": "001"
+   },
+   "base_price": null,
+   "image_path": "products/limpiapipas-premium-8mm/variants/1793751481979000-whatsapp-image-2026-11-03-at-15-35-39-3.jpg",
+   "sort_order": 0,
+   "thumb_path": "products/limpiapipas-premium-8mm/variants/thumbnails/1793751481979000-whatsapp-image-2026-11-03-at-15-35-39-3.jpg",
+   "detail_path": "products/limpiapipas-premium-8mm/variants/1793751481979000-whatsapp-image-2026-11-03-at-15-35-39-3.jpg",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "82b9c297-8389-4565-8f4f-3269b1e0845c",
+   "sku": "XS-6",
+   "name": "VERDE PASTO",
+   "slug": "verde-pasto",
+   "active": true,
+   "color_hex": null,
+   "family_id": "cab10230-607a-43af-98d5-e9dfad28d614",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_verde_pasto_clean.webp",
+    "catalogIndex": "002"
+   },
+   "base_price": null,
+   "image_path": "products/limpiapipas-premium-8mm/variants/1793751497924000-whatsapp-image-2026-11-03-at-15-35-40-1.jpg",
+   "sort_order": 1,
+   "thumb_path": "products/limpiapipas-premium-8mm/variants/thumbnails/1793751497924000-whatsapp-image-2026-11-03-at-15-35-40-1.jpg",
+   "detail_path": "products/limpiapipas-premium-8mm/variants/1793751497924000-whatsapp-image-2026-11-03-at-15-35-40-1.jpg",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "5513e4b9-d8e2-4074-b314-65daf4598258",
+   "sku": "XS-7",
+   "name": "VERDE AGUA",
+   "slug": "verde-agua",
+   "active": true,
+   "color_hex": null,
+   "family_id": "cab10230-607a-43af-98d5-e9dfad28d614",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/limpiapipas_optimized/limpiapipas_verde_agua_clean.webp",
+    "catalogIndex": "003"
+   },
+   "base_price": null,
+   "image_path": "products/limpiapipas-premium-8mm/variants/1796272339885000-whatsapp-image-2026-11-03-at-15-35-36.webp",
+   "sort_order": 2,
+   "thumb_path": "products/limpiapipas-premium-8mm/variants/thumbnails/1796272339885000-whatsapp-image-2026-11-03-at-15-35-36.webp",
+   "detail_path": "products/limpiapipas-premium-8mm/variants/1796272339885000-whatsapp-image-2026-11-03-at-15-35-36.webp",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "ff6c868a-2ef1-4a9d-b10d-8a74df0fbd9d",
+   "sku": "CAT-128",
+   "name": "DORADO",
+   "slug": "catalogo-128",
+   "active": true,
+   "color_hex": null,
+   "family_id": "35239cc3-4a93-4ff9-a91a-bf1b389cd5e2",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/catalog_hd/source_eb9a394a-5bf7-44a5-8987-adf5a3debf1b.webp",
+    "catalogIndex": "128"
+   },
+   "base_price": null,
+   "image_path": "images/a2643ef755521523c7e8dccb2b5bda1826e2f47af1d29a91abc871764832db93/detail.webp",
+   "sort_order": 0,
+   "thumb_path": "images/a2643ef755521523c7e8dccb2b5bda1826e2f47af1d29a91abc871764832db93/thumb.webp",
+   "detail_path": "images/a2643ef755521523c7e8dccb2b5bda1826e2f47af1d29a91abc871764832db93/detail.webp",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "00f6658a-3a28-413b-a864-9a0f858a09a5",
+   "sku": "CAT-129",
+   "name": "BLANCO",
+   "slug": "catalogo-129",
+   "active": true,
+   "color_hex": null,
+   "family_id": "35239cc3-4a93-4ff9-a91a-bf1b389cd5e2",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/catalog_hd/source_d867c209-9eba-4af7-81d9-3ccd31b261e5.webp",
+    "catalogIndex": "129"
+   },
+   "base_price": null,
+   "image_path": "images/379db5dc7d812d2a88b17b62b73d0916b45aaea24bed546d14b0843f3b268765/detail.webp",
+   "sort_order": 1,
+   "thumb_path": "images/379db5dc7d812d2a88b17b62b73d0916b45aaea24bed546d14b0843f3b268765/thumb.webp",
+   "detail_path": "images/379db5dc7d812d2a88b17b62b73d0916b45aaea24bed546d14b0843f3b268765/detail.webp",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "0e8cfbbd-1243-49c7-a9a6-93e1c30cef74",
+   "sku": "CAT-130",
+   "name": "PERLA",
+   "slug": "catalogo-130",
+   "active": true,
+   "color_hex": null,
+   "family_id": "35239cc3-4a93-4ff9-a91a-bf1b389cd5e2",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/catalog_hd/source_3a30b0d3-d5e8-42bd-9987-df2a57b763a5.webp",
+    "catalogIndex": "130"
+   },
+   "base_price": null,
+   "image_path": "images/bb4492e14ea1fec59b6dc8dad110ff7ea5402ea49b520cbc2ed319cbe740f0b1/detail.webp",
+   "sort_order": 2,
+   "thumb_path": "images/bb4492e14ea1fec59b6dc8dad110ff7ea5402ea49b520cbc2ed319cbe740f0b1/thumb.webp",
+   "detail_path": "images/bb4492e14ea1fec59b6dc8dad110ff7ea5402ea49b520cbc2ed319cbe740f0b1/detail.webp",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "c14f4798-4619-4427-ac71-b4152b9aa4d5",
+   "sku": "CAT-132",
+   "name": "VERDE MILITAR",
+   "slug": "catalogo-132",
+   "active": true,
+   "color_hex": null,
+   "family_id": "be5932a7-3d19-409a-b7f9-b106d1165f03",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/catalog_hd/source_cc6569f0-027c-4f54-9371-4502b6ea4b1d.webp",
+    "catalogIndex": "132"
+   },
+   "base_price": null,
+   "image_path": "images/31080727d72125076d192043085c527e47d0c53e10aa3699b4df30d68b61ff9f/detail.webp",
+   "sort_order": 0,
+   "thumb_path": "images/31080727d72125076d192043085c527e47d0c53e10aa3699b4df30d68b61ff9f/thumb.webp",
+   "detail_path": "images/31080727d72125076d192043085c527e47d0c53e10aa3699b4df30d68b61ff9f/detail.webp",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "76bd4776-b0d9-485d-b4cf-9c55e220f77c",
+   "sku": "CAT-133",
+   "name": "VERDE LECHUGA",
+   "slug": "catalogo-133",
+   "active": true,
+   "color_hex": null,
+   "family_id": "be5932a7-3d19-409a-b7f9-b106d1165f03",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/catalog_hd/source_111370a5-611e-40a3-a52f-0300776d5098.webp",
+    "catalogIndex": "133"
+   },
+   "base_price": null,
+   "image_path": "images/e13745856ef64edfca9ce518bb7e485d129f5b25a94713ca18b9845dd600ae48/detail.webp",
+   "sort_order": 1,
+   "thumb_path": "images/e13745856ef64edfca9ce518bb7e485d129f5b25a94713ca18b9845dd600ae48/thumb.webp",
+   "detail_path": "images/e13745856ef64edfca9ce518bb7e485d129f5b25a94713ca18b9845dd600ae48/detail.webp",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  },
+  {
+   "id": "2f97fc93-d21c-445d-ab89-0930a1f4b45b",
+   "sku": "CAT-134",
+   "name": "VERDE OLIVO",
+   "slug": "catalogo-134",
+   "active": true,
+   "color_hex": null,
+   "family_id": "be5932a7-3d19-409a-b7f9-b106d1165f03",
+   "prep_days": null,
+   "attributes": {
+    "sourceImage": "assets/images/catalog_hd/source_a7cdb17f-6286-4b87-a6be-a3bbe528b433.webp",
+    "catalogIndex": "134"
+   },
+   "base_price": null,
+   "image_path": "images/6b51938d21b226dc87d41c13587bfaa256570646113a840b6a15b306e5b88dc5/detail.webp",
+   "sort_order": 2,
+   "thumb_path": "images/6b51938d21b226dc87d41c13587bfaa256570646113a840b6a15b306e5b88dc5/thumb.webp",
+   "detail_path": "images/6b51938d21b226dc87d41c13587bfaa256570646113a840b6a15b306e5b88dc5/detail.webp",
+   "stock_count": null,
+   "stock_status": "in_stock",
+   "production_points": null,
+   "price_is_reference": false
+  }
+ ],
+ "categories": [
+  {
+   "id": "8ee64c1b-17d7-4d46-b968-aa6d36dacdd4",
+   "kind": "material",
+   "name": "Materiales",
+   "slug": "materials",
+   "active": true,
+   "sort_order": 10,
+   "updated_at": "2026-10-20T19:06:45.823015+00:00",
+   "description": ""
+  },
+  {
+   "id": "c60ab204-74b4-451c-ae25-3ee71b86037c",
+   "kind": "bouquet",
+   "name": "Ramos",
+   "slug": "bouquets",
+   "active": true,
+   "sort_order": 20,
+   "updated_at": "2026-10-20T19:06:45.823015+00:00",
+   "description": ""
+  },
+  {
+   "id": "346a1143-6367-4aa7-85cc-528a7a37e71f",
+   "kind": "gift",
+   "name": "Regalos personalizados",
+   "slug": "personalized_gifts",
+   "active": true,
+   "sort_order": 30,
+   "updated_at": "2026-10-20T19:06:45.823015+00:00",
+   "description": ""
+  }
+ ],
+ "availability": null,
+ "presentations": [
+  {
+   "key": "pack-1800",
+   "label": "Paquete (1.800 unidades)",
+   "price": 30,
+   "family_id": "35239cc3-4a93-4ff9-a91a-bf1b389cd5e2",
+   "content_unit": "unidades",
+   "content_quantity": 1800
+  },
+  {
+   "key": "pack-100",
+   "label": "Paquete (100 unidades)",
+   "price": 3,
+   "family_id": "35239cc3-4a93-4ff9-a91a-bf1b389cd5e2",
+   "content_unit": "unidades",
+   "content_quantity": 100
+  },
+  {
+   "key": "pack-300",
+   "label": "Paquete (300 unidades)",
+   "price": 8,
+   "family_id": "35239cc3-4a93-4ff9-a91a-bf1b389cd5e2",
+   "content_unit": "unidades",
+   "content_quantity": 300
+  }
+ ],
+ "schemaVersion": 1,
+ "familyPriceTiers": [
+  {
+   "label": "DESDE 3 PAQ.",
+   "min_qty": 3,
+   "family_id": "1a4106f0-f1ac-4c76-8120-6cf868bd1982",
+   "unit_price": 8.5
+  },
+  {
+   "label": "DOCENA",
+   "min_qty": 12,
+   "family_id": "be5932a7-3d19-409a-b7f9-b106d1165f03",
+   "unit_price": 2
+  },
+  {
+   "label": "DESDE 12",
+   "min_qty": 12,
+   "family_id": "cab10230-607a-43af-98d5-e9dfad28d614",
+   "unit_price": 4.5
+  },
+  {
+   "label": "DESDE 100",
+   "min_qty": 100,
+   "family_id": "cab10230-607a-43af-98d5-e9dfad28d614",
+   "unit_price": 4.3
+  },
+  {
+   "label": "DESDE 200",
+   "min_qty": 200,
+   "family_id": "cab10230-607a-43af-98d5-e9dfad28d614",
+   "unit_price": 4
+  }
+ ],
+ "variantPriceTiers": []
+}

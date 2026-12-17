@@ -1,0 +1,101 @@
+<script lang="ts">
+	import Icon from './Icon.svelte';
+	import { hrefs, type NavKey } from './nav';
+	import type { IconName } from '#lib/icons/paths.ts';
+
+	interface Props {
+		active: NavKey | null;
+		cartCount?: number;
+	}
+	let { active, cartCount = 0 }: Props = $props();
+
+	interface Item {
+		key: NavKey;
+		label: string;
+		outline: IconName;
+		filled: IconName;
+	}
+	/** Elementos que resalta la guía de Jashy (Materiales representa al catálogo). */
+	const guideKeys: Partial<Record<NavKey, string>> = {
+		home: 'nav-home',
+		materials: 'nav-catalog',
+		cart: 'nav-cart',
+		help: 'nav-help'
+	};
+	const sections: { title: string | null; items: Item[] }[] = [
+		{ title: null, items: [{ key: 'home', label: 'Inicio', outline: 'home_outlined', filled: 'home_rounded' }] },
+		{
+			title: 'PARA EMPRENDER',
+			items: [
+				{ key: 'materials', label: 'Materiales', outline: 'auto_awesome_outlined', filled: 'auto_awesome_rounded' },
+				{ key: 'koreanPaper', label: 'Papel Coreano', outline: 'layers_outlined', filled: 'layers_rounded' }
+			]
+		},
+		{
+			title: 'MI PEDIDO',
+			items: [{ key: 'cart', label: 'Carrito', outline: 'shopping_cart_outlined', filled: 'shopping_cart_rounded' }]
+		},
+		{
+			title: 'SOPORTE',
+			items: [{ key: 'help', label: 'Ayuda', outline: 'help_outline_rounded', filled: 'help_rounded' }]
+		}
+	];
+</script>
+
+<aside
+	class="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col border-r border-border bg-surface px-4 pt-[22px] pb-[18px] lg:flex"
+>
+	<a href="/" class="mx-auto block" aria-label="Expresiones, ir al inicio">
+		<img
+			src="/images/brand_lockup_black.webp"
+			width="140"
+			height="140"
+			alt="Expresiones"
+			class="h-[140px] w-[140px] object-contain"
+			fetchpriority="high"
+		/>
+	</a>
+	<nav class="mt-3 flex min-h-0 flex-1 flex-col overflow-y-auto" aria-label="Navegación principal">
+		{#each sections as section, index (index)}
+			{#if section.title}
+				<div class="mt-[2px] mb-1 flex items-center px-[2px] py-[6px]" role="presentation">
+					<span class="h-px flex-1 bg-border"></span>
+					<span class="px-2 text-[10px] leading-4 font-bold tracking-[1.1px] text-muted">{section.title}</span>
+					<span class="h-px flex-1 bg-border"></span>
+				</div>
+			{:else if index > 0}
+				<div class="h-[6px]"></div>
+			{/if}
+			{#each section.items as item (item.key)}
+				{@const selected = active === item.key}
+				<a
+					href={hrefs[item.key]}
+						data-guide={guideKeys[item.key]}
+					aria-current={selected ? 'page' : undefined}
+					class={[
+						'mb-1 flex items-center gap-3 rounded-[14px] px-[14px] py-3 text-label-lg transition-colors duration-[140ms] ease-out',
+						selected ? 'bg-rose text-white' : 'text-ink hover:bg-pink-soft/60'
+					]}
+				>
+					<span class="relative flex h-5 w-5 items-center justify-center">
+						<Icon name={selected ? item.filled : item.outline} size={20} />
+						{#if item.key === 'cart' && cartCount > 0}
+							<span
+								class="absolute -top-2 -right-2 min-w-4 rounded-full bg-pink-strong px-1 text-center text-[10px] leading-4 text-white"
+								data-testid="cart-badge" >{cartCount}</span
+							>
+						{/if}
+					</span>
+					<span class={selected ? 'font-semibold' : 'font-medium'}>{item.label}</span>
+				</a>
+			{/each}
+		{/each}
+	</nav>
+	<div class="mt-2 w-full rounded-2xl bg-pink-soft p-[14px]">
+		<Icon name="lock_open_rounded" size={20} />
+		<p class="mt-2 text-label-lg">Cotiza libremente</p>
+		<p class="mt-[3px] text-body-sm text-muted">
+			Elige materiales y prepara tu cotización sin iniciar sesión.
+		</p>
+	</div>
+</aside>

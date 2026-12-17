@@ -1,0 +1,102 @@
+{
+  "text": [
+    {
+      "input": "  Flor\t de\n Ñandú ",
+      "maxLength": 250,
+      "allowNewlines": false,
+      "neutralizeFormula": true,
+      "expected": "Flor de Ñandú",
+      "unsafe": false
+    },
+    {
+      "input": "‮ <b>Peña</b>\r\nLínea\rDos  ",
+      "maxLength": 250,
+      "allowNewlines": true,
+      "neutralizeFormula": true,
+      "expected": "Peña\nLínea\nDos",
+      "unsafe": true
+    },
+    {
+      "input": " @HIPERVINCULO(1) ",
+      "maxLength": 250,
+      "allowNewlines": false,
+      "neutralizeFormula": true,
+      "expected": "HIPERVINCULO(1)",
+      "unsafe": false
+    },
+    {
+      "input": "  - SKU-010  ",
+      "maxLength": 250,
+      "allowNewlines": false,
+      "neutralizeFormula": false,
+      "expected": "- SKU-010",
+      "unsafe": false
+    },
+    {
+      "input": "  Floristería ",
+      "maxLength": 6,
+      "allowNewlines": false,
+      "neutralizeFormula": true,
+      "expected": "Floris",
+      "unsafe": false
+    },
+    {
+      "input": "",
+      "maxLength": 250,
+      "allowNewlines": false,
+      "neutralizeFormula": true,
+      "expected": "",
+      "unsafe": false
+    },
+    {
+      "input": "javascript:rosa",
+      "maxLength": 250,
+      "allowNewlines": false,
+      "neutralizeFormula": true,
+      "expected": "rosa",
+      "unsafe": true
+    }
+  ],
+  "slugs": [
+    {
+      "input": null,
+      "expected": null
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": " FLOR-01 ",
+      "expected": "flor-01"
+    },
+    {
+      "input": "rosa_01",
+      "expected": null
+    },
+    {
+      "input": "niño",
+      "expected": null
+    },
+    {
+      "input": "a--b",
+      "expected": null
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": null
+    }
+  ],
+  "customFields": {
+    "input": {
+      "  Ocasión ": " Día\r\nfeliz ",
+      "   ": "vacío",
+      "Sin valor": " ",
+      " @Nota ": "+Prueba"
+    },
+    "expected": {
+      "Ocasión": "Día\nfeliz",
+      "Nota": "Prueba"
+    }
+  }
+}

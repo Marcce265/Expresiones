@@ -1,0 +1,1660 @@
+{
+  "snapshots": [
+    {
+      "name": "baseline",
+      "input": {
+        "weeklyCapacityPoints": {
+          "1": 24,
+          "2": 24,
+          "3": 24,
+          "4": 24,
+          "5": 24,
+          "6": 12,
+          "7": 0
+        },
+        "deliveryWeekdays": {
+          "pickup": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "shalom": [
+            1,
+            6
+          ]
+        },
+        "pickupTimeSlots": [
+          "07:00 - 08:00",
+          "08:00 - 09:00",
+          "09:00 - 10:00",
+          "10:00 - 11:00",
+          "11:00 - 12:00",
+          "12:00 - 13:00",
+          "13:00 - 14:00",
+          "14:00 - 15:00",
+          "15:00 - 16:00",
+          "16:00 - 17:00",
+          "17:00 - 18:00"
+        ],
+        "pickupTimeSlotsByWeekday": {
+          "6": [
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00"
+          ]
+        },
+        "reservedPointsByDate": {
+          "2026-12-02": 20,
+          "2026-12-03": 24,
+          "2026-12-05": 4
+        },
+        "overridesByDate": {
+          "2026-12-04": {
+            "capacityPoints": 8,
+            "isClosed": false,
+            "reason": "Capacidad reducida de prueba"
+          },
+          "2026-12-08": {
+            "isClosed": true,
+            "reason": "Cierre de prueba"
+          }
+        },
+        "horizonDays": 45,
+        "timezone": "America/Lima",
+        "updatedAt": "2026-12-01T09:00:00-05:00"
+      },
+      "normalized": {
+        "pickupTimeSlotsByWeekday": {
+          "6": [
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00"
+          ]
+        },
+        "updatedAt": "2026-12-01T14:00:00.000Z",
+        "weeklyCapacityPoints": {
+          "1": 24,
+          "2": 24,
+          "3": 24,
+          "4": 24,
+          "5": 24,
+          "6": 12,
+          "7": 0
+        },
+        "deliveryWeekdays": {
+          "pickup": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "shalom": [
+            1,
+            6
+          ]
+        },
+        "pickupTimeSlots": [
+          "07:00 - 08:00",
+          "08:00 - 09:00",
+          "09:00 - 10:00",
+          "10:00 - 11:00",
+          "11:00 - 12:00",
+          "12:00 - 13:00",
+          "13:00 - 14:00",
+          "14:00 - 15:00",
+          "15:00 - 16:00",
+          "16:00 - 17:00",
+          "17:00 - 18:00"
+        ],
+        "reservedPointsByDate": {
+          "2026-12-02": 20,
+          "2026-12-03": 24,
+          "2026-12-05": 4
+        },
+        "overridesByDate": {
+          "2026-12-04": {
+            "capacityPoints": 8,
+            "isClosed": false,
+            "reason": "Capacidad reducida de prueba"
+          },
+          "2026-12-08": {
+            "isClosed": true,
+            "reason": "Cierre de prueba"
+          }
+        },
+        "horizonDays": 45,
+        "timezone": "America/Lima"
+      },
+      "days": {
+        "2026-11-30": {
+          "weekday": 1,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-01": {
+          "weekday": 2,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-02": {
+          "weekday": 3,
+          "capacity": 24,
+          "reserved": 20,
+          "available": 4,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-03": {
+          "weekday": 4,
+          "capacity": 24,
+          "reserved": 24,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-04": {
+          "weekday": 5,
+          "capacity": 8,
+          "reserved": 0,
+          "available": 8,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-05": {
+          "weekday": 6,
+          "capacity": 12,
+          "reserved": 4,
+          "available": 8,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00"
+          ]
+        },
+        "2026-12-06": {
+          "weekday": 7,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-08": {
+          "weekday": 2,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        }
+      }
+    },
+    {
+      "name": "fallback",
+      "input": {},
+      "normalized": {
+        "pickupTimeSlotsByWeekday": {},
+        "updatedAt": null,
+        "weeklyCapacityPoints": {
+          "1": 24,
+          "2": 24,
+          "3": 24,
+          "4": 24,
+          "5": 24,
+          "6": 12,
+          "7": 0
+        },
+        "deliveryWeekdays": {
+          "pickup": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "shalom": [
+            1,
+            6
+          ]
+        },
+        "pickupTimeSlots": [
+          "07:00 - 08:00",
+          "08:00 - 09:00",
+          "09:00 - 10:00",
+          "10:00 - 11:00",
+          "11:00 - 12:00",
+          "12:00 - 13:00",
+          "13:00 - 14:00",
+          "14:00 - 15:00",
+          "15:00 - 16:00",
+          "16:00 - 17:00",
+          "17:00 - 18:00"
+        ],
+        "reservedPointsByDate": {},
+        "overridesByDate": {},
+        "horizonDays": 120,
+        "timezone": "America/Lima"
+      },
+      "days": {
+        "2026-11-30": {
+          "weekday": 1,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-01": {
+          "weekday": 2,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-02": {
+          "weekday": 3,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-03": {
+          "weekday": 4,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-04": {
+          "weekday": 5,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-05": {
+          "weekday": 6,
+          "capacity": 12,
+          "reserved": 0,
+          "available": 12,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-06": {
+          "weekday": 7,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-08": {
+          "weekday": 2,
+          "capacity": 24,
+          "reserved": 0,
+          "available": 24,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        }
+      }
+    },
+    {
+      "name": "closed",
+      "input": {
+        "horizonDays": 1,
+        "weeklyCapacityPoints": {
+          "2": 6
+        },
+        "overridesByDate": {
+          "2026-12-01": {
+            "capacityPoints": 25,
+            "isClosed": true
+          }
+        }
+      },
+      "normalized": {
+        "pickupTimeSlotsByWeekday": {},
+        "updatedAt": null,
+        "weeklyCapacityPoints": {
+          "2": 6
+        },
+        "deliveryWeekdays": {
+          "pickup": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "shalom": [
+            1,
+            6
+          ]
+        },
+        "pickupTimeSlots": [
+          "07:00 - 08:00",
+          "08:00 - 09:00",
+          "09:00 - 10:00",
+          "10:00 - 11:00",
+          "11:00 - 12:00",
+          "12:00 - 13:00",
+          "13:00 - 14:00",
+          "14:00 - 15:00",
+          "15:00 - 16:00",
+          "16:00 - 17:00",
+          "17:00 - 18:00"
+        ],
+        "reservedPointsByDate": {},
+        "overridesByDate": {
+          "2026-12-01": {
+            "capacityPoints": 25,
+            "isClosed": true
+          }
+        },
+        "horizonDays": 1,
+        "timezone": "America/Lima"
+      },
+      "days": {
+        "2026-11-30": {
+          "weekday": 1,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-01": {
+          "weekday": 2,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-02": {
+          "weekday": 3,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-03": {
+          "weekday": 4,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-04": {
+          "weekday": 5,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-05": {
+          "weekday": 6,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-06": {
+          "weekday": 7,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-08": {
+          "weekday": 2,
+          "capacity": 6,
+          "reserved": 0,
+          "available": 6,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        }
+      }
+    },
+    {
+      "name": "reserved",
+      "input": {
+        "horizonDays": 2,
+        "weeklyCapacityPoints": {
+          "2": 4,
+          "3": 2
+        },
+        "reservedPointsByDate": {
+          "2026-12-01": 4,
+          "2026-12-02": 9
+        }
+      },
+      "normalized": {
+        "pickupTimeSlotsByWeekday": {},
+        "updatedAt": null,
+        "weeklyCapacityPoints": {
+          "2": 4,
+          "3": 2
+        },
+        "deliveryWeekdays": {
+          "pickup": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "shalom": [
+            1,
+            6
+          ]
+        },
+        "pickupTimeSlots": [
+          "07:00 - 08:00",
+          "08:00 - 09:00",
+          "09:00 - 10:00",
+          "10:00 - 11:00",
+          "11:00 - 12:00",
+          "12:00 - 13:00",
+          "13:00 - 14:00",
+          "14:00 - 15:00",
+          "15:00 - 16:00",
+          "16:00 - 17:00",
+          "17:00 - 18:00"
+        ],
+        "reservedPointsByDate": {
+          "2026-12-01": 4,
+          "2026-12-02": 9
+        },
+        "overridesByDate": {},
+        "horizonDays": 2,
+        "timezone": "America/Lima"
+      },
+      "days": {
+        "2026-11-30": {
+          "weekday": 1,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-01": {
+          "weekday": 2,
+          "capacity": 4,
+          "reserved": 4,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-02": {
+          "weekday": 3,
+          "capacity": 2,
+          "reserved": 9,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-03": {
+          "weekday": 4,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-04": {
+          "weekday": 5,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-05": {
+          "weekday": 6,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-06": {
+          "weekday": 7,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        },
+        "2026-12-08": {
+          "weekday": 2,
+          "capacity": 4,
+          "reserved": 0,
+          "available": 4,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "07:00 - 08:00",
+            "08:00 - 09:00",
+            "09:00 - 10:00",
+            "10:00 - 11:00",
+            "11:00 - 12:00",
+            "12:00 - 13:00",
+            "13:00 - 14:00",
+            "14:00 - 15:00",
+            "15:00 - 16:00",
+            "16:00 - 17:00",
+            "17:00 - 18:00"
+          ]
+        }
+      }
+    },
+    {
+      "name": "normalization",
+      "input": {
+        "horizonDays": -4,
+        "timezone": " ",
+        "updatedAt": "invalid",
+        "weeklyCapacityPoints": {
+          "1": "13",
+          "2": 4.7,
+          "3": -1,
+          "8": 30,
+          "x": 1
+        },
+        "deliveryWeekdays": {
+          "pickup": [
+            6,
+            1,
+            1,
+            "3",
+            -1,
+            "x"
+          ],
+          "shalom": []
+        },
+        "pickupTimeSlots": [
+          " 18:00 - 19:00 ",
+          "09:00-10:00",
+          "09:00-10:00",
+          "8:00-09:00",
+          "24:00-25:00",
+          "05:66-08:00",
+          "06:15-08:81",
+          "07:00-07:00"
+        ],
+        "pickupTimeSlotsByWeekday": {
+          "2": [
+            "15:00 - 16:00",
+            "11:00-12:00",
+            "11:00-12:00",
+            "incorrecto"
+          ],
+          "3": [
+            "11:00-10:00"
+          ],
+          "4": null,
+          "8": [
+            "10:00-11:00"
+          ]
+        },
+        "reservedPointsByDate": {
+          "2026-12-02": "3",
+          "2026-12-03": -1,
+          "x": 8
+        },
+        "overridesByDate": {
+          "2026-12-01": {
+            "isClosed": true,
+            "reason": " Cierre de prueba "
+          },
+          "2026-12-02": {
+            "capacityPoints": 5,
+            "isClosed": false
+          },
+          "2026-12-03": {
+            "reason": " "
+          },
+          "2026-12-04": "incompatible",
+          "x": {
+            "isClosed": true
+          }
+        }
+      },
+      "normalized": {
+        "pickupTimeSlotsByWeekday": {
+          "2": [
+            "11:00-12:00",
+            "15:00 - 16:00"
+          ]
+        },
+        "updatedAt": null,
+        "weeklyCapacityPoints": {
+          "1": 13,
+          "2": 4,
+          "3": 0
+        },
+        "deliveryWeekdays": {
+          "pickup": [
+            1,
+            3,
+            6
+          ],
+          "shalom": [
+            1,
+            6
+          ]
+        },
+        "pickupTimeSlots": [
+          "18:00 - 19:00",
+          "09:00-10:00"
+        ],
+        "reservedPointsByDate": {
+          "2026-12-02": 3,
+          "2026-12-03": 0
+        },
+        "overridesByDate": {
+          "2026-12-01": {
+            "isClosed": true,
+            "reason": "Cierre de prueba"
+          },
+          "2026-12-02": {
+            "capacityPoints": 5,
+            "isClosed": false
+          },
+          "2026-12-03": {
+            "isClosed": false
+          }
+        },
+        "horizonDays": 1,
+        "timezone": "America/Lima"
+      },
+      "days": {
+        "2026-11-30": {
+          "weekday": 1,
+          "capacity": 13,
+          "reserved": 0,
+          "available": 13,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "18:00 - 19:00",
+            "09:00-10:00"
+          ]
+        },
+        "2026-12-01": {
+          "weekday": 2,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "11:00-12:00",
+            "15:00 - 16:00"
+          ]
+        },
+        "2026-12-02": {
+          "weekday": 3,
+          "capacity": 5,
+          "reserved": 3,
+          "available": 2,
+          "pickup": true,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "18:00 - 19:00",
+            "09:00-10:00"
+          ]
+        },
+        "2026-12-03": {
+          "weekday": 4,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "18:00 - 19:00",
+            "09:00-10:00"
+          ]
+        },
+        "2026-12-04": {
+          "weekday": 5,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "18:00 - 19:00",
+            "09:00-10:00"
+          ]
+        },
+        "2026-12-05": {
+          "weekday": 6,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": true,
+          "shalom": true,
+          "pickupTimeSlots": [
+            "18:00 - 19:00",
+            "09:00-10:00"
+          ]
+        },
+        "2026-12-06": {
+          "weekday": 7,
+          "capacity": 0,
+          "reserved": 0,
+          "available": 0,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "18:00 - 19:00",
+            "09:00-10:00"
+          ]
+        },
+        "2026-12-08": {
+          "weekday": 2,
+          "capacity": 4,
+          "reserved": 0,
+          "available": 4,
+          "pickup": false,
+          "shalom": false,
+          "pickupTimeSlots": [
+            "11:00-12:00",
+            "15:00 - 16:00"
+          ]
+        }
+      }
+    }
+  ],
+  "plans": [
+    {
+      "input": {
+        "name": "allocatesAcrossDays",
+        "snapshot": "baseline",
+        "requiredPoints": 39,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 39,
+        "scheduledPoints": 39,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-01",
+        "completionDate": "2026-12-05",
+        "requestedDate": null,
+        "allocations": [
+          {
+            "date": "2026-12-01",
+            "points": 24,
+            "capacityBeforeAllocation": 24
+          },
+          {
+            "date": "2026-12-02",
+            "points": 4,
+            "capacityBeforeAllocation": 4
+          },
+          {
+            "date": "2026-12-04",
+            "points": 8,
+            "capacityBeforeAllocation": 8
+          },
+          {
+            "date": "2026-12-05",
+            "points": 3,
+            "capacityBeforeAllocation": 8
+          }
+        ],
+        "message": "",
+        "isAvailable": true
+      }
+    },
+    {
+      "input": {
+        "name": "closureAndOverride",
+        "snapshot": "baseline",
+        "requiredPoints": 12,
+        "minimumLeadDays": 3,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 12,
+        "scheduledPoints": 12,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-04",
+        "completionDate": "2026-12-05",
+        "requestedDate": null,
+        "allocations": [
+          {
+            "date": "2026-12-04",
+            "points": 8,
+            "capacityBeforeAllocation": 8
+          },
+          {
+            "date": "2026-12-05",
+            "points": 4,
+            "capacityBeforeAllocation": 8
+          }
+        ],
+        "message": "",
+        "isAvailable": true
+      }
+    },
+    {
+      "input": {
+        "name": "notEnoughByDate",
+        "snapshot": "baseline",
+        "requiredPoints": 30,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z",
+        "desiredDate": "2026-12-02"
+      },
+      "expected": {
+        "status": "noCapacity",
+        "requiredPoints": 30,
+        "scheduledPoints": 28,
+        "unscheduledPoints": 2,
+        "notBefore": "2026-12-01",
+        "completionDate": null,
+        "requestedDate": "2026-12-02",
+        "allocations": [
+          {
+            "date": "2026-12-01",
+            "points": 24,
+            "capacityBeforeAllocation": 24
+          },
+          {
+            "date": "2026-12-02",
+            "points": 4,
+            "capacityBeforeAllocation": 4
+          }
+        ],
+        "message": "La carga disponible no alcanza para terminar en la fecha elegida.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "beforeLeadTime",
+        "snapshot": "baseline",
+        "requiredPoints": 1,
+        "minimumLeadDays": 2,
+        "now": "2026-12-01T15:00:00Z",
+        "desiredDate": "2026-12-02"
+      },
+      "expected": {
+        "status": "invalidRequest",
+        "requiredPoints": 1,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 1,
+        "notBefore": "2026-12-03",
+        "completionDate": null,
+        "requestedDate": "2026-12-02",
+        "allocations": [],
+        "message": "La fecha está antes del tiempo mínimo de preparación.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "outsideWindow",
+        "snapshot": "baseline",
+        "requiredPoints": 1,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z",
+        "desiredDate": "2027-01-16"
+      },
+      "expected": {
+        "status": "outsideBookingWindow",
+        "requiredPoints": 1,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 1,
+        "notBefore": "2026-12-01",
+        "completionDate": null,
+        "requestedDate": "2027-01-16",
+        "allocations": [],
+        "message": "La fecha está fuera de la ventana de reservas.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "endsAtWindow",
+        "snapshot": "baseline",
+        "requiredPoints": 1,
+        "minimumLeadDays": 45,
+        "now": "2026-12-01T15:00:00Z",
+        "desiredDate": "2027-01-15"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 1,
+        "scheduledPoints": 1,
+        "unscheduledPoints": 0,
+        "notBefore": "2027-01-15",
+        "completionDate": "2027-01-15",
+        "requestedDate": "2027-01-15",
+        "allocations": [
+          {
+            "date": "2027-01-15",
+            "points": 1,
+            "capacityBeforeAllocation": 24
+          }
+        ],
+        "message": "",
+        "isAvailable": true
+      }
+    },
+    {
+      "input": {
+        "name": "desiredAfterCompletion",
+        "snapshot": "baseline",
+        "requiredPoints": 1,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z",
+        "desiredDate": "2026-12-03"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 1,
+        "scheduledPoints": 1,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-01",
+        "completionDate": "2026-12-01",
+        "requestedDate": "2026-12-03",
+        "allocations": [
+          {
+            "date": "2026-12-01",
+            "points": 1,
+            "capacityBeforeAllocation": 24
+          }
+        ],
+        "message": "",
+        "isAvailable": true
+      }
+    },
+    {
+      "input": {
+        "name": "negativeValues",
+        "snapshot": "baseline",
+        "requiredPoints": -12,
+        "minimumLeadDays": -1,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 0,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-01",
+        "completionDate": "2026-12-01",
+        "requestedDate": null,
+        "allocations": [],
+        "message": "",
+        "isAvailable": true
+      }
+    },
+    {
+      "input": {
+        "name": "zeroPointsStillNeedsOpenDay",
+        "snapshot": "closed",
+        "requiredPoints": 0,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "noCapacity",
+        "requiredPoints": 0,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-01",
+        "completionDate": null,
+        "requestedDate": null,
+        "allocations": [],
+        "message": "No hay un día de atención disponible en ese rango.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "zeroPointsWithReservations",
+        "snapshot": "reserved",
+        "requiredPoints": 0,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 0,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-01",
+        "completionDate": "2026-12-01",
+        "requestedDate": null,
+        "allocations": [],
+        "message": "",
+        "isAvailable": true
+      }
+    },
+    {
+      "input": {
+        "name": "zeroPointsNoOpenDay",
+        "snapshot": "closed",
+        "requiredPoints": 0,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z",
+        "desiredDate": "2026-12-02"
+      },
+      "expected": {
+        "status": "noCapacity",
+        "requiredPoints": 0,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-01",
+        "completionDate": null,
+        "requestedDate": "2026-12-02",
+        "allocations": [],
+        "message": "No hay un día de atención disponible en ese rango.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "noCapacityInWindow",
+        "snapshot": "reserved",
+        "requiredPoints": 1,
+        "minimumLeadDays": 0,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "noCapacity",
+        "requiredPoints": 1,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 1,
+        "notBefore": "2026-12-01",
+        "completionDate": null,
+        "requestedDate": null,
+        "allocations": [],
+        "message": "No hay capacidad suficiente dentro de la ventana publicada.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "zeroPointsAfterHorizon",
+        "snapshot": "baseline",
+        "requiredPoints": 0,
+        "minimumLeadDays": 46,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "noCapacity",
+        "requiredPoints": 0,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 0,
+        "notBefore": "2027-01-16",
+        "completionDate": null,
+        "requestedDate": null,
+        "allocations": [],
+        "message": "No hay un día de atención disponible en ese rango.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "positivePointsAfterHorizon",
+        "snapshot": "baseline",
+        "requiredPoints": 1,
+        "minimumLeadDays": 46,
+        "now": "2026-12-01T15:00:00Z"
+      },
+      "expected": {
+        "status": "noCapacity",
+        "requiredPoints": 1,
+        "scheduledPoints": 0,
+        "unscheduledPoints": 1,
+        "notBefore": "2027-01-16",
+        "completionDate": null,
+        "requestedDate": null,
+        "allocations": [],
+        "message": "No hay capacidad suficiente dentro de la ventana publicada.",
+        "isAvailable": false
+      }
+    },
+    {
+      "input": {
+        "name": "stillPreviousDayInLima",
+        "snapshot": "fallback",
+        "requiredPoints": 1,
+        "minimumLeadDays": 1,
+        "now": "2026-12-01T04:59:00Z"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 1,
+        "scheduledPoints": 1,
+        "unscheduledPoints": 0,
+        "notBefore": "2026-12-01",
+        "completionDate": "2026-12-01",
+        "requestedDate": null,
+        "allocations": [
+          {
+            "date": "2026-12-01",
+            "points": 1,
+            "capacityBeforeAllocation": 24
+          }
+        ],
+        "message": "",
+        "isAvailable": true
+      }
+    },
+    {
+      "input": {
+        "name": "crossesLeapDay",
+        "snapshot": "fallback",
+        "requiredPoints": 50,
+        "minimumLeadDays": 1,
+        "now": "2028-02-28T15:00:00Z"
+      },
+      "expected": {
+        "status": "available",
+        "requiredPoints": 50,
+        "scheduledPoints": 50,
+        "unscheduledPoints": 0,
+        "notBefore": "2028-02-29",
+        "completionDate": "2028-03-02",
+        "requestedDate": null,
+        "allocations": [
+          {
+            "date": "2028-02-29",
+            "points": 24,
+            "capacityBeforeAllocation": 24
+          },
+          {
+            "date": "2028-03-01",
+            "points": 24,
+            "capacityBeforeAllocation": 24
+          },
+          {
+            "date": "2028-03-02",
+            "points": 2,
+            "capacityBeforeAllocation": 24
+          }
+        ],
+        "message": "",
+        "isAvailable": true
+      }
+    }
+  ],
+  "clocks": [
+    {
+      "instant": "2026-12-01T04:59:59Z",
+      "expected": {
+        "date": "2026-11-30",
+        "minuteOfDay": 1439
+      }
+    },
+    {
+      "instant": "2026-12-01T05:00:00Z",
+      "expected": {
+        "date": "2026-12-01",
+        "minuteOfDay": 0
+      }
+    },
+    {
+      "instant": "2026-12-01T05:01:00Z",
+      "expected": {
+        "date": "2026-12-01",
+        "minuteOfDay": 1
+      }
+    },
+    {
+      "instant": "2026-12-01T15:17:56Z",
+      "expected": {
+        "date": "2026-12-01",
+        "minuteOfDay": 617
+      }
+    },
+    {
+      "instant": "2027-01-01T00:00:00Z",
+      "expected": {
+        "date": "2026-12-31",
+        "minuteOfDay": 1140
+      }
+    },
+    {
+      "instant": "2028-03-01T04:30:00Z",
+      "expected": {
+        "date": "2028-02-29",
+        "minuteOfDay": 1410
+      }
+    },
+    {
+      "instant": "2028-03-01T05:00:00Z",
+      "expected": {
+        "date": "2028-03-01",
+        "minuteOfDay": 0
+      }
+    }
+  ]
+}

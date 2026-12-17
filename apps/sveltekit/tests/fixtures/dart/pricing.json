@@ -1,0 +1,1195 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "products": [
+    {
+      "id": "limpiapipas-premium-8mm",
+      "name": "LIMPIAPIPAS PREMIUM 8 MM",
+      "sku": "XS",
+      "unitLabel": "PAQUETE",
+      "basePriceCents": 500,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [
+        {
+          "minQuantity": 12,
+          "unitPriceCents": 450,
+          "label": "DESDE 12"
+        },
+        {
+          "minQuantity": 100,
+          "unitPriceCents": 430,
+          "label": "DESDE 100"
+        },
+        {
+          "minQuantity": 200,
+          "unitPriceCents": 400,
+          "label": "DESDE 200"
+        }
+      ],
+      "variants": [
+        {
+          "id": "verde-militar",
+          "name": "VERDE MILITAR",
+          "sku": "XS-1",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "rosado-bebe",
+          "name": "ROSADO BEBÉ",
+          "sku": "XS-13",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "azul-electrico",
+          "name": "AZUL ELÉCTRICO",
+          "sku": "XS-28",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "rojo",
+          "name": "ROJO",
+          "sku": "XS-18",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "negro",
+          "name": "NEGRO",
+          "sku": "XS-20",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "blanco",
+          "name": "BLANCO",
+          "sku": "XS-21",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "marron",
+          "name": "MARRÓN",
+          "sku": "XS-43",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "out_of_stock",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "coronitas-decorativas",
+      "name": "CORONITA 3 CM · DORADO",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 400,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [
+        {
+          "minQuantity": 6,
+          "unitPriceCents": 300,
+          "label": "MEDIA DOCENA"
+        },
+        {
+          "minQuantity": 12,
+          "unitPriceCents": 250,
+          "label": "DOCENA"
+        },
+        {
+          "minQuantity": 100,
+          "unitPriceCents": 200,
+          "label": "100 UNIDADES"
+        }
+      ],
+      "variants": [
+        {
+          "id": "catalogo-071",
+          "name": "CORONITA 3 CM · DORADO",
+          "sku": "CAT-071",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "tul-con-perlas",
+      "name": "TUL CON PERLAS",
+      "sku": null,
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 800,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [
+        {
+          "minQuantity": 6,
+          "unitPriceCents": 700,
+          "label": "MEDIA DOCENA"
+        },
+        {
+          "minQuantity": 12,
+          "unitPriceCents": 600,
+          "label": "DOCENA"
+        },
+        {
+          "minQuantity": 100,
+          "unitPriceCents": 500,
+          "label": "DESDE 100"
+        }
+      ],
+      "variants": [
+        {
+          "id": "catalogo-077",
+          "name": "BLANCO",
+          "sku": "CAT-077",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-078",
+          "name": "ROSA BEBÉ",
+          "sku": "CAT-078",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-079",
+          "name": "NEGRO",
+          "sku": "CAT-079",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-080",
+          "name": "LILA",
+          "sku": "CAT-080",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "papel-leche-cortado",
+      "name": "PAPEL LECHE CORTADO",
+      "sku": null,
+      "unitLabel": "PAQUETE",
+      "basePriceCents": 700,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [
+        {
+          "minQuantity": 3,
+          "unitPriceCents": 650,
+          "label": "DESDE 3"
+        }
+      ],
+      "variants": [
+        {
+          "id": "catalogo-087",
+          "name": "BLANCO",
+          "sku": "CAT-087",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-088",
+          "name": "ROJO",
+          "sku": "CAT-088",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-089",
+          "name": "ROSA BEBÉ",
+          "sku": "CAT-089",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-090",
+          "name": "NEGRO",
+          "sku": "CAT-090",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "frases-en-vinil",
+      "name": "FRASES EN VINIL",
+      "sku": null,
+      "unitLabel": "PLANCHA",
+      "basePriceCents": 600,
+      "productionPoints": 0,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [
+        {
+          "minQuantity": 3,
+          "unitPriceCents": 550,
+          "label": "DESDE 3"
+        },
+        {
+          "minQuantity": 12,
+          "unitPriceCents": 500,
+          "label": "DOCENA"
+        },
+        {
+          "minQuantity": 100,
+          "unitPriceCents": 450,
+          "label": "DESDE 100"
+        }
+      ],
+      "variants": [
+        {
+          "id": "catalogo-157",
+          "name": "QUINCEAÑERA Y 15 AÑOS",
+          "sku": "CAT-157",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-158",
+          "name": "FRASES PARA MAMÁ",
+          "sku": "CAT-158",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-159",
+          "name": "AMOR Y NOVIAZGO",
+          "sku": "CAT-159",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "catalogo-160",
+          "name": "NOVIA, REINA Y PRINCESA",
+          "sku": "CAT-160",
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "ramo-clasico-6-rosas",
+      "name": "RAMO CLÁSICO DE 6 ROSAS",
+      "sku": null,
+      "unitLabel": "RAMO",
+      "basePriceCents": 4500,
+      "productionPoints": 3,
+      "isActive": false,
+      "stock": null,
+      "stockStatus": "made_to_order",
+      "priceTiers": [],
+      "variants": [
+        {
+          "id": "rojo",
+          "name": "ROJO CLÁSICO",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "rosado",
+          "name": "ROSADO SUAVE",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "personalizado",
+          "name": "COLOR PERSONALIZADO",
+          "sku": null,
+          "priceOverrideCents": null,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        }
+      ]
+    },
+    {
+      "id": "familia-qa",
+      "name": "FAMILIA QA",
+      "sku": "QA-TEST",
+      "unitLabel": "UNIDAD",
+      "basePriceCents": 333,
+      "productionPoints": 2,
+      "isActive": true,
+      "stock": null,
+      "stockStatus": "check_availability",
+      "priceTiers": [
+        {
+          "minQuantity": 3,
+          "unitPriceCents": 215,
+          "label": "TRÍO"
+        }
+      ],
+      "variants": [
+        {
+          "id": "regular",
+          "name": "COMÚN",
+          "sku": null,
+          "priceOverrideCents": 299,
+          "productionPoints": null,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": []
+        },
+        {
+          "id": "especial",
+          "name": "ESPECIAL",
+          "sku": "ESP",
+          "priceOverrideCents": 413,
+          "productionPoints": 0,
+          "isActive": true,
+          "stock": null,
+          "stockStatus": "check_availability",
+          "priceTiers": [
+            {
+              "minQuantity": 3,
+              "unitPriceCents": 309,
+              "label": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": -1,
+      "unitPriceCents": 500
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 1,
+      "unitPriceCents": 500
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 11,
+      "unitPriceCents": 500
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 12,
+      "unitPriceCents": 450
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 99,
+      "unitPriceCents": 450
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 100,
+      "unitPriceCents": 430
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 199,
+      "unitPriceCents": 430
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 200,
+      "unitPriceCents": 400
+    },
+    {
+      "productId": "limpiapipas-premium-8mm",
+      "variantId": "rosado-bebe",
+      "quantity": 500,
+      "unitPriceCents": 400
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": "regular",
+      "quantity": 0,
+      "unitPriceCents": 299
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": "regular",
+      "quantity": 2,
+      "unitPriceCents": 299
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": "regular",
+      "quantity": 3,
+      "unitPriceCents": 215
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": "especial",
+      "quantity": 0,
+      "unitPriceCents": 413
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": "especial",
+      "quantity": 2,
+      "unitPriceCents": 413
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": "especial",
+      "quantity": 3,
+      "unitPriceCents": 309
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": null,
+      "quantity": 0,
+      "unitPriceCents": 333
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": null,
+      "quantity": 2,
+      "unitPriceCents": 333
+    },
+    {
+      "productId": "familia-qa",
+      "variantId": null,
+      "quantity": 3,
+      "unitPriceCents": 215
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "carrito anónimo de la fase 0",
+      "input": [
+        {
+          "productId": "limpiapipas-premium-8mm",
+          "variantId": "rosado-bebe",
+          "quantity": 8,
+          "customization": ""
+        },
+        {
+          "productId": "limpiapipas-premium-8mm",
+          "variantId": "verde-militar",
+          "quantity": 4,
+          "customization": ""
+        },
+        {
+          "productId": "tul-con-perlas",
+          "variantId": "catalogo-078",
+          "quantity": 6,
+          "customization": "Prueba visual"
+        },
+        {
+          "productId": "coronitas-decorativas",
+          "variantId": "catalogo-071",
+          "quantity": 1,
+          "customization": ""
+        }
+      ],
+      "resolved": [
+        {
+          "line": {
+            "productId": "limpiapipas-premium-8mm",
+            "variantId": "rosado-bebe",
+            "quantity": 8,
+            "customization": ""
+          },
+          "productId": "limpiapipas-premium-8mm",
+          "variantId": "rosado-bebe",
+          "tierQuantity": 12,
+          "unitPriceCents": 450,
+          "totalCents": 3600,
+          "displayName": "LIMPIAPIPAS PREMIUM 8 MM · ROSADO BEBÉ",
+          "code": "XS-13",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": "DESDE 12",
+          "priceTierLabel": "DESDE 12"
+        },
+        {
+          "line": {
+            "productId": "limpiapipas-premium-8mm",
+            "variantId": "verde-militar",
+            "quantity": 4,
+            "customization": ""
+          },
+          "productId": "limpiapipas-premium-8mm",
+          "variantId": "verde-militar",
+          "tierQuantity": 12,
+          "unitPriceCents": 450,
+          "totalCents": 1800,
+          "displayName": "LIMPIAPIPAS PREMIUM 8 MM · VERDE MILITAR",
+          "code": "XS-1",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": "DESDE 12",
+          "priceTierLabel": "DESDE 12"
+        },
+        {
+          "line": {
+            "productId": "tul-con-perlas",
+            "variantId": "catalogo-078",
+            "quantity": 6,
+            "customization": "Prueba visual"
+          },
+          "productId": "tul-con-perlas",
+          "variantId": "catalogo-078",
+          "tierQuantity": 6,
+          "unitPriceCents": 700,
+          "totalCents": 4200,
+          "displayName": "TUL CON PERLAS · ROSA BEBÉ",
+          "code": "CAT-078",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": "MEDIA DOCENA",
+          "priceTierLabel": "MEDIA DOCENA"
+        },
+        {
+          "line": {
+            "productId": "coronitas-decorativas",
+            "variantId": "catalogo-071",
+            "quantity": 1,
+            "customization": ""
+          },
+          "productId": "coronitas-decorativas",
+          "variantId": "catalogo-071",
+          "tierQuantity": 1,
+          "unitPriceCents": 400,
+          "totalCents": 400,
+          "displayName": "CORONITA 3 CM · DORADO · CORONITA 3 CM · DORADO",
+          "code": "CAT-071",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": null,
+          "priceTierLabel": "Por UNIDAD"
+        }
+      ],
+      "groups": [
+        [
+          {
+            "line": {
+              "productId": "limpiapipas-premium-8mm",
+              "variantId": "rosado-bebe",
+              "quantity": 8,
+              "customization": ""
+            },
+            "productId": "limpiapipas-premium-8mm",
+            "variantId": "rosado-bebe",
+            "tierQuantity": 12,
+            "unitPriceCents": 450,
+            "totalCents": 3600,
+            "displayName": "LIMPIAPIPAS PREMIUM 8 MM · ROSADO BEBÉ",
+            "code": "XS-13",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": "DESDE 12",
+            "priceTierLabel": "DESDE 12"
+          },
+          {
+            "line": {
+              "productId": "limpiapipas-premium-8mm",
+              "variantId": "verde-militar",
+              "quantity": 4,
+              "customization": ""
+            },
+            "productId": "limpiapipas-premium-8mm",
+            "variantId": "verde-militar",
+            "tierQuantity": 12,
+            "unitPriceCents": 450,
+            "totalCents": 1800,
+            "displayName": "LIMPIAPIPAS PREMIUM 8 MM · VERDE MILITAR",
+            "code": "XS-1",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": "DESDE 12",
+            "priceTierLabel": "DESDE 12"
+          }
+        ],
+        [
+          {
+            "line": {
+              "productId": "tul-con-perlas",
+              "variantId": "catalogo-078",
+              "quantity": 6,
+              "customization": "Prueba visual"
+            },
+            "productId": "tul-con-perlas",
+            "variantId": "catalogo-078",
+            "tierQuantity": 6,
+            "unitPriceCents": 700,
+            "totalCents": 4200,
+            "displayName": "TUL CON PERLAS · ROSA BEBÉ",
+            "code": "CAT-078",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": "MEDIA DOCENA",
+            "priceTierLabel": "MEDIA DOCENA"
+          }
+        ],
+        [
+          {
+            "line": {
+              "productId": "coronitas-decorativas",
+              "variantId": "catalogo-071",
+              "quantity": 1,
+              "customization": ""
+            },
+            "productId": "coronitas-decorativas",
+            "variantId": "catalogo-071",
+            "tierQuantity": 1,
+            "unitPriceCents": 400,
+            "totalCents": 400,
+            "displayName": "CORONITA 3 CM · DORADO · CORONITA 3 CM · DORADO",
+            "code": "CAT-071",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": null,
+            "priceTierLabel": "Por UNIDAD"
+          }
+        ]
+      ],
+      "sharedPrices": [
+        true,
+        true,
+        true
+      ],
+      "amounts": {
+        "withoutDelivery": {
+          "subtotalCents": 10000,
+          "transportAndPackingCents": 0,
+          "totalCents": 10000
+        },
+        "pickup": {
+          "subtotalCents": 10000,
+          "transportAndPackingCents": 0,
+          "totalCents": 10000
+        },
+        "shalom": {
+          "subtotalCents": 10000,
+          "transportAndPackingCents": 500,
+          "totalCents": 10500
+        }
+      }
+    },
+    {
+      "name": "variantes comunes y especiales con personalización",
+      "input": [
+        {
+          "productId": "familia-qa",
+          "variantId": "regular",
+          "quantity": 2,
+          "customization": ""
+        },
+        {
+          "productId": "familia-qa",
+          "variantId": null,
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "familia-qa",
+          "variantId": "especial",
+          "quantity": 1,
+          "customization": "Rosa QA"
+        },
+        {
+          "productId": "no-existe",
+          "variantId": null,
+          "quantity": 1,
+          "customization": ""
+        },
+        {
+          "productId": "familia-qa",
+          "variantId": "especial",
+          "quantity": 2,
+          "customization": "Verde QA"
+        }
+      ],
+      "resolved": [
+        {
+          "line": {
+            "productId": "familia-qa",
+            "variantId": "regular",
+            "quantity": 2,
+            "customization": ""
+          },
+          "productId": "familia-qa",
+          "variantId": "regular",
+          "tierQuantity": 3,
+          "unitPriceCents": 215,
+          "totalCents": 430,
+          "displayName": "FAMILIA QA · COMÚN",
+          "code": "QA-TEST",
+          "productionPoints": 4,
+          "appliedPriceTierLabel": "TRÍO",
+          "priceTierLabel": "TRÍO"
+        },
+        {
+          "line": {
+            "productId": "familia-qa",
+            "variantId": null,
+            "quantity": 1,
+            "customization": ""
+          },
+          "productId": "familia-qa",
+          "variantId": null,
+          "tierQuantity": 3,
+          "unitPriceCents": 215,
+          "totalCents": 215,
+          "displayName": "FAMILIA QA",
+          "code": "QA-TEST",
+          "productionPoints": 2,
+          "appliedPriceTierLabel": "TRÍO",
+          "priceTierLabel": "TRÍO"
+        },
+        {
+          "line": {
+            "productId": "familia-qa",
+            "variantId": "especial",
+            "quantity": 1,
+            "customization": "Rosa QA"
+          },
+          "productId": "familia-qa",
+          "variantId": "especial",
+          "tierQuantity": 3,
+          "unitPriceCents": 309,
+          "totalCents": 309,
+          "displayName": "FAMILIA QA · ESPECIAL",
+          "code": "ESP",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": "Desde 3",
+          "priceTierLabel": "Desde 3"
+        },
+        {
+          "line": {
+            "productId": "familia-qa",
+            "variantId": "especial",
+            "quantity": 2,
+            "customization": "Verde QA"
+          },
+          "productId": "familia-qa",
+          "variantId": "especial",
+          "tierQuantity": 3,
+          "unitPriceCents": 309,
+          "totalCents": 618,
+          "displayName": "FAMILIA QA · ESPECIAL",
+          "code": "ESP",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": "Desde 3",
+          "priceTierLabel": "Desde 3"
+        }
+      ],
+      "groups": [
+        [
+          {
+            "line": {
+              "productId": "familia-qa",
+              "variantId": "regular",
+              "quantity": 2,
+              "customization": ""
+            },
+            "productId": "familia-qa",
+            "variantId": "regular",
+            "tierQuantity": 3,
+            "unitPriceCents": 215,
+            "totalCents": 430,
+            "displayName": "FAMILIA QA · COMÚN",
+            "code": "QA-TEST",
+            "productionPoints": 4,
+            "appliedPriceTierLabel": "TRÍO",
+            "priceTierLabel": "TRÍO"
+          },
+          {
+            "line": {
+              "productId": "familia-qa",
+              "variantId": null,
+              "quantity": 1,
+              "customization": ""
+            },
+            "productId": "familia-qa",
+            "variantId": null,
+            "tierQuantity": 3,
+            "unitPriceCents": 215,
+            "totalCents": 215,
+            "displayName": "FAMILIA QA",
+            "code": "QA-TEST",
+            "productionPoints": 2,
+            "appliedPriceTierLabel": "TRÍO",
+            "priceTierLabel": "TRÍO"
+          },
+          {
+            "line": {
+              "productId": "familia-qa",
+              "variantId": "especial",
+              "quantity": 1,
+              "customization": "Rosa QA"
+            },
+            "productId": "familia-qa",
+            "variantId": "especial",
+            "tierQuantity": 3,
+            "unitPriceCents": 309,
+            "totalCents": 309,
+            "displayName": "FAMILIA QA · ESPECIAL",
+            "code": "ESP",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": "Desde 3",
+            "priceTierLabel": "Desde 3"
+          },
+          {
+            "line": {
+              "productId": "familia-qa",
+              "variantId": "especial",
+              "quantity": 2,
+              "customization": "Verde QA"
+            },
+            "productId": "familia-qa",
+            "variantId": "especial",
+            "tierQuantity": 3,
+            "unitPriceCents": 309,
+            "totalCents": 618,
+            "displayName": "FAMILIA QA · ESPECIAL",
+            "code": "ESP",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": "Desde 3",
+            "priceTierLabel": "Desde 3"
+          }
+        ]
+      ],
+      "sharedPrices": [
+        false
+      ],
+      "amounts": {
+        "withoutDelivery": {
+          "subtotalCents": 1572,
+          "transportAndPackingCents": 0,
+          "totalCents": 1572
+        },
+        "pickup": {
+          "subtotalCents": 1572,
+          "transportAndPackingCents": 0,
+          "totalCents": 1572
+        },
+        "shalom": {
+          "subtotalCents": 1572,
+          "transportAndPackingCents": 500,
+          "totalCents": 2072
+        }
+      }
+    },
+    {
+      "name": "exactamente cien unidades para Shalom",
+      "input": [
+        {
+          "productId": "limpiapipas-premium-8mm",
+          "variantId": "rosado-bebe",
+          "quantity": 100,
+          "customization": ""
+        }
+      ],
+      "resolved": [
+        {
+          "line": {
+            "productId": "limpiapipas-premium-8mm",
+            "variantId": "rosado-bebe",
+            "quantity": 100,
+            "customization": ""
+          },
+          "productId": "limpiapipas-premium-8mm",
+          "variantId": "rosado-bebe",
+          "tierQuantity": 100,
+          "unitPriceCents": 430,
+          "totalCents": 43000,
+          "displayName": "LIMPIAPIPAS PREMIUM 8 MM · ROSADO BEBÉ",
+          "code": "XS-13",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": "DESDE 100",
+          "priceTierLabel": "DESDE 100"
+        }
+      ],
+      "groups": [
+        [
+          {
+            "line": {
+              "productId": "limpiapipas-premium-8mm",
+              "variantId": "rosado-bebe",
+              "quantity": 100,
+              "customization": ""
+            },
+            "productId": "limpiapipas-premium-8mm",
+            "variantId": "rosado-bebe",
+            "tierQuantity": 100,
+            "unitPriceCents": 430,
+            "totalCents": 43000,
+            "displayName": "LIMPIAPIPAS PREMIUM 8 MM · ROSADO BEBÉ",
+            "code": "XS-13",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": "DESDE 100",
+            "priceTierLabel": "DESDE 100"
+          }
+        ]
+      ],
+      "sharedPrices": [
+        true
+      ],
+      "amounts": {
+        "withoutDelivery": {
+          "subtotalCents": 43000,
+          "transportAndPackingCents": 0,
+          "totalCents": 43000
+        },
+        "pickup": {
+          "subtotalCents": 43000,
+          "transportAndPackingCents": 0,
+          "totalCents": 43000
+        },
+        "shalom": {
+          "subtotalCents": 43000,
+          "transportAndPackingCents": 700,
+          "totalCents": 43700
+        }
+      }
+    },
+    {
+      "name": "carrito vacío",
+      "input": [],
+      "resolved": [],
+      "groups": [],
+      "sharedPrices": [],
+      "amounts": {
+        "withoutDelivery": {
+          "subtotalCents": 0,
+          "transportAndPackingCents": 0,
+          "totalCents": 0
+        },
+        "pickup": {
+          "subtotalCents": 0,
+          "transportAndPackingCents": 0,
+          "totalCents": 0
+        },
+        "shalom": {
+          "subtotalCents": 0,
+          "transportAndPackingCents": 0,
+          "totalCents": 0
+        }
+      }
+    },
+    {
+      "name": "variante inexistente y cantidad histórica inválida",
+      "input": [
+        {
+          "productId": "familia-qa",
+          "variantId": "inexistente",
+          "quantity": 0,
+          "customization": ""
+        },
+        {
+          "productId": "familia-qa",
+          "variantId": "regular",
+          "quantity": 1,
+          "customization": ""
+        }
+      ],
+      "resolved": [
+        {
+          "line": {
+            "productId": "familia-qa",
+            "variantId": "inexistente",
+            "quantity": 0,
+            "customization": ""
+          },
+          "productId": "familia-qa",
+          "variantId": null,
+          "tierQuantity": 2,
+          "unitPriceCents": 333,
+          "totalCents": 333,
+          "displayName": "FAMILIA QA",
+          "code": "QA-TEST",
+          "productionPoints": 0,
+          "appliedPriceTierLabel": null,
+          "priceTierLabel": "Precio aplicado"
+        },
+        {
+          "line": {
+            "productId": "familia-qa",
+            "variantId": "regular",
+            "quantity": 1,
+            "customization": ""
+          },
+          "productId": "familia-qa",
+          "variantId": "regular",
+          "tierQuantity": 2,
+          "unitPriceCents": 299,
+          "totalCents": 299,
+          "displayName": "FAMILIA QA · COMÚN",
+          "code": "QA-TEST",
+          "productionPoints": 2,
+          "appliedPriceTierLabel": null,
+          "priceTierLabel": "Por UNIDAD"
+        }
+      ],
+      "groups": [
+        [
+          {
+            "line": {
+              "productId": "familia-qa",
+              "variantId": "inexistente",
+              "quantity": 0,
+              "customization": ""
+            },
+            "productId": "familia-qa",
+            "variantId": null,
+            "tierQuantity": 2,
+            "unitPriceCents": 333,
+            "totalCents": 333,
+            "displayName": "FAMILIA QA",
+            "code": "QA-TEST",
+            "productionPoints": 0,
+            "appliedPriceTierLabel": null,
+            "priceTierLabel": "Precio aplicado"
+          },
+          {
+            "line": {
+              "productId": "familia-qa",
+              "variantId": "regular",
+              "quantity": 1,
+              "customization": ""
+            },
+            "productId": "familia-qa",
+            "variantId": "regular",
+            "tierQuantity": 2,
+            "unitPriceCents": 299,
+            "totalCents": 299,
+            "displayName": "FAMILIA QA · COMÚN",
+            "code": "QA-TEST",
+            "productionPoints": 2,
+            "appliedPriceTierLabel": null,
+            "priceTierLabel": "Por UNIDAD"
+          }
+        ]
+      ],
+      "sharedPrices": [
+        false
+      ],
+      "amounts": {
+        "withoutDelivery": {
+          "subtotalCents": 632,
+          "transportAndPackingCents": 0,
+          "totalCents": 632
+        },
+        "pickup": {
+          "subtotalCents": 632,
+          "transportAndPackingCents": 0,
+          "totalCents": 632
+        },
+        "shalom": {
+          "subtotalCents": 632,
+          "transportAndPackingCents": 500,
+          "totalCents": 1132
+        }
+      }
+    }
+  ]
+}
