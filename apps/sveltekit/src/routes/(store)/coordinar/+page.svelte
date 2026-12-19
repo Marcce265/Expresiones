@@ -115,6 +115,7 @@
 	onMount(() => {
 		cartStore.start();
 		checkoutStore.start();
+		void catalogStore.refreshAvailabilityIfNeeded();
 		hydrate(checkoutStore.draft);
 		ready = true;
 		const timer = setInterval(() => (now = new Date()), 60_000);

@@ -1,4 +1,4 @@
-import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public';
+import { supabaseCheck, supabasePublishableKey, supabaseUrl } from '#lib/config/public.ts';
 import { cartStore } from '#lib/cart/store.svelte.ts';
 import { metrics } from '#lib/metrics/client.ts';
 import { clearQuoteActivity } from '#lib/metrics/quote-activity.ts';
@@ -44,7 +44,7 @@ class CheckoutStore {
 			termsAccepted: true,
 			privacyAccepted: true,
 			storage: this.#storage,
-			target: { url: PUBLIC_SUPABASE_URL, publishableKey: PUBLIC_SUPABASE_PUBLISHABLE_KEY },
+			target: supabaseCheck.ok ? { url: supabaseUrl, publishableKey: supabasePublishableKey } : null,
 		});
 	}
 

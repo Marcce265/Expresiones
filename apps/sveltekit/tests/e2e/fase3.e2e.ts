@@ -32,18 +32,6 @@ async function accept(page: Page): Promise<void> {
 	await page.getByLabel(/Política de Privacidad \(Ley/).check();
 }
 
-/** Intercepta `window.open` para leer la URL de WhatsApp sin abrir nada. */
-async function captureWhatsapp(page: Page): Promise<void> {
-	await page.addInitScript(() => {
-		(window as unknown as { __opened: string[] }).__opened = [];
-		window.open = (url?: string | URL) => {
-			(window as unknown as { __opened: string[] }).__opened.push(String(url));
-			return {} as Window;
-		};
-	});
-}
-const opened = (page: Page) => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
-
 for (const vp of viewports) {
 	test.describe(`fase 3 · ${vp.name} ${vp.width}x${vp.height}`, () => {
 		test.beforeEach(async ({ page }) => {
@@ -51,7 +39,6 @@ for (const vp of viewports) {
 		});
 
 		test('recojo: errores visibles, revisión y mensaje de WhatsApp', async ({ page, sent }) => {
-			await captureWhatsapp(page);
 			await addToCart(page, 2);
 			await page.goto('/carrito');
 			await page.getByTestId('continue-quote').click();
@@ -78,9 +65,10 @@ for (const vp of viewports) {
 			expect(message).toContain('Teléfono: 987 654 321');
 			expect(message).toContain('Recojo en Huancayo (gratis)');
 
+			// `window.open` real (sin stub): debe abrirse la pestaña y no mostrarse el aviso de error.
+			const popupPromise = page.waitForEvent('popup');
 			await page.getByTestId('send-whatsapp').click();
-			await expect.poll(async () => (await opened(page)).length).toBe(1);
-			const url = (await opened(page))[0]!;
+			const url = (await popupPromise).url();
 			expect(url).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
 			expect(decodeURIComponent(url.split('?text=')[1]!)).toContain('Resumen de cotización - COT-');
 
@@ -92,10 +80,10 @@ for (const vp of viewports) {
 				expect.arrayContaining(['record_commerce_event', 'record_product_popularity'])
 			);
 			expect(sent.some((write) => JSON.stringify(write.body).includes('quote_sent'))).toBe(true);
+			await expect(page.getByText('No pudimos abrir WhatsApp')).toHaveCount(0);
 		});
 
 		test('Shalom: agencia manual, transporte S/ 5 y mensaje con la agencia', async ({ page }) => {
-			await captureWhatsapp(page);
 			await addToCart(page, 1);
 			await page.goto('/coordinar');
 			await page.getByTestId('delivery-shalom').click();
@@ -116,8 +104,10 @@ for (const vp of viewports) {
 			await expect(page.getByTestId('review-transport')).toHaveText('S/ 5.00');
 			await expect(page.getByTestId('review-total')).toHaveText('S/ 10.00');
 			expect(await page.getByTestId('review-message').innerText()).toContain('Shalom');
+			const popupPromise = page.waitForEvent('popup');
 			await page.getByTestId('send-whatsapp').click();
-			await expect.poll(async () => (await opened(page)).length).toBe(1);
+			expect((await popupPromise).url()).toMatch(/^https:\/\/wa\.me\//);
+			await expect(page.getByText('No pudimos abrir WhatsApp')).toHaveCount(0);
 		});
 
 		test('ayuda y los cinco legales cargan', async ({ page }) => {

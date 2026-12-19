@@ -2,6 +2,7 @@ import { adaptSnapshot } from '#lib/catalog/adapter.ts';
 import type { StorefrontCatalog, StorefrontSnapshot } from '#lib/catalog/types.ts';
 import type { AdminRaw } from './types.ts';
 import type { SavePayload } from './form.ts';
+import { humanError, technicalDetail } from './errors.ts';
 
 /** Subconjunto de `SupabaseClient` que usa el panel (permite simularlo en pruebas). */
 export interface DbError {
@@ -57,7 +58,9 @@ export function adminCatalog(raw: AdminRaw, supabaseUrl: string): StorefrontCata
 export class AdminSaveError extends Error {
 	constructor(
 		message: string,
-		readonly kind: 'conflict' | 'duplicate' | 'forbidden' | 'other'
+		readonly kind: 'conflict' | 'duplicate' | 'forbidden' | 'other',
+		/** Texto técnico para soporte (código y mensaje original); no se muestra de entrada. */
+		readonly detail: string = ''
 	) {
 		super(message);
 	}
@@ -80,15 +83,54 @@ export interface SaveResult {
 }
 
 /** Guarda un producto completo con una sola llamada atómica. */
-export async function saveFamily(db: AdminDb, payload: SavePayload): Promise<SaveResult | null> {
-	const { data, error } = await db.rpc('admin_save_catalog_family', { payload });
+/** Bloqueos transitorios de PostgreSQL: interbloqueo y bloqueo no disponible (`_transientSaveCodes`, sin 40001). */
+export const transientSaveCodes: readonly string[] = ['40P01', '55P03'];
+
+/**
+ * Espera `promise` hasta `ms` o hasta que `signal` se cancele (botón «Dejar de esperar»).
+ * No detiene la petición ya enviada: solo devuelve el control a la pantalla con un error `AbortError`/`TimeoutError`.
+ */
+export function withTimeout<T>(promise: PromiseLike<T>, ms: number, signal?: AbortSignal): Promise<T> {
+	return new Promise<T>((resolve, reject) => {
+		const fail = (name: string, message: string) => reject(Object.assign(new Error(message), { name }));
+		const timer = setTimeout(() => fail('TimeoutError', 'timed out'), ms);
+		const onAbort = () => fail('AbortError', 'aborted');
+		if (signal?.aborted) onAbort();
+		signal?.addEventListener('abort', onAbort, { once: true });
+		const done = () => {
+			clearTimeout(timer);
+			signal?.removeEventListener('abort', onAbort);
+		};
+		Promise.resolve(promise).then(
+			(value) => (done(), resolve(value)),
+			(caught) => (done(), reject(caught))
+		);
+	});
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** `_retryTransientSave`: hasta 3 intentos, con 120 ms y 240 ms de espera; un guardado normal es una sola llamada. */
+export async function saveFamily(
+	db: AdminDb,
+	payload: SavePayload,
+	sleep: (ms: number) => Promise<void> = wait
+): Promise<SaveResult | null> {
+	let attempt = 0;
+	let result = await db.rpc('admin_save_catalog_family', { payload });
+	while (result.error && attempt < 2 && transientSaveCodes.includes(result.error.code ?? '')) {
+		await sleep(120 << attempt);
+		attempt += 1;
+		result = await db.rpc('admin_save_catalog_family', { payload });
+	}
+	const { data, error } = result;
 	if (error) {
-		if (error.code === '40001') throw new AdminSaveError(conflictMessage, 'conflict');
+		if (error.code === '40001') throw new AdminSaveError(conflictMessage, 'conflict', technicalDetail(error));
 		if (error.code === '23505') {
-			throw new AdminSaveError(duplicateMessage(error, String(payload.id ?? ''), payload.isNew === true), 'duplicate');
+			throw new AdminSaveError(duplicateMessage(error, String(payload.id ?? ''), payload.isNew === true), 'duplicate', technicalDetail(error));
 		}
-		if (error.code === '42501') throw new AdminSaveError(error.message, 'forbidden');
-		throw new AdminSaveError(error.message, 'other');
+		if (error.code === '42501') throw new AdminSaveError(humanError(error, 'guardar el producto'), 'forbidden', technicalDetail(error));
+		throw new AdminSaveError(humanError(error, 'guardar el producto'), 'other', technicalDetail(error));
 	}
 	const first = Array.isArray(data) ? data[0] : data;
 	return (first ?? null) as SaveResult | null;
@@ -96,7 +138,7 @@ export async function saveFamily(db: AdminDb, payload: SavePayload): Promise<Sav
 
 export async function deleteFamily(db: AdminDb, slug: string): Promise<void> {
 	const { error } = await db.rpc('admin_delete_catalog_family', { family_slug: slug });
-	if (error) throw new Error(error.message);
+	if (error) throw new AdminSaveError(humanError(error, 'eliminar el producto'), 'other', technicalDetail(error));
 }
 
 export async function reorderFamilies(db: AdminDb, slugs: readonly string[]): Promise<void> {

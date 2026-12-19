@@ -1,7 +1,6 @@
 import type { CatalogProduct } from '#lib/catalog/types.ts';
+import type { IconName } from '#lib/icons/paths.ts';
 import type { ModuleKey } from './types.ts';
-
-export type AdminTarget = 'cart' | 'hero' | 'settings' | 'analytics' | 'audit' | 'catalog';
 
 /** `_normalizeSearch`: minúsculas sin acentos. */
 export function normalizeSearch(value: string): string {
@@ -16,30 +15,11 @@ export function normalizeSearch(value: string): string {
 		.replace(/ñ/g, 'n');
 }
 
-const has = (query: string, words: string[]) => words.some((word) => query.includes(word));
-
-/** `_runAdminSearch`: a dónde lleva una búsqueda del inicio. */
-export function routeAdminSearch(raw: string): { target: AdminTarget; module?: ModuleKey; query?: string } | null {
-	const query = normalizeSearch(raw);
-	if (query === '') return null;
-	if (has(query, ['fecha', 'calendario', 'capacidad', 'dia', 'shalom', 'recojo'])) return { target: 'cart' };
-	if (query.includes('portada')) return { target: 'hero' };
-	if (has(query, ['texto', 'titulo', 'descripcion', 'whatsapp', 'privacidad', 'contenido'])) return { target: 'settings' };
-	if (has(query, ['actividad', 'consulta', 'busqueda', 'estadistica'])) return { target: 'analytics' };
-	if (has(query, ['historial', 'auditoria', 'registro administrativo'])) return { target: 'audit' };
-	// Compras y pagos no existen en la web: el índice 3 del original cae en Auditoría.
-	if (has(query, ['compra', 'venta', 'pago'])) return { target: 'audit' };
-	if (has(query, ['carrito', 'formulario', 'entrega', 'ubicacion', 'mapa'])) return { target: 'cart' };
-	const lower = raw.trim().toLowerCase();
-	const module: ModuleKey = lower.includes('corona') ? 'crowns' : lower.includes('papel') || lower.includes('corean') ? 'korean_paper' : 'materials';
-	return { target: 'catalog', module, query: lower };
-}
-
 /** Texto en el que busca el catálogo del administrador. */
 export function productHaystack(product: CatalogProduct): string {
-	return [product.name, product.sku ?? '', product.description, ...product.variants.map((variant) => variant.name), ...product.variants.map((variant) => variant.sku ?? '')]
-		.join(' ')
-		.toLowerCase();
+	const text = [product.name, product.sku ?? '', product.description, ...product.variants.map((variant) => variant.name), ...product.variants.map((variant) => variant.sku ?? '')]
+		.join(' ');
+	return normalizeSearch(text);
 }
 
 /** `_countModuleProducts`. */
@@ -53,4 +33,17 @@ export function countModuleProducts(count: number, module: ModuleKey): string {
 					? count === 1 ? 'corona' : 'coronas'
 					: count === 1 ? 'producto' : 'productos';
 	return `${count} ${term}`;
+}
+
+export type BadgeTone = 'muted' | 'error' | 'warn' | 'neutral' | 'rose';
+
+/** Chips de estado de la tarjeta (máximo 2, por prioridad). «A consultar» solo si el precio está marcado como por revisar. */
+export function productBadges(item: CatalogProduct): { label: string; tone: BadgeTone; icon: IconName }[] {
+	const list: { label: string; tone: BadgeTone; icon: IconName }[] = [];
+	if (!item.isActive) list.push({ label: 'Oculto', tone: 'muted', icon: 'visibility_off_outlined' });
+	if (item.stockStatus === 'out_of_stock') list.push({ label: 'Agotado', tone: 'error', icon: 'block_rounded' });
+	if (item.stockStatus === 'low_stock') list.push({ label: 'Pocas unidades', tone: 'warn', icon: 'error_outline_rounded' });
+	if (item.priceIsReference) list.push({ label: 'A consultar', tone: 'neutral', icon: 'help_outline_rounded' });
+	if (item.isFeatured) list.push({ label: 'Destacado', tone: 'rose', icon: 'favorite_rounded' });
+	return list.slice(0, 2);
 }

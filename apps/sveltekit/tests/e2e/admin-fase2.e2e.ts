@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { expect, test } from './fixtures';
-import { mockSupabase, signIn, webpSize } from './admin-mock';
+import { accountAction, mockSupabase, navigateAdmin, openCover, signIn, webpSize } from './admin-mock';
 
 const viewports = [
 	{ name: '390x844', width: 390, height: 844 },
@@ -38,84 +38,108 @@ function solidPng(width: number, height: number): Buffer {
 	return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const open = async (page: import('@playwright/test').Page, name: 'Carrito' | 'Auditoría') => {
-	await page.getByRole('button', { name, exact: true }).last().click();
-};
+const open = (page: import('@playwright/test').Page, name: 'Entrega y formulario' | 'Auditoría') => navigateAdmin(page, name);
 
 for (const viewport of viewports) {
 	test.describe(`panel · fase 2 · ${viewport.name}`, () => {
 		test.use({ viewport: { width: viewport.width, height: viewport.height }, timezoneId: 'America/Lima' });
 
-		test('inicio: los atajos y accesos rápidos llevan a su destino', async ({ page }) => {
+		test('menú: dock con Catálogo y Entregas a la vista y menú rápido (Portada, Actividad, Salir)', async ({ page }) => {
 			await mockSupabase(page);
 			await signIn(page);
-			await expect(page.getByTestId('admin-home')).toBeVisible();
-			await page.getByRole('button', { name: 'Configurar fechas' }).click();
-			await expect(page.getByTestId('admin-cart')).toBeVisible();
-			await page.getByRole('button', { name: 'Inicio', exact: true }).last().click();
-			await page.getByRole('button', { name: 'Formulario del carrito' }).click();
-			await expect(page.getByTestId('admin-cart')).toBeVisible();
-			await page.getByRole('button', { name: 'Inicio', exact: true }).last().click();
-			await page.getByRole('button', { name: 'Buscar producto' }).click();
 			await expect(page.getByTestId('admin-count')).toBeVisible();
-			await page.getByRole('button', { name: 'Inicio', exact: true }).last().click();
-			await page.getByRole('button', { name: /^Contenido de la web\. / }).click();
-			await expect(page.getByTestId('admin-content')).toBeVisible();
-			await page.getByRole('button', { name: 'Atrás' }).click();
-			await page.getByRole('button', { name: /^Actividad\. / }).click();
-			await expect(page.getByTestId('admin-analytics')).toBeVisible();
-			await page.getByRole('button', { name: 'Atrás' }).click();
-			await page.getByRole('button', { name: /^Carrito y entrega\. / }).click();
-			await expect(page.getByTestId('admin-cart')).toBeVisible();
-			await page.getByRole('button', { name: 'Inicio', exact: true }).last().click();
-			await page.getByRole('button', { name: /^Catálogo\. / }).click();
+			const bar = page.getByTestId('admin-nav');
+			await expect(bar.getByRole('button', { name: 'Catálogo', exact: true })).toHaveAttribute('aria-current', 'page');
+			await expect(bar.getByRole('button', { name: 'Entregas', exact: true })).toBeVisible();
+			for (const name of ['Inicio', 'Contenido de la web', 'Actividad', 'Auditoría', 'Más opciones']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+			const trigger = page.locator('.menu-button');
+			await trigger.click();
+			const menu = page.getByTestId('admin-menu');
+			await expect(menu.getByRole('button')).toHaveText([/Portada/, /Actividad/, /Salir/]);
+			const box = (await menu.boundingBox())!;
+			expect(box.width).toBeLessThanOrEqual(320);
+			expect(box.height).toBeLessThan(viewport.height * 0.65);
+			expect(box.y).toBeGreaterThanOrEqual(0);
+			// Tocar fuera cierra; con Escape el foco vuelve al botón.
+			await page.mouse.click(5, 5);
+			await expect(menu).toBeHidden();
+			await trigger.click();
+			await expect(menu).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+			await expect(trigger).toBeFocused();
+			await navigateAdmin(page, 'Actividad');
+			await expect(page.getByTestId('admin-activity')).toBeVisible();
+			await trigger.click();
+			await page.getByTestId('admin-menu').getByRole('button', { name: 'Salir', exact: true }).click();
 			await expect(page.getByTestId('admin-count')).toBeVisible();
+			await expect(bar.getByRole('button', { name: 'Catálogo', exact: true })).toHaveAttribute('aria-current', 'page');
 		});
 
 		test('portada: editar texto, subir imagen WebP 2000 px a site/home/ y guardar', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: 'Cambiar portada', exact: true }).click();
-			const dialog = page.getByTestId('hero-editor');
-			await expect(dialog).toBeVisible();
+			await openCover(page);
+			const cover = page.getByTestId('admin-cover');
+			await expect(cover).toBeVisible();
 			await expect(page.getByTestId('hero-title')).toHaveValue('Encuentra lo que necesitas');
 			await page.getByTestId('hero-title').fill('');
-			await page.getByTestId('hero-save').click();
-			await expect(dialog.getByRole('alert')).toHaveText('Completa el título y las descripciones.');
+			await expect(page.getByTestId('hero-save')).toBeDisabled();
 			await page.getByTestId('hero-title').fill('Nuevo título');
-			await page.getByTestId('hero-file').setInputFiles({ name: 'Mi Portada.png', mimeType: 'image/png', buffer: solidPng(2400, 1200) });
-			await expect(dialog.getByText('Imagen elegida: Mi Portada.png')).toBeVisible();
+			await page.getByTestId('hero-subtitle').fill('');
 			await page.getByTestId('hero-save').click();
-			await expect(dialog).toBeHidden();
-			await expect(page.getByTestId('notice')).toContainText('Portada actualizada.');
+			await expect(cover.getByRole('alert')).toHaveText('Escribe el texto de la portada.');
+			await page.getByTestId('hero-subtitle').fill('Texto nuevo');
+			await page.getByTestId('hero-file').setInputFiles({ name: 'Mi Portada.png', mimeType: 'image/png', buffer: solidPng(2400, 1200) });
+			await expect(page.getByTestId('hero-preview')).toBeVisible();
+			await page.getByTestId('hero-save').click();
+			await expect(page.getByTestId('notice')).toContainText('Portada guardada');
 			expect(state.uploads).toHaveLength(1);
 			expect(state.uploads[0].path).toMatch(/^site\/home\/\d+-mi-portada\.webp$/);
 			expect(state.uploads[0].type).toBe('image/webp');
-			expect(webpSize(state.uploads[0].bytes)).toEqual({ width: 2000, height: 1000 });
+			expect(webpSize(state.uploads[0].bytes)).toEqual({ width: 2000, height: 1125 });
 			expect(state.settingsWrites).toHaveLength(1);
 			const texts = state.settingsWrites[0].data.texts as Record<string, string>;
 			expect(texts['home.title']).toBe('Nuevo título');
 			expect(texts['home.heroImage']).toMatch(/\/storage\/v1\/object\/public\/catalog\/site\/home\/\d+-mi-portada\.webp$/);
 			expect(texts['brand.name']).toBe('Expresiones');
-			await expect(page.getByTestId('admin-home').getByRole('heading', { name: 'Nuevo título' })).toBeVisible();
 		});
 
-		test('portada: cerrar con cambios pide confirmar y no guarda', async ({ page }) => {
+		test('portada: salir con cambios pide confirmar y no guarda', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: 'Cambiar portada', exact: true }).click();
-			await page.getByTestId('hero-eyebrow').fill('Otro');
-			await page.getByRole('button', { name: 'Cerrar' }).click();
+			await openCover(page);
+			await page.getByTestId('hero-title').fill('Otro título');
+			await expect(page.getByTestId('hero-save')).toBeEnabled();
+			await page.locator('.dock-nav button[aria-label="Entregas"]').click();
 			await expect(page.getByRole('alertdialog')).toBeVisible();
-			await page.getByRole('button', { name: 'Sí, cancelar' }).click();
-			await expect(page.getByTestId('hero-editor')).toBeHidden();
+			await page.getByRole('alertdialog').getByRole('button', { name: 'Seguir editando' }).click();
+			await expect(page.getByTestId('hero-title')).toHaveValue('Otro título');
+			await page.locator('.dock-nav button[aria-label="Entregas"]').click();
+			await page.getByRole('alertdialog').getByRole('button', { name: 'Descartar cambios y salir' }).click();
+			await expect(page.getByTestId('admin-delivery')).toBeVisible();
 			expect(state.settingsWrites).toHaveLength(0);
+		});
+
+		test('entregas: días y horario se guardan al momento', async ({ page }) => {
+			const state = await mockSupabase(page);
+			await signIn(page);
+			await navigateAdmin(page, 'Entregas');
+			await expect(page.getByTestId('admin-delivery')).toBeVisible();
+			await page.getByRole('button', { name: 'Viernes de recojo' }).click();
+			await expect(page.getByTestId('notice')).toContainText('Días actualizados');
+			expect(state.availabilityWrites).toHaveLength(1);
+			const schedule = state.availabilityWrites[0].data as Record<string, any>;
+			expect(schedule.deliveryWeekdays.pickup).toContain(5);
+			await page.getByTestId('pickup-from').fill('09:00');
+			await page.getByTestId('pickup-from').blur();
+			await expect.poll(() => state.availabilityWrites.length).toBeGreaterThan(1);
 		});
 
 		test('carrito: días, horario, campo nuevo y publicar; no toca los textos', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await open(page, 'Carrito');
+			await open(page, 'Entrega y formulario');
 			await expect(page.getByTestId('admin-cart')).toBeVisible();
 			await expect(page.getByTestId('pickup-address')).toHaveValue('Pje. Porvenir 149, Huancayo 12001');
 			await expect(page.getByTestId('pickup-map')).toBeVisible();
@@ -125,6 +149,9 @@ for (const viewport of viewports) {
 			await page.getByTestId('time-start').fill('09:00');
 			await page.getByTestId('time-end').fill('12:00');
 			await page.getByTestId('time-apply').click();
+			// El horario por defecto tiene una pausa: antes de unirla se pide confirmar (ENT-09).
+			await expect(page.getByTestId('time-apply')).toHaveText('Reemplazar y aceptar');
+			await page.getByTestId('time-apply').click();
 			await expect(page.getByTestId('pickup-hours-5')).toContainText('09:00 – 12:00');
 			await page.getByTestId('shalom-days').getByRole('button', { name: 'Martes' }).click();
 
@@ -132,7 +159,7 @@ for (const viewport of viewports) {
 			await page.getByTestId('field-label').fill('Color preferido');
 			await page.getByRole('button', { name: 'Solo recojo' }).click();
 			await page.getByTestId('field-apply').click();
-			await expect(page.getByTestId('checkout-field').filter({ hasText: 'Color preferido' })).toContainText('Solo recojo · Obligatorio · Respuesta corta');
+			await expect(page.getByTestId('checkout-field').filter({ hasText: 'Color preferido' })).toContainText('Solo recojo · Respuesta corta');
 
 			await page.getByTestId('cart-publish').click();
 			await expect(page.getByTestId('notice')).toContainText('Entrega, días y formulario actualizados.');
@@ -152,7 +179,7 @@ for (const viewport of viewports) {
 		test('carrito: validaciones y error de guardado', async ({ page }) => {
 			const state = await mockSupabase(page, { blockConfigWrites: true });
 			await signIn(page);
-			await open(page, 'Carrito');
+			await open(page, 'Entrega y formulario');
 			await page.getByTestId('pickup-address').fill('');
 			await page.getByTestId('cart-publish').click();
 			await expect(page.getByText('Este campo es obligatorio.')).toBeVisible();
@@ -167,7 +194,7 @@ for (const viewport of viewports) {
 			await page.getByTestId('field-apply').click();
 			await expect(page.getByTestId('notice')).toContainText('Ya existe un campo con ese nombre.');
 			await page.getByRole('button', { name: 'Cancelar' }).click();
-			await page.getByRole('button', { name: 'Sí, cancelar' }).click();
+			await page.getByRole('button', { name: 'Descartar cambios' }).click();
 			for (const day of ['Lunes', 'Sábado']) await page.getByTestId('shalom-days').getByRole('button', { name: day }).click();
 			await page.getByTestId('cart-publish').click();
 			await expect(page.getByTestId('notice')).toContainText('Selecciona al menos un día para cada forma de entrega.');
@@ -177,9 +204,11 @@ for (const viewport of viewports) {
 			await page.getByTestId('time-start').fill('10:00');
 			await page.getByTestId('time-end').fill('10:00');
 			await page.getByTestId('time-apply').click();
-			await expect(page.getByTestId('notice')).toContainText('La hora final debe ser posterior a la hora inicial.');
+			await expect(page.getByTestId('time-end-error')).toBeVisible();
+			await page.getByTestId('time-range-dialog').getByRole('button', { name: 'Cancelar' }).click();
+			await page.getByRole('alertdialog').getByRole('button', { name: 'Descartar cambios' }).click();
 			await page.getByTestId('cart-publish').click();
-			await expect(page.getByTestId('notice')).toContainText('No se pudo guardar:');
+			await expect(page.getByTestId('cart-problem')).toContainText(/No se pud/);
 			expect(state.settingsWrites.length + state.availabilityWrites.length).toBeGreaterThan(0);
 		});
 
@@ -193,15 +222,15 @@ for (const viewport of viewports) {
 			await expect(entries.first()).toContainText('admin@example.test · 15/12/2026');
 			await expect(entries.first()).toContainText('variantes o precios');
 			await expect(entries.nth(2)).toContainText('Administrador');
-			await page.getByRole('button', { name: 'Entrega', exact: true }).click();
+			await page.getByRole('group', { name: /^Filtrar el historial/ }).getByRole('button', { name: /^Entrega/ }).click();
 			await expect(entries).toHaveCount(1);
 			await expect(entries.first()).toContainText('Actualizó Fechas de entrega');
-			await page.getByRole('button', { name: 'Productos', exact: true }).click();
+			await page.getByRole('button', { name: /^Productos\b/ }).click();
 			await expect(entries).toHaveCount(2);
 			await entries.first().click();
 			const detail = page.getByTestId('audit-detail');
-			await expect(detail).toContainText('base_price');
-			await expect(detail).toContainText('3 → 4');
+			await expect(detail).toContainText('Precio base');
+			await expect(detail).toContainText('S/ 3.00 → S/ 4.00');
 			await detail.getByRole('button', { name: 'Cerrar' }).click();
 			await expect(detail).toBeHidden();
 			await page.getByRole('button', { name: 'Actualizar' }).click();
@@ -226,7 +255,7 @@ for (const viewport of viewports) {
 		test('contenido de la web: abrir, validar, editar y publicar', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: 'Contenido de la web', exact: true }).click();
+			await navigateAdmin(page, 'Contenido de la web');
 			await expect(page.getByTestId('admin-content')).toBeVisible();
 			await expect(page.getByTestId('content-brand')).toHaveValue('Expresiones');
 			await expect(page.getByTestId('content-whatsapp')).toHaveValue('51956744914');
@@ -234,13 +263,13 @@ for (const viewport of viewports) {
 			await page.getByTestId('content-whatsapp').fill('123');
 			await page.getByTestId('content-brand').fill('');
 			await page.getByTestId('content-publish').click();
-			await expect(page.getByText('Ingresa entre 8 y 15 dígitos.')).toBeVisible();
+			await expect(page.getByText('Escribe tu celular de 9 dígitos, por ejemplo 956 744 914.')).toBeVisible();
 			await expect(page.getByText('Este campo es obligatorio.')).toBeVisible();
 			expect(state.settingsWrites).toHaveLength(0);
 			await page.getByTestId('content-whatsapp').fill('+51 999 888 777');
 			await page.getByTestId('content-brand').fill('Expresiones Eternas');
 			await page.getByTestId('text-home.title').fill('Título nuevo');
-			await page.getByRole('button', { name: /^Catálogo/ }).click();
+			await page.getByTestId('admin-content').getByRole('button', { name: /^Catálogo/ }).last().click();
 			await page.getByTestId('text-catalog.emptyTitle').fill('Sin resultados');
 			await page.getByTestId('content-publish').click();
 			await expect(page.getByTestId('notice')).toContainText('Contenido actualizado.');
@@ -250,29 +279,33 @@ for (const viewport of viewports) {
 			expect(saved.texts['home.title']).toBe('Título nuevo');
 			expect(saved.texts['catalog.emptyTitle']).toBe('Sin resultados');
 			expect(saved.texts['help.title']).toBe('Preguntas frecuentes');
-			await page.getByRole('button', { name: 'Atrás' }).click();
-			await expect(page.getByTestId('admin-home')).toBeVisible();
+			// El panel simulado no conserva lo publicado, así que el formulario sigue «sin publicar»:
+			// la barra de publicar tapa el dock; si pide confirmar al salir, se descarta.
+			await page.locator('.dock-nav button[aria-label="Catálogo"]').evaluate((el: HTMLElement) => el.click());
+			const discard = page.getByRole('button', { name: 'Descartar cambios y salir' });
+			if (await discard.isVisible().catch(() => false)) await discard.click();
+			await expect(page.getByTestId('admin-count')).toBeVisible();
 		});
 
 		test('contenido de la web: sin permiso muestra el error', async ({ page }) => {
 			await mockSupabase(page, { blockConfigWrites: true });
 			await signIn(page);
-			await page.getByRole('button', { name: 'Contenido de la web', exact: true }).click();
+			await navigateAdmin(page, 'Contenido de la web');
 			await page.getByTestId('text-home.title').fill('Otro');
 			await page.getByTestId('content-publish').click();
-			await expect(page.getByTestId('notice')).toContainText('No se pudo guardar:');
+			await expect(page.getByTestId('content-blocked')).toBeVisible();
+			await expect(page.getByTestId('text-home.title')).toHaveValue('Otro');
 		});
 
-		const stats = (page: import('@playwright/test').Page) => page.getByRole('button', { name: 'Actividad del catálogo', exact: true }).click();
+		const stats = (page: import('@playwright/test').Page) => navigateAdmin(page, 'Actividad');
 
 		test('actividad: ceros sin datos', async ({ page }) => {
 			await mockSupabase(page);
 			await signIn(page);
 			await stats(page);
-			await expect(page.getByTestId('admin-analytics')).toContainText('0 eventos válidos incluidos en este resumen.');
-			await expect(page.getByTestId('analytics-metric')).toHaveCount(6);
-			await expect(page.getByText('Todavía no hay vistas registradas.')).toBeVisible();
-			await expect(page.getByText('0.0%')).toBeVisible();
+			await expect(page.getByTestId('activity-views')).toContainText('Aún no hay visitas registradas en este periodo.');
+			await expect(page.getByTestId('activity-quotes').locator('.metric')).toHaveText('0');
+			await expect(page.getByTestId('activity-missing')).toContainText('Ninguna búsqueda sin resultados en este periodo.');
 		});
 
 		test('actividad: datos reales de commerce_event_counts', async ({ page }) => {
@@ -288,33 +321,29 @@ for (const viewport of viewports) {
 			});
 			await signIn(page);
 			await stats(page);
-			const panel = page.getByTestId('admin-analytics');
-			await expect(panel).toContainText('18 eventos válidos');
-			await expect(panel).toContainText('LIMPIAPIPAS PREMIUM');
-			await expect(panel).toContainText('CINTA SATINADA 100 M');
-			await expect(panel).toContainText('cinta roja');
-			await expect(page.getByText('25.0%')).toBeVisible();
+			await expect(page.getByTestId('activity-views')).toContainText(/limpiapipas premium/i);
+			await expect(page.getByTestId('activity-views').locator('.rank strong').first()).toHaveText('7');
+			await expect(page.getByTestId('activity-quotes').locator('.metric')).toHaveText('1');
+			await expect(page.getByTestId('activity-missing')).toContainText('cinta roja');
 		});
 
 		test('actividad: error de lectura', async ({ page }) => {
 			await mockSupabase(page, { readError: true });
 			await signIn(page);
 			await stats(page);
-			await expect(page.getByTestId('admin-error')).toContainText('No se pudieron leer las métricas');
+			await expect(page.getByTestId('activity-error')).toContainText('No se pudo cargar la actividad');
 		});
 
 		test('cambiar contraseña y cerrar sesión funcionan contra Supabase simulado', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: /^Cuenta administrativa/ }).click();
-			await page.getByRole('menuitem', { name: 'Cambiar contraseña' }).click();
+			await accountAction(page, 'Cambiar contraseña');
 			await page.getByLabel('Nueva contraseña').fill('una-clave-larga-123');
 			await page.getByLabel('Repite la contraseña').fill('una-clave-larga-123');
 			await page.getByRole('button', { name: 'Guardar contraseña' }).click();
 			await expect(page.getByTestId('notice')).toContainText('Contraseña actualizada.');
 			expect(state.passwordUpdates).toBe(1);
-			await page.getByRole('button', { name: /^Cuenta administrativa/ }).click();
-			await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+			await accountAction(page, 'Cerrar sesión');
 			await expect(page.getByTestId('login-email')).toBeVisible();
 			expect(state.signOuts).toBe(1);
 		});

@@ -109,7 +109,7 @@ export class PublicMetrics {
 
 	#rpc(name: string, body: Record<string, unknown>): void {
 		const fetcher = this.#fetch ?? (typeof fetch === 'function' ? fetch.bind(globalThis) : undefined);
-		if (!fetcher) return;
+		if (!fetcher || this.#config.url === '' || this.#config.publishableKey === '') return;
 		// Máximo 15 llamadas por minuto (límite de cliente de Flutter).
 		const now = this.#now();
 		if (now - this.#rpcWindowStart >= 60_000) {

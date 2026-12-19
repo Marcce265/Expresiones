@@ -89,6 +89,22 @@ export async function loadSnapshot({
 	}
 }
 
+/** Disponibilidad pública (`availability`), sin las reservas internas, como en el snapshot. */
+export async function fetchAvailability(
+	config: SupabaseConfig,
+	fetcher: typeof fetch,
+): Promise<Record<string, unknown> | null> {
+	const response = await fetcher(`${baseUrl(config)}/rest/v1/availability?id=eq.public&select=data`, {
+		headers: headers(config),
+	});
+	if (!response.ok) throw new Error(`availability: HTTP ${response.status}`);
+	const rows = (await response.json()) as { data?: unknown }[];
+	const data = rows[0]?.data;
+	if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+	const { reservedPointsByDate: _reserved, ...publicData } = data as Record<string, unknown>;
+	return publicData;
+}
+
 /** Slugs de familias más consultadas, de mayor a menor actividad. */
 export async function fetchPopularSlugs(
 	config: SupabaseConfig,

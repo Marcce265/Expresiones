@@ -1,0 +1,66 @@
+import { expect, test } from './fixtures';
+import { mockSupabase, signIn, navigateAdmin } from './admin-mock';
+
+/** Admin v2: comprobaciones de diseño pedidas por la dueña (Supabase simulado). */
+const availability = {
+	timezone: 'America/Lima',
+	horizonDays: 120,
+	overridesByDate: {},
+	pickupTimeSlots: ['12:00 - 13:00'],
+	deliveryWeekdays: { pickup: [3, 7], shalom: [1, 2, 3, 4, 5, 6, 7] },
+	pickupTimeSlotsByWeekday: { '3': ['12:00 - 13:00', '14:00 - 15:00', '15:00 - 16:00', '16:00 - 17:00'], '7': ['12:00 - 13:00', '14:00 - 15:00', '15:00 - 16:00', '16:00 - 17:00'] },
+	weeklyCapacityPoints: { '1': 24 }
+};
+
+for (const width of [360, 390]) {
+	test(`horarios de atención con dos tramos: el día no se monta sobre la hora (${width} px)`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 800 });
+		await mockSupabase(page, { availability });
+		await signIn(page);
+		await expect(page.getByTestId('admin-loading')).toHaveCount(0, { timeout: 10_000 });
+		await navigateAdmin(page, 'Entrega y formulario');
+		for (const row of await page.getByTestId('pickup-hours-row').all()) {
+			const day = (await row.locator('p').boundingBox())!;
+			const button = (await row.getByRole('button').boundingBox())!;
+			const overlap = day.x + day.width > button.x && day.y + day.height > button.y && button.y + button.height > day.y;
+			expect(overlap).toBe(false);
+		}
+	});
+}
+
+test('tarjeta del catálogo: nombre arriba, foto cuadrada y precio debajo, estado «Destacado» en los destacados', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await mockSupabase(page);
+	await signIn(page);
+	await expect(page.getByTestId('admin-loading')).toHaveCount(0, { timeout: 10_000 });
+	await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
+	const card = page.locator('.grid article').first();
+	await expect(card).toBeVisible();
+	const photo = (await card.locator('.photo').boundingBox())!;
+	const name = (await card.locator('h3').boundingBox())!;
+	const price = (await card.getByTestId('admin-product-price').boundingBox())!;
+	// Diseño aprobado: el nombre va sobre la foto; el precio, debajo de ella.
+	expect(photo.y).toBeGreaterThanOrEqual(name.y + name.height);
+	expect(price.y).toBeGreaterThanOrEqual(photo.y + photo.height);
+	// El corazón se reemplazó por el texto del estado sobre la foto.
+	await expect(card.locator('.state')).toHaveText('Destacado');
+});
+
+test('disponibilidad de una variante: «Disponible» se envía al guardar y la familia pasa a disponible', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 900 });
+	const state = await mockSupabase(page);
+	await signIn(page);
+	await expect(page.getByTestId('admin-loading')).toHaveCount(0, { timeout: 10_000 });
+	await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
+	// El diseño aprobado solo tiene Disponible/Agotado: se prueba con una variante agotada (CINTA TORNASOL · BLANCO).
+	await page.getByRole('button', { name: /^Editar CINTA TORNASOL/i }).click();
+	await page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name: 'Variantes' }).click();
+	const tile = page.getByTestId('variant-tile').first();
+	await expect(tile.getByTestId('variant-name')).toHaveValue(/blanco/i);
+	await tile.getByTestId('variant-status').getByRole('button', { name: 'Disponible', exact: true }).click();
+	await page.getByTestId('save-product').click();
+	await expect.poll(() => state.saves.length).toBe(1);
+	const saved = state.saves[0] as { stockStatus: string; variants: { id: string; stockStatus: string }[] };
+	expect(saved.variants[0].stockStatus).toBe('in_stock');
+	expect(saved.stockStatus).toBe('in_stock');
+});

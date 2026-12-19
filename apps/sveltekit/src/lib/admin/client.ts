@@ -1,14 +1,14 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL } from '$app/env/public';
+import { supabasePublishableKey, supabaseUrl as configuredUrl } from '#lib/config/public.ts';
 
 let client: SupabaseClient | null = null;
 
 /** Cliente de Supabase del panel. Solo el código del admin lo importa: la tienda no descarga supabase-js. */
 export function adminClient(): SupabaseClient {
-	client ??= createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+	client ??= createClient(configuredUrl, supabasePublishableKey, {
 		auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
 	});
 	return client;
 }
 
-export const supabaseUrl = PUBLIC_SUPABASE_URL;
+export const supabaseUrl = configuredUrl;

@@ -97,7 +97,7 @@ describe('contenido de la web y portada', () => {
 		const form = textsFormFrom(data);
 		expect(form.values['home.title']).toBe('Hola');
 		expect(form.values['catalog.emptyTitle']).toBe('No encontramos productos');
-		expect(validateWhatsapp('1234567')).toBe('Ingresa entre 8 y 15 dígitos.');
+		expect(validateWhatsapp('1234567')).toBe('Escribe tu celular de 9 dígitos, por ejemplo 956 744 914.');
 		expect(validateWhatsapp('51 956 744 914')).toBeNull();
 		expect(validateTextsForm({ ...form, values: { ...form.values, 'brand.name': ' ' } }).brandName).toBe('Este campo es obligatorio.');
 	});
@@ -114,7 +114,7 @@ describe('contenido de la web y portada', () => {
 		expect(next.other).toBe(1);
 	});
 	it('portada: obligatorios y URL de imagen', () => {
-		expect(validateHero({ adminDescription: 'a', eyebrow: '', title: '', subtitle: 's', imageUrl: null })).toBe('Completa el título y las descripciones.');
+		expect(validateHero({ adminDescription: 'a', eyebrow: '', title: '', subtitle: 's', imageUrl: null })).toBe('Completa el título y la descripción.');
 		const next = applyHero(data, { adminDescription: 'a', eyebrow: 'e', title: 't', subtitle: 's', imageUrl: 'https://x/site/home/1.webp' }) as any;
 		expect(next.texts['home.heroImage']).toBe('https://x/site/home/1.webp');
 		expect(next.texts['brand.name']).toBe('Expresiones');
@@ -174,9 +174,10 @@ describe('auditoría', () => {
 		expect(filterEntries(entries, 'delivery')).toHaveLength(1);
 		expect(filterEntries(entries, 'all')).toHaveLength(4);
 		const detail = detailOf(entries[0]);
-		expect(detail[0].changes).toContainEqual({ field: 'base_price', before: '3', after: '4' });
+		expect(detail[0].changes).toContainEqual({ field: 'Precio base', before: 'S/ 3.00', after: 'S/ 4.00' });
 		expect(changedKeys({ a: 1, updated_at: 1 }, { a: 1, updated_at: 2 })).toEqual([]);
-		expect(formatAuditDate(new Date(2026, 11, 15, 20, 34))).toBe('15/12/2026 · 20:34');
+		// Siempre en hora de Lima (UTC−5), sea cual sea la zona del equipo.
+		expect(formatAuditDate(new Date('2026-12-16T01:34:00Z'))).toBe('15/12/2026 · 20:34');
 	});
 });
 
@@ -195,7 +196,7 @@ describe('actividad del catálogo', () => {
 			new Map([['p1', 'LIMPIAPIPAS']])
 		);
 		expect(s.totalEvents).toBe(14);
-		expect(s.topViewedProducts).toEqual([{ label: 'LIMPIAPIPAS', count: 5 }]);
+		expect(s.topViewedProducts).toMatchObject([{ label: 'LIMPIAPIPAS', count: 5 }]);
 		expect(s.topMissingSearches[0]).toEqual({ label: 'cinta roja', count: 4 });
 		expect(completionRate(s)).toBe(0.25);
 		expect(completionRate(summarize([], new Map()))).toBe(0);

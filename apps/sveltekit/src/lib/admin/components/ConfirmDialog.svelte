@@ -1,27 +1,29 @@
 <script lang="ts">
+	import { sheet } from './ee/sheet.ts';
+
 	interface Props {
 		title: string;
 		message: string;
+		/** Acción segura (cerrar el aviso y seguir donde estaba). Recibe el foco al abrir. */
 		cancelLabel: string;
 		confirmLabel: string;
+		/** `true`: la confirmación borra o descarta algo. */
 		danger?: boolean;
 		oncancel: () => void;
 		onconfirm: () => void;
 	}
 	let { title, message, cancelLabel, confirmLabel, danger = false, oncancel, onconfirm }: Props = $props();
+	const id = `confirm-${Math.random().toString(36).slice(2, 9)}`;
 </script>
 
-<div class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-6" role="presentation">
-	<div class="w-full max-w-[420px] rounded-dialog border border-border bg-surface p-6 shadow-[0_12px_32px_rgba(0,0,0,0.25)]" role="alertdialog" aria-modal="true" aria-label={title}>
-		<h2 class="font-display text-headline-sm">{title}</h2>
-		<p class="mt-4 text-body-lg text-ink">{message}</p>
-		<div class="mt-6 flex justify-end gap-2">
-			<button type="button" class="min-h-11 rounded-[12px] px-[14px] font-semibold text-rose-deep" onclick={oncancel}>{cancelLabel}</button>
-			<button
-				type="button"
-				class={['btn-filled', danger ? '!bg-error' : '']}
-				onclick={onconfirm}>{confirmLabel}</button
-			>
+<!-- `#verify` del HTML aprobado: pregunta, explicación y dos botones. -->
+<div class="ee" style:display="contents">
+	<dialog use:sheet={{ onclose: oncancel }} role="alertdialog" aria-labelledby="{id}-title" aria-describedby="{id}-message" data-testid="confirm-dialog" data-danger={danger || undefined}>
+		<h2 id="{id}-title">{title}</h2>
+		<p id="{id}-message" style:margin="12px 0 18px">{message}</p>
+		<div class="row">
+			<button type="button" class="lift" data-autofocus onclick={oncancel}>{cancelLabel}</button>
+			<button type="button" class="solid" onclick={onconfirm}>{confirmLabel}</button>
 		</div>
-	</div>
+	</dialog>
 </div>

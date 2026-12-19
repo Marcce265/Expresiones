@@ -4,6 +4,7 @@
 	import type * as Leaflet from 'leaflet';
 	import Icon from '#lib/components/Icon.svelte';
 	import { iconPaths } from '#lib/icons/paths.ts';
+	import { createLimiter } from '#lib/checkout/consent.ts';
 	import type { ShalomAgency } from '#lib/checkout/shalom.ts';
 
 	/** Mapa de OpenStreetMap con Leaflet: el local de recojo o las agencias Shalom. */
@@ -83,8 +84,14 @@
 		return hasSelectedPoint ? [selected!.latitude!, selected!.longitude!] : PERU_CENTER;
 	}
 
+	// `ClientRateLimiter`: recentrar máx. 2 cada 2 s y zoom máx. 6 cada 2 s.
+	const allowRecenter = createLimiter(2, 2000);
+	const allowZoom = createLimiter(6, 2000);
+
 	function recenter(): void {
 		if (!map) return;
+		if (mode === 'pickup' ? !store : !hasSelectedPoint) return;
+		if (!allowRecenter()) return;
 		if (mode === 'pickup') {
 			if (store) map.setView([store.latitude, store.longitude], PICKUP_ZOOM);
 		} else if (hasSelectedPoint) {
@@ -93,7 +100,7 @@
 	}
 
 	function zoom(delta: number): void {
-		if (map) map.setZoom(Math.min(maxZoom, Math.max(minZoom, map.getZoom() + delta)));
+		if (map && allowZoom()) map.setZoom(Math.min(maxZoom, Math.max(minZoom, map.getZoom() + delta)));
 	}
 
 	/** Pinta el local, la agencia elegida y las demás agencias según el zoom (como `_ShalomAgenciesLayer`). */

@@ -174,7 +174,8 @@ describe('mapeo snapshot → formulario → carga útil', () => {
 		const draft = emptyDraft('crowns');
 		draft.name = ' Corona Ñandú 5cm ';
 		draft.basePrice = '12,5';
-		expect(newProductSlug(draft)).toBe('corona-and-5cm');
+		// «Ñandú» se normaliza (NFD) en lugar de perder letras.
+		expect(newProductSlug(draft)).toBe('corona-nandu-5cm');
 		draft.sku = 'CAT-900';
 		expect(newProductSlug(draft)).toBe('cat-900');
 		const payload = buildPayload(draft, newProductSlug(draft));
@@ -214,8 +215,8 @@ describe('validaciones del editor', () => {
 		draft.tiers.forEach((tier) => (tier.unitPrice = '4'));
 		expect(validateDraft(draft).banner).toBe('La cantidad 12 está repetida en el producto.');
 		draft.tiers[1].quantity = '1';
-		expect(validateDraft(draft).fields[`tier:${draft.tiers[1].key}:quantity`]).toBe('Mínimo 2.');
-		expect(validateDraft(draft).banner).toBe('Revisa las cantidades y precios por unidad de el producto.');
+		expect(validateDraft(draft).fields[`tier:${draft.tiers[1].key}:quantity`]).toBe('Usa un número entero de 2 o más.');
+		expect(validateDraft(draft).banner).toBe('Revisa las cantidades y precios por unidad del producto.');
 		draft.tiers = [];
 		const first = newVariantDraft('uno');
 		const second = newVariantDraft('dos');
@@ -285,8 +286,8 @@ describe('imágenes', () => {
 	});
 
 	it('valida tamaño, tipo y archivos camuflados', () => {
-		expect(() => assertValidUpload({ size: 6 * 1024 * 1024, type: 'image/png', name: 'a.png' })).toThrow('5 MB');
-		expect(() => assertValidUpload({ size: 10, type: 'image/gif', name: 'a.gif' })).toThrow('JPG, PNG o WebP');
+		expect(() => assertValidUpload({ size: 31 * 1024 * 1024, type: 'image/png', name: 'a.png' })).toThrow('30 MB');
+		expect(() => assertValidUpload({ size: 10, type: 'image/gif', name: 'a.gif' })).toThrow('JPG, PNG, WebP o HEIC');
 		expect(assertValidUpload({ size: 10, type: '', name: 'a.jpeg' })).toBe('image/jpeg');
 		expect(() => assertSafeBytes(new TextEncoder().encode('<svg onload=x>'))).toThrow();
 		expect(() => assertSafeBytes(new Uint8Array([0x4d, 0x5a, 1, 2]))).toThrow();

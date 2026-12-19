@@ -1,4 +1,6 @@
-import { fetchAll, type OpsDb } from './ops.ts';
+import { contentSections } from './settings.ts';
+import { weekdayNames } from './schedule.ts';
+import { OpsError, type OpsDb, type OpsQuery } from './ops.ts';
 
 /** Fila de `admin_audit_logs` (un disparador por fila modificada). */
 export interface AuditRow {
@@ -51,22 +53,56 @@ export function parseAuditRows(rows: readonly unknown[]): AuditRow[] {
 	});
 }
 
-/** Máximo de filas que se leen; se muestran como mucho 100 acciones. */
+/** Filas por página; cada página se descarta de su última transacción parcial. */
 export const auditRowLimit = 300;
+/** Obsoleto: ya no se recorta el número de acciones (se pagina por filas). */
 export const auditActionLimit = 100;
 
-export async function loadAuditRows(db: OpsDb): Promise<AuditRow[]> {
-	const rows = await fetchAll(
-		() =>
-			db
-				.from('admin_audit_logs')
-				.select('id, occurred_at, actor_id, table_name, row_id, action, before_data, after_data')
-				.order('occurred_at', { ascending: false })
-				.order('id', { ascending: false }),
-		auditRowLimit,
-		1
-	);
-	return parseAuditRows(rows);
+export interface AuditPage {
+	rows: AuditRow[];
+	/** `true` si probablemente hay filas más antiguas. */
+	hasMore: boolean;
+	/** `occurred_at` más antiguo de las filas devueltas: pásalo como `before` para pedir la página siguiente. */
+	before: string | null;
+}
+
+type QueryWithLt = OpsQuery & { lt?: (column: string, value: unknown) => OpsQuery };
+
+/**
+ * Una página de `admin_audit_logs`, de la más reciente a la más antigua (orden por fecha y por `id`,
+ * que es único). `before` es el `occurred_at` de la fila más antigua ya cargada. Si la página llega
+ * llena, se quitan las filas del instante más antiguo para no partir una misma acción entre páginas
+ * (esas filas vuelven en la página siguiente, porque `before` es estrictamente menor).
+ */
+export async function loadAuditPage(db: OpsDb, options: { before?: string | null; limit?: number } = {}): Promise<AuditPage> {
+	const limit = options.limit ?? auditRowLimit;
+	let query = db
+		.from('admin_audit_logs')
+		.select('id, occurred_at, actor_id, table_name, row_id, action, before_data, after_data') as QueryWithLt;
+	if (options.before) query = (query.lt ? query.lt('occurred_at', options.before) : query) as QueryWithLt;
+	const { data, error } = await query.order('occurred_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
+	if (error) throw new OpsError(error.message, 'other');
+	const raw = parseAuditRows(data ?? []);
+	const full = (data ?? []).length >= limit;
+	let rows = raw;
+	if (full && raw.length > 0) {
+		const oldest = raw[raw.length - 1].occurredAt;
+		const trimmed = raw.filter((row) => row.occurredAt !== oldest);
+		if (trimmed.length > 0) rows = trimmed;
+	}
+	return { rows, hasMore: full, before: rows.length > 0 ? rows[rows.length - 1].occurredAt : null };
+}
+
+export async function loadAuditRows(db: OpsDb, options: { before?: string | null; limit?: number } = {}): Promise<AuditRow[]> {
+	return (await loadAuditPage(db, options)).rows;
+}
+
+/** Une páginas ya cargadas sin repetir filas (por `id`) y las deja ordenadas de la más reciente a la más antigua. */
+export function mergeAuditRows(current: readonly AuditRow[], next: readonly AuditRow[]): AuditRow[] {
+	const seen = new Set<number>();
+	return [...current, ...next]
+		.filter((row) => (seen.has(row.id) ? false : (seen.add(row.id), true)))
+		.sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || b.id - a.id);
 }
 
 const ignoredKeys = new Set(['updated_at', 'updated_by', 'created_at', 'created_by', 'id', 'updatedAt']);
@@ -158,7 +194,7 @@ export const kindLabels: Record<AuditKind, string> = {
  * Agrupa las filas por transacción (mismo autor y mismo instante) en acciones legibles:
  * «Actualizó ALAMBRE FLORAL», con las secciones que cambiaron.
  */
-export function buildEntries(rows: readonly AuditRow[], options: { familyNames: ReadonlyMap<string, string>; currentUserId: string | null; currentEmail: string }): AuditEntry[] {
+export function buildEntries(rows: readonly AuditRow[], options: { familyNames: ReadonlyMap<string, string>; currentUserId: string | null; currentEmail: string; limit?: number }): AuditEntry[] {
 	const names = new Map(options.familyNames);
 	for (const row of rows) {
 		if (row.table === 'families') {
@@ -185,7 +221,7 @@ export function buildEntries(rows: readonly AuditRow[], options: { familyNames: 
 		const sections = [...new Set(group.flatMap(rowSections))].sort((a, b) => sectionOrder.indexOf(a) - sectionOrder.indexOf(b));
 		let label: string = kindLabels[kind];
 		if (kind === 'product') {
-			if (ownerIds.size === 1) label = names.get([...ownerIds][0]) ?? kindLabels.product;
+			if (ownerIds.size === 1) label = names.get([...ownerIds][0]) ?? (options.familyNames.size > 0 ? 'Producto eliminado' : kindLabels.product);
 			else if (ownerIds.size > 1) label = 'Orden del catálogo';
 		}
 		const created = familyRows.some((row) => row.action === 'insert');
@@ -202,21 +238,52 @@ export function buildEntries(rows: readonly AuditRow[], options: { familyNames: 
 			rows: group
 		});
 	}
-	return entries.slice(0, auditActionLimit);
+	return options.limit === undefined ? entries : entries.slice(0, options.limit);
 }
 
 export const actionLabels: Record<AuditAction, string> = { create: 'Creó', update: 'Actualizó', delete: 'Eliminó' };
 
-/** `dd/MM/yyyy · HH:mm` en la hora local. */
+export const auditTimeZone = 'America/Lima';
+
+const limaFormat = new Intl.DateTimeFormat('es-PE', { timeZone: auditTimeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const limaLongDay = new Intl.DateTimeFormat('es-PE', { timeZone: auditTimeZone, day: 'numeric', month: 'long', year: 'numeric' });
+
+function limaParts(date: Date): Record<string, string> {
+	return Object.fromEntries(limaFormat.formatToParts(date).map((part) => [part.type, part.value]));
+}
+
+/** `dd/MM/yyyy · HH:mm` siempre en la hora de Lima, sin importar la zona del dispositivo. */
 export function formatAuditDate(date: Date): string {
-	const p = (n: number) => String(n).padStart(2, '0');
-	return `${p(date.getDate())}/${p(date.getMonth() + 1)}/${date.getFullYear()} · ${p(date.getHours())}:${p(date.getMinutes())}`;
+	const p = limaParts(date);
+	return `${p['day']}/${p['month']}/${p['year']} · ${p['hour']}:${p['minute']}`;
+}
+
+/** `HH:mm` en la hora de Lima (p. ej. «Actualizado a las 14:05»). */
+export function formatAuditClock(date: Date): string {
+	const p = limaParts(date);
+	return `${p['hour']}:${p['minute']}`;
+}
+
+/** Día en Lima como `yyyy-MM-dd`. */
+export function limaDayKey(date: Date): string {
+	const p = limaParts(date);
+	return `${p['year']}-${p['month']}-${p['day']}`;
+}
+
+/** «Hoy», «Ayer» o la fecha larga, según el día en Lima (Lima no tiene horario de verano). */
+export function auditDayHeading(date: Date, now: Date = new Date()): string {
+	const key = limaDayKey(date);
+	if (key === limaDayKey(now)) return 'Hoy';
+	if (key === limaDayKey(new Date(now.getTime() - 86_400_000))) return 'Ayer';
+	return limaLongDay.format(date);
 }
 
 export interface ChangeLine {
 	field: string;
 	before: string;
 	after: string;
+	/** Si existe, se muestra solo este texto (p. ej. «Foto cambiada»), sin antes/después. */
+	text?: string;
 }
 export interface RowDetail {
 	title: string;
@@ -235,11 +302,101 @@ const tableTitles: Record<string, string> = {
 	availability: 'Días de entrega'
 };
 
-function show(value: unknown): string {
-	if (value === null || value === undefined || value === '') return '—';
-	if (typeof value === 'string') return value.length > 140 ? `${value.slice(0, 137)}…` : value;
-	const text = JSON.stringify(value);
-	return text.length > 140 ? `${text.slice(0, 137)}…` : text;
+const fieldLabels: Record<string, string> = {
+	name: 'Nombre',
+	slug: 'Enlace web',
+	description: 'Descripción',
+	sku: 'Código (SKU)',
+	sale_unit: 'Unidad de venta',
+	kind: 'Tipo',
+	tags: 'Etiquetas',
+	attributes: 'Características',
+	base_price: 'Precio base',
+	starting_at: 'Precio «desde»',
+	price_is_reference: 'Precio referencial',
+	stock_count: 'Cantidad en stock',
+	stock_status: 'Disponibilidad',
+	prep_days: 'Días de preparación',
+	production_points: 'Puntos de producción',
+	active: 'Publicado',
+	featured: 'Destacado',
+	sort_order: 'Posición',
+	color_hex: 'Color',
+	price: 'Precio',
+	unit_price: 'Precio por unidad',
+	min_qty: 'Desde (unidades)',
+	label: 'Nombre visible',
+	content_quantity: 'Cantidad por paquete',
+	content_unit: 'Unidad del paquete',
+	whatsappNumber: 'Número de WhatsApp',
+	'pickupLocation.name': 'Nombre del local de recojo',
+	'pickupLocation.address': 'Dirección de recojo',
+	'pickupLocation.latitude': 'Latitud del local',
+	'pickupLocation.longitude': 'Longitud del local',
+	pickupLocation: 'Ubicación de recojo',
+	checkoutFields: 'Campos del formulario',
+	deliveryWeekdays: 'Días de entrega',
+	pickupTimeSlots: 'Horarios de recojo',
+	pickupTimeSlotsByWeekday: 'Horarios de recojo por día',
+	weeklyCapacityPoints: 'Capacidad semanal',
+	horizonDays: 'Días visibles en el calendario',
+	timezone: 'Zona horaria',
+	overridesByDate: 'Excepciones por fecha'
+};
+
+const photoKeys = new Set(['cover_path', 'cover_thumb_path', 'cover_detail_path', 'image_path', 'thumb_path', 'detail_path']);
+const hiddenKeys = new Set(['key']);
+const priceKeys = new Set(['base_price', 'price', 'unit_price']);
+const stockLabels: Record<string, string> = { in_stock: 'Disponible', low_stock: 'Pocas unidades', out_of_stock: 'Agotado', made_to_order: 'Bajo pedido', check_availability: 'Consultar disponibilidad' };
+const kindValueLabels: Record<string, string> = { material: 'Material', bouquet: 'Ramo', gift: 'Regalo' };
+const scopeNames: Record<string, string> = { pickup: 'recojo', shalom: 'Shalom' };
+
+const textLabels: ReadonlyMap<string, string> = new Map(contentSections.flatMap((section) => section.fields.map((item) => [item.key, `${section.title} · ${item.label}`] as const)));
+
+const isIdKey = (key: string) => key === 'id' || /(^|\.)[a-z_]*_id$/.test(key) || /Id$/.test(key);
+
+/** Etiqueta en español de un campo (`base_price` → «Precio base»); lo desconocido es «Otro dato». */
+export function fieldLabel(path: string): string {
+	if (path.startsWith('texts.')) return textLabels.get(path.slice(6)) ?? 'Texto de la tienda';
+	if (fieldLabels[path]) return fieldLabels[path];
+	const [head, ...rest] = path.split('.');
+	if (fieldLabels[head]) {
+		const scope = rest.length > 0 ? scopeNames[rest[0]] : undefined;
+		return scope ? `${fieldLabels[head]} (${scope})` : fieldLabels[head];
+	}
+	return 'Otro dato';
+}
+
+const money = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const trim = (text: string) => (text.length > 140 ? `${text.slice(0, 137)}…` : text);
+
+/** Valor legible: S/ con 2 decimales, Sí/No, listas separadas por comas, fechas en Lima. */
+export function formatAuditValue(key: string, value: unknown): string {
+	if (value === null || value === undefined || value === '') return '(vacío)';
+	const leaf = key.split('.').pop() ?? key;
+	if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+	if (typeof value === 'number') {
+		if (priceKeys.has(leaf)) return `S/ ${money.format(value)}`;
+		return new Intl.NumberFormat('es-PE', { maximumFractionDigits: 6 }).format(value);
+	}
+	if (typeof value === 'string') {
+		if (leaf === 'stock_status') return stockLabels[value] ?? value;
+		if (leaf === 'kind') return kindValueLabels[value] ?? value;
+		if (/^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value))) return formatAuditDate(new Date(value));
+		const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+		if (day) return `${day[3]}/${day[2]}/${day[1]}`;
+		return trim(value);
+	}
+	if (Array.isArray(value)) {
+		if (value.length === 0) return '(vacío)';
+		if (value.every((item) => item === null || typeof item !== 'object')) {
+			const days = key.startsWith('deliveryWeekdays');
+			return trim(value.map((item) => (days && typeof item === 'number' && weekdayNames[item] ? weekdayNames[item] : formatAuditValue(leaf, item))).join(', '));
+		}
+		return `${value.length} ${value.length === 1 ? 'elemento' : 'elementos'}`;
+	}
+	const size = Object.keys(value as object).length;
+	return size === 0 ? '(vacío)' : `${size} ${size === 1 ? 'dato' : 'datos'}`;
 }
 
 /** Aplana objetos anidados (`texts.home.title`) hasta dos niveles para comparar antes y después. */
@@ -254,7 +411,7 @@ function flatten(value: Record<string, unknown> | null, prefix = '', depth = 0):
 	return out;
 }
 
-/** Detalle «antes → después» de cada fila de la acción (solo lo que cambió). */
+/** Detalle «antes → después» de cada fila de la acción (solo lo que cambió), con nombres y valores legibles. */
 export function detailOf(entry: AuditEntry): RowDetail[] {
 	return entry.rows.map((row) => {
 		const isData = row.table === 'site_settings' || row.table === 'availability';
@@ -262,10 +419,20 @@ export function detailOf(entry: AuditEntry): RowDetail[] {
 		const after = flatten(isData ? rec(row.after?.['data']) : row.after);
 		const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => !ignoredKeys.has(key) && !same(before[key], after[key]));
 		const name = String((row.after ?? row.before)?.['name'] ?? '');
+		const changes: ChangeLine[] = [];
+		let photo = false;
+		for (const key of keys) {
+			if (photoKeys.has(key)) {
+				if (!photo) changes.push({ field: 'Foto', before: '', after: '', text: 'Foto cambiada' });
+				photo = true;
+			} else if (key === 'category_id') changes.push({ field: 'Categoría', before: '', after: '', text: 'Categoría cambiada' });
+			else if (isIdKey(key) || hiddenKeys.has(key)) continue;
+			else changes.push({ field: fieldLabel(key), before: formatAuditValue(key, before[key]), after: formatAuditValue(key, after[key]) });
+		}
 		return {
-			title: `${tableTitles[row.table] ?? row.table}${name !== '' ? ` · ${name}` : ''}`,
+			title: `${tableTitles[row.table] ?? 'Otro cambio'}${name !== '' ? ` · ${name}` : ''}`,
 			action: row.action === 'insert' ? 'create' : row.action === 'delete' ? 'delete' : 'update',
-			changes: row.action === 'update' ? keys.map((key) => ({ field: key, before: show(before[key]), after: show(after[key]) })) : []
+			changes: row.action === 'update' ? changes : []
 		};
 	});
 }
@@ -280,4 +447,15 @@ export const filterLabels: readonly { key: AuditFilter; label: string }[] = [
 
 export function filterEntries(entries: readonly AuditEntry[], filter: AuditFilter): AuditEntry[] {
 	return filter === 'all' ? [...entries] : entries.filter((entry) => entry.kind === filter);
+}
+
+/** Cuántas acciones hay por filtro (para mostrarlo en los botones). */
+export function countByFilter(entries: readonly AuditEntry[]): Record<AuditFilter, number> {
+	return {
+		all: entries.length,
+		product: entries.filter((entry) => entry.kind === 'product').length,
+		content: entries.filter((entry) => entry.kind === 'content').length,
+		delivery: entries.filter((entry) => entry.kind === 'delivery').length,
+		other: entries.filter((entry) => entry.kind === 'other').length
+	};
 }

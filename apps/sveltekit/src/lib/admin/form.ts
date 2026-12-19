@@ -14,7 +14,7 @@ import type {
 	TierDraft,
 	VariantDraft
 } from './types.ts';
-import { adminStockStatuses } from './types.ts';
+import { stockLabels } from './types.ts';
 
 // ── Números y texto ───────────────────────────────────────────────────────
 
@@ -42,6 +42,8 @@ function numeric(value: number | string | null | undefined): number {
 export function normalizedDocumentId(value: string): string {
 	return value
 		.trim()
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-+|-+$/g, '');
@@ -105,13 +107,34 @@ export function tierQuantity(tier: Pick<TierDraft, 'quantity'>): number | null {
 }
 
 /** Total de una cantidad: «Docena · Total S/ 54.00 (12 × S/ 4.50)». */
-export function tierHint(tier: Pick<TierDraft, 'quantity' | 'unitPrice'>): string {
+export function tierHint(tier: Pick<TierDraft, 'quantity' | 'unitPrice'>, unitLabel = ''): string {
 	const quantity = tierQuantity(tier);
 	const unitPrice = parseDecimal(tier.unitPrice);
 	if (quantity === null || quantity < 1 || unitPrice === null) {
 		return 'Completa cantidad y precio por unidad.';
 	}
-	return `${presentationName(quantity)} · Total S/ ${amount(unitPrice * quantity)} (${quantity} × S/ ${amount(unitPrice)})`;
+	// Los nombres del original (Unidad, Media docena, Docena, Ciento) se conservan; para otras
+	// cantidades se usa la unidad real de venta («25 paquetes») en vez de «unidades».
+	const unit = saleUnitName(unitLabel);
+	const named = [1, 6, 12, 100].includes(quantity);
+	const name = unit === null || named ? presentationName(quantity) : `${quantity} ${unit}`;
+	return `${name} · Total S/ ${amount(unitPrice * quantity)} (${quantity} × S/ ${amount(unitPrice)})`;
+}
+
+/** Unidad real de venta en plural cuando no es «unidad» (paquete, rollo…); `null` = unidades sueltas. */
+export function saleUnitName(unitLabel: string): string | null {
+	const text = unitLabel.trim().toLowerCase();
+	if (text === '' || text === 'unidad' || text === 'unidades') return null;
+	if (/s$/.test(text)) return text;
+	return /[aeiou]$/.test(text) ? `${text}s` : `${text}es`;
+}
+
+/** Etiqueta automática de una presentación: «Paquete (1.800 unidades)». `null` si la cantidad no es válida. */
+export function autoPackLabel(quantity: string, unit: string): string | null {
+	const text = quantity.trim();
+	if (!/^[1-9]\d*$/.test(text)) return null;
+	const grouped = text.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+	return `Paquete (${grouped} ${unit.trim() === '' ? 'unidades' : unit.trim()})`;
 }
 
 let keyCounter = 0;
@@ -224,6 +247,9 @@ export function emptyDraft(category: ModuleKey = 'materials'): ProductDraft {
 		category,
 		sku: '',
 		description: '',
+		color: '',
+		emoji: '',
+		tone: null,
 		unitLabel: 'UNIDAD',
 		basePrice: '',
 		isActive: true,
@@ -296,6 +322,9 @@ export function draftFromRaw(raw: AdminRaw, slug: string): ProductDraft | null {
 		category,
 		sku: family.sku ?? '',
 		description: family.description,
+		color: typeof family.attributes?.color === 'string' ? family.attributes.color : '',
+		emoji: typeof family.attributes?.emoji === 'string' ? family.attributes.emoji : '',
+		tone: typeof family.attributes?.tone === 'number' ? family.attributes.tone : null,
 		unitLabel: family.sale_unit,
 		basePrice: amount(numeric(family.base_price)),
 		isActive: family.active,
@@ -306,21 +335,28 @@ export function draftFromRaw(raw: AdminRaw, slug: string): ProductDraft | null {
 		tiers: hasPresentations ? [] : familyTiers.map(tierDraft),
 		presentations: hasPresentations ? presentationRows.map(presentationDraft) : null,
 		variants,
-		raw: { family, tiers: familyTiers }
+		raw: { family, tiers: familyTiers, variantSlugs: variants.map((variant) => variant.slug) }
 	};
 }
 
 // ── Validación ────────────────────────────────────────────────────────────
 
 const required = (value: string): string | null => (value.trim() === '' ? 'Este campo es obligatorio.' : null);
-const nonNegativeDecimal = (value: string): string | null => {
-	const parsed = parseDecimal(value);
-	return parsed === null || parsed < 0 ? 'Ingresa un monto válido.' : null;
+
+/** Precio: hasta 6 enteros y 2 decimales, sin exponente ni signo (coma o punto). */
+export const priceFormat = /^\d{1,6}(?:[.,]\d{1,2})?$/;
+const priceMessage = 'Usa un precio con hasta dos decimales, por ejemplo 8.50.';
+/** Base y escalas: se permite 0 (producto «por revisar»), pero con el mismo formato que los paquetes. */
+const priceField = (value: string): string | null => (priceFormat.test(value.trim()) ? null : value.trim() === '' ? 'Ingresa un monto válido.' : priceMessage);
+const packPriceField = (value: string): string | null => {
+	const message = priceField(value);
+	if (message !== null) return message;
+	return (parseDecimal(value) ?? 0) > 0 ? null : 'El precio del paquete debe ser mayor que 0.';
 };
 const positiveInt = (value: string): string | null => {
 	const text = value.trim();
-	const parsed = /^[+-]?\d+$/.test(text) ? Number.parseInt(text, 10) : null;
-	return parsed === null || parsed < 2 ? 'Mínimo 2.' : null;
+	const parsed = /^\d+$/.test(text) ? Number.parseInt(text, 10) : null;
+	return parsed === null || parsed < 2 ? 'Usa un número entero de 2 o más.' : null;
 };
 
 function tierListError(tiers: readonly TierDraft[], owner: string): string | null {
@@ -328,13 +364,28 @@ function tierListError(tiers: readonly TierDraft[], owner: string): string | nul
 	for (const tier of tiers) {
 		const quantity = tierQuantity(tier);
 		const unitPrice = parseDecimal(tier.unitPrice);
-		if (quantity === null || quantity < 2 || unitPrice === null || unitPrice < 0) {
-			return `Revisa las cantidades y precios por unidad de ${owner}.`;
+		if (quantity === null || quantity < 2 || unitPrice === null || unitPrice < 0 || !priceFormat.test(tier.unitPrice.trim())) {
+			return `Revisa las cantidades y precios por unidad ${owner}.`;
 		}
-		if (seen.has(quantity)) return `La cantidad ${quantity} está repetida en ${owner}.`;
+		if (seen.has(quantity)) return `La cantidad ${quantity} está repetida ${owner.replace(/^del /, 'en el ')}.`;
 		seen.add(quantity);
 	}
 	return null;
+}
+
+/** Avisos que no bloquean el guardado (escala mayor que el precio base, precio 0 sin «por revisar»). */
+export function priceWarnings(draft: ProductDraft): string[] {
+	const warnings: string[] = [];
+	if (draft.presentations !== null) return warnings;
+	const base = parseDecimal(draft.basePrice);
+	if (base === 0 && !draft.priceIsEstimate) warnings.push('El precio base es S/ 0.00. Activa «Precio por revisar» si todavía no tiene precio.');
+	if (base !== null && base > 0) {
+		for (const tier of draft.tiers) {
+			const price = parseDecimal(tier.unitPrice);
+			if (price !== null && price >= base) warnings.push(`El precio por unidad de la cantidad ${tier.quantity.trim()} (S/ ${amount(price)}) no es menor que el precio base (S/ ${amount(base)}).`);
+		}
+	}
+	return warnings;
 }
 
 /** `_pricingError`: códigos repetidos entre variantes, precios de paquete y escalas. */
@@ -351,15 +402,15 @@ export function pricingError(draft: ProductDraft): string | null {
 		owners.set(normalized, variant.name.trim() === '' ? 'una opción sin nombre' : variant.name.trim());
 	}
 	if (draft.presentations !== null) {
+		if (!draft.presentations.some((pack) => pack.isActive)) {
+			return 'Este producto se vende por paquetes: deja al menos una presentación publicada en el catálogo.';
+		}
 		for (const pack of draft.presentations) {
-			const price = parseDecimal(pack.price);
-			if (!/^\d{1,8}(?:[.,]\d{1,2})?$/.test(pack.price.trim()) || price === null || price <= 0) {
-				return 'Usa precios positivos con hasta dos decimales.';
-			}
+			if (packPriceField(pack.price) !== null) return 'Usa precios positivos con hasta dos decimales.';
 		}
 		return null;
 	}
-	return tierListError(draft.tiers, 'el producto');
+	return tierListError(draft.tiers, 'del producto');
 }
 
 /** Errores en línea (`TextFormField.validator`) más el recuadro de precios. */
@@ -369,16 +420,22 @@ export function validateDraft(draft: ProductDraft): DraftValidation {
 		if (message !== null) fields[field] = message;
 	};
 	set('name', required(draft.name));
-	if (draft.presentations === null) set('basePrice', nonNegativeDecimal(draft.basePrice));
+	if (draft.presentations === null) set('basePrice', priceField(draft.basePrice));
+	const seenTiers = new Set<number>();
 	for (const tier of draft.tiers) {
 		set(`tier:${tier.key}:quantity`, positiveInt(tier.quantity));
-		set(`tier:${tier.key}:unitPrice`, nonNegativeDecimal(tier.unitPrice));
+		set(`tier:${tier.key}:unitPrice`, priceField(tier.unitPrice));
+		const quantity = tierQuantity(tier);
+		if (quantity !== null && quantity >= 2 && fields[`tier:${tier.key}:quantity`] === undefined) {
+			if (seenTiers.has(quantity)) fields[`tier:${tier.key}:quantity`] = 'Esta cantidad está repetida.';
+			seenTiers.add(quantity);
+		}
 	}
 	for (const pack of draft.presentations ?? []) {
 		set(`pack:${pack.key}:label`, required(pack.label));
 		const quantity = pack.contentQuantity.trim();
 		if (quantity !== '' && !/^[1-9]\d*$/.test(quantity)) fields[`pack:${pack.key}:quantity`] = 'Ingresa un número entero.';
-		set(`pack:${pack.key}:price`, nonNegativeDecimal(pack.price));
+		set(`pack:${pack.key}:price`, packPriceField(pack.price));
 	}
 	for (const variant of draft.variants) set(`variant:${variant.key}:name`, required(variant.name));
 	return { fields, banner: pricingError(draft) };
@@ -386,12 +443,35 @@ export function validateDraft(draft: ProductDraft): DraftValidation {
 
 // ── Formulario → carga útil de `admin_save_catalog_family` ────────────────
 
-/** Disponibilidad de la familia: con variantes la deducen sus opciones activas. */
+/**
+ * Disponibilidad de la familia: con variantes la deducen sus opciones activas.
+ * Si ninguna variante cambió de disponibilidad ni de visibilidad, se conserva el valor guardado
+ * (un guardado sin cambios nunca reescribe «Consultar disponibilidad» como «Pocas unidades»).
+ */
 export function familyStockStatus(draft: ProductDraft): StockKey {
 	if (draft.variants.length === 0 || hidesVariants(draft.slug)) return draft.stockStatus;
+	const stored = draft.raw?.family.stock_status;
+	if (stored && variantsUnchanged(draft)) return stored as StockKey;
 	const active = draft.variants.filter((variant) => variant.active);
 	if (active.length === 0 || active.every((variant) => variant.status === 'out_of_stock')) return 'out_of_stock';
-	return active.some((variant) => variant.status === 'in_stock') ? 'in_stock' : 'low_stock';
+	if (active.some((variant) => variant.status === 'in_stock')) return 'in_stock';
+	if (active.every((variant) => variant.status === 'check_availability' || variant.status === 'made_to_order')) return 'check_availability';
+	return 'low_stock';
+}
+
+function variantsUnchanged(draft: ProductDraft): boolean {
+	const original = draft.raw?.variantSlugs;
+	if (!original || original.length !== draft.variants.length) return false;
+	const known = new Set(original);
+	return draft.variants.every((variant) => {
+		const row = variant.raw?.variant;
+		return (
+			row !== undefined &&
+			known.has(variant.slug) &&
+			variant.active === row.active &&
+			variant.status === stockOf(row.stock_status, row.stock_count)
+		);
+	});
 }
 
 function tierPayload(tier: TierDraft): { minQuantity: number; unitPrice: number; label: string } {
@@ -460,6 +540,25 @@ function variantPayload(variant: VariantDraft): SavePayload {
 	return payload;
 }
 
+/** `attributes.color`: se guarda solo si hay texto; vacío lo quita. */
+function withColor(attributes: Record<string, unknown>, color: string | undefined): Record<string, unknown> {
+	const next = { ...attributes };
+	const value = (color ?? '').trim();
+	if (value === '') delete next['color'];
+	else next['color'] = value;
+	return next;
+}
+
+/** `attributes.emoji` y `attributes.tone`: solo si se eligieron; sin elección no se escribe nada. */
+function withLook(attributes: Record<string, unknown>, draft: Pick<ProductDraft, 'emoji' | 'tone'>): Record<string, unknown> {
+	const next = { ...attributes };
+	if (draft.emoji) next['emoji'] = draft.emoji;
+	else delete next['emoji'];
+	if (typeof draft.tone === 'number') next['tone'] = draft.tone;
+	else delete next['tone'];
+	return next;
+}
+
 /** Carga útil exacta que recibe `public.admin_save_catalog_family`. */
 export function buildPayload(draft: ProductDraft, slug: string = draft.slug): SavePayload {
 	const raw = draft.raw?.family ?? null;
@@ -485,7 +584,7 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 		isActive: draft.isActive,
 		isFeatured: draft.isFeatured,
 		tags: raw?.tags ?? [],
-		attributes: { ...(raw?.attributes ?? {}), ...categoryAttributes(draft.category) },
+		attributes: withLook(withColor({ ...(raw?.attributes ?? {}), ...categoryAttributes(draft.category) }, draft.color), draft),
 		isNew: draft.isNew
 	};
 	if (raw) {
@@ -524,6 +623,9 @@ export function draftSnapshot(draft: ProductDraft): string {
 		category: draft.category,
 		sku: draft.sku,
 		description: draft.description,
+		color: draft.color ?? '',
+		emoji: draft.emoji ?? '',
+		tone: draft.tone ?? null,
 		unitLabel: draft.unitLabel,
 		basePrice: draft.basePrice,
 		isActive: draft.isActive,
@@ -550,5 +652,5 @@ export function draftSnapshot(draft: ProductDraft): string {
 }
 
 export function stockLabel(key: StockKey): string {
-	return adminStockStatuses.find((status) => status.key === key)?.label ?? '';
+	return stockLabels[key];
 }

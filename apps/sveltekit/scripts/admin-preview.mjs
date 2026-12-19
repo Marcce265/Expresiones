@@ -1,0 +1,107 @@
+import {createServer} from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {parseEnv} from 'node:util';
+const {mockSupabase}=await import(pathToFileURL(path.resolve('tests/e2e/admin-mock.ts')));
+const endpoint=new URL(parseEnv(fs.readFileSync('.env','utf8')).PUBLIC_SUPABASE_URL);
+const key='sb-'+endpoint.hostname.split('.')[0]+'-auth-token';
+const tables=['families','variants','family_price_tiers','variant_price_tiers','family_presentations','admins','site_settings','availability','admin_audit_logs','commerce_event_counts'];
+async function fake(){
+ let session, routes={};
+ await mockSupabase({addInitScript(fn,s){session=JSON.parse(s)},route(p,fn){routes[p.split('/')[1]]=fn}},{startAal2:true});
+ let db={};
+ for(const name of tables)await routes.rest({request:()=>({method:()=>'GET',url:()=>endpoint.origin+'/rest/v1/'+name}),fulfill:({body})=>db[name]=JSON.parse(body)});
+ return {session,db,key};
+}
+function demo({session,db,key}){
+ localStorage.setItem(key,JSON.stringify(session));
+ const store='exp-admin-demo-catalogo';
+ const saved=['families','variants','family_price_tiers','variant_price_tiers','family_presentations'];
+ const persist=()=>{try{localStorage.setItem(store,JSON.stringify(Object.fromEntries(saved.map(k=>[k,db[k]]))))}catch{}};
+ try{const kept=JSON.parse(localStorage.getItem(store)||'null');if(kept)for(const k of saved)if(Array.isArray(kept[k]))db[k]=kept[k];}catch{}
+ const native=window.fetch.bind(window);
+ window.fetch=async(input,init)=>{
+  const req=new Request(input,init),u=new URL(req.url),p=u.pathname,m=req.method;
+  const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json'}});
+  if(p.startsWith('/auth/v1/')){
+   if(p.endsWith('/user'))return json(session.user);
+   if(p.endsWith('/token'))return json(session);
+   if(p.endsWith('/logout'))return new Response(null,{status:204});
+  }
+  if(p.startsWith('/rest/v1/')){
+   const name=p.split('/').pop();
+   if(Object.hasOwn(db,name)){
+    if(m==='GET')return json(db[name]);
+    if(m==='PATCH'&&['site_settings','availability'].includes(name)){
+     db[name]=[{...db[name][0],...await req.json(),updated_at:new Date().toISOString()}];
+     return json(db[name]);
+    }
+   }
+   if(name==='admin_save_catalog_family'){
+    // Vista de prueba: aplica el guardado igual que la función real de la base
+    // (supabase/migrations/202612160009): crea o actualiza el producto, reemplaza sus precios
+    // por cantidad y presentaciones, actualiza o crea variantes y BORRA las que ya no vienen.
+    const x=(await req.json()).payload,now=new Date().toISOString(),set=(o,k,v)=>{if(v!==undefined)o[k]=v};
+    const uid=()=>crypto.randomUUID();
+    let f=db.families.find(r=>r.slug===x.id);
+    if(!f){f={id:uid(),slug:x.id,sort_order:Math.max(0,...db.families.map(r=>r.sort_order??0))+10,created_at:now};db.families.push(f);}
+    set(f,'name',x.name);set(f,'description',x.description);set(f,'sku',x.sku);set(f,'base_price',x.basePrice);
+    set(f,'starting_at',x.startingAt);set(f,'price_is_reference',x.priceIsEstimate);set(f,'stock_status',x.stockStatus);
+    set(f,'active',x.isActive);set(f,'featured',x.isFeatured);set(f,'sale_unit',x.unitLabel);
+    if('imageUrl' in x)f.cover_path=x.imageUrl;if('coverThumbPath' in x)f.cover_thumb_path=x.coverThumbPath;if('coverDetailPath' in x)f.cover_detail_path=x.coverDetailPath;
+    f.updated_at=now;
+    db.family_price_tiers=db.family_price_tiers.filter(t=>t.family_id!==f.id).concat((x.priceTiers??[]).map(t=>({id:uid(),family_id:f.id,min_qty:t.minQuantity,unit_price:t.unitPrice,label:t.label??null})));
+    if(Array.isArray(x.presentations))db.family_presentations=db.family_presentations.filter(r=>r.family_id!==f.id).concat(x.presentations.map((r,i)=>({id:uid(),family_id:f.id,key:r.key,label:r.label,content_quantity:r.contentQuantity??null,content_unit:r.contentUnit??null,price:r.price,active:r.isActive??true,sort_order:i})));
+    const keep=new Set();
+    (x.variants??[]).forEach((v,i)=>{
+     let r=db.variants.find(r=>r.family_id===f.id&&r.slug===v.id);
+     if(!r){r={id:uid(),family_id:f.id,slug:v.id,created_at:now};db.variants.push(r);}
+     set(r,'name',v.name);set(r,'sku',v.sku);set(r,'stock_status',v.stockStatus);set(r,'active',v.isActive);r.sort_order=i;
+     if('imageUrl' in v)r.image_path=v.imageUrl;if('thumbPath' in v)r.thumb_path=v.thumbPath;if('detailPath' in v)r.detail_path=v.detailPath;
+     db.variant_price_tiers=db.variant_price_tiers.filter(t=>t.variant_id!==r.id).concat((v.priceTiers??[]).map(t=>({id:uid(),variant_id:r.id,min_qty:t.minQuantity,unit_price:t.unitPrice,label:t.label??null})));
+     keep.add(r.id);
+    });
+    const gone=new Set(db.variants.filter(r=>r.family_id===f.id&&!keep.has(r.id)).map(r=>r.id));
+    db.variants=db.variants.filter(r=>!gone.has(r.id));
+    db.variant_price_tiers=db.variant_price_tiers.filter(t=>!gone.has(t.variant_id));
+    persist();
+    return json([{id:f.id,slug:f.slug,updated_at:now}]);
+   }
+   if(name==='admin_delete_catalog_family'){
+    const slug=(await req.json()).family_slug,f=db.families.find(r=>r.slug===slug);
+    if(f){const ids=new Set(db.variants.filter(r=>r.family_id===f.id).map(r=>r.id));
+     db.families=db.families.filter(r=>r!==f);db.variants=db.variants.filter(r=>r.family_id!==f.id);
+     db.family_price_tiers=db.family_price_tiers.filter(t=>t.family_id!==f.id);db.family_presentations=db.family_presentations.filter(r=>r.family_id!==f.id);
+     db.variant_price_tiers=db.variant_price_tiers.filter(t=>!ids.has(t.variant_id));persist();}
+    return json(true);
+   }
+   if(name==='admin_reorder_families'){
+    const slugs=(await req.json()).family_slugs;
+    slugs.forEach((slug,i)=>{const f=db.families.find(r=>r.slug===slug);if(f)f.sort_order=(i+1)*10;});persist();
+    return json(slugs.length);
+   }
+  }
+  if(m==='GET' && u.origin===location.origin)return native(req);
+  return json({message:'Vista de prueba local'},403);
+ };
+}
+const mime={'.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.json':'application/json','.ico':'image/x-icon','.wasm':'application/wasm'};
+async function handler(req,res){
+ const reply=(type,data,code=200)=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"connect-src 'self'; form-action 'none'; frame-ancestors 'self'"});res.end(data)};
+ try{
+ const p=new URL(req.url,'http://localhost').pathname;
+ if(req.method!=='GET'&&req.method!=='HEAD')return reply('text/plain','',405);
+ if(p==='/local-demo.js')return reply('text/javascript; charset=utf-8','('+demo.toString()+')('+JSON.stringify(await fake())+');');
+ if(p==='/celular')return reply('text/html; charset=utf-8','<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>Admin · Celular 390 × 844</title><style>body{margin:0;background:#f0e9e7;display:grid;place-items:center;height:100dvh;overflow:hidden}iframe{border:0;width:390px;height:844px;border-radius:20px;box-shadow:0 4px 28px #32212333;position:absolute}</style><iframe src="/admin" title="Admin móvil"></iframe><script>onresize=()=>document.querySelector("iframe").style.transform="scale("+Math.min(1,innerWidth/390,(innerHeight-24)/844)+")";onresize()</script>');
+ if(['/', '/admin','/admin.html'].includes(p))return reply('text/html; charset=utf-8',fs.readFileSync('build/admin.html','utf8').replace('<head>','<head><script src="/local-demo.js"></script>'));
+ const type=mime[path.extname(p)];
+ if(!type||!(/^\/(?:_app|images|fonts|data)\/[a-zA-Z0-9_.\/-]+$/.test(p)||/^\/(?:favicon\.(?:png|ico)|apple-touch-icon\.png)$/.test(p))||p.includes('..'))return reply('text/plain','',404);
+ reply(type,fs.readFileSync(path.join('build',p)));
+ }catch{reply('text/plain','',404)}
+}
+// ADMIN_PREVIEW_PORT permite a las pruebas levantar otra copia sin chocar con la de la dueña.
+const port=Number(process.env.ADMIN_PREVIEW_PORT??5173);
+const hosts=process.env.ADMIN_PREVIEW_PORT?['127.0.0.1']:['127.0.0.1','192.168.0.108'];
+for(const host of hosts)createServer(handler).listen(port,host,()=>console.log(host+':'+port));
+

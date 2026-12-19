@@ -2,6 +2,8 @@
 
 Memoria compartida: la bóveda de Obsidian en `D:\ExpresionesBo`. **Léela antes de cambiar nada**, empezando por `00 Inicio.md`, luego `21 Pendientes y errores.md`, `22 Historial de cambios.md` y `02 Tablero.md`. Si no puedes leerla, pide el contexto al coordinador. No dependas del historial de ninguna conversación.
 
+**Encargo activo del admin: `D:\ExpresionesBo\31 Relevo del admin · módulos pendientes.md`.** Vigente: v2 con menú simple. El v3 (nota 29) está en pausa. El admin v2 no está en Git: no descartar cambios locales.
+
 Referencia completa del stack, decisiones y hoja de ruta: `D:\ExpresionesBo\23 Stack completo.md` (léela después de `00 Inicio.md`).
 
 ## Dónde está cada cosa
@@ -15,7 +17,7 @@ Líder: Opus (planifica y revisa calidad). `implementer` (Sonnet) escribe códig
 
 ## Reglas
 - Solo web y responsive. Sin cuentas de compradores, pagos simulados, QR, PDF, Android ni iOS.
-- Fidelidad visual del 100 % con la web original; sin rediseños. Capturas reales, nunca reconstruidas.
+- Fidelidad visual del 100 % con la web original; sin rediseños. Excepción: en el admin la referencia es el v2 actual (nota 31). Capturas reales, nunca reconstruidas.
 - No desplegar ni activar CI de despliegue sin aprobación del propietario. No tocar producción, el Cloudflare actual ni la base de producción.
 - Nunca escribir contraseñas, tokens ni claves en Git ni en Obsidian. Los secretos van en `.env` ignorado por Git.
 - Una tarea no está terminada porque compile: debe tener pruebas y evidencia. No inventes cifras.
@@ -26,8 +28,9 @@ Actualiza la bóveda: qué hiciste, qué falta, archivos tocados, decisiones, er
 ## Comandos (en `apps/sveltekit`)
 ```
 pnpm install
-pnpm exec vitest run     # pruebas unitarias (462 al 2026-12-16)
+pnpm exec vitest run     # pruebas unitarias (570 al 2026-12-19)
 pnpm dev                 # localhost
-pnpm check               # svelte-check (0 errores al 2026-12-16)
-pnpm exec playwright test # E2E (108 al 2026-12-16; nunca escriben en la base real)
+node scripts/admin-preview.mjs # tras pnpm build: admin con datos simulados en 127.0.0.1:5173 (no escribe en bases)
+pnpm check               # svelte-check (0 errores, 417 archivos, al 2026-12-19)
+pnpm exec playwright test # E2E (191 pasan y 21 omitidas al 2026-12-19; nunca escriben en la base real)
 ```

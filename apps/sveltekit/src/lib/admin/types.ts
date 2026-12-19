@@ -41,6 +41,15 @@ export const adminStockStatuses: readonly { key: StockKey; label: string }[] = [
 	{ key: 'out_of_stock', label: 'Agotado' }
 ];
 
+/** Etiquetas de todos los estados; «Consultar» y «Por encargo» solo se muestran si ya son el valor actual. */
+export const stockLabels: Record<StockKey, string> = {
+	in_stock: 'Disponible',
+	low_stock: 'Pocas unidades',
+	out_of_stock: 'Agotado',
+	made_to_order: 'Por encargo',
+	check_availability: 'Consultar'
+};
+
 export type ModuleKey = 'materials' | 'korean_paper' | 'crowns' | 'bouquets' | 'personalized_gifts';
 
 export const moduleLabels: Record<ModuleKey, string> = {
@@ -107,6 +116,11 @@ export interface ProductDraft {
 	category: ModuleKey;
 	sku: string;
 	description: string;
+	/** Colores disponibles (texto libre); se guarda en `attributes.color`. */
+	color: string;
+	/** Emoji y tono pastel que se ven si no hay foto (`attributes.emoji` y `attributes.tone`). */
+	emoji: string;
+	tone: number | null;
 	unitLabel: string;
 	basePrice: string;
 	isActive: boolean;
@@ -118,7 +132,7 @@ export interface ProductDraft {
 	/** `null` si la familia no se vende por paquetes. */
 	presentations: PresentationDraft[] | null;
 	variants: VariantDraft[];
-	raw: { family: RawFamily; tiers: SnapshotTier[] } | null;
+	raw: { family: RawFamily; tiers: SnapshotTier[]; variantSlugs?: string[] } | null;
 }
 
 export interface FieldErrors {
@@ -131,4 +145,9 @@ export interface DraftValidation {
 	banner: string | null;
 }
 
-export type SectionKey = 'home' | 'catalog' | 'cart' | 'audit';
+/**
+ * Pantallas del panel. A la vista: Catálogo, Entregas (`cart`), Portada y Actividad.
+ * Técnicas (solo por enlace directo, para el desarrollador): Contenido (`settings`),
+ * Auditoría (`audit`) y Formulario de entrega (`cart-advanced`).
+ */
+export type SectionKey = 'catalog' | 'cart' | 'cover' | 'analytics' | 'settings' | 'audit' | 'cart-advanced';

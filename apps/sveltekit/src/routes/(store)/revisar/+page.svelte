@@ -22,6 +22,7 @@
 		sharesQuoteUnitPrice,
 		type ResolvedQuoteLine
 	} from '#lib/domain/pricing.ts';
+	import { openExternal } from '#lib/ui/external.ts';
 	import { goBack } from '#lib/ui/history.svelte.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 
@@ -82,8 +83,7 @@
 		sending = true;
 		try {
 			const url = whatsappQuoteUrl(normalizedWhatsappNumber(settings), message);
-			const opened = url === null ? null : window.open(url, '_blank', 'noopener');
-			if (url === null || opened === null) throw new Error('No se pudo abrir WhatsApp.');
+			if (url === null || !openExternal(url)) throw new Error('No se pudo abrir WhatsApp.');
 			checkoutStore.recordQuoteSent(lines.map((item) => ({ productSlug: item.product.id, quantity: item.line.quantity })));
 		} catch {
 			notices.show('No pudimos abrir WhatsApp. Inténtalo nuevamente.', { tone: 'error', style: 'snack' });

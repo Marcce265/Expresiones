@@ -3,6 +3,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { fieldIcon, type CheckoutField } from '#lib/checkout/fields.ts';
 	import { iconOptions, inputTypeLabels, scopeLabels, requiredMessage } from '../settings.ts';
+	import { modal } from '../dialog.ts';
+	import { discardCopy } from '../copy.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import Field from './Field.svelte';
 	import Switch from './Switch.svelte';
@@ -33,6 +35,13 @@
 			: label !== initial.label || hint !== initial.hint || icon !== initial.icon || scope !== initial.scope || inputType !== initial.inputType || multiline !== initial.multiline || enabled !== initial.enabled
 	);
 
+	const titleId = `field-editor-${Math.random().toString(36).slice(2, 9)}`;
+	/** Cancelación segura: con cambios pregunta antes de descartar. */
+	function safeCancel() {
+		if (changed) askCancel = true;
+		else oncancel();
+	}
+
 	function submit() {
 		if (label.trim() === '') {
 			error = requiredMessage;
@@ -51,13 +60,21 @@
 		});
 	}
 	const chip = (selected: boolean) => [
-		'flex min-h-8 items-center gap-1.5 rounded-pill border px-3 py-[5px] text-label-lg',
+		'flex min-h-11 items-center gap-1.5 rounded-pill border px-3 py-[5px] text-label-lg',
 		selected ? 'border-rose bg-rose font-semibold text-white' : 'border-border bg-surface font-medium'
 	];
 </script>
 
-<div bind:clientWidth={width} class="rounded-[16px] border border-border bg-pink-soft/[0.42] p-[18px]" data-testid="field-editor">
-	<h3 class="text-title-md">{initial === null ? 'Agregar campo' : 'Editar campo'}</h3>
+<div
+	bind:clientWidth={width}
+	class="rounded-[16px] border border-border bg-pink-soft/[0.42] p-[18px]"
+	data-testid="field-editor"
+	role="dialog"
+	aria-modal="true"
+	aria-labelledby={titleId}
+	use:modal={{ onclose: safeCancel }}
+>
+	<h3 id={titleId} class="text-title-md">{initial === null ? 'Agregar campo' : 'Editar campo'}</h3>
 	<form
 		novalidate
 		class="mt-[14px]"
@@ -92,14 +109,14 @@
 		</div>
 		<div class="mt-2 flex flex-wrap gap-x-3">
 			<div class="w-[245px]"><Switch checked={multiline} label="Respuesta larga" description="Cuadro de varias líneas." onchange={(value) => (multiline = value)} /></div>
-			<div class="w-[180px]"><Switch checked={enabled} label="Visible" description="" onchange={(value) => (enabled = value)} /></div>
+			<div class="w-[180px]"><Switch checked={enabled} label="Visible" onchange={(value) => (enabled = value)} /></div>
 		</div>
 		<div class={['mt-2 flex gap-2', width < 320 ? '' : 'justify-end']}>
-			<button type="button" class={['min-h-11 rounded-[12px] px-[14px] font-semibold text-rose-deep', width < 320 ? 'flex-1' : '']} onclick={() => (changed ? (askCancel = true) : oncancel())}>Cancelar</button>
+			<button type="button" class={['min-h-11 rounded-[12px] px-[14px] font-semibold text-rose-deep', width < 320 ? 'flex-1' : '']} onclick={safeCancel}>Cancelar</button>
 			<button type="submit" class={['btn-filled', width < 320 ? 'flex-1' : '']} data-testid="field-apply">Aplicar</button>
 		</div>
 	</form>
 </div>
 {#if askCancel}
-	<ConfirmDialog title="¿Cancelar los cambios?" message="Se descartará este campo y los cambios que no hayas aplicado." cancelLabel="Seguir aquí" confirmLabel="Sí, cancelar" oncancel={() => (askCancel = false)} onconfirm={oncancel} />
+	<ConfirmDialog title={discardCopy.title} message="Se descartará este campo y los cambios que no hayas aplicado." cancelLabel={discardCopy.keep} confirmLabel={discardCopy.discard} danger oncancel={() => (askCancel = false)} onconfirm={oncancel} />
 {/if}

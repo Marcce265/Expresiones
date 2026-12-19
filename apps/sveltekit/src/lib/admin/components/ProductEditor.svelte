@@ -1,34 +1,32 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import ProductVisual from '#lib/components/ProductVisual.svelte';
+	import { tick, untrack } from 'svelte';
+	import { trackUnsaved } from '../unsaved.svelte.ts';
 	import { catalogImageUrl } from '#lib/catalog/images.ts';
+	import { discardCopy } from '../copy.ts';
+	import { errorKind, humanError } from '../errors.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
-	import Field from './Field.svelte';
-	import StatusSelector from './StatusSelector.svelte';
-	import Switch from './Switch.svelte';
-	import VariantTile from './VariantTile.svelte';
-	import {
-		AdminSaveError,
-		deleteFamily,
-		saveFamily,
-		type AdminDb
-	} from '../data.ts';
+	import EeIcon from './ee/EeIcon.svelte';
+	import Photo, { emojiOptions, moduleEmoji, palettes, toneFor } from './ee/Photo.svelte';
+	import { sheet } from './ee/sheet.ts';
+	import { touchDrag } from '../touch-drag.ts';
+	import { AdminSaveError, deleteFamily, saveFamily, withTimeout, type AdminDb } from '../data.ts';
 	import {
 		addTier,
+		autoPackLabel,
 		buildPayload,
 		draftSnapshot,
 		hidesVariants,
+		imageChanged,
 		newPresentation,
 		newProductSlug,
 		newVariantDraft,
+		nextKey,
 		normalizedDocumentId,
 		replaceImage,
-		tierHint,
 		validateDraft
 	} from '../form.ts';
-	import { uploadImageSet } from '../images.ts';
-	import { editableModules, moduleLabels, type ModuleKey, type ProductDraft, type VariantDraft } from '../types.ts';
+	import { discardUploads, imageAccept, uploadImageSet, type UploadedImage } from '../images.ts';
+	import { editableModules, type ModuleKey, type PresentationDraft, type ProductDraft, type VariantDraft } from '../types.ts';
 
 	type Bucket = Parameters<typeof uploadImageSet>[0];
 
@@ -44,65 +42,173 @@
 	}
 	let { initial, db, bucket, supabaseUrl, reload, onfinish, onclose }: Props = $props();
 
+	/** Tiempo máximo de espera antes de devolver el control a la pantalla. */
+	const SAVE_LIMIT_MS = 45_000;
+	const UPLOAD_LIMIT_MS = 90_000;
+	/** Pasado este tiempo se ofrece «Dejar de esperar». */
+	const SLOW_AFTER_MS = 6_000;
+	const tabs = ['Datos', 'Precios', 'Variantes', 'Visible'] as const;
+	const catLabels: Record<string, string> = { materials: 'Materiales', korean_paper: 'Papel coreano', crowns: 'Coronas' };
+
 	// svelte-ignore state_referenced_locally
 	let draft = $state<ProductDraft>(structuredClone($state.snapshot(initial)) as ProductDraft);
 	// svelte-ignore state_referenced_locally
 	let baseline = $state(draftSnapshot(draft));
+	// svelte-ignore state_referenced_locally
+	let sub = $state(initial.isNew ? 'Catálogo' : 'Editar producto');
+	// svelte-ignore state_referenced_locally
+	let heading = $state(initial.isNew ? 'Nuevo producto' : initial.name);
+	let tab = $state(0);
 	let saving = $state(false);
+	let deleting = $state(false);
 	let uploading = $state(false);
+	let slow = $state(false);
+	/** Problema de validación: se muestra en el pie, en rojo. */
+	let hint = $state<string | null>(null);
+	/** Error del servidor o de la foto: recuadro dentro de la pestaña. */
 	let error = $state<string | null>(null);
 	let conflict = $state(false);
 	let attempted = $state(false);
-	let confirm = $state<null | 'cancel' | 'delete' | { variant: VariantDraft }>(null);
-	let innerWidth = $state(1280);
-	let bodyWidth = $state(1000);
+	let confirm = $state<null | 'cancel' | 'delete' | { variant: VariantDraft } | { pack: PresentationDraft }>(null);
 	let input: HTMLInputElement | undefined = $state();
-	let pickTarget: VariantDraft | null = null;
+	let pane: HTMLElement | undefined = $state();
+	let pickTarget = $state<VariantDraft | null>(null);
 	let draggingVariant: string | null = null;
+	let waiting = $state<AbortController | null>(null);
+	let slowTimer: ReturnType<typeof setTimeout> | undefined;
+	/** Fotos subidas en esta sesión (nunca las que ya estaban guardadas en la base). */
+	let sessionUploads: UploadedImage[] = [];
 
-	const isMobile = $derived(innerWidth < 768);
-	const wide = $derived(bodyWidth >= 940);
-	const twoColumns = $derived(bodyWidth >= 1180);
 	const validation = $derived(validateDraft(draft));
 	const fieldErrors = $derived(attempted ? validation.fields : {});
 	const packs = $derived(draft.presentations !== null);
 	const noVariantEditor = $derived(hidesVariants(draft.slug));
-	const noVariants = $derived(draft.variants.length === 0 || noVariantEditor);
-	const tierQuantities = $derived(new Set(draft.tiers.map((tier) => Number.parseInt(tier.quantity.trim(), 10))));
-	const busy = $derived(saving || uploading);
+	const busy = $derived(saving || uploading || deleting);
+	const activePacks = $derived((draft.presentations ?? []).filter((pack) => pack.isActive).length);
+	const dirty = $derived(draftSnapshot(draft) !== baseline);
+	const emoji = $derived(draft.emoji || (moduleEmoji[draft.category] ?? '🌷'));
+	const tone = $derived(draft.tone ?? toneFor(draft.slug || draft.name || 'nuevo'));
+	const hasImage = $derived(draft.image.preview !== '' || draft.image.persisted !== '');
+	/** Con variantes, el producto está disponible si alguna variante visible lo está. */
+	const available = $derived(
+		draft.variants.length === 0 || noVariantEditor
+			? draft.stockStatus !== 'out_of_stock'
+			: draft.variants.some((variant) => variant.active && variant.status !== 'out_of_stock')
+	);
 
 	const preview = (path: string): string | null => catalogImageUrl(path, supabaseUrl);
 
+	function showTab(index: number, stay = false) {
+		const top = stay ? (pane?.scrollTop ?? 0) : 0;
+		tab = index;
+		void tick().then(() => {
+			if (pane) pane.scrollTop = top;
+		});
+	}
+
+	/** Cancelación segura: con cambios pregunta antes de descartar; sin cambios cierra. */
 	function requestCancel() {
-		if (busy) return;
-		if (draftSnapshot(draft) === baseline) onclose();
+		if (busy || confirm !== null) return;
+		if (!dirty) closeEditor();
 		else confirm = 'cancel';
+	}
+
+	function closeEditor() {
+		// Las fotos subidas y nunca guardadas se borran del almacenamiento.
+		for (const upload of sessionUploads) void discardUploads(bucket, upload);
+		sessionUploads = [];
+		onclose();
+	}
+
+	/** Borra del almacenamiento las fotos de esta sesión que ya no están en el borrador. */
+	function cleanupUnused() {
+		const used = new Set<string>();
+		if (draft.image.replacement) used.add(draft.image.replacement.detailPath);
+		for (const variant of draft.variants) if (variant.image.replacement) used.add(variant.image.replacement.detailPath);
+		const stale = sessionUploads.filter((upload) => !used.has(upload.detailPath));
+		sessionUploads = sessionUploads.filter((upload) => used.has(upload.detailPath));
+		for (const upload of stale) void discardUploads(bucket, upload);
+	}
+
+	function startWaiting(): AbortController {
+		waiting = new AbortController();
+		slow = false;
+		clearTimeout(slowTimer);
+		slowTimer = setTimeout(() => (slow = true), SLOW_AFTER_MS);
+		return waiting;
+	}
+	function stopWaiting() {
+		clearTimeout(slowTimer);
+		slow = false;
+		waiting = null;
+	}
+
+	/** Frase en español claro; los errores de red o tiempo aclaran que lo escrito sigue ahí. */
+	function describe(caught: unknown, action: string): string {
+		if ((caught as { name?: unknown })?.name === 'AbortError') {
+			return `Dejaste de esperar. Puede que el cambio sí se haya guardado: revisa el catálogo antes de volver a ${action}. Tus cambios siguen aquí.`;
+		}
+		if (caught instanceof AdminSaveError) {
+			const kind = errorKind({ message: caught.detail });
+			return kind === 'network' || kind === 'timeout' ? `${caught.message} Tus cambios siguen aquí.` : caught.message;
+		}
+		const kind = errorKind(caught);
+		const base = humanError(caught, action);
+		return kind === 'network' || kind === 'timeout' || kind === 'server' ? `${base} Tus cambios siguen aquí.` : base;
+	}
+
+	/** `problem()` del HTML: abre la pestaña del error, lo explica en el pie y enfoca el campo. */
+	async function problem(index: number, message: string, selector: string) {
+		showTab(index);
+		hint = message;
+		await tick();
+		pane?.querySelector<HTMLElement>(selector)?.focus();
+	}
+
+	/** Primer error de validación, en el orden de las pestañas. */
+	function firstProblem(): [number, string, string] | null {
+		const fields = validation.fields;
+		if (fields.name) return [0, 'Escribe un nombre.', '[data-field=name]'];
+		if (fields.basePrice) return [1, 'Revisa el precio por paquete.', '[data-money="-1"]'];
+		for (const [index, tier] of draft.tiers.entries()) {
+			if (fields[`tier:${tier.key}:quantity`]) return [1, 'Usa cantidades distintas mayores que 1.', `[data-q="${index}"]`];
+			if (fields[`tier:${tier.key}:unitPrice`]) return [1, 'Revisa este precio.', `[data-money="${index}"]`];
+		}
+		for (const [index, pack] of (draft.presentations ?? []).entries()) {
+			if (fields[`pack:${pack.key}:label`]) return [1, 'Escribe el nombre de la presentación.', `[data-pack="${index}"][data-k=label]`];
+			if (fields[`pack:${pack.key}:quantity`]) return [1, 'Usa un número entero de unidades.', `[data-pack="${index}"][data-k=quantity]`];
+			if (fields[`pack:${pack.key}:price`]) return [1, 'Revisa este precio.', `[data-pack="${index}"][data-k=price]`];
+		}
+		if (validation.banner) return [1, validation.banner, '[data-money="-1"]'];
+		for (const [index, variant] of draft.variants.entries()) {
+			if (fields[`variant:${variant.key}:name`]) return [2, 'Indica el color o modelo.', `[data-v="${index}"][data-k=name]`];
+		}
+		return null;
 	}
 
 	async function save() {
 		if (busy) return;
 		attempted = true;
-		const result = validateDraft(draft);
-		if (Object.keys(result.fields).length > 0 || result.banner !== null) {
-			error = result.banner;
-			conflict = false;
-			return;
-		}
-		const slug = draft.isNew ? newProductSlug(draft) : draft.slug;
-		if (slug === '') {
-			error = 'El producto necesita un identificador.';
-			return;
-		}
-		saving = true;
 		error = null;
 		conflict = false;
+		const found = firstProblem();
+		if (found) return void problem(...found);
+		const slug = draft.isNew ? newProductSlug(draft) : draft.slug;
+		if (slug === '') return void problem(0, 'Escribe un nombre o un código con letras o números.', '[data-field=name]');
+		saving = true;
+		hint = null;
+		const control = startWaiting();
 		try {
-			await saveFamily(db, buildPayload(draft, slug));
+			await withTimeout(saveFamily(db, buildPayload(draft, slug)), SAVE_LIMIT_MS, control.signal);
+			cleanupUnused();
 			onfinish(draft.isNew ? 'created' : 'updated');
 		} catch (caught) {
-			error = caught instanceof Error ? caught.message : String(caught);
+			error = describe(caught, 'guardar el producto');
 			conflict = caught instanceof AdminSaveError && caught.kind === 'conflict';
+			hint = 'No se guardó. Revisa el aviso.';
+			if (pane) pane.scrollTop = 0;
 		} finally {
+			stopWaiting();
 			saving = false;
 		}
 	}
@@ -114,15 +220,18 @@
 			if (fresh) {
 				draft = fresh;
 				baseline = draftSnapshot(fresh);
+				heading = fresh.name;
 				error = null;
+				hint = null;
 				conflict = false;
 				attempted = false;
+				cleanupUnused();
 			} else {
 				error = 'El producto ya no existe en el catálogo.';
 				conflict = false;
 			}
 		} catch (caught) {
-			error = `No se pudo recargar el producto: ${caught instanceof Error ? caught.message : caught}`;
+			error = describe(caught, 'recargar el producto');
 		} finally {
 			saving = false;
 		}
@@ -130,20 +239,79 @@
 
 	async function remove() {
 		confirm = null;
-		saving = true;
+		deleting = true;
+		const control = startWaiting();
 		try {
-			await deleteFamily(db, draft.slug);
+			await withTimeout(deleteFamily(db, draft.slug), SAVE_LIMIT_MS, control.signal);
 			onfinish('deleted');
 		} catch (caught) {
-			error = `No se pudo eliminar el producto: ${caught instanceof Error ? caught.message : caught}`;
-			saving = false;
+			error = describe(caught, 'eliminar el producto');
+			if (pane) pane.scrollTop = 0;
+			deleting = false;
+		} finally {
+			stopWaiting();
 		}
+	}
+
+	/**
+	 * Duplicar: borrador nuevo y oculto, sin reutilizar identificadores ni códigos.
+	 * El original no cambia; las fotos se reutilizan por su ruta (no se copian archivos).
+	 */
+	function duplicate() {
+		const copy = structuredClone($state.snapshot(draft)) as ProductDraft;
+		const family = copy.raw?.family;
+		copy.isNew = true;
+		copy.slug = '';
+		copy.name = `${copy.name} · Copia`.slice(0, 64);
+		copy.sku = '';
+		copy.isActive = false;
+		copy.raw = null;
+		copy.image = {
+			...copy.image,
+			initial: '',
+			replacement:
+				copy.image.replacement ??
+				(family?.cover_detail_path || family?.cover_thumb_path
+					? { detailPath: family.cover_detail_path ?? copy.image.persisted, thumbPath: family.cover_thumb_path ?? copy.image.preview }
+					: null)
+		};
+		copy.tiers = copy.tiers.map((tier) => ({ ...tier, key: nextKey('tier') }));
+		copy.presentations = copy.presentations?.map((pack) => ({ ...pack, key: nextKey('pack') })) ?? null;
+		copy.variants = copy.variants.map((variant) => {
+			const row = variant.raw?.variant;
+			return {
+				...newVariantDraft(),
+				name: variant.name,
+				status: variant.status,
+				active: variant.active,
+				image: {
+					...variant.image,
+					initial: '',
+					replacement:
+						variant.image.replacement ??
+						(row?.detail_path || row?.thumb_path ? { detailPath: row.detail_path ?? variant.image.persisted, thumbPath: row.thumb_path ?? variant.image.preview } : null)
+				}
+			};
+		});
+		draft = copy;
+		heading = copy.name;
+		sub = 'Nueva copia · Oculta';
+		error = null;
+		hint = null;
+		showTab(0);
 	}
 
 	function pick(variant: VariantDraft | null) {
 		if (busy) return;
 		pickTarget = variant;
 		input?.click();
+	}
+
+	function photoError(caught: unknown): string {
+		if ((caught as { name?: unknown })?.name === 'AbortError') return 'Dejaste de esperar la foto. Puedes volver a elegirla.';
+		if (errorKind(caught) !== 'unknown') return humanError(caught, 'subir la imagen');
+		const text = caught instanceof Error ? caught.message : String(caught);
+		return /imagen|archivo|foto|navegador|JPG|megap/i.test(text) ? text : humanError(caught, 'subir la imagen');
 	}
 
 	async function onFile(event: Event) {
@@ -153,23 +321,51 @@
 		if (!file) return;
 		uploading = true;
 		error = null;
+		conflict = false;
+		const target = pickTarget;
+		const control = startWaiting();
 		try {
 			const folderId = draft.isNew ? normalizedDocumentId(draft.name) : draft.slug;
-			const folder = pickTarget === null ? `products/${folderId}` : `products/${folderId}/variants`;
-			const uploaded = await uploadImageSet(bucket, file, folder);
+			const folder = target === null ? `products/${folderId}` : `products/${folderId}/variants`;
+			const uploaded = await withTimeout(uploadImageSet(bucket, file, folder, control.signal), UPLOAD_LIMIT_MS, control.signal);
+			sessionUploads.push(uploaded);
 			const image = replaceImage(uploaded.detailPath, uploaded.thumbPath);
-			if (pickTarget === null) draft.image = image;
-			else pickTarget.image = image;
+			if (target === null) draft.image = image;
+			else target.image = image;
+			// La foto subida antes en esta sesión y ya reemplazada se borra del almacenamiento.
+			cleanupUnused();
 		} catch (caught) {
-			error = `No se pudo subir la imagen: ${caught instanceof Error ? caught.message : caught}`;
+			error = `No se pudo subir la imagen: ${photoError(caught)}`;
+			if (pane) pane.scrollTop = 0;
 		} finally {
+			stopWaiting();
 			uploading = false;
 		}
 	}
 
-	function addVariant(atEnd: boolean) {
+	/** «Quitar foto»: deshace la foto elegida en esta edición y vuelve a la guardada. */
+	function undoPhoto() {
+		draft.image = structuredClone($state.snapshot(initial.image));
+		cleanupUnused();
+	}
+
+	async function addVariant() {
 		const variant = newVariantDraft();
-		draft.variants = atEnd ? [...draft.variants, variant] : [variant, ...draft.variants];
+		if (draft.sku.trim() !== '') variant.sku = `${draft.sku.trim()}-${draft.variants.length + 1}`;
+		draft.variants = [...draft.variants, variant];
+		await tick();
+		if (pane) pane.scrollTop = pane.scrollHeight;
+		const fields = pane?.querySelectorAll<HTMLElement>('[data-k=name][data-v]');
+		fields?.[fields.length - 1]?.focus();
+	}
+
+	async function addTierRow() {
+		draft.tiers = addTier(draft.tiers, null);
+		draft.tiers[draft.tiers.length - 1].quantity = '';
+		await tick();
+		if (pane) pane.scrollTop = pane.scrollHeight;
+		const fields = pane?.querySelectorAll<HTMLElement>('[data-q]');
+		fields?.[fields.length - 1]?.focus();
 	}
 
 	function dropVariant(target: string) {
@@ -183,259 +379,331 @@
 		draft.variants = next;
 	}
 
+	/** Teclado (Alt+↑/↓ sobre la foto): mueve la variante sin arrastrar y conserva el foco. */
+	async function nudgeVariant(event: KeyboardEvent, index: number) {
+		if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+		event.preventDefault();
+		const to = index + (event.key === 'ArrowUp' ? -1 : 1);
+		if (busy || to < 0 || to >= draft.variants.length) return;
+		const next = [...draft.variants];
+		const [moved] = next.splice(index, 1);
+		next.splice(to, 0, moved);
+		draft.variants = next;
+		await tick();
+		document.querySelectorAll<HTMLElement>('.ee .variant .thumb')[to]?.focus();
+	}
+
+	/** Disponibilidad del producto; con variantes se aplica a todas las visibles. */
+	function setAvailable(value: boolean) {
+		if (draft.variants.length === 0 || noVariantEditor) {
+			if (value && draft.stockStatus === 'out_of_stock') draft.stockStatus = 'in_stock';
+			if (!value) draft.stockStatus = 'out_of_stock';
+			return;
+		}
+		for (const variant of draft.variants) {
+			if (!value) variant.status = 'out_of_stock';
+			else if (variant.status === 'out_of_stock') variant.status = 'in_stock';
+		}
+	}
+
+	function setVariantStock(variant: VariantDraft, value: boolean) {
+		if (!value) variant.status = 'out_of_stock';
+		else if (variant.status === 'out_of_stock') variant.status = 'in_stock';
+	}
+
 	function confirmRemoveVariant(variant: VariantDraft) {
 		draft.variants = draft.variants.filter((item) => item !== variant);
 		confirm = null;
+		cleanupUnused();
 	}
+
+	function confirmRemovePack(pack: PresentationDraft) {
+		draft.presentations = (draft.presentations ?? []).filter((item) => item !== pack);
+		confirm = null;
+	}
+
+	// La etiqueta automática («Paquete (1.800 unidades)») sigue a la cantidad y la unidad mientras no se escriba a mano.
+	const seenPacks = new Map<string, { quantity: string; unit: string }>();
+	$effect(() => {
+		for (const pack of draft.presentations ?? []) {
+			const quantity = pack.contentQuantity;
+			const unit = pack.contentUnit;
+			const before = seenPacks.get(pack.key);
+			seenPacks.set(pack.key, { quantity, unit });
+			if (!before || (before.quantity === quantity && before.unit === unit)) continue;
+			const next = autoPackLabel(quantity, unit);
+			if (next !== null && (pack.label.trim() === '' || pack.label === autoPackLabel(before.quantity, before.unit))) pack.label = next;
+		}
+	});
+
+	// Al escribir de nuevo se borra el aviso de validación del pie.
+	$effect(() => {
+		void draftSnapshot(draft);
+		untrack(() => {
+			if (!saving) hint = null;
+		});
+	});
+
+	$effect(() => trackUnsaved('product', () => dirty));
 </script>
 
-<svelte:window bind:innerWidth />
-
-{#snippet card(title: string, subtitle: string | null, body: Snippet, testid?: string)}
-	<section class="rounded-[16px] border border-border bg-surface p-5" data-testid={testid}>
-		<h2 class="text-title-md font-bold">{title}</h2>
-		{#if subtitle}<p class="mt-[3px] text-body-sm text-muted">{subtitle}</p>{/if}
-		<div class="mt-4 flex flex-col gap-[14px]">{@render body()}</div>
-	</section>
-{/snippet}
-
-{#snippet imageCard()}
-	{#snippet body()}
-		<div class="relative aspect-[1.35] overflow-hidden rounded-[16px] border border-border bg-white">
-			<button type="button" class="absolute inset-0 block cursor-pointer" aria-label="Cambiar foto de {draft.name.trim() || 'Imagen del producto'}" disabled={uploading} onclick={() => pick(null)}>
-				<ProductVisual src={preview(draft.image.preview)} label={draft.name.trim() || 'Imagen del producto'} category={draft.category} />
-			</button>
-			<span class="pointer-events-none absolute top-2 right-2 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-ink text-white shadow-[0_0_8px_rgba(0,0,0,0.2)]" title="Cambiar portada" role="img" aria-label="Cambiar portada">
-				{#if uploading}<span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>{:else}<Icon name="edit_rounded" size={18} />{/if}
-			</span>
+{#snippet toggle(title: string, description: string, value: boolean, change: (next: boolean) => void, testid: string)}
+	<div class="split">
+		<div style:flex="1">
+			<div class="section-title">{title}</div>
+			<p class="caption">{description}</p>
 		</div>
-	{/snippet}
-	{@render card('Imagen principal', 'Foto de portada que se mostrará en el catálogo', body, 'editor-image')}
+		<button type="button" class="switch" aria-label={title} aria-pressed={value} data-testid={testid} onclick={() => change(!value)}></button>
+	</div>
 {/snippet}
 
-{#snippet infoCard()}
-	{#snippet body()}
-		<Field label="Nombre del producto *" placeholder="Ej. Limpiapipas premium 8 mm" upper bind:value={draft.name} error={fieldErrors.name} testid="product-name" />
-		<div class="relative">
-			<span class="pointer-events-none absolute -top-[9px] left-3 z-10 bg-surface px-1 text-[12px] leading-[1.2] text-muted">Módulo / Categoría *</span>
-			<div class="relative flex rounded-input border border-border bg-[#faf5f5] focus-within:border-[1.4px] focus-within:border-rose">
-				<span class="flex w-12 shrink-0 items-center justify-center text-muted" aria-hidden="true"><Icon name="category_outlined" size={20} /></span>
-				<select class="min-w-0 flex-1 appearance-none bg-transparent py-[15px] pr-10 text-[15px] leading-[22px] outline-none" aria-label="Módulo / Categoría" data-testid="product-category" bind:value={draft.category}>
-					{#each editableModules as key (key)}<option value={key}>{moduleLabels[key]}</option>{/each}
-					{#if !editableModules.includes(draft.category)}<option value={draft.category}>{moduleLabels[draft.category]}</option>{/if}
-				</select>
-				<span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"><Icon name="arrow_drop_down" size={24} /></span>
+{#snippet segment(labels: readonly string[], index: number, choose: (index: number) => void, testid?: string)}
+	<div class="seg" data-testid={testid}>
+		{#each labels as label, position (label)}
+			<button type="button" aria-pressed={position === index} onclick={() => choose(position)}>{label}</button>
+		{/each}
+	</div>
+{/snippet}
+
+<div class="ee" style:display="contents">
+	<dialog class="panel" use:sheet={{ onclose: requestCancel }} aria-labelledby="editor-title" data-testid="product-editor">
+		<div class="top">
+			<div>
+				<div class="kicker sub">{sub}</div>
+				<h2 id="editor-title">{heading}</h2>
 			</div>
+			<button type="button" class="close" aria-label="Cerrar" disabled={busy} onclick={requestCancel}><EeIcon name="x" /></button>
 		</div>
-		<Field label="Código / SKU" placeholder="Ej. XS" upper bind:value={draft.sku} testid="product-sku" />
-		<div class="flex items-start gap-2 rounded-[12px] border border-border bg-canvas px-3 py-[10px]">
-			<Icon name="swap_vert_rounded" size={18} class="mt-0.5 text-muted" />
-			<p class="flex-1 text-body-sm">
-				{draft.isNew
-					? 'El producto nuevo se agregará al final del catálogo. Después podrás moverlo con las flechas o arrastrándolo desde la grilla.'
-					: 'Para subir o bajar este producto usa las flechas o arrástralo desde la grilla del catálogo. Ya no necesitas escribir un número.'}
-			</p>
-		</div>
-		<Field label="Descripción" placeholder="Detalles, material, dimensiones o uso recomendado..." multiline rows={3} upper bind:value={draft.description} testid="product-description" />
-	{/snippet}
-	{@render card('Información básica', 'Datos visibles y clasificación del producto', body, 'editor-info')}
-{/snippet}
-
-{#snippet pricingCard()}
-	{#snippet body()}
-		{#if packs && draft.presentations}
-			<p>Indica cuántas unidades contiene cada paquete y su precio completo. El paquete se vende completo.</p>
-			<div class="flex flex-col gap-2" data-testid="presentations">
-				{#each draft.presentations as pack (pack.key)}
-					<div class="@container rounded-[14px] border border-border bg-surface py-3 pr-2 pl-3" data-testid="presentation-row">
-						<div class="flex items-start gap-2">
-							<div class="grid min-w-0 flex-1 grid-cols-2 gap-[10px] @min-[700px]:grid-cols-4">
-								<Field label="Nombre" bind:value={pack.label} error={fieldErrors[`pack:${pack.key}:label`]} />
-								<Field label="Cantidad" inputmode="numeric" bind:value={pack.contentQuantity} error={fieldErrors[`pack:${pack.key}:quantity`]} />
-								<Field label="Unidad" placeholder="Ej. varillas" bind:value={pack.contentUnit} />
-								<Field label="Precio por paquete (S/)" inputmode="decimal" placeholder="Ej. 8.00" bind:value={pack.price} error={fieldErrors[`pack:${pack.key}:price`]} testid="pack-price" />
-							</div>
-							<button type="button" class="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px]" title="Quitar presentación" aria-label="Quitar presentación {pack.label}" onclick={() => (draft.presentations = (draft.presentations ?? []).filter((item) => item !== pack))}><Icon name="delete_outline_rounded" size={24} /></button>
-						</div>
-						<div class="mt-1 flex items-center gap-2 pl-1">
-							<input id={pack.key} type="checkbox" class="accent-[var(--color-rose)]" bind:checked={pack.isActive} />
-							<label for={pack.key} class="text-body-sm">Publicada en el catálogo</label>
-						</div>
-					</div>
+		<div class="content">
+			<div class="seg tabs" role="group" aria-label="Secciones del producto" data-testid="editor-tabs">
+				{#each tabs as label, index (label)}
+					<button type="button" aria-pressed={index === tab} onclick={() => showTab(index)}>{label}</button>
 				{/each}
 			</div>
-			<div>
-				<button type="button" class="flex min-h-11 items-center gap-1 rounded-[12px] px-[14px] font-semibold text-rose-deep" onclick={() => (draft.presentations = [...(draft.presentations ?? []), newPresentation(draft.presentations ?? [])])}><Icon name="add_rounded" size={17} />Agregar presentación</button>
-			</div>
-		{:else}
-			<div class="max-w-[280px]">
-				<Field label="Precio base (S/) *" prefix="S/ " inputmode="decimal" placeholder="0.00" bind:value={draft.basePrice} error={fieldErrors.basePrice} testid="product-base-price" />
-			</div>
-			<div class="flex flex-col gap-[6px]">
-				<p class="text-label-lg font-bold">Por cantidad</p>
-				<div class="flex flex-wrap gap-2">
-					<button type="button" class="flex min-h-12 items-center gap-1 rounded-pill border-[1.2px] border-border px-[22px] font-semibold disabled:text-muted/60" disabled={tierQuantities.has(12)} onclick={() => (draft.tiers = addTier(draft.tiers, 12))}><Icon name="add_rounded" size={17} />Docena</button>
-					<button type="button" class="flex min-h-12 items-center gap-1 rounded-pill border-[1.2px] border-border px-[22px] font-semibold disabled:text-muted/60" disabled={tierQuantities.has(100)} onclick={() => (draft.tiers = addTier(draft.tiers, 100))}><Icon name="add_rounded" size={17} />Ciento</button>
-					<button type="button" class="flex min-h-11 items-center gap-1 rounded-[12px] px-[14px] font-semibold text-rose-deep" onclick={() => (draft.tiers = addTier(draft.tiers, null))}><Icon name="add_rounded" size={17} />Otra cantidad</button>
-				</div>
-			</div>
-			{#if draft.tiers.length > 0}
-				<div class="flex flex-col gap-2" data-testid="tiers">
-					{#each draft.tiers as tier (tier.key)}
-						<div class="@container rounded-[14px] border border-border bg-surface py-3 pr-2 pl-3" data-testid="tier-row">
-							<div class="flex flex-col gap-[6px] @min-[520px]:flex-row @min-[520px]:items-start @min-[520px]:gap-[10px]">
-								<div class="flex min-w-0 items-start gap-[10px] @min-[520px]:contents">
-									<div class="min-w-0 flex-1 @min-[520px]:w-[130px] @min-[520px]:flex-none"><Field label="Cantidad" inputmode="numeric" bind:value={tier.quantity} error={fieldErrors[`tier:${tier.key}:quantity`]} testid="tier-quantity" /></div>
-									<div class="min-w-0 flex-1 @min-[520px]:w-[180px] @min-[520px]:flex-none"><Field label="Precio por unidad (S/)" inputmode="decimal" placeholder="Ej. 4.00" bind:value={tier.unitPrice} error={fieldErrors[`tier:${tier.key}:unitPrice`]} testid="tier-price" /></div>
-									<p class="hidden min-w-0 flex-1 pt-[18px] text-body-sm @min-[520px]:block" data-testid="tier-hint">{tierHint(tier)}</p>
-									<button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] @min-[520px]:mt-1" title="Quitar precio por cantidad" aria-label="Quitar precio por cantidad" onclick={() => (draft.tiers = draft.tiers.filter((item) => item !== tier))}><Icon name="delete_outline_rounded" size={24} /></button>
-								</div>
-								<p class="text-body-sm @min-[520px]:hidden" data-testid="tier-hint-narrow">{tierHint(tier)}</p>
-							</div>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		{/if}
-	{/snippet}
-	{@render card('Precios', null, body, 'editor-pricing')}
-{/snippet}
-
-{#snippet visibilityCard()}
-	{#snippet body()}
-		<div class="-my-2 flex flex-col">
-			<Switch checked={draft.isActive} label="Publicado en catálogo" description="Visible para los clientes en la tienda" onchange={(value) => (draft.isActive = value)} />
-			{#if noVariants}
-				<hr class="my-[7px] border-border" />
-				<div class="py-1"><StatusSelector value={draft.stockStatus} onchange={(value) => (draft.stockStatus = value)} testid="product-status" /></div>
-			{/if}
-			<hr class="my-[7px] border-border" />
-			<Switch checked={draft.isFeatured} label="Producto destacado" description="Aparece en inicio y recomendaciones destacadas" onchange={(value) => (draft.isFeatured = value)} />
-			<hr class="my-[7px] border-border" />
-			<Switch checked={draft.priceIsEstimate} label="Precio por revisar" description="Muestra etiqueta 'A consultar' en vez del precio fijo" onchange={(value) => (draft.priceIsEstimate = value)} />
-		</div>
-	{/snippet}
-	{@render card('Visibilidad y Estado', 'Controla si se muestra y cómo se presenta a los clientes', body, 'editor-visibility')}
-{/snippet}
-
-<div class={['fixed inset-0 z-[60] flex items-center justify-center', isMobile ? 'bg-canvas' : 'bg-black/[0.54] p-3']} role="presentation">
-	<div
-		class={['flex min-h-0 w-full flex-col overflow-hidden bg-canvas', isMobile ? 'h-full' : 'max-h-full max-w-[1680px] rounded-[20px]']}
-		style:height={isMobile ? undefined : 'auto'}
-		style:max-height={isMobile ? undefined : 'calc(100dvh - 24px)'}
-		role="dialog"
-		aria-modal="true"
-		aria-label={draft.isNew ? 'Nuevo producto' : `Editar ${draft.name}`}
-		data-testid="product-editor"
-	>
-		<header class={['flex shrink-0 items-center border-b border-border bg-surface pr-4', isMobile ? 'py-[14px] pl-4' : 'pt-[18px] pb-4 pl-6']}>
-			<div class="min-w-0 flex-1">
-				<p class="text-label-sm font-semibold tracking-[1.05px] text-muted">{draft.isNew ? 'CREAR EN EL CATÁLOGO' : 'EDITAR EN EL CATÁLOGO'}</p>
-				<h1 class={['mt-1 truncate font-display font-bold', isMobile ? 'text-[20px]' : 'text-headline-sm']}>{draft.isNew ? 'Nuevo producto' : draft.name}</h1>
-			</div>
-			<button type="button" class="flex h-11 w-11 items-center justify-center rounded-[13px] disabled:opacity-40" title="Cerrar" aria-label="Cerrar" disabled={busy} onclick={requestCancel}><Icon name="close_rounded" size={24} /></button>
-		</header>
-
-		<div class="min-h-0 flex-1 overflow-y-auto" bind:clientWidth={bodyWidth} data-testid="editor-scroll">
-			<div style:padding={isMobile ? '12px 12px 0' : '24px 24px 0'}>
-				{#if wide}
-					<div class="flex items-start gap-5">
-						<div class="flex flex-[62] flex-col gap-[18px]">{@render infoCard()}{@render pricingCard()}</div>
-						<div class="flex flex-[38] flex-col gap-[18px]">{@render imageCard()}{@render visibilityCard()}</div>
-					</div>
-				{:else}
-					<div class="flex flex-col gap-[14px]">{@render imageCard()}{@render infoCard()}{@render pricingCard()}{@render visibilityCard()}</div>
-				{/if}
-			</div>
-
-			{#if !noVariantEditor}
-				<div style:padding={isMobile ? '18px 12px 0' : '18px 24px 0'}>
-					{#snippet variantsBody()}
-						{#if draft.variants.length === 0}
-							<div class="flex items-start gap-3 rounded-[16px] bg-pink-soft p-4" data-testid="no-variants">
-								<Icon name="layers_outlined" size={20} />
-								<div>
-									<p class="text-label-lg">Producto sin variantes</p>
-									<p class="mt-[3px] text-body-sm">Si se vende tal cual (como una corona única), se guarda directamente con su foto, precio y código principal. No necesitas crear variantes a menos que tenga varios colores o presentaciones.</p>
-								</div>
-							</div>
-							<div>
-								<button type="button" class="flex min-h-12 items-center gap-2 rounded-pill border-[1.2px] border-border px-[22px] font-semibold" onclick={() => addVariant(true)}><Icon name="add_rounded" size={24} />Agregar variante</button>
-							</div>
-						{/if}
-					{/snippet}
-					{@render card(
-						`Variantes (${draft.variants.length})`,
-						draft.variants.length === 0 ? 'Opcional: déjalo vacío si es un producto único como una corona o artículo individual.' : 'Arrastra la foto de una opción para cambiar su orden.',
-						variantsBody,
-						'editor-variants'
-					)}
-				</div>
-				{#if draft.variants.length > 0}
-					<div class={twoColumns ? 'grid grid-cols-2 gap-[14px]' : 'flex flex-col gap-[14px]'} style:padding={isMobile ? '14px 12px 0' : '14px 24px 0'} style:grid-auto-rows={twoColumns ? '282px' : undefined}>
-						{#each draft.variants as variant, index (variant.key)}
-							<VariantTile
-								bind:draft={draft.variants[index]}
-								imageUrl={preview(variant.image.preview)}
-								{uploading}
-								error={fieldErrors[`variant:${variant.key}:name`]}
-								onpick={() => pick(variant)}
-								onremove={() => (confirm = { variant })}
-								ondragstart={() => (draggingVariant = variant.slug)}
-								ondrop={() => dropVariant(variant.slug)}
-								ontouchdrop={dropVariant}
-							/>
-						{/each}
-					</div>
-					<div style:padding={isMobile ? '14px 12px 0' : '14px 24px 0'}>
-						<button type="button" class="flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border-[1.2px] border-border px-[22px] font-semibold" onclick={() => addVariant(true)}><Icon name="add_rounded" size={24} />Agregar otra variante</button>
-					</div>
-				{/if}
-			{/if}
-
-			{#if error}
-				<div style:padding={isMobile ? '16px 12px 0' : '16px 24px 0'}>
-					<div class="rounded-[12px] bg-[#f9dedc] p-3 font-semibold text-[#410e0b]" role="alert" data-testid="editor-error">
+			<div class="pane" class:datos={tab === 0} bind:this={pane} data-testid="editor-scroll">
+				{#if error}
+					<div class="alert" role="alert" data-testid="editor-error" style:margin-bottom="12px">
 						{error}
 						{#if conflict}
-							<div class="mt-2"><button type="button" class="rounded-pill bg-error px-4 py-2 text-white" data-testid="editor-reload" onclick={() => void recharge()}>Recargar producto</button></div>
+							<p style:margin-top="4px">Al recargar se pierde lo que escribiste en este producto y se muestra lo último guardado.</p>
+							<button type="button" class="quiet" data-testid="editor-reload" onclick={() => void recharge()}>Descartar mis cambios y recargar</button>
 						{/if}
 					</div>
-				</div>
-			{/if}
+				{/if}
 
-			<div style:padding={isMobile ? '22px 12px 28px' : '22px 24px 28px'}>
-				<div class="@container rounded-[16px] border border-border bg-surface p-[14px]">
-					<div class="flex flex-col gap-1 @min-[560px]:flex-row @min-[560px]:items-center">
-						{#if !draft.isNew}
-							<button type="button" class="flex min-h-11 items-center justify-center gap-2 rounded-[12px] px-[14px] font-semibold text-error disabled:opacity-50 @min-[560px]:order-first" disabled={saving} onclick={() => (confirm = 'delete')}><Icon name="delete_outline_rounded" size={24} />Eliminar producto</button>
-						{/if}
-						<span class="hidden flex-1 @min-[560px]:block"></span>
-						<button type="button" class="btn-filled disabled:bg-border disabled:text-muted @min-[560px]:order-last" disabled={busy} data-testid="save-product" onclick={() => void save()}>
-							{#if busy}<span class="inline-block h-[18px] w-[18px] animate-spin rounded-full border-2 border-white border-t-transparent"></span>{:else}<Icon name="save_outlined" size={24} />{/if}
-							{uploading ? 'Subiendo imagen...' : 'Guardar cambios'}
-						</button>
+				{#if tab === 0}
+					<div class="media">
+					<div class="pic-edit">
+						<Photo src={preview(draft.image.preview)} label={draft.name.trim() || 'Imagen del producto'} {emoji} {tone} />
+						<button type="button" class="lift" disabled={uploading} data-testid="product-photo" onclick={() => pick(null)}><EeIcon name="camera" />{uploading && pickTarget === null ? 'Subiendo…' : 'Cambiar foto'}</button>
 					</div>
-				</div>
+					<div class="row">
+						<b class="caption">Imagen cuadrada · 1:1</b>
+						{#if imageChanged(draft.image) && draft.image.replacement}<button type="button" class="quiet" onclick={undoPhoto}>Quitar foto</button>{/if}
+					</div>
+					<div class="choices" role="group" aria-label="Emoji si no hay foto">
+						{#each emojiOptions as option, index (option)}
+							<button
+								type="button"
+								aria-label="Usar {option}"
+								aria-pressed={!hasImage && draft.emoji === option}
+								onclick={() => {
+									if (imageChanged(draft.image) && draft.image.replacement) undoPhoto();
+									draft.emoji = option;
+									draft.tone = index % palettes.length;
+								}}>{option}</button
+							>
+						{/each}
+					</div>
+					</div>
+					<label
+						>Nombre<input
+							class="field"
+							maxlength="64"
+							data-field="name"
+							placeholder="Nombre del producto"
+							data-testid="product-name"
+							aria-invalid={fieldErrors.name ? 'true' : undefined}
+							bind:value={draft.name}
+							oninput={() => (heading = draft.name.trim() || 'Producto')}
+						/></label
+					>
+					<label>Código<input class="field" maxlength="25" data-field="code" placeholder="Ej. XS" data-testid="product-sku" bind:value={draft.sku} /></label>
+					<div class="label">Módulo</div>
+					{@render segment(
+						editableModules.map((key) => catLabels[key]),
+						editableModules.indexOf(draft.category),
+						(index) => (draft.category = editableModules[index] as ModuleKey),
+						'product-category'
+					)}
+					<label style:margin-top="14px"
+						>Descripción<textarea data-field="description" placeholder="Lo que el cliente debe saber" maxlength="750" data-testid="product-description" bind:value={draft.description}></textarea></label
+					>
+					<label>Color<input class="field" maxlength="64" data-field="color" placeholder="Colores disponibles" data-testid="product-color" bind:value={draft.color} /></label>
+				{:else if tab === 1}
+					{#if packs && draft.presentations}
+						<div class="row"><b class="section-title">Presentaciones</b><span class="kicker">Paquete completo</span></div>
+						<div data-testid="presentations">
+							{#each draft.presentations as pack, index (pack.key)}
+								<div class="pack" data-testid="presentation-row">
+									<div class="pack-fields">
+										<input class="field wide" aria-label="Nombre de la presentación {index + 1}" placeholder="Nombre" maxlength="60" data-pack={index} data-k="label" aria-invalid={fieldErrors[`pack:${pack.key}:label`] ? 'true' : undefined} bind:value={pack.label} />
+										<input class="field" aria-label="Cantidad de la presentación {index + 1}" placeholder="Cantidad" inputmode="numeric" maxlength="6" data-pack={index} data-k="quantity" aria-invalid={fieldErrors[`pack:${pack.key}:quantity`] ? 'true' : undefined} bind:value={pack.contentQuantity} />
+										<input class="field" aria-label="Unidad de la presentación {index + 1}" placeholder="Unidad" maxlength="30" bind:value={pack.contentUnit} />
+										<div class="money wide"><span>S/</span><input class="field" inputmode="decimal" placeholder="0.00" aria-label="Precio de la presentación {index + 1}" data-pack={index} data-k="price" data-testid="pack-price" aria-invalid={fieldErrors[`pack:${pack.key}:price`] ? 'true' : undefined} bind:value={pack.price} /></div>
+									</div>
+									<div class="vbtn">
+										<button type="button" class="tiny" aria-label="{pack.isActive ? 'Ocultar' : 'Mostrar'} presentación {index + 1}" title="{pack.isActive ? 'Ocultar' : 'Mostrar'} presentación" disabled={pack.isActive && activePacks <= 1} onclick={() => (pack.isActive = !pack.isActive)}><EeIcon name={pack.isActive ? 'open' : 'eye'} /></button>
+										<button type="button" class="tiny" aria-label="Quitar presentación {index + 1}" title="Quitar presentación" disabled={activePacks <= 1 && pack.isActive} onclick={() => (confirm = { pack })}><EeIcon name="trash" /></button>
+									</div>
+								</div>
+							{/each}
+						</div>
+						<button type="button" class="quiet" onclick={() => (draft.presentations = [...(draft.presentations ?? []), newPresentation(draft.presentations ?? [])])}><EeIcon name="plus" />Agregar presentación</button>
+						<div class="note">Indica cuántas unidades trae cada paquete y su precio. El paquete se vende completo.</div>
+					{:else}
+						<div class="row"><b class="section-title">Precio por cantidad</b><span class="kicker">Por paquete</span></div>
+						<div class="tier">
+							<div class="units">1 paquete</div>
+							<div class="money"><span>S/</span><input class="field" inputmode="decimal" aria-label="Precio unitario" placeholder="0.00" data-money="-1" data-testid="product-base-price" aria-invalid={fieldErrors.basePrice ? 'true' : undefined} bind:value={draft.basePrice} /></div>
+							<span class="tiny"></span>
+						</div>
+						<div data-testid="tiers">
+							{#each draft.tiers as tier, index (tier.key)}
+								<div class="tier" data-testid="tier-row">
+									<div class="units">
+										<input class="field" aria-label="Cantidad {index + 2}" inputmode="numeric" maxlength="5" data-q={index} data-testid="tier-quantity" aria-invalid={fieldErrors[`tier:${tier.key}:quantity`] ? 'true' : undefined} bind:value={tier.quantity} /><span>paquetes</span>
+									</div>
+									<div class="money"><span>S/</span><input class="field" inputmode="decimal" aria-label="Precio por paquete {index + 2}" placeholder="0.00" data-money={index} data-testid="tier-price" aria-invalid={fieldErrors[`tier:${tier.key}:unitPrice`] ? 'true' : undefined} bind:value={tier.unitPrice} /></div>
+									<button type="button" class="tiny" aria-label="Quitar cantidad" title="Quitar cantidad" onclick={() => (draft.tiers = draft.tiers.filter((item) => item !== tier))}><EeIcon name="trash" /></button>
+								</div>
+							{/each}
+						</div>
+						<button type="button" class="quiet" onclick={() => void addTierRow()}><EeIcon name="plus" />Agregar cantidad</button>
+						<div class="note">Indica el precio de cada paquete al comprar esa cantidad. El importe corresponde al paquete completo.</div>
+					{/if}
+					{@render toggle('Precio por revisar', 'La tienda muestra «A consultar» en lugar del precio.', draft.priceIsEstimate, (value) => (draft.priceIsEstimate = value), 'product-estimate')}
+				{:else if tab === 2}
+					{#if noVariantEditor}
+						<div class="row"><b class="section-title">Sin variantes sueltas</b><span class="kicker">Por paquete</span></div>
+						<p class="caption" style:margin-top="8px">Este producto se vende por presentaciones: edítalas en la pestaña Precios.</p>
+					{:else}
+						<div class="row"><b class="section-title">{draft.variants.length} {draft.variants.length === 1 ? 'variante' : 'variantes'}</b><span class="kicker">Color o modelo</span></div>
+						{#each draft.variants as variant, index (variant.key)}
+							<div
+								class="variant"
+								data-testid="variant-tile"
+								data-slug={variant.slug}
+								data-drop-id={variant.slug}
+								role="group"
+								aria-label="Variante {index + 1}"
+								use:touchDrag={{ enabled: !busy && draft.variants.length > 1, delay: 320, onstart: () => (draggingVariant = variant.slug), ondrop: dropVariant }}
+								ondragover={(event) => {
+									if (draggingVariant) event.preventDefault();
+								}}
+								ondrop={(event) => {
+									event.preventDefault();
+									dropVariant(variant.slug);
+								}}
+							>
+								<button
+									type="button"
+									class="thumb"
+									draggable={!busy && draft.variants.length > 1}
+									ondragstart={(event) => {
+										event.dataTransfer?.setData('text/plain', variant.slug);
+										draggingVariant = variant.slug;
+									}}
+									aria-label="Cambiar foto de variante {index + 1}"
+									aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+									title="Toca para cambiar la foto · Arrastra o usa Alt+↑/↓ para ordenar"
+									onkeydown={(event) => nudgeVariant(event, index)}
+									disabled={uploading}
+									onclick={() => pick(variant)}
+								>
+									<Photo src={preview(variant.image.preview)} label={variant.name} emoji={typeof variant.raw?.variant.attributes?.emoji === 'string' ? variant.raw.variant.attributes.emoji : emoji} tone={index % palettes.length} decorative />
+									<EeIcon name="camera" />
+								</button>
+								<div class="vfields">
+									<input class="field" aria-label="Nombre de variante {index + 1}" placeholder="Color o modelo" data-v={index} data-k="name" maxlength="40" data-testid="variant-name" aria-invalid={fieldErrors[`variant:${variant.key}:name`] ? 'true' : undefined} bind:value={variant.name} />
+									<input class="field" placeholder="Código" aria-label="Código de variante {index + 1}" data-v={index} data-k="code" maxlength="20" data-testid="variant-sku" bind:value={variant.sku} />
+									{@render segment(['Disponible', 'Agotado'], variant.status === 'out_of_stock' ? 1 : 0, (choice) => setVariantStock(variant, choice === 0), 'variant-status')}
+								</div>
+								<div class="vbtn">
+									<button type="button" class="tiny" aria-label="{variant.active ? 'Ocultar' : 'Mostrar'} variante {index + 1}" title="{variant.active ? 'Ocultar' : 'Mostrar'} variante {index + 1}" data-testid="variant-visible" onclick={() => (variant.active = !variant.active)}><EeIcon name={variant.active ? 'open' : 'eye'} /></button>
+									<button type="button" class="tiny" aria-label="Quitar variante {index + 1}" title="Quitar variante {index + 1}" data-testid="variant-remove" onclick={() => (confirm = { variant })}><EeIcon name="trash" /></button>
+								</div>
+							</div>
+						{/each}
+						<button type="button" class="quiet" data-testid="add-variant" onclick={() => void addVariant()}><EeIcon name="plus" />Agregar variante</button>
+					{/if}
+				{:else}
+					{@render toggle('Visible en la tienda', 'Si lo apagas, solo lo verás en el panel.', draft.isActive, (value) => (draft.isActive = value), 'product-visible')}
+					<div class="label section-title">Disponibilidad</div>
+					<p class="caption" style:margin="5px 0 12px">Un producto agotado se muestra, pero no se puede pedir.</p>
+					{@render segment(['Disponible', 'Agotado'], available ? 0 : 1, (choice) => setAvailable(choice === 0), 'product-status')}
+					{@render toggle('Destacar producto', 'Resáltalo entre los productos disponibles.', draft.isFeatured, (value) => (draft.isFeatured = value), 'product-featured')}
+					{#if !draft.isNew}
+						<button type="button" class="lift full" data-testid="product-duplicate" disabled={busy} onclick={duplicate}><EeIcon name="copy" />Duplicar producto</button>
+						<button type="button" class="quiet danger" data-testid="product-delete" disabled={busy} onclick={() => (confirm = 'delete')}><EeIcon name="trash" />Eliminar producto</button>
+					{/if}
+				{/if}
+			</div>
+			<div class="editor-foot row">
+				{#if slow}
+					<span class="muted save-hint" role="status">Está tardando más de lo normal.</span>
+					<button type="button" class="quiet" data-testid="stop-waiting" onclick={() => waiting?.abort()}>Dejar de esperar</button>
+				{:else}
+					<span class={['save-hint', hint ? 'error' : 'muted']} role="status" data-testid="save-hint"
+						>{hint ?? (uploading ? 'Subiendo imagen…' : deleting ? 'Eliminando…' : saving ? 'Guardando…' : dirty ? 'Cambios sin guardar' : 'Sin cambios')}</span
+					>
+				{/if}
+				<button type="button" class="solid" disabled={!dirty || busy} data-testid="save-product" onclick={() => void save()}><EeIcon name="save" />Guardar</button>
 			</div>
 		</div>
-	</div>
+		<input bind:this={input} type="file" hidden accept={imageAccept} data-testid="image-input" onchange={onFile} />
+	</dialog>
 </div>
-
-<input bind:this={input} type="file" class="hidden" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-testid="image-input" onchange={onFile} />
 
 {#if confirm === 'cancel'}
 	<ConfirmDialog
-		title="¿Cancelar los cambios?"
-		message={draft.isNew ? 'Se descartará el producto nuevo y todos sus cambios.' : 'Se descartarán los cambios que todavía no guardaste.'}
-		cancelLabel="Seguir aquí"
-		confirmLabel="Sí, cancelar"
+		title="¿Descartar los cambios?"
+		message={draft.isNew ? 'Se descartará el producto nuevo y todo lo que escribiste.' : discardCopy.message || 'Se perderán los cambios que aún no has guardado.'}
+		cancelLabel={discardCopy.keep}
+		confirmLabel="Descartar"
+		danger
 		oncancel={() => (confirm = null)}
-		onconfirm={onclose}
+		onconfirm={closeEditor}
 	/>
 {:else if confirm === 'delete'}
-	<ConfirmDialog title="Eliminar producto" message={`¿Quieres eliminar “${draft.name}” del catálogo? Esta acción también quitará sus variantes.`} cancelLabel="Cancelar" confirmLabel="Eliminar" danger oncancel={() => (confirm = null)} onconfirm={() => void remove()} />
+	<ConfirmDialog
+		title="¿Eliminar el producto?"
+		message={`${draft.name} se quitará del catálogo junto con sus variantes.`}
+		cancelLabel="Cancelar"
+		confirmLabel="Eliminar"
+		danger
+		oncancel={() => (confirm = null)}
+		onconfirm={() => void remove()}
+	/>
+{:else if confirm !== null && 'pack' in confirm}
+	{@const pack = confirm.pack}
+	<ConfirmDialog
+		title="¿Quitar la presentación?"
+		message={`«${pack.label.trim() || 'Esta presentación'}» se quitará cuando guardes.`}
+		cancelLabel="Cancelar"
+		confirmLabel="Quitar"
+		danger
+		oncancel={() => (confirm = null)}
+		onconfirm={() => confirmRemovePack(pack)}
+	/>
 {:else if confirm !== null}
 	{@const target = confirm.variant}
-	<ConfirmDialog title="Quitar variante" message={`¿Quieres quitar “${target.name}” de este producto? El cambio se aplicará cuando guardes.`} cancelLabel="Cancelar" confirmLabel="Quitar variante" oncancel={() => (confirm = null)} onconfirm={() => confirmRemoveVariant(target)} />
+	<ConfirmDialog
+		title="¿Quitar la variante?"
+		message={`«${target.name.trim() || 'Esta variante'}» se quitará cuando guardes.`}
+		cancelLabel="Cancelar"
+		confirmLabel="Quitar"
+		oncancel={() => (confirm = null)}
+		onconfirm={() => confirmRemoveVariant(target)}
+	/>
 {/if}

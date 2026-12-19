@@ -20,6 +20,10 @@ export interface MockOptions {
 	realImages?: boolean;
 	/** Familias a ocultar del catálogo simulado (para probar vacíos). */
 	families?: unknown[];
+	/** Variantes, escalas y presentaciones propias (por omisión, las del catálogo de muestra). */
+	variants?: unknown[];
+	familyPriceTiers?: unknown[];
+	presentations?: unknown[];
 	/** `data` inicial de `site_settings` y `availability`. */
 	settings?: Record<string, unknown>;
 	availability?: Record<string, unknown>;
@@ -28,6 +32,9 @@ export interface MockOptions {
 	counts?: unknown[];
 	/** `true`: las actualizaciones de configuración no afectan filas (RLS las bloquea). */
 	blockConfigWrites?: boolean;
+	/** `true`: la lectura de `site_settings` o de `availability` falla. */
+	settingsReadError?: boolean;
+	availabilityReadError?: boolean;
 	/** `true`: las lecturas de auditoría y actividad fallan. */
 	readError?: boolean;
 }
@@ -122,7 +129,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 				id: 'factor-new',
 				type: 'totp',
 				friendly_name: 'Expresiones',
-				totp: { qr_code: 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="190" height="190"><rect width="190" height="190" fill="black"/></svg>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Expresiones:admin?secret=JBSWY3DPEHPK3PXP' }
+				totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" width="190" height="190"><rect width="190" height="190" fill="black"/></svg>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Expresiones:admin?secret=JBSWY3DPEHPK3PXP' }
 			});
 		}
 		if (/^\/factors\/[^/]+\/challenge$/.test(path)) return json(route, { id: 'challenge-1', type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 });
@@ -145,10 +152,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 	const families = (options.families ?? snapshot.families) as { id: string }[];
 	const tables: Record<string, unknown[]> = {
 		families,
-		variants: snapshot.variants,
-		family_price_tiers: snapshot.familyPriceTiers,
-		variant_price_tiers: snapshot.variantPriceTiers,
-		family_presentations: snapshot.presentations,
+		variants: options.variants ?? snapshot.variants,
+		family_price_tiers: options.familyPriceTiers ?? snapshot.familyPriceTiers,
+		variant_price_tiers: options.variants ? [] : snapshot.variantPriceTiers,
+		family_presentations: options.presentations ?? snapshot.presentations,
 		admins: admin ? [{ user_id: userId }] : [],
 		site_settings: [],
 		availability: [],
@@ -180,6 +187,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 			return json(route, slugs.length);
 		}
 		const table = path.split('?')[0];
+		if (request.method() === 'GET' && ((table === 'site_settings' && options.settingsReadError) || (table === 'availability' && options.availabilityReadError))) {
+			return json(route, { code: '42501', message: 'permission denied for table', details: null, hint: null }, 403);
+		}
 		if ((table === 'site_settings' || table === 'availability') && request.method() === 'GET') {
 			const row = config[table];
 			return json(route, [{ id: 'public', data: row.data, updated_at: row.updated_at }]);
@@ -273,4 +283,29 @@ function filePart(body: Buffer, contentType: string): { type: string; bytes: Buf
 		start = body.indexOf(marker, start + marker.length);
 	}
 	return { type: contentType, bytes: body };
+}
+
+/** Pantallas técnicas que ya no están en el menú (diseño aprobado): se abren con su dirección. */
+const hiddenScreens = { 'Entrega y formulario': '#formulario', Auditoría: '#auditoria', 'Contenido de la web': '#contenido' } as const;
+
+/** Abre una opción del menú rápido ☰ (Portada, Actividad o Salir). */
+export async function quickMenu(page: Page, name: 'Portada' | 'Actividad' | 'Salir') {
+	await page.locator('.menu-button').click();
+	await page.getByTestId('admin-menu').getByRole('button', { name, exact: true }).click();
+}
+
+export async function navigateAdmin(page: Page, name: 'Entrega y formulario' | 'Entregas' | 'Auditoría' | 'Contenido de la web' | 'Actividad') {
+	if (name === 'Actividad') return quickMenu(page, 'Actividad');
+	if (name === 'Entregas') return page.locator('.dock-nav button[aria-label="Entregas"]').click();
+	await page.evaluate((hash) => (location.hash = hash), hiddenScreens[name]);
+}
+
+/** Cuenta: sin menú visible para la dueña; se abre con `#contrasena` y `#cerrar-sesion`. */
+export async function accountAction(page: Page, name: 'Cambiar contraseña' | 'Cerrar sesión') {
+	await page.evaluate((hash) => (location.hash = hash), name === 'Cambiar contraseña' ? '#contrasena' : '#cerrar-sesion');
+}
+
+/** Abre la Portada desde el menú rápido. */
+export async function openCover(page: Page) {
+	await quickMenu(page, 'Portada');
 }

@@ -5,7 +5,7 @@ import { parseSettings } from '#lib/catalog/settings.ts';
 
 /** Textos que el original (`StorefrontText.defaults`) trae y la tienda no define por defecto. */
 const extraDefaults: Readonly<Record<string, string>> = {
-	'admin.homeDescription': 'Administra el catálogo, el carrito, las entregas y el contenido de la tienda desde un solo lugar.',
+	'admin.homeDescription': 'Administra el catálogo, las entregas, el formulario y el contenido de la tienda desde un solo lugar.',
 	'review.title': 'Revisa antes de finalizar',
 	'review.body': 'Comprueba los productos, tus datos y la entrega antes del pago simulado.',
 	'review.messageTitle': 'Resumen de la cotización',
@@ -33,22 +33,62 @@ export interface TextFieldSpec {
 	key: string;
 	label: string;
 	multiline?: boolean;
+	/** Largo máximo (al menos el doble del texto más largo de su tipo en los datos reales). */
+	maxlength: number;
+	/** `true`: la tienda nueva todavía no muestra este texto en ninguna parte. */
+	notShown: boolean;
 }
+
+/** Límites de largo: marca 40, descripción de marca y textos de una línea 120, párrafos 500, legales 1200. */
+export const limits = { brandName: 40, tagline: 120, line: 120, paragraph: 500, legal: 1200 } as const;
+
+/** Textos que hoy no se muestran en ninguna página de la tienda nueva (búsqueda en `src/routes/(store)` y `src/lib`). */
+export const notShownKeys: ReadonlySet<string> = new Set([
+	'brand.name',
+	'brand.tagline',
+	'home.eyebrow',
+	'home.sidebarTitle',
+	'home.sidebarBody',
+	'quote.noticeTitle',
+	'quote.noticeBody',
+	'quote.priceNote',
+	'coordination.contactBody',
+	'coordination.dateTitle',
+	'review.title',
+	'review.body',
+	'review.messageTitle',
+	'review.messageBody',
+	'help.bannerTitle',
+	'help.bannerBody',
+	'help.contactButton'
+]);
+
+/** Textos de una línea que en la tienda superan unos 40 caracteres: se editan en varias líneas. */
+const longSingleLine: ReadonlySet<string> = new Set(['home.eyebrow', 'home.title', 'coordination.detailsHint', 'review.messageBody', 'privacy.updatedAt']);
+
+export const notShownLabel = 'Aún no se muestra en la tienda';
 
 export interface ContentSectionSpec {
 	title: string;
 	description: string;
 	icon: 'home_outlined' | 'grid_view_outlined' | 'shopping_bag_outlined' | 'local_shipping_outlined' | 'fact_check_outlined' | 'help_outline_rounded' | 'privacy_tip_outlined';
 	initiallyExpanded?: boolean;
+	/** Páginas de la tienda donde aparecen estos textos. */
+	appearsIn: string;
 	fields: TextFieldSpec[];
 }
 
-const f = (key: string, label: string, multiline = false): TextFieldSpec => ({ key, label, multiline });
+const f = (key: string, label: string, multiline = false): TextFieldSpec => {
+	const legal = /^privacy\.section\d\.body$/.test(key) || key === 'privacy.controlBody';
+	const long = multiline || longSingleLine.has(key);
+	return { key, label, multiline: long, maxlength: legal ? limits.legal : long ? limits.paragraph : limits.line, notShown: notShownKeys.has(key) };
+};
 
 /** `_sections` de `admin_site_settings_screen.dart` (sin pagos, que la web no tiene). */
 export const contentSections: readonly ContentSectionSpec[] = [
 	{
 		title: 'Portada',
+		appearsIn: 'Inicio (parte superior, buscador y destacados)',
 		description: 'Presentación, buscador y bloque lateral del inicio.',
 		icon: 'home_outlined',
 		initiallyExpanded: true,
@@ -64,12 +104,14 @@ export const contentSections: readonly ContentSectionSpec[] = [
 	},
 	{
 		title: 'Catálogo',
+		appearsIn: 'Catálogo (buscador y búsqueda sin resultados)',
 		description: 'Buscador y mensaje cuando no hay coincidencias.',
 		icon: 'grid_view_outlined',
 		fields: [f('catalog.searchHint', 'Texto del buscador'), f('catalog.emptyTitle', 'Título sin resultados'), f('catalog.emptyBody', 'Descripción sin resultados', true)]
 	},
 	{
 		title: 'Cotización',
+		appearsIn: 'Carrito (cuando está vacío)',
 		description: 'Mensajes del carrito y aviso antes de coordinar.',
 		icon: 'shopping_bag_outlined',
 		fields: [
@@ -82,6 +124,7 @@ export const contentSections: readonly ContentSectionSpec[] = [
 	},
 	{
 		title: 'Coordinación y entrega',
+		appearsIn: 'Coordinar (contacto, entrega, recojo, Shalom y detalles)',
 		description: 'Datos solicitados, recojo, Shalom, fecha y notas.',
 		icon: 'local_shipping_outlined',
 		fields: [
@@ -102,6 +145,7 @@ export const contentSections: readonly ContentSectionSpec[] = [
 	},
 	{
 		title: 'Revisión y envío',
+		appearsIn: 'Revisar (bloque de coordinación)',
 		description: 'Encabezado final, resumen y mensaje de WhatsApp.',
 		icon: 'fact_check_outlined',
 		fields: [
@@ -115,7 +159,8 @@ export const contentSections: readonly ContentSectionSpec[] = [
 	},
 	{
 		title: 'Ayuda y preguntas frecuentes',
-		description: 'Presentación, aviso, botones y seis respuestas.',
+		appearsIn: 'Ayuda (presentación, botón de privacidad y cinco preguntas frecuentes)',
+		description: 'Presentación, aviso, botones y cinco respuestas.',
 		icon: 'help_outline_rounded',
 		fields: [
 			f('help.eyebrow', 'Texto superior'),
@@ -130,7 +175,8 @@ export const contentSections: readonly ContentSectionSpec[] = [
 	},
 	{
 		title: 'Privacidad',
-		description: 'Encabezado, ocho secciones legales y control de datos.',
+		appearsIn: 'Legales (política de privacidad)',
+		description: 'Encabezado, siete secciones legales y control de datos.',
 		icon: 'privacy_tip_outlined',
 		fields: [
 			f('privacy.title', 'Título'),
@@ -166,10 +212,25 @@ export function textsFormFrom(data: Record<string, unknown>): TextsForm {
 	return { whatsapp: settings.whatsappNumber, values };
 }
 
-/** `_validWhatsapp`. */
+/** Número peruano sin espacios, `+` ni guiones: 9 dígitos que empiezan por 9 → anteponer 51; `0051…` → `51…`. */
+export function normalizeWhatsapp(value: string): string {
+	let digits = value.replace(/\D/g, '');
+	if (digits.startsWith('00')) digits = digits.slice(2);
+	if (/^9\d{8}$/.test(digits)) digits = `51${digits}`;
+	return digits;
+}
+
+export const whatsappError = 'Escribe tu celular de 9 dígitos, por ejemplo 956 744 914.';
+
+/** `_validWhatsapp`, ahora con el formato peruano `51` + celular de 9 dígitos. */
 export function validateWhatsapp(value: string): string | null {
-	const digits = value.replace(/\D/g, '');
-	return digits.length >= 8 && digits.length <= 15 ? null : 'Ingresa entre 8 y 15 dígitos.';
+	return /^519\d{8}$/.test(normalizeWhatsapp(value)) ? null : whatsappError;
+}
+
+/** Enlace de prueba `https://wa.me/<número>`, o `null` si el número no es válido. */
+export function whatsappLink(value: string): string | null {
+	const number = normalizeWhatsapp(value);
+	return /^519\d{8}$/.test(number) ? `https://wa.me/${number}` : null;
 }
 
 export const requiredMessage = 'Este campo es obligatorio.';
@@ -184,6 +245,43 @@ export function validateTextsForm(form: TextsForm): TextsErrors {
 		...((form.values['brand.name'] ?? '').trim() === '' ? { brandName: requiredMessage } : {}),
 		...(validateWhatsapp(form.whatsapp) === null ? {} : { whatsapp: validateWhatsapp(form.whatsapp) as string })
 	};
+}
+
+/** Campos con error en el orden en que aparecen en pantalla. */
+export function errorOrder(errors: TextsErrors): (keyof TextsErrors)[] {
+	return (['brandName', 'whatsapp'] as const).filter((key) => errors[key] !== undefined);
+}
+
+/** Campos del formulario en el orden de la pantalla (marca, WhatsApp, descripción y luego cada sección). */
+export const formFieldKeys: readonly string[] = ['brand.name', 'whatsapp', 'brand.tagline', ...contentSections.flatMap((section) => section.fields.map((field) => field.key))];
+
+/** `data-testid` del control de cada campo. */
+export function fieldTestId(key: string): string {
+	return key === 'brand.name' ? 'content-brand' : key === 'whatsapp' ? 'content-whatsapp' : key === 'brand.tagline' ? 'content-tagline' : `text-${key}`;
+}
+
+/** Título de la sección que contiene el campo, o `null` si es de «Marca y contacto». */
+export function sectionOfKey(key: string): string | null {
+	return contentSections.find((section) => section.fields.some((field) => field.key === key))?.title ?? null;
+}
+
+/** Claves cambiadas respecto de la línea base; ignora solo espacios al inicio y al final. */
+export function changedFields(original: TextsForm, form: TextsForm): string[] {
+	return formFieldKeys.filter((key) =>
+		key === 'whatsapp'
+			? normalizeWhatsapp(form.whatsapp) !== normalizeWhatsapp(original.whatsapp)
+			: (form.values[key] ?? '').trim() !== (original.values[key] ?? '').trim()
+	);
+}
+
+/** Nueva línea base tras releer: lo que la persona no editó toma lo nuevo; lo editado se conserva. */
+export function mergeIntoDraft(oldBase: TextsForm, newBase: TextsForm, form: TextsForm): TextsForm {
+	const values: Record<string, string> = { ...newBase.values };
+	for (const key of Object.keys(form.values)) {
+		if ((form.values[key] ?? '').trim() !== (oldBase.values[key] ?? '').trim()) values[key] = form.values[key];
+	}
+	const whatsappEdited = normalizeWhatsapp(form.whatsapp) !== normalizeWhatsapp(oldBase.whatsapp);
+	return { whatsapp: whatsappEdited ? form.whatsapp : newBase.whatsapp, values };
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -202,9 +300,9 @@ export function applyTextsForm(data: Record<string, unknown>, original: TextsFor
 		const value = (form.values[key] ?? '').trim();
 		if (value !== (original.values[key] ?? '').trim()) texts[key] = value;
 	}
-	const digits = form.whatsapp.replace(/\D/g, '');
+	const digits = normalizeWhatsapp(form.whatsapp);
 	const next: Record<string, unknown> = { ...data, texts };
-	if (form.whatsapp.trim() !== original.whatsapp.trim()) next['whatsappNumber'] = digits === '' ? defaultWhatsappNumber : digits;
+	if (digits !== normalizeWhatsapp(original.whatsapp)) next['whatsappNumber'] = digits === '' ? defaultWhatsappNumber : digits;
 	return next;
 }
 
@@ -236,7 +334,7 @@ export function heroImageFrom(data: Record<string, unknown>): string {
 
 /** `_AdminHeroEditorDialog._save`: título y descripciones son obligatorios. */
 export function validateHero(form: HeroForm): string | null {
-	return form.title.trim() === '' || form.subtitle.trim() === '' || form.adminDescription.trim() === '' ? 'Completa el título y las descripciones.' : null;
+	return form.title.trim() === '' || form.subtitle.trim() === '' || form.adminDescription.trim() === '' ? 'Completa el título y la descripción.' : null;
 }
 
 export function applyHero(data: Record<string, unknown>, form: HeroForm): Record<string, unknown> {

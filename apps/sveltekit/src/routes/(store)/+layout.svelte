@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import favicon from '#lib/assets/favicon.svg';
 	import AppNotice from '#lib/components/AppNotice.svelte';
 	import BottomNav from '#lib/components/BottomNav.svelte';
 	import DesktopNav from '#lib/components/DesktopNav.svelte';
@@ -75,7 +74,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" type="image/png" href="/favicon.png" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 </svelte:head>
 
 <div class="min-h-screen lg:flex">

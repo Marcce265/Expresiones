@@ -28,6 +28,7 @@
 		type LegalBlock,
 		type LegalSection
 	} from '#lib/legal/docs.ts';
+	import { openExternal } from '#lib/ui/external.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 
 	interface Props {
@@ -97,7 +98,10 @@
 		}
 		const { code, text: message } = claimMessage(claim, new Date());
 		const number = normalizedWhatsappNumber(settings);
-		window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+		if (!openExternal(`https://wa.me/${number}?text=${encodeURIComponent(message)}`)) {
+			notices.show('No pudimos abrir WhatsApp. Inténtalo nuevamente.', { tone: 'error', style: 'snack' });
+			return;
+		}
 		notices.show(`Hoja de reclamación ${code} generada. Conserva tu constancia enviada.`, { style: 'snack' });
 	}
 

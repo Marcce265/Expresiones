@@ -1,10 +1,18 @@
-import { fetchAll, type OpsDb } from './ops.ts';
+import { OpsError, type OpsDb } from './ops.ts';
 
 export type CommerceEvent = 'zero_result_search' | 'product_view' | 'product_added' | 'quote_abandoned' | 'quote_sent';
 const events: readonly CommerceEvent[] = ['zero_result_search', 'product_view', 'product_added', 'quote_abandoned', 'quote_sent'];
 
 export interface Rank {
 	label: string;
+	count: number;
+	/** Clave original (slug del producto) del primer registro agrupado; sirve para su miniatura. */
+	key?: string;
+}
+
+/** Cotizaciones enviadas por día (`AAAA-MM-DD`, zona de la tienda), de la más antigua a hoy. */
+export interface DailyCount {
+	day: string;
 	count: number;
 }
 
@@ -14,10 +22,19 @@ export interface AnalyticsSummary {
 	topMissingSearches: Rank[];
 	topViewedProducts: Rank[];
 	topAddedProducts: Rank[];
+	/** Últimos 7 días de `quote_sent` (siempre 7 entradas; 0 si no hubo). */
+	dailyQuotes?: DailyCount[];
 	windowDays: number;
+	/** `true` si se alcanzó el tope de lectura y el resumen puede estar incompleto. */
+	truncated?: boolean;
 }
 
 export const analyticsWindowDays = 30;
+
+/** Porcentaje (0–1) de cotizaciones enviadas, o `null` si no hay base para calcularlo. */
+export function completionShare(summary: Pick<AnalyticsSummary, 'counts'>): number | null {
+	return summary.counts.quote_sent + summary.counts.quote_abandoned === 0 ? null : completionRate(summary);
+}
 
 /** `quoteCompletionRate`: enviadas / (enviadas + abandonadas). */
 export function completionRate(summary: Pick<AnalyticsSummary, 'counts'>): number {
@@ -26,22 +43,39 @@ export function completionRate(summary: Pick<AnalyticsSummary, 'counts'>): numbe
 	return total === 0 ? 0 : sent / total;
 }
 
-function rank(values: Map<string, number>): Rank[] {
+function rank(values: Map<string, number>, keys?: Map<string, string>): Rank[] {
 	return [...values.entries()]
-		.map(([label, count]) => ({ label, count }))
+		.map(([label, count]) => (keys?.has(label) ? { label, count, key: keys.get(label) } : { label, count }))
 		.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
 		.slice(0, 10);
 }
 
 /** Suma las filas diarias de `commerce_event_counts`; los productos se muestran por nombre. */
-export function summarize(rows: readonly unknown[], productNames: ReadonlyMap<string, string>, windowDays = analyticsWindowDays): AnalyticsSummary {
+/** Los 7 días que terminan hoy (zona de la tienda), como `AAAA-MM-DD`. */
+export function lastWeekDays(now: Date): string[] {
+	const lima = now.getTime() - 5 * 3600_000;
+	return Array.from({ length: 7 }, (_, index) => new Date(lima - (6 - index) * 86_400_000).toISOString().slice(0, 10));
+}
+
+export function summarize(
+	rows: readonly unknown[],
+	productNames: ReadonlyMap<string, string>,
+	windowDays = analyticsWindowDays,
+	now = new Date()
+): AnalyticsSummary {
 	const counts = Object.fromEntries(events.map((event) => [event, 0])) as Record<CommerceEvent, number>;
 	const searches = new Map<string, number>();
 	const views = new Map<string, number>();
+	const viewKeys = new Map<string, string>();
+	const week = lastWeekDays(now);
+	const daily = new Map(week.map((day) => [day, 0]));
 	const added = new Map<string, number>();
 	let total = 0;
+	/** Producto que ya no existe: se agrupa como «Producto eliminado» en vez de mostrar su enlace. */
+	const product = (key: string) => productNames.get(key) ?? (productNames.size > 0 && key.trim() !== '' ? 'Producto eliminado' : key);
 	const bump = (map: Map<string, number>, key: string, amount: number) => {
-		const label = key.trim();
+		const trimmed = key.trim();
+		const label = trimmed.length > 80 ? `${trimmed.slice(0, 77)}…` : trimmed;
 		if (label !== '') map.set(label, (map.get(label) ?? 0) + amount);
 	};
 	for (const raw of rows) {
@@ -53,10 +87,26 @@ export function summarize(rows: readonly unknown[], productNames: ReadonlyMap<st
 		counts[event] += amount;
 		const key = String(row.item_key ?? '');
 		if (event === 'zero_result_search') bump(searches, key, amount);
-		if (event === 'product_view') bump(views, productNames.get(key) ?? key, amount);
-		if (event === 'product_added') bump(added, productNames.get(key) ?? key, amount);
+		if (event === 'product_view') {
+			const label = product(key).trim();
+			bump(views, label, amount);
+			if (label !== '' && !viewKeys.has(label)) viewKeys.set(label, key);
+		}
+		if (event === 'quote_sent') {
+			const day = String((row as { day?: unknown }).day ?? '').slice(0, 10);
+			if (daily.has(day)) daily.set(day, (daily.get(day) ?? 0) + amount);
+		}
+		if (event === 'product_added') bump(added, product(key), amount);
 	}
-	return { totalEvents: total, counts, topMissingSearches: rank(searches), topViewedProducts: rank(views), topAddedProducts: rank(added), windowDays };
+	return {
+		totalEvents: total,
+		counts,
+		topMissingSearches: rank(searches),
+		topViewedProducts: rank(views, viewKeys),
+		topAddedProducts: rank(added),
+		dailyQuotes: week.map((day) => ({ day, count: daily.get(day) ?? 0 })),
+		windowDays
+	};
 }
 
 /** Primer día de la ventana (`yyyy-MM-dd`) en la zona de la tienda. */
@@ -65,13 +115,27 @@ export function windowStart(now: Date, windowDays = analyticsWindowDays): string
 	return lima.toISOString().slice(0, 10);
 }
 
+export const analyticsPageSize = 1000;
+export const analyticsMaxPages = 10;
+
 export async function loadAnalytics(db: OpsDb, productNames: ReadonlyMap<string, string>, now = new Date()): Promise<AnalyticsSummary> {
-	const rows = await fetchAll(() =>
-		db
+	const all: unknown[] = [];
+	let truncated = false;
+	for (let page = 0; page < analyticsMaxPages; page += 1) {
+		// Orden estable por la clave primaria (día, evento, producto): las páginas no repiten ni omiten filas.
+		const { data, error } = await db
 			.from('commerce_event_counts')
 			.select('day, event, item_key, count')
 			.gte('day', windowStart(now))
 			.order('day', { ascending: false })
-	);
-	return summarize(rows, productNames);
+			.order('event', { ascending: true })
+			.order('item_key', { ascending: true })
+			.range(page * analyticsPageSize, page * analyticsPageSize + analyticsPageSize - 1);
+		if (error) throw new OpsError(error.message, 'other');
+		const rows = data ?? [];
+		all.push(...rows);
+		if (rows.length < analyticsPageSize) break;
+		if (page === analyticsMaxPages - 1) truncated = true;
+	}
+	return { ...summarize(all, productNames, analyticsWindowDays, now), truncated };
 }

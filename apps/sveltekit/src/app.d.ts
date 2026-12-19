@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** Panel de administración: sección visible en esta entrada del historial. */
+			adminView?: string;
+		}
 		// interface Platform {}
 	}
 }

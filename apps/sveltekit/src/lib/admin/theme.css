@@ -1,0 +1,32 @@
+/*
+ * Marca del admin (rediseño v2). Solo se aplica con <html data-admin>, que el layout del
+ * admin pone al montar y quita al salir: la tienda pública conserva su propia paleta.
+ * Los componentes leen var(--color-*) y var(--font-*), así que basta redefinirlas aquí.
+ */
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/nunito';
+@import '@fontsource/dancing-script/700.css';
+
+html[data-admin] {
+	--color-canvas: #fefaf4;
+	--color-surface: #ffffff;
+	--color-ink: #3b2529; /* ciruela */
+	--color-muted: #7a6266; /* texto suave, 5,4:1 sobre crema */
+	--color-border: #f0dcdd;
+	--color-pink-soft: #fcebee; /* rubor: fondos suaves */
+	--color-pink-strong: #efa4aa; /* rosa: decoración */
+	--color-rose: #97505c; /* malva profundo: acción principal (5,8:1 con texto blanco) */
+	--color-rose-deep: #7d3e4a; /* un tono más oscuro: hover y texto de énfasis */
+	--color-card-edge: #efe0e1;
+	/* Contorno de campos: 3,55:1 sobre blanco (WCAG 1.4.11 pide 3:1). */
+	--color-field-edge: #9a8286;
+	--color-error: #b42318;
+
+	--font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+	--font-body: 'Nunito Variable', system-ui, 'Segoe UI', sans-serif;
+	--font-sans: 'Nunito Variable', system-ui, 'Segoe UI', sans-serif;
+
+	--radius-card: 20px;
+	--radius-input: 14px;
+	--radius-dialog: 24px;
+}

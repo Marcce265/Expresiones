@@ -1,6 +1,15 @@
 import { deflateSync } from 'node:zlib';
 import { expect, test } from './fixtures';
-import { mockSupabase, signIn, webpSize } from './admin-mock';
+import type { Page } from '@playwright/test';
+import { accountAction, mockSupabase, signIn, webpSize } from './admin-mock';
+
+/** Catálogo desde la barra inferior (es la pantalla inicial; espera a que carguen las tarjetas). */
+async function toCatalog(page: Page) {
+	await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
+	await expect(page.locator('.grid article').first()).toBeVisible({ timeout: 20_000 });
+}
+/** Pestaña del editor: Datos / Precios / Variantes / Visible. */
+const tab = (page: Page, name: 'Datos' | 'Precios' | 'Variantes' | 'Visible') => page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name }).click();
 
 const viewports = [
 	{ name: '390x844', width: 390, height: 844 },
@@ -51,23 +60,25 @@ for (const viewport of viewports) {
 		test('inicio de sesión → MFA → catálogo → editar variante de Limpiapipas → guardar', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await expect(page.getByTestId('admin-shell')).toBeVisible();
+			await expect(page.getByTestId('admin-nav')).toBeVisible();
 			expect(state.logins).toEqual([{ email: 'admin@example.test', password: 'clave-de-prueba-123', gotrue_meta_security: {} }]);
 			expect(state.verified).toEqual(['123456']);
 
-			await page.getByRole('button', { name: 'Catálogo', exact: true }).last().click();
+			await toCatalog(page);
 			await expect(page.getByTestId('admin-count')).toHaveText('33 materiales');
-			await expect(page.getByTestId('admin-product-card')).toHaveCount(33);
+			await expect(page.locator('.grid article')).toHaveCount(33);
 			await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
 			const editor = page.getByTestId('product-editor');
 			await expect(editor).toBeVisible();
-			await expect(editor.getByText('Variantes (34)')).toBeVisible();
+			await tab(page, 'Variantes');
+			await expect(editor.getByText('34 variantes')).toBeVisible();
 			await expect(page.getByTestId('variant-tile')).toHaveCount(34);
 
 			const name = page.getByTestId('variant-name').first();
 			await expect(name).toHaveValue('VERDE MILITAR');
 			await name.fill('verde militar oscuro');
-			await expect(name).toHaveValue('VERDE MILITAR OSCURO');
+			// El panel pone el nombre en mayúsculas al guardar (se comprueba abajo en lo enviado).
+			await expect(name).toHaveValue('verde militar oscuro');
 			await page.getByTestId('save-product').click();
 			await expect(page.getByTestId('product-editor')).toBeHidden();
 			await expect(page.getByTestId('notice')).toContainText('Producto actualizado.');
@@ -97,49 +108,50 @@ for (const viewport of viewports) {
 		test('editor de Limpiapipas: precios por cantidad, visibilidad y totales', async ({ page }) => {
 			await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: 'Catálogo', exact: true }).last().click();
+			await toCatalog(page);
 			await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
 			const editor = page.getByTestId('product-editor');
-			await expect(editor.getByText('EDITAR EN EL CATÁLOGO')).toBeVisible();
+			await expect(editor.locator('.top')).toContainText('LIMPIAPIPAS PREMIUM');
 			await expect(page.getByTestId('product-name')).toHaveValue('LIMPIAPIPAS PREMIUM');
+			await tab(page, 'Precios');
 			await expect(page.getByTestId('product-base-price')).toHaveValue('5.00');
 			await expect(page.getByTestId('tier-row')).toHaveCount(3);
-			const hints = viewport.width >= 600 ? 'tier-hint' : 'tier-hint-narrow';
-			await expect(page.getByTestId(hints).first()).toHaveText('Docena · Total S/ 54.00 (12 × S/ 4.50)');
-			await expect(page.getByTestId(hints).nth(1)).toHaveText('Ciento · Total S/ 430.00 (100 × S/ 4.30)');
-			await expect(page.getByTestId(hints).nth(2)).toHaveText('200 unidades · Total S/ 800.00 (200 × S/ 4.00)');
-			await expect(editor.getByRole('button', { name: 'Docena' })).toBeDisabled();
-			await expect(editor.getByRole('button', { name: 'Ciento' })).toBeDisabled();
-			await editor.getByRole('button', { name: 'Otra cantidad' }).click();
+			// El diseño aprobado ya no muestra el total «Docena · Total S/ …» ni los atajos Docena/Ciento:
+			// la cantidad y el precio de cada escala se editan directamente.
+			expect(await page.getByTestId('tier-quantity').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))).toEqual(['12', '100', '200']);
+			expect(await page.getByTestId('tier-price').evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))).toEqual([4.5, 4.3, 4]);
+			await editor.getByRole('button', { name: 'Agregar cantidad' }).click();
 			await expect(page.getByTestId('tier-row')).toHaveCount(4);
 			await page.getByTestId('tier-price').last().fill('3,5');
-			await expect(page.getByTestId(hints).last()).toHaveText('2 unidades · Total S/ 7.00 (2 × S/ 3.50)');
-			await page.getByRole('button', { name: 'Quitar precio por cantidad' }).last().click();
+			await expect(page.getByTestId('tier-price').last()).toHaveValue('3,5');
+			await page.getByRole('button', { name: 'Quitar cantidad' }).last().click();
 			await expect(page.getByTestId('tier-row')).toHaveCount(3);
-			await expect(editor.getByRole('switch', { name: 'Publicado en catálogo' })).toHaveAttribute('aria-checked', 'true');
-			await expect(editor.getByRole('switch', { name: 'Producto destacado' })).toHaveAttribute('aria-checked', 'true');
-			await expect(editor.getByRole('switch', { name: 'Precio por revisar' })).toHaveAttribute('aria-checked', 'false');
-			await expect(page.getByTestId('product-status')).toHaveCount(0);
+			await expect(page.getByTestId('product-estimate')).toHaveAttribute('aria-pressed', 'false');
+			await tab(page, 'Visible');
+			await expect(page.getByTestId('product-visible')).toHaveAttribute('aria-pressed', 'true');
+			await expect(page.getByTestId('product-featured')).toHaveAttribute('aria-pressed', 'true');
+			// En el diseño aprobado la disponibilidad general siempre se ve (se deriva de las variantes).
+			await expect(page.getByTestId('product-status')).toBeVisible();
 		});
 
-		test('producto sin variantes: disponibilidad propia, aviso rosa y «Agregar variante»', async ({ page }) => {
+		test('producto sin variantes: disponibilidad propia y «Agregar variante»', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: 'Catálogo', exact: true }).last().click();
+			await toCatalog(page);
 			await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
 			const editor = page.getByTestId('product-editor');
-			await expect(editor.getByText('Variantes (0)')).toBeVisible();
-			await expect(editor.getByText('Opcional: déjalo vacío si es un producto único como una corona o artículo individual.')).toBeVisible();
-			await expect(page.getByTestId('no-variants')).toContainText('Producto sin variantes');
+			await tab(page, 'Variantes');
+			await expect(editor.getByText('0 variantes')).toBeVisible();
+			await expect(page.getByTestId('variant-tile')).toHaveCount(0);
+			await tab(page, 'Visible');
 			await expect(page.getByTestId('product-status')).toBeVisible();
-			await editor.getByRole('button', { name: 'Agregar variante' }).click();
-			await expect(editor.getByText('Variantes (1)')).toBeVisible();
-			await expect(page.getByTestId('no-variants')).toHaveCount(0);
-			await expect(page.getByTestId('product-status')).toHaveCount(0);
-			await expect(editor.getByRole('button', { name: 'Agregar otra variante' })).toBeVisible();
+			await tab(page, 'Variantes');
+			await editor.getByTestId('add-variant').click();
+			await expect(editor.getByText('1 variante', { exact: true })).toBeVisible();
+			await expect(page.getByTestId('variant-tile')).toHaveCount(1);
 			// Una variante sin nombre no se guarda.
 			await page.getByTestId('save-product').click();
-			await expect(editor.getByText('Este campo es obligatorio.')).toBeVisible();
+			await expect(page.getByTestId('save-hint')).toHaveText('Indica el color o modelo.');
 			expect(state.saves).toHaveLength(0);
 			await page.getByTestId('variant-name').fill('Rojo');
 			await page.getByTestId('variant-sku').fill('cr-1');
@@ -155,7 +167,7 @@ for (const viewport of viewports) {
 		test('conflicto de revisión 40001: mensaje y recarga', async ({ page }) => {
 			await mockSupabase(page, { saveError: { code: '40001', message: 'Otro administrador modificó este producto. Recarga antes de guardar.' } });
 			await signIn(page);
-			await page.getByRole('button', { name: 'Catálogo', exact: true }).last().click();
+			await toCatalog(page);
 			await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
 			await page.getByTestId('product-name').fill('limpiapipas nuevo');
 			await page.getByTestId('save-product').click();
@@ -169,15 +181,16 @@ for (const viewport of viewports) {
 		test('eliminar producto pide confirmación', async ({ page }) => {
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: 'Catálogo', exact: true }).last().click();
+			await toCatalog(page);
 			await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
-			await page.getByRole('button', { name: 'Eliminar producto' }).click();
-			const dialog = page.getByRole('alertdialog', { name: 'Eliminar producto' });
-			await expect(dialog).toContainText('¿Quieres eliminar “CORONA 5CM PLATEADA” del catálogo? Esta acción también quitará sus variantes.');
+			await tab(page, 'Visible');
+			await page.getByTestId('product-delete').click();
+			const dialog = page.getByTestId('confirm-dialog');
+			await expect(dialog).toContainText('CORONA 5CM PLATEADA se quitará del catálogo junto con sus variantes.');
 			await dialog.getByRole('button', { name: 'Cancelar' }).click();
 			expect(state.deletes).toEqual([]);
-			await page.getByRole('button', { name: 'Eliminar producto' }).click();
-			await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar', exact: true }).click();
+			await page.getByTestId('product-delete').click();
+			await page.getByTestId('confirm-dialog').locator('.solid').click();
 			await expect(page.getByTestId('product-editor')).toBeHidden();
 			await expect(page.getByTestId('notice')).toContainText('Producto eliminado.');
 			expect(state.deletes).toEqual(['corona-perlada-plateada']);
@@ -205,8 +218,8 @@ test.describe('acceso y seguridad', () => {
 		const state = await mockSupabase(page, { admin: false });
 		await signIn(page, null);
 		const card = page.getByTestId('admin-denied');
-		await expect(card).toContainText('Cuenta sin permiso de administración');
-		await expect(card).toContainText('admin@example.test inició sesión, pero todavía no tiene el atributo admin.');
+		await expect(card).toContainText('Esta cuenta no tiene acceso al panel');
+		await expect(card).toContainText('admin@example.test');
 		await card.getByRole('button', { name: 'Usar otra cuenta' }).click();
 		await expect(page.getByTestId('login-email')).toBeVisible();
 		expect(state.signOuts).toBe(1);
@@ -215,13 +228,13 @@ test.describe('acceso y seguridad', () => {
 	test('código TOTP incorrecto y luego correcto', async ({ page }) => {
 		await mockSupabase(page);
 		await signIn(page, '000000');
-		await expect(page.getByRole('alert')).toHaveText('Código de verificación incorrecto o expirado.');
+		await expect(page.getByRole('alert')).toHaveText('Código incorrecto o vencido. Escribe el que muestra tu app ahora.');
 		await page.getByTestId('totp-code').fill('12');
 		await page.getByRole('button', { name: 'Ingresar' }).click();
-		await expect(page.getByText('Ingresa los 6 dígitos del autenticador.')).toBeVisible();
+		await expect(page.getByText('Ingresa los 6 dígitos de tu app autenticadora.')).toBeVisible();
 		await page.getByTestId('totp-code').fill('123456');
 		await page.getByRole('button', { name: 'Ingresar' }).click();
-		await expect(page.getByTestId('admin-shell')).toBeVisible();
+		await expect(page.getByTestId('admin-nav')).toBeVisible();
 	});
 
 	test('sin factor TOTP se ofrece inscribirlo con QR y clave secreta', async ({ page }) => {
@@ -229,35 +242,26 @@ test.describe('acceso y seguridad', () => {
 		await signIn(page, null);
 		await expect(page.getByText('Configurar verificación en dos pasos')).toBeVisible();
 		await expect(page.getByTestId('totp-qr')).toBeVisible();
-		await expect(page.getByTestId('totp-secret')).toHaveText('JBSWY3DPEHPK3PXP');
+		await expect(page.getByTestId('totp-secret')).toHaveText('JBSW Y3DP EHPK 3PXP');
 		expect(state.enrolled).toBe(1);
 		await page.getByTestId('totp-code').fill('123456');
 		await page.getByRole('button', { name: 'Activar y entrar' }).click();
-		await expect(page.getByTestId('admin-shell')).toBeVisible();
+		await expect(page.getByTestId('admin-nav')).toBeVisible();
 	});
 
 	test('reordenar con el dedo: mantener presionado y arrastrar la tarjeta', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: 'Catálogo', exact: true }).last().click();
-		await page.getByRole('button', { name: 'Reordenar' }).click();
-		const source = page.locator('[data-slug="limpiapipas-premium-8mm"]');
-		const target = page.locator('[data-slug="cinta-satinada-100m"]');
+		await toCatalog(page);
+		const source = page.locator('.grid [data-slug="limpiapipas-premium-8mm"] .photo');
+		const target = page.locator('.grid [data-slug="cinta-satinada-100m"] .photo');
 		const a = (await source.boundingBox())!;
 		const b = (await target.boundingBox())!;
-		const touch = (type: string, box: { x: number; y: number; width: number; height: number }) =>
-			page.evaluate(
-				({ type, x, y }) => {
-					const element = document.elementFromPoint(x, y) ?? document.body;
-					const init = { pointerType: 'touch', pointerId: 7, clientX: x, clientY: y, bubbles: true, isPrimary: true };
-					(type === 'pointerdown' ? element : window).dispatchEvent(new PointerEvent(type, init));
-				},
-				{ type, x: box.x + box.width / 2, y: box.y + box.height / 2 }
-			);
-		await touch('pointerdown', a);
-		await page.waitForTimeout(400);
-		await touch('pointermove', b);
-		await touch('pointerup', b);
+		await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+		await page.mouse.down();
+		await page.waitForTimeout(450);
+		await page.mouse.move(b.x + b.width * 0.8, b.y + b.height / 2, { steps: 12 });
+		await page.mouse.up();
 		await expect.poll(() => state.reorders.length).toBe(1);
 		expect(state.reorders[0].slice(0, 2)).toEqual(['cinta-satinada-100m', 'limpiapipas-premium-8mm']);
 	});
@@ -265,9 +269,7 @@ test.describe('acceso y seguridad', () => {
 	test('cerrar sesión desde el menú de la cuenta', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: /Cuenta administrativa/ }).click();
-		await expect(page.getByText('admin@example.test').first()).toBeVisible();
-		await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+		await accountAction(page, 'Cerrar sesión');
 		await expect(page.getByTestId('login-email')).toBeVisible();
 		expect(state.signOuts).toBe(1);
 	});
@@ -279,19 +281,20 @@ test.describe('editor: cambios, imágenes y orden', () => {
 	test('avisa al cerrar con cambios sin guardar', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: 'Catálogo', exact: true }).first().click();
+		await toCatalog(page);
 		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
-		await page.getByRole('button', { name: 'Cerrar' }).click();
-		await expect(page.getByTestId('product-editor')).toBeHidden();
+		const editor = page.getByTestId('product-editor');
+		await editor.getByRole('button', { name: 'Cerrar' }).click();
+		await expect(editor).toBeHidden();
 		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
 		await page.getByTestId('product-sku').fill('xs2');
-		await page.getByRole('button', { name: 'Cerrar' }).click();
-		const dialog = page.getByRole('alertdialog', { name: '¿Cancelar los cambios?' });
-		await expect(dialog).toContainText('Se descartarán los cambios que todavía no guardaste.');
-		await dialog.getByRole('button', { name: 'Seguir aquí' }).click();
-		await expect(page.getByTestId('product-sku')).toHaveValue('XS2');
-		await page.getByRole('button', { name: 'Cerrar' }).click();
-		await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, cancelar' }).click();
+		await editor.getByRole('button', { name: 'Cerrar' }).click();
+		const dialog = page.getByTestId('confirm-dialog');
+		await expect(dialog).toContainText('¿Descartar los cambios?');
+		await dialog.getByRole('button', { name: 'Seguir editando' }).click();
+		await expect(page.getByTestId('product-sku')).toHaveValue('xs2');
+		await editor.getByRole('button', { name: 'Cerrar' }).click();
+		await page.getByTestId('confirm-dialog').locator('.solid').click();
 		await expect(page.getByTestId('product-editor')).toBeHidden();
 		expect(state.saves).toEqual([]);
 	});
@@ -299,15 +302,16 @@ test.describe('editor: cambios, imágenes y orden', () => {
 	test('quitar y ocultar variantes; el orden se cambia arrastrando la foto', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: 'Catálogo', exact: true }).first().click();
+		await toCatalog(page);
 		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+		await tab(page, 'Variantes');
 		const first = page.getByTestId('variant-tile').first();
-		await first.getByRole('button', { name: 'Ocultar del catálogo' }).click();
-		await expect(first.getByRole('button', { name: 'Mostrar en el catálogo' })).toBeVisible();
-		await page.getByTestId('variant-tile').nth(1).getByRole('button', { name: /Quitar esta opción/ }).click();
-		const dialog = page.getByRole('alertdialog', { name: 'Quitar variante' });
-		await expect(dialog).toContainText('¿Quieres quitar “VERDE PASTO” de este producto? El cambio se aplicará cuando guardes.');
-		await dialog.getByRole('button', { name: 'Quitar variante' }).click();
+		await first.getByTestId('variant-visible').click();
+		await expect(first.getByRole('button', { name: /^Mostrar variante/ })).toBeVisible();
+		await page.getByTestId('variant-tile').nth(1).getByTestId('variant-remove').click();
+		const dialog = page.getByTestId('confirm-dialog');
+		await expect(dialog).toContainText('«VERDE PASTO» se quitará cuando guardes.');
+		await dialog.locator('.solid').click();
 		await expect(page.getByTestId('variant-tile')).toHaveCount(33);
 		await page.getByTestId('variant-tile').nth(1).locator('[draggable="true"]').dragTo(page.getByTestId('variant-tile').nth(0));
 		await page.getByTestId('save-product').click();
@@ -322,10 +326,10 @@ test.describe('editor: cambios, imágenes y orden', () => {
 	test('subir foto: WebP 2000 px y miniatura de 480 px bajo products/<slug>/', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: 'Catálogo', exact: true }).first().click();
+		await toCatalog(page);
 		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
 		await page.getByTestId('image-input').setInputFiles({ name: 'Mi Foto.png', mimeType: 'image/png', buffer: solidPng(3000, 2000, [200, 80, 120]) });
-		await expect(page.getByTestId('editor-image').getByRole('img', { name: 'CORONA 5CM PLATEADA' })).toBeVisible();
+		await expect(page.getByTestId('save-hint')).toHaveText('Cambios sin guardar');
 		await expect.poll(() => state.uploads.length).toBe(2);
 		const [detail, thumb] = state.uploads;
 		expect(detail.path).toMatch(/^products\/corona-perlada-plateada\/\d+-mi-foto\.webp$/);
@@ -338,13 +342,13 @@ test.describe('editor: cambios, imágenes y orden', () => {
 		expect(state.saves[0]).toMatchObject({ imageUrl: detail.path, coverDetailPath: detail.path, coverThumbPath: thumb.path });
 	});
 
-	test('rechaza fotos de más de 5 MB y archivos no permitidos', async ({ page }) => {
+	test('rechaza fotos de más de 30 MB y archivos no permitidos', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: 'Catálogo', exact: true }).first().click();
+		await toCatalog(page);
 		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
-		await page.getByTestId('image-input').setInputFiles({ name: 'grande.png', mimeType: 'image/png', buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
-		await expect(page.getByTestId('editor-error')).toContainText('No se pudo subir la imagen: La imagen no puede superar 5 MB.');
+		await page.getByTestId('image-input').setInputFiles({ name: 'grande.png', mimeType: 'image/png', buffer: Buffer.alloc(30 * 1024 * 1024 + 1) });
+		await expect(page.getByTestId('editor-error')).toContainText('No se pudo subir la imagen: La imagen no puede superar 30 MB.');
 		await page.getByTestId('image-input').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload=alert(1)></svg>') });
 		await expect(page.getByTestId('editor-error')).toContainText('Archivo rechazado por seguridad');
 		expect(state.uploads).toEqual([]);
@@ -353,29 +357,34 @@ test.describe('editor: cambios, imágenes y orden', () => {
 	test('reordenar con flechas guarda el orden completo', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: 'Catálogo', exact: true }).first().click();
-		await page.getByRole('button', { name: 'Reordenar' }).click();
-		await expect(page.getByText('Arrastra una tarjeta o usa las flechas.')).toBeVisible();
-		await page.getByRole('button', { name: 'Bajar LIMPIAPIPAS PREMIUM' }).click();
+		await toCatalog(page);
+		await page.getByTestId('module-header').getByRole('button', { name: 'Reordenar' }).click();
+		const dialog = page.getByTestId('admin-reorder-dialog');
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: 'Bajar LIMPIAPIPAS PREMIUM' }).click();
+		await dialog.getByRole('button', { name: 'Guardar orden' }).click();
 		await expect.poll(() => state.reorders.length).toBe(1);
 		const slugs = state.reorders[0];
 		expect(slugs).toHaveLength(49);
 		expect(slugs.slice(0, 2)).toEqual(['cinta-satinada-100m', 'limpiapipas-premium-8mm']);
-		await page.getByRole('button', { name: 'Listo' }).click();
 	});
 
 	test('búsqueda y módulos del catálogo', async ({ page }) => {
 		await mockSupabase(page);
 		await signIn(page);
-		await page.getByRole('button', { name: 'Catálogo', exact: true }).first().click();
-		await page.getByLabel('Buscar en el catálogo').fill('verde militar');
-		await expect(page.getByTestId('admin-count')).toHaveText('3 materiales');
-		await page.getByLabel('Buscar en el catálogo').fill('zzzz');
-		await expect(page.getByText('No hay resultados')).toBeVisible();
-		await page.getByRole('button', { name: 'Limpiar búsqueda' }).click();
-		await page.getByRole('button', { name: 'Papel Coreano' }).click();
-		await expect(page.getByRole('heading', { name: 'Catálogo de Papel Coreano' })).toBeVisible();
-		await expect(page.getByTestId('admin-count')).toHaveText('16 papeles coreanos');
+		await toCatalog(page);
+		const search = page.getByLabel('Buscar por nombre, color o código');
+		await search.fill('verde militar');
+		// El recuento de la cabecera es del módulo; el resultado son las tarjetas. La búsqueda nueva mira nombre, color,
+		// código y variantes (ya no la descripción): quedan 2 (Limpiapipas y Floratape).
+		await expect(page.locator('.grid article')).toHaveCount(2);
+		await search.fill('zzzz');
+		await expect(page.locator('.grid article')).toHaveCount(0);
+		await expect(page.getByText(/No hay|Sin resultados|No encontramos/).first()).toBeVisible();
+		await page.getByRole('button', { name: 'Borrar búsqueda' }).click();
+		await page.locator('.category').getByRole('button', { name: 'Papel coreano' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible();
+		await expect(page.getByTestId('admin-count')).toHaveText('16 papeles');
 	});
 });
 

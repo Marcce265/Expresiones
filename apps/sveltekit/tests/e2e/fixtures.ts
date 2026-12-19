@@ -71,6 +71,10 @@ export const test = base.extend<{ showTour: boolean; sent: SentWrite[] }>({
 		await page.route('**/tile.openstreetmap.org/**', (route) =>
 			route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE })
 		);
+		// WhatsApp se abre de verdad en una pestaña nueva (sin simular `window.open`), pero sin salir a internet.
+		await page.context().route('https://wa.me/**', (route) =>
+			route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>WhatsApp</title>' })
+		);
 		if (!showTour) {
 			await page.addInitScript(() => {
 				try {

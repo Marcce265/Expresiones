@@ -1,6 +1,5 @@
 <script lang="ts">
 	import AuthCard from './AuthCard.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	interface Props {
 		email: string;
 		onretry: () => void;
@@ -11,12 +10,12 @@
 
 <AuthCard maxWidth={520} testid="admin-denied">
 	<div class="text-center">
-		<Icon name="admin_panel_settings_outlined" size={54} class="mx-auto" />
-		<h1 class="mt-4 font-display text-headline-md">Cuenta sin permiso de administración</h1>
-		<p class="mt-2">{email} inició sesión, pero todavía no tiene el atributo admin. Asigna el permiso y vuelve a comprobarlo.</p>
-		<div class="mt-5 flex flex-wrap justify-center gap-[10px]">
-			<button type="button" class="min-h-12 rounded-pill border-[1.2px] border-border px-[22px] font-semibold" onclick={onsignout}>Usar otra cuenta</button>
-			<button type="button" class="btn-filled" onclick={onretry}>Comprobar permiso</button>
+		<h1 class="font-display text-headline-md font-semibold text-ink">Esta cuenta no tiene acceso al panel</h1>
+		<p class="mt-2 font-semibold break-words">{email}</p>
+		<p class="mt-2 text-muted">No está autorizada. Pide a quien administra Expresiones que la autorice y toca «Comprobar de nuevo», o entra con otra cuenta.</p>
+		<div class="mt-5 flex flex-col-reverse gap-[10px] min-[400px]:flex-row min-[400px]:flex-wrap min-[400px]:justify-center">
+			<button type="button" class="min-h-12 rounded-pill border-[1.2px] border-field-edge px-[22px] font-semibold text-ink hover:bg-pink-soft" onclick={onsignout}>Usar otra cuenta</button>
+			<button type="button" class="btn-filled" onclick={onretry}>Comprobar de nuevo</button>
 		</div>
 	</div>
 </AuthCard>

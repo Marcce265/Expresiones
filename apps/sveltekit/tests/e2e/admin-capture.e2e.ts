@@ -7,12 +7,14 @@ import { mockSupabase, signIn } from './admin-mock';
  * Supabase va simulado; las fotos reales se leen del bucket público (solo lectura).
  */
 const sizes = [
+	{ name: '360x800', width: 360, height: 800 },
+	{ name: '430x932', width: 430, height: 932 },
 	{ name: '390x844', width: 390, height: 844 },
 	{ name: '768x1024', width: 768, height: 1024 },
 	{ name: '1366x768', width: 1366, height: 768 },
 	{ name: '1920x1080', width: 1920, height: 1080 }
 ];
-const out = 'tests/visual/admin-fase1';
+const out = process.env.ADMIN_CAPTURE_DIR ?? 'test-results/admin-fase1';
 
 for (const size of sizes) {
 	test(`captura ${size.name}`, async ({ page }) => {
@@ -40,10 +42,7 @@ for (const size of sizes) {
 		await shot('00-mfa');
 		await page.getByTestId('totp-code').fill('123456');
 		await page.getByRole('button', { name: 'Ingresar' }).click();
-		await expect(page.getByTestId('admin-home')).toBeVisible();
-		await shot('01-inicio-top');
-		await scroll('admin-main', size.height * 0.75);
-		await shot('02-inicio-scroll-1');
+		await expect(page.getByTestId('admin-count')).toBeVisible();
 
 		await page.getByRole('button', { name: 'Catálogo', exact: true }).last().click();
 		await expect(page.getByTestId('admin-product-card').first()).toBeVisible();

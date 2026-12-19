@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { mockSupabase, signIn } from './admin-mock';
+import { mockSupabase, navigateAdmin, openCover, signIn } from './admin-mock';
 
 /**
  * Capturas comparativas de la fase 2 (09–25 del original). Solo con ADMIN_CAPTURE=1:
@@ -7,11 +7,14 @@ import { mockSupabase, signIn } from './admin-mock';
  * Supabase va simulado (nada se escribe); la configuración imita los datos del original.
  */
 const sizes = [
+	{ name: '360x800', width: 360, height: 800 },
+	{ name: '430x932', width: 430, height: 932 },
 	{ name: '390x844', width: 390, height: 844 },
 	{ name: '768x1024', width: 768, height: 1024 },
-	{ name: '1366x768', width: 1366, height: 768 }
+	{ name: '1366x768', width: 1366, height: 768 },
+	{ name: '1920x1080', width: 1920, height: 1080 }
 ];
-const out = 'tests/visual/admin-fase2';
+const out = process.env.ADMIN_CAPTURE_DIR ?? 'test-results/admin-fase2';
 const availability = {
 	timezone: 'America/Lima',
 	horizonDays: 120,
@@ -52,12 +55,17 @@ for (const size of sizes) {
 		const scroll = (top: number) => page.getByTestId('admin-main').evaluate((el, value) => el.scrollTo({ top: value }), top);
 
 		await signIn(page);
-		await expect(page.getByTestId('admin-home')).toBeVisible();
-		await page.getByRole('button', { name: 'Cambiar portada', exact: true }).click();
+		await expect(page.getByTestId('admin-count')).toBeVisible();
+		await page.getByRole('button', { name: 'Menú', exact: true }).click();
+		await shot('02-menu');
+		await page.getByTestId('admin-menu').getByRole('button', { name: 'Más opciones' }).click();
+		await shot('02b-menu-mas-opciones');
+		await page.keyboard.press('Escape');
+		await openCover(page);
 		await shot('03-portada-dialogo');
 		await page.getByRole('button', { name: 'Cerrar' }).click();
 
-		await page.getByRole('button', { name: 'Carrito', exact: true }).last().click();
+		await navigateAdmin(page, 'Entrega y formulario');
 		await expect(page.getByTestId('admin-cart')).toBeVisible();
 		await shot('09-carrito-top');
 		for (const index of [1, 2, 3]) {
@@ -73,7 +81,7 @@ for (const size of sizes) {
 		await shot('12c-carrito-horario');
 		await page.getByRole('button', { name: 'Cancelar' }).click();
 
-		await page.getByRole('button', { name: 'Auditoría', exact: true }).last().click();
+		await navigateAdmin(page, 'Auditoría');
 		await expect(page.getByTestId('audit-entry').first()).toBeVisible();
 		await shot('13-auditoria-top');
 		await scroll(size.height - 160);
@@ -83,16 +91,15 @@ for (const size of sizes) {
 		await shot('16-auditoria-detalle');
 		await page.getByRole('button', { name: 'Cerrar' }).click();
 
-		await page.getByRole('button', { name: 'Contenido de la web', exact: true }).click();
+		await navigateAdmin(page, 'Contenido de la web');
 		await expect(page.getByTestId('admin-content')).toBeVisible();
 		await shot('17-contenido-top');
 		await scroll(size.height - 160);
 		await shot('18-contenido-scroll-1');
 		await scroll(100000);
 		await shot('19-contenido-scroll-2');
-		await page.getByRole('button', { name: 'Atrás' }).click();
 
-		await page.getByRole('button', { name: 'Actividad del catálogo', exact: true }).click();
+		await navigateAdmin(page, 'Actividad');
 		await expect(page.getByTestId('admin-analytics')).toBeVisible();
 		await shot('23-actividad-top');
 		await scroll(100000);

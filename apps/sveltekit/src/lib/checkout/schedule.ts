@@ -92,7 +92,8 @@ export class DeliverySchedule {
 	readonly #now: () => Date;
 
 	constructor(snapshot: CapacitySnapshot, now: () => Date = () => new Date()) {
-		this.#snapshot = snapshot;
+		// El original no usa `horizonDays` en el calendario (`_isSelectable`: hoy + 365 días).
+		this.#snapshot = { ...snapshot, horizonDays: CALENDAR_SPAN_DAYS };
 		this.#now = now;
 	}
 

@@ -1,4 +1,5 @@
 import type { DbError, DbResult } from './data.ts';
+import { humanError } from './errors.ts';
 
 /**
  * Lecturas y escrituras de la fase 2 (configuración, entrega, auditoría y actividad).
@@ -33,7 +34,9 @@ export interface SingletonRow {
 export class OpsError extends Error {
 	constructor(
 		message: string,
-		readonly kind: 'conflict' | 'forbidden' | 'other'
+		readonly kind: 'conflict' | 'forbidden' | 'other',
+		/** `40001` en los conflictos de versión, para que `errorKind` y la pantalla los reconozcan. */
+		readonly code: string = kind === 'conflict' ? '40001' : ''
 	) {
 		super(message);
 	}
@@ -46,13 +49,14 @@ function record(value: unknown): Record<string, unknown> {
 	return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-function fail(table: string, error: DbError): never {
-	throw new OpsError(`${table}: ${error.message}`, error.code === '42501' ? 'forbidden' : 'other');
+/** Mensaje en español claro: nunca incluye el nombre de la tabla ni el texto del servidor. */
+function fail(action: string, error: DbError): never {
+	throw new OpsError(humanError(error, action), error.code === '42501' ? 'forbidden' : 'other', error.code ?? '');
 }
 
 export async function loadSingleton(db: OpsDb, table: SingletonTable): Promise<SingletonRow> {
 	const { data, error } = await db.from(table).select('data, updated_at').eq('id', 'public');
-	if (error) fail(table, error);
+	if (error) fail('leer la configuración', error);
 	const row = record((data ?? [])[0]);
 	return { data: record(row['data']), updatedAt: typeof row['updated_at'] === 'string' ? row['updated_at'] : null };
 }
@@ -77,7 +81,7 @@ export async function patchSingleton(
 	let query = db.from(table).update({ data: next }).eq('id', 'public');
 	if (current.updatedAt !== null) query = query.eq('updated_at', current.updatedAt);
 	const { data, error } = await query.select('data, updated_at');
-	if (error) fail(table, error);
+	if (error) fail('guardar la configuración', error);
 	const saved = record((data ?? [])[0]);
 	if (Object.keys(saved).length === 0) {
 		const again = await loadSingleton(db, table);

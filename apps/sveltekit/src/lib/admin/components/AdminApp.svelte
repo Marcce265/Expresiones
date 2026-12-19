@@ -1,41 +1,73 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { Session, SupabaseClient } from '@supabase/supabase-js';
-	import AppNotice from '#lib/components/AppNotice.svelte';
-	import { notices } from '#lib/ui/notice.svelte.ts';
+	import { beforeNavigate, goto, pushState, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
 	import { adminClient, supabaseUrl } from '../client.ts';
-	import { checkAccess, friendlyAuthMessage, type AccessState } from '../access.ts';
+	import { checkAccess, type AccessState } from '../access.ts';
 	import { adminCatalog, loadAdminRaw, reorderFamilies, type AdminDb } from '../data.ts';
 	import { draftFromRaw, emptyDraft } from '../form.ts';
-	import { routeAdminSearch } from '../search.ts';
-	import { buildEntries, loadAuditRows, type AuditEntry } from '../audit.ts';
+	import { buildEntries, loadAuditPage, mergeAuditRows, type AuditEntry, type AuditRow } from '../audit.ts';
 	import { loadAnalytics, type AnalyticsSummary } from '../analytics.ts';
-	import { loadSingleton, patchSingleton, type OpsDb, type SingletonRow, type SingletonTable } from '../ops.ts';
+	import {
+		loadSingleton,
+		patchSingleton,
+		type OpsDb,
+		type SingletonRow,
+		type SingletonTable
+	} from '../ops.ts';
 	import type { AdminRaw, ModuleKey, ProductDraft, SectionKey } from '../types.ts';
+	import { unsaved } from '../unsaved.svelte.ts';
+	import { humanError, technicalDetail } from '../errors.ts';
+	import { notify } from '../notify.ts';
+	import { leaveCopy } from '../copy.ts';
+	import { closeTopModal, modal, modalOpen } from '../dialog.ts';
 	import AccessDenied from './AccessDenied.svelte';
+	import AdminNotice from './AdminNotice.svelte';
 	import AdminShell from './AdminShell.svelte';
-	import AnalyticsSection from './AnalyticsSection.svelte';
+	import ActivitySection from './ActivitySection.svelte';
 	import AuditSection from './AuditSection.svelte';
 	import CartSection from './CartSection.svelte';
-	import ContentSection from './ContentSection.svelte';
-	import HeroEditorDialog from './HeroEditorDialog.svelte';
-	import Spinner from './Spinner.svelte';
-	import SubScreen from './SubScreen.svelte';
 	import CatalogSection from './CatalogSection.svelte';
 	import ChangePasswordDialog from './ChangePasswordDialog.svelte';
-	import { resolveHeroImage } from '#lib/catalog/images.ts';
-	import { effectiveText } from '../settings.ts';
+	import ConfirmDialog from './ConfirmDialog.svelte';
+	import ContentSection from './ContentSection.svelte';
+	import CoverSection from './CoverSection.svelte';
+	import DeliverySection from './DeliverySection.svelte';
 	import ErrorCard from './ErrorCard.svelte';
-	import HomeSection from './HomeSection.svelte';
 	import LoadingScreen from './LoadingScreen.svelte';
 	import LoginScreen from './LoginScreen.svelte';
 	import ProductEditor from './ProductEditor.svelte';
+	import SectionIntro from './SectionIntro.svelte';
+	import Spinner from './Spinner.svelte';
 	import TotpChallenge from './TotpChallenge.svelte';
 	import TotpEnroll from './TotpEnroll.svelte';
 
 	type Phase = 'loading' | 'login' | 'checking' | 'error' | 'access';
-	type View = SectionKey | 'settings' | 'analytics';
+	type View = SectionKey;
+	/** Sesión terminada con cambios sin guardar: se vuelve a entrar encima del panel, sin perderlos. */
+	type Relogin = { mode: 'login' } | { mode: 'challenge'; factorId: string };
+
+	const sectionTitles: Record<View, string> = {
+		catalog: 'Catálogo',
+		cart: 'Entregas',
+		cover: 'Portada',
+		analytics: 'Actividad',
+		settings: 'Contenido de la web',
+		audit: 'Auditoría',
+		'cart-advanced': 'Formulario de entrega'
+	};
+	/**
+	 * Pantallas técnicas fuera del menú (las usa el desarrollador con un enlace directo):
+	 * `/admin#contenido`, `#auditoria`, `#formulario`, `#contrasena` y `#cerrar-sesion`.
+	 */
+	const hashViews: Record<string, View> = { '#contenido': 'settings', '#auditoria': 'audit', '#formulario': 'cart-advanced' };
+	const views = Object.keys(sectionTitles) as View[];
+	/** Antigüedad máxima de los datos antes de volver a leerlos al entrar en una sección. */
+	const CATALOG_FRESH_MS = 60_000;
+	const STATS_FRESH_MS = 120_000;
+	const AUDIT_FRESH_MS = 30_000;
 
 	const client: SupabaseClient = adminClient();
 	const db = client as unknown as AdminDb;
@@ -43,32 +75,81 @@
 
 	let phase = $state<Phase>('loading');
 	let errorMessage = $state('');
+	let errorDetail = $state('');
 	let access = $state<AccessState>({ mode: 'denied' });
 	let userId = $state<string | null>(null);
 	let email = $state('');
+	let relogin = $state<Relogin | null>(null);
+	let signingOut = false;
 
-	let view = $state<View>('home');
+	let view = $state<View>('catalog');
 	let raw = $state<AdminRaw | null>(null);
 	let loadError = $state<string | null>(null);
+	let catalogLoadedAt = 0;
+	let catalogRequest = 0;
 	let module = $state<ModuleKey>('materials');
 	let query = $state('');
 	let editing = $state<ProductDraft | null>(null);
 	let changingPassword = $state(false);
-	let texts = $state<Record<string, string>>({});
 	let settingsRow = $state<SingletonRow | null>(null);
 	let availabilityRow = $state<SingletonRow | null>(null);
 	let opsError = $state<string | null>(null);
-	let heroOpen = $state(false);
+	let opsErrorDetail = $state('');
+	let opsErrorTitle = $state('No se pudo cargar la configuración');
+	/** Sube al pulsar «Catálogo» estando en Catálogo: vuelve a Materiales sin filtros. */
+	let catalogReset = $state(0);
+
+	let auditRows: AuditRow[] = [];
 	let auditEntries = $state<AuditEntry[] | null>(null);
 	let auditError = $state<string | null>(null);
+	let auditErrorDetail = $state('');
 	let auditRefreshing = $state(false);
+	let auditHasMore = $state(false);
+	let auditBefore: string | null = null;
+	let auditLoadingMore = $state(false);
+	let auditUpdatedAt = $state<Date | null>(null);
+
 	let analytics = $state<AnalyticsSummary | null>(null);
 	let analyticsError = $state<string | null>(null);
-	let reloadTimer: ReturnType<typeof setTimeout> | undefined;
+	let analyticsErrorDetail = $state('');
+	let analyticsRefreshing = $state(false);
+	let analyticsUpdatedAt = $state<Date | null>(null);
 
+	// `_hiddenProductIds`: productos eliminados que desaparecen de la grilla antes de la lectura real.
+	let hiddenSlugs = $state<ReadonlySet<string>>(new Set());
+	let reloadTimer: ReturnType<typeof setTimeout> | undefined;
+	let reloadPending = false;
+
+	/** Diálogo propio para salir con cambios sin guardar (antes `window.confirm`). */
+	let leaveResolve = $state<((ok: boolean) => void) | null>(null);
+
+	const allowed = $derived(phase === 'access' && access.mode === 'allowed');
+	/**
+	 * La carga (sello) sigue mientras se comprueba el acceso y hasta que llega el catálogo por primera
+	 * vez, para no mostrar un Catálogo vacío. Si el catálogo falla o tarda más de 6 s, se retira igual.
+	 */
+	let loaderTimedOut = $state(false);
+	$effect(() => {
+		if (!allowed || raw !== null || loadError !== null) return;
+		loaderTimedOut = false;
+		const timer = setTimeout(() => (loaderTimedOut = true), 6000);
+		return () => clearTimeout(timer);
+	});
+	const showLoader = $derived(
+		phase === 'loading' || phase === 'checking' || (allowed && raw === null && loadError === null && !loaderTimedOut)
+	);
+	const pageTitle = $derived(
+		allowed ? `${sectionTitles[view]} · Expresiones Eternas` : 'Expresiones · Administración'
+	);
 	const catalog = $derived(raw === null ? null : adminCatalog(raw, supabaseUrl));
-	const products = $derived<readonly CatalogProduct[] | null>(catalog?.products ?? null);
-	const visibleCount = $derived((products ?? []).filter((product) => product.attributes.mergedInto === undefined).length);
+	const products = $derived<readonly CatalogProduct[] | null>(
+		catalog === null ? null : catalog.products.filter((product) => !hiddenSlugs.has(product.id))
+	);
+	const visibleCount = $derived(
+		(products ?? []).filter((product) => product.attributes.mergedInto === undefined).length
+	);
+
+	// ── Acceso y sesión ──────────────────────────────────────────────────────────
 
 	async function runCheck(session: Session) {
 		phase = 'checking';
@@ -78,12 +159,13 @@
 			access = await checkAccess(client as never, session.user.id);
 			phase = 'access';
 			if (access.mode === 'allowed') {
-				void loadCatalog();
-				void loadTexts();
+				void loadCatalog(true);
+				void preloadSettings();
 			}
 		} catch (caught) {
 			console.error('[admin] no se pudo comprobar el acceso', caught);
-			errorMessage = friendlyAuthMessage(caught);
+			errorMessage = humanError(caught, 'comprobar tu acceso');
+			errorDetail = technicalDetail(caught);
 			phase = 'error';
 		}
 	}
@@ -94,109 +176,108 @@
 		else phase = 'login';
 	}
 
-	async function signOut() {
-		await client.auth.signOut();
+	function resetData() {
 		raw = null;
+		catalogLoadedAt = 0;
 		editing = null;
-		view = 'home';
-		phase = 'login';
-		userId = null;
+		changingPassword = false;
+		settingsRow = null;
+		availabilityRow = null;
+		auditRows = [];
+		auditEntries = null;
+		auditUpdatedAt = null;
+		analytics = null;
+		analyticsUpdatedAt = null;
+		view = 'catalog';
+		relogin = null;
 	}
 
-	async function loadCatalog() {
+	/** Cierra la sesión solo en este dispositivo; funciona también sin conexión. */
+	async function signOut() {
+		if (!(await confirmLeave())) return;
+		signingOut = true;
+		try {
+			await client.auth.signOut({ scope: 'local' });
+		} catch (caught) {
+			// Sin red, la sesión local ya se borró: se sigue cerrando en pantalla.
+			console.warn('[admin] cierre de sesión sin respuesta del servidor', caught);
+		} finally {
+			signingOut = false;
+		}
+		unsaved.clear();
+		resetData();
+		userId = null;
+		phase = 'login';
+	}
+
+	/** Tras volver a entrar encima del panel: si es la misma cuenta y tiene acceso, se sigue donde estaba. */
+	async function resumeAfterRelogin(session: Session) {
+		if (session.user.id !== userId) {
+			// Otra cuenta: no se mezclan datos ni borradores.
+			unsaved.clear();
+			resetData();
+			await runCheck(session);
+			return;
+		}
+		try {
+			const next = await checkAccess(client as never, session.user.id);
+			if (next.mode === 'allowed') {
+				relogin = null;
+				notify.success('Volviste a entrar. Tus cambios sin guardar siguen aquí.');
+			} else if (next.mode === 'challenge') relogin = { mode: 'challenge', factorId: next.factorId };
+			else {
+				unsaved.clear();
+				resetData();
+				access = next;
+			}
+		} catch (caught) {
+			notify.error(humanError(caught, 'comprobar tu acceso'));
+		}
+	}
+
+	// ── Catálogo ─────────────────────────────────────────────────────────────────
+
+	/** Lee el catálogo si no hay copia o si tiene más de un minuto (`force` siempre lee). */
+	async function loadCatalog(force = false) {
+		if (!force && raw !== null && Date.now() - catalogLoadedAt < CATALOG_FRESH_MS) return;
+		const request = ++catalogRequest;
 		loadError = null;
 		try {
-			raw = await loadAdminRaw(db);
+			const fresh = await loadAdminRaw(db);
+			// Una respuesta vieja que llega tarde no pisa a una más nueva.
+			if (request !== catalogRequest) return;
+			raw = fresh;
+			catalogLoadedAt = Date.now();
+			reloadPending = false;
+			hiddenSlugs = new Set();
 		} catch (caught) {
-			loadError = caught instanceof Error ? caught.message : String(caught);
+			if (request !== catalogRequest) return;
+			if (raw === null) loadError = humanError(caught, 'leer el catálogo');
+			else
+				notify.error(humanError(caught, 'actualizar el catálogo'), {
+					label: 'Reintentar',
+					run: () => void loadCatalog(true)
+				});
 		}
 	}
 
 	/** Cada guardado sube la versión varias veces: se espera ~1 s antes de leer de nuevo. */
 	function scheduleReload(delay = 1000) {
 		clearTimeout(reloadTimer);
-		reloadTimer = setTimeout(() => void loadCatalog(), delay);
+		reloadPending = true;
+		reloadTimer = setTimeout(() => void loadCatalog(true), delay);
 	}
 
-	function applyTexts(row: SingletonRow) {
-		const values = (row.data['texts'] ?? {}) as Record<string, unknown>;
-		texts = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, String(value)]));
-	}
-
-	async function loadTexts() {
-		try {
-			const row = await loadSingleton(ops, 'site_settings');
-			settingsRow = row;
-			applyTexts(row);
-		} catch {
-			// La portada usa los textos de fábrica si no se pueden leer.
-		}
-	}
-
-	/** Abre una pantalla de configuración leyendo siempre la fila vigente. */
-	async function openSettingsData(settings: boolean, availability: boolean) {
-		opsError = null;
-		try {
-			const [s, a] = await Promise.all([settings ? loadSingleton(ops, 'site_settings') : Promise.resolve(settingsRow), availability ? loadSingleton(ops, 'availability') : Promise.resolve(availabilityRow)]);
-			settingsRow = s;
-			availabilityRow = a;
-			if (s) applyTexts(s);
-		} catch (caught) {
-			opsError = caught instanceof Error ? caught.message : String(caught);
-		}
-	}
-
-	/** Guarda una fila única con control de versión y deja la copia local al día. */
-	async function saveRow(table: SingletonTable, mutate: (data: Record<string, unknown>) => Record<string, unknown>) {
-		const expected = table === 'site_settings' ? settingsRow?.updatedAt : availabilityRow?.updatedAt;
-		const saved = await patchSingleton(ops, table, mutate, expected);
-		if (table === 'site_settings') {
-			settingsRow = saved;
-			applyTexts(saved);
-		} else availabilityRow = saved;
-	}
-
-	async function loadAudit() {
-		auditRefreshing = true;
-		auditError = null;
-		try {
-			const rows = await loadAuditRows(ops);
-			const names = new Map((raw?.families ?? []).map((family) => [family.id, family.name]));
-			auditEntries = buildEntries(rows, { familyNames: names, currentUserId: userId, currentEmail: email });
-		} catch (caught) {
-			auditError = caught instanceof Error ? caught.message : String(caught);
-		} finally {
-			auditRefreshing = false;
-		}
-	}
-
-	async function loadStats() {
-		analyticsError = null;
-		analytics = null;
-		try {
-			if (raw === null) await loadCatalog();
-			analytics = await loadAnalytics(ops, new Map((raw?.families ?? []).map((family) => [family.slug, family.name])));
-		} catch (caught) {
-			analyticsError = caught instanceof Error ? caught.message : String(caught);
-		}
-	}
-
-	/** Entra en una vista y carga lo que necesita (como las rutas del original). */
-	function go(next: View) {
-		view = next;
-		if (next === 'cart') void openSettingsData(true, true);
-		else if (next === 'settings') void openSettingsData(true, false);
-		else if (next === 'audit') {
-			if (raw === null) void loadCatalog();
-			void loadAudit();
-		} else if (next === 'analytics') void loadStats();
-		else if (next === 'catalog') void loadCatalog();
-	}
-
-	function openEditor(slug: string | null) {
+	async function openEditor(slug: string | null) {
+		if (editing !== null) return;
 		if (slug === null) {
 			editing = emptyDraft(module);
 			return;
+		}
+		// Recién guardado: se espera la lectura real para no abrir una copia vieja (falso conflicto).
+		if (reloadPending) {
+			clearTimeout(reloadTimer);
+			await loadCatalog(true);
 		}
 		if (raw === null) return;
 		editing = draftFromRaw(raw, slug);
@@ -206,15 +287,21 @@
 		const slug = editing?.slug;
 		const fresh = await loadAdminRaw(db);
 		raw = fresh;
+		catalogLoadedAt = Date.now();
 		return slug ? draftFromRaw(fresh, slug) : null;
 	}
 
 	function finished(result: 'created' | 'updated' | 'deleted') {
+		if (result === 'deleted' && editing !== null)
+			hiddenSlugs = new Set([...hiddenSlugs, editing.slug]);
 		editing = null;
-		notices.show(result === 'created' ? 'Producto creado.' : result === 'deleted' ? 'Producto eliminado.' : 'Producto actualizado.');
-		if (result === 'deleted' && raw !== null) {
-			// El producto desaparece al instante; la lectura real llega tras el debounce.
-		}
+		notify.success(
+			result === 'created'
+				? 'Producto creado.'
+				: result === 'deleted'
+					? 'Producto eliminado.'
+					: 'Producto actualizado.'
+		);
 		scheduleReload();
 	}
 
@@ -222,35 +309,301 @@
 		const previous = raw;
 		if (raw !== null) {
 			const order = new Map(globalSlugs.map((slug, index) => [slug, (index + 1) * 10]));
-			raw = { ...raw, families: raw.families.map((family) => ({ ...family, sort_order: order.get(family.slug) ?? family.sort_order })) };
+			raw = {
+				...raw,
+				families: raw.families.map((family) => ({
+					...family,
+					sort_order: order.get(family.slug) ?? family.sort_order
+				}))
+			};
 		}
 		try {
+			// El orden local ya es el guardado: no hace falta volver a leer todo el catálogo.
 			await reorderFamilies(db, globalSlugs);
-			scheduleReload();
 		} catch (caught) {
 			raw = previous;
-			notices.show(`No se pudo guardar el orden: ${caught instanceof Error ? caught.message : caught}`);
+			notify.error(humanError(caught, 'guardar el orden'));
 		}
 	}
 
-	function search(rawQuery: string) {
-		const route = routeAdminSearch(rawQuery);
-		if (!route) return;
-		if (route.target === 'catalog') {
-			module = route.module ?? 'materials';
-			query = route.query ?? '';
-			view = 'catalog';
-			void loadCatalog();
-		} else if (route.target === 'hero') {
-			view = 'home';
-			heroOpen = true;
-		} else go(route.target);
+	// ── Configuración (portada, entrega, contenido) ─────────────────────────────
+
+	let settingsRequest = 0;
+	async function preloadSettings() {
+		const request = ++settingsRequest;
+		try {
+			const row = await loadSingleton(ops, 'site_settings');
+			if (request !== settingsRequest) return;
+			settingsRow = row;
+		} catch {
+			// «Cambiar portada» vuelve a intentarlo y avisa si falla.
+		}
 	}
 
-	function select(section: SectionKey) {
+	/** Abre una pantalla de configuración leyendo siempre la fila vigente. */
+	async function openSettingsData(settings: boolean, availability: boolean) {
+		const request = ++settingsRequest;
+		opsError = null;
+		if (settings) settingsRow = null;
+		// Primero los textos y después los días de entrega, cada uno con su mensaje (como el original).
+		let failing = 'No se pudo cargar la configuración';
+		let action = 'leer la configuración';
+		try {
+			const s = settings ? await loadSingleton(ops, 'site_settings') : settingsRow;
+			failing = 'No se pudieron cargar los días de entrega';
+			action = 'leer los días de entrega';
+			const a = availability ? await loadSingleton(ops, 'availability') : availabilityRow;
+			if (request !== settingsRequest) return;
+			settingsRow = s;
+			availabilityRow = a;
+		} catch (caught) {
+			if (request !== settingsRequest) return;
+			opsErrorTitle = failing;
+			opsError = humanError(caught, action);
+			opsErrorDetail = technicalDetail(caught);
+		}
+	}
+
+	/** Vuelve a leer las filas sin desmontar la pantalla (para «Ver lo último y conservar mis cambios»). */
+	async function refreshRows(settings: boolean, availability: boolean) {
+		const s = settings ? await loadSingleton(ops, 'site_settings') : null;
+		const a = availability ? await loadSingleton(ops, 'availability') : null;
+		if (s) {
+			settingsRow = s;
+		}
+		if (a) availabilityRow = a;
+	}
+
+	/** Antes de publicar Entrega: si otra persona cambió alguna de las dos filas, no se escribe nada. */
+	async function precheckDelivery() {
+		const [s, a] = await Promise.all([
+			loadSingleton(ops, 'site_settings'),
+			loadSingleton(ops, 'availability')
+		]);
+		if (s.updatedAt !== settingsRow?.updatedAt || a.updatedAt !== availabilityRow?.updatedAt)
+			throw Object.assign(new Error('La configuración cambió desde que la abriste.'), {
+				code: '40001'
+			});
+	}
+
+	/** Guarda una fila única con control de versión y deja la copia local al día. */
+	async function saveRow(
+		table: SingletonTable,
+		mutate: (data: Record<string, unknown>) => Record<string, unknown>
+	) {
+		const expected =
+			table === 'site_settings' ? settingsRow?.updatedAt : availabilityRow?.updatedAt;
+		const saved = await patchSingleton(ops, table, mutate, expected);
+		if (table === 'site_settings') {
+			settingsRow = saved;
+		} else availabilityRow = saved;
+	}
+
+	// ── Auditoría y Actividad ───────────────────────────────────────────────────
+
+	function familyNames() {
+		return new Map((raw?.families ?? []).map((family) => [family.id, family.name]));
+	}
+
+	function rebuildAudit() {
+		auditEntries = buildEntries(auditRows, {
+			familyNames: familyNames(),
+			currentUserId: userId,
+			currentEmail: email
+		});
+	}
+
+	async function loadAudit(force = false) {
+		if (
+			!force &&
+			auditEntries !== null &&
+			auditUpdatedAt !== null &&
+			Date.now() - auditUpdatedAt.getTime() < AUDIT_FRESH_MS
+		)
+			return;
+		if (auditRefreshing) return;
+		auditRefreshing = true;
+		auditError = null;
+		try {
+			const result = await loadAuditPage(ops);
+			auditRows = result.rows;
+			auditBefore = result.before;
+			auditHasMore = result.hasMore;
+			auditUpdatedAt = new Date();
+			rebuildAudit();
+		} catch (caught) {
+			if (auditEntries === null) {
+				auditError = humanError(caught, 'leer el historial');
+				auditErrorDetail = technicalDetail(caught);
+			} else
+				notify.error(humanError(caught, 'actualizar el historial'), {
+					label: 'Reintentar',
+					run: () => void loadAudit(true)
+				});
+		} finally {
+			auditRefreshing = false;
+		}
+	}
+
+	async function loadMoreAudit() {
+		if (auditLoadingMore || !auditHasMore) return;
+		auditLoadingMore = true;
+		try {
+			const result = await loadAuditPage(ops, { before: auditBefore });
+			auditRows = mergeAuditRows(auditRows, result.rows);
+			auditBefore = result.before ?? auditBefore;
+			auditHasMore = result.hasMore;
+			rebuildAudit();
+		} catch (caught) {
+			notify.error(humanError(caught, 'cargar los cambios anteriores'));
+		} finally {
+			auditLoadingMore = false;
+		}
+	}
+
+	async function loadStats(force = false) {
+		if (
+			!force &&
+			analytics !== null &&
+			analyticsUpdatedAt !== null &&
+			Date.now() - analyticsUpdatedAt.getTime() < STATS_FRESH_MS
+		)
+			return;
+		if (analyticsRefreshing) return;
+		analyticsRefreshing = true;
+		analyticsError = null;
+		try {
+			if (raw === null) await loadCatalog();
+			analytics = await loadAnalytics(
+				ops,
+				new Map((raw?.families ?? []).map((family) => [family.slug, family.name]))
+			);
+			analyticsUpdatedAt = new Date();
+		} catch (caught) {
+			if (analytics === null) {
+				analyticsError = humanError(caught, 'leer las métricas');
+				analyticsErrorDetail = technicalDetail(caught);
+			} else
+				notify.error(humanError(caught, 'actualizar las métricas'), {
+					label: 'Reintentar',
+					run: () => void loadStats(true)
+				});
+		} finally {
+			analyticsRefreshing = false;
+		}
+	}
+
+	// ── Navegación ──────────────────────────────────────────────────────────────
+
+	/** Entra en una vista y carga lo que necesita (como las rutas del original). */
+	function go(next: View, push = true) {
+		view = next;
+		if (push) pushView(next);
+		if (next === 'cart') void openSettingsData(false, true);
+		else if (next === 'cart-advanced') void openSettingsData(true, true);
+		else if (next === 'settings' || next === 'cover') void openSettingsData(true, false);
+		else if (next === 'audit') {
+			if (raw === null) void loadCatalog();
+			void loadAudit();
+		} else if (next === 'analytics') {
+			if (raw === null) void loadCatalog();
+			void loadStats();
+		}
+		else if (next === 'catalog') void loadCatalog();
+	}
+
+	async function select(section: SectionKey) {
 		if (view === section) return;
+		if (!(await confirmLeave())) return;
 		go(section);
 	}
+
+	/** Enlaces directos del desarrollador (no aparecen en el menú). */
+	function followHash() {
+		if (!allowed) return;
+		const hash = location.hash.toLowerCase();
+		if (hash === '') return;
+		history.replaceState(history.state, '', location.pathname + location.search);
+		if (hash in hashViews) void select(hashViews[hash]);
+		else if (hash === '#contrasena') changingPassword = true;
+		else if (hash === '#cerrar-sesion') void signOut();
+	}
+	$effect(() => {
+		if (allowed) untrack(followHash);
+	});
+
+	function confirmLeave(): Promise<boolean> {
+		if (!unsaved.dirty) return Promise.resolve(true);
+		leaveResolve?.(false);
+		return new Promise((resolve) => (leaveResolve = resolve));
+	}
+
+	function answerLeave(ok: boolean) {
+		const resolve = leaveResolve;
+		leaveResolve = null;
+		resolve?.(ok);
+	}
+
+	/**
+	 * Botón atrás del teléfono (y del navegador): primero cierra el diálogo o editor abierto,
+	 * después vuelve a la sección anterior; solo sale del panel desde la primera pantalla.
+	 */
+	let historyReady = false;
+	/**
+	 * Entrada que el propio panel acaba de añadir: `pushState` es asíncrono y, hasta que `page.state`
+	 * la refleja, no se reacciona (evita bucles de navegación).
+	 */
+	let ownEntry: string | null = null;
+	function pushView(next: View) {
+		ownEntry = next;
+		void pushState('', { adminView: next });
+	}
+	/** Se queda en la sección actual reponiendo la entrada que el botón atrás acaba de quitar. */
+	function stayHere() {
+		pushView(view);
+	}
+	$effect(() => {
+		if (!allowed) {
+			historyReady = false;
+			return;
+		}
+		if (!historyReady) {
+			historyReady = true;
+			// Entrada de reserva debajo de la primera pantalla: atrás con un diálogo abierto en Catálogo
+			// lo cierra en vez de salir del panel.
+			void replaceState('', { adminView: untrack(() => view) });
+			pushView(untrack(() => view));
+		}
+	});
+	$effect(() => {
+		const target = page.state.adminView as View | undefined;
+		// Solo reacciona a los cambios del historial; lo demás se lee sin crear dependencias.
+		untrack(() => {
+			if (!allowed || !historyReady || target === undefined || !views.includes(target)) return;
+			if (ownEntry !== null) {
+				if (target === ownEntry) ownEntry = null;
+				return;
+			}
+			if (modalOpen() || leaveResolve !== null) {
+				// Se queda en esta sección: se repone la entrada y se cierra lo de encima.
+				stayHere();
+				if (leaveResolve !== null) answerLeave(false);
+				else closeTopModal();
+				return;
+			}
+			// Entrada de reserva de la misma sección: el siguiente atrás ya sale del panel.
+			if (target === view) return;
+			if (unsaved.dirty) {
+				// Se queda y pregunta; si acepta salir, `go` añade la entrada de la sección elegida.
+				stayHere();
+				void confirmLeave().then((ok) => {
+					if (ok) go(target);
+				});
+				return;
+			}
+			go(target, false);
+		});
+	});
 
 	onMount(() => {
 		void (async () => {
@@ -262,10 +615,19 @@
 			// No se llama a Supabase dentro del callback (bloquea el cliente): se difiere.
 			setTimeout(() => {
 				if (event === 'SIGNED_OUT' || !session) {
-					if (phase !== 'loading') phase = 'login';
+					if (signingOut || phase === 'loading') return;
+					if (allowed && unsaved.dirty) {
+						// Sesión cerrada en otra pestaña o vencida: no se pierde lo escrito.
+						relogin = { mode: 'login' };
+						return;
+					}
+					if (allowed) notify.info('Tu sesión terminó. Vuelve a entrar para seguir.');
+					resetData();
+					phase = 'login';
 					userId = null;
-				} else if (event === 'SIGNED_IN' && session.user.id !== userId) {
-					void runCheck(session);
+				} else if (event === 'SIGNED_IN') {
+					if (relogin !== null) void resumeAfterRelogin(session);
+					else if (session.user.id !== userId) void runCheck(session);
 				}
 			}, 0);
 		});
@@ -275,103 +637,182 @@
 		};
 	});
 
-	const sectionFor = $derived<SectionKey>(view === 'settings' || view === 'analytics' ? 'home' : view);
+	beforeNavigate(({ willUnload, cancel, to }) => {
+		if (willUnload || !unsaved.dirty || !to || to.url.pathname === location.pathname) return;
+		cancel();
+		void confirmLeave().then((ok) => {
+			if (ok) {
+				unsaved.clear();
+				void goto(to.url);
+			}
+		});
+	});
 </script>
 
-<svelte:head><title>Expresiones · Administración</title></svelte:head>
+<svelte:window
+	onhashchange={followHash}
+	onbeforeunload={(event) => {
+		if (unsaved.dirty) {
+			event.preventDefault();
+			event.returnValue = true;
+		}
+	}}
+/>
+<svelte:head><title>{pageTitle}</title></svelte:head>
 
-{#if phase === 'loading' || phase === 'checking'}
+{#if showLoader}
 	<LoadingScreen />
+{/if}
+{#if phase === 'loading' || phase === 'checking'}
+	<!-- La carga se muestra arriba, encima de todo. -->
 {:else if phase === 'login'}
 	<LoginScreen {client} />
 {:else if phase === 'error'}
-	<ErrorCard title="No se pudo comprobar el acceso" message={errorMessage} onretry={() => void recheck()} />
+	<ErrorCard
+		title="No se pudo comprobar el acceso"
+		message={errorMessage}
+		detail={errorDetail}
+		onretry={() => void recheck()}
+		secondaryLabel="Cerrar sesión"
+		onsecondary={() => void signOut()}
+	/>
 {:else if access.mode === 'denied'}
 	<AccessDenied {email} onretry={() => void recheck()} onsignout={() => void signOut()} />
 {:else if access.mode === 'enroll'}
 	<TotpEnroll {client} onverified={() => void recheck()} onsignout={() => void signOut()} />
 {:else if access.mode === 'challenge'}
-	<TotpChallenge {client} factorId={access.factorId} onverified={() => void recheck()} onsignout={() => void signOut()} />
-{:else}
-{#if view === 'settings'}
-	<SubScreen title="Contenido de la web" onback={() => (view = 'home')}>
-		{#if opsError !== null}
-			<ErrorCard title="No se pudo cargar la configuración" message={opsError} onretry={() => go('settings')} fullPage={false} />
-		{:else if settingsRow === null}
-			<div class="flex min-h-[300px] items-center justify-center"><Spinner size={36} /></div>
-		{:else}
-			{#key settingsRow.updatedAt}
-				<ContentSection data={settingsRow.data} onsave={(mutate) => saveRow('site_settings', mutate)} />
-			{/key}
-		{/if}
-	</SubScreen>
-{:else if view === 'analytics'}
-	<SubScreen title="Actividad del catálogo" onback={() => (view = 'home')}>
-		<AnalyticsSection summary={analytics} error={analyticsError} onretry={() => void loadStats()} />
-	</SubScreen>
-{:else}
-	<AdminShell
-		{email}
-		section={sectionFor}
-		{view}
-		showFab={view === 'catalog'}
-		onselect={select}
-		onsettings={() => go('settings')}
-		oncapacity={() => select('cart')}
-		onanalytics={() => go('analytics')}
-		onpassword={() => (changingPassword = true)}
+	<TotpChallenge
+		{client}
+		factorId={access.factorId}
+		onverified={() => void recheck()}
 		onsignout={() => void signOut()}
-		onnew={() => openEditor(null)}
+	/>
+{:else}
+	<div class="ee ee-root">
+	<AdminShell
+		section={view}
+		{view}
+		blocked={editing !== null || relogin !== null}
+		onselect={(section) => void select(section)}
+		onhome={() => {
+			module = 'materials';
+			query = '';
+			catalogReset += 1;
+		}}
+		onadd={() => void openEditor(null)}
 	>
-		{#if view === 'home'}
-			<HomeSection
-				description={effectiveText(texts, 'admin.homeDescription')}
-				heroTitle={effectiveText(texts, 'home.title')}
-				heroSubtitle={effectiveText(texts, 'home.subtitle')}
-				heroImage={resolveHeroImage(effectiveText(texts, 'home.heroImage'))}
-				productCount={visibleCount}
-				onsearch={search}
-				onhero={() => (heroOpen = true)}
-				oncatalog={() => select('catalog')}
-				oncart={() => select('cart')}
-				onsettings={() => go('settings')}
-				onanalytics={() => go('analytics')}
-			/>
-		{:else if view === 'catalog'}
+		{#if view === 'catalog'}
 			<CatalogSection
 				{products}
-				error={loadError}
+				error={products === null ? loadError : null}
 				{module}
 				{query}
+				resetKey={catalogReset}
 				onmodule={(value) => {
 					module = value;
 					query = '';
 				}}
 				onquery={(value) => (query = value)}
-				onretry={() => void loadCatalog()}
-				onedit={openEditor}
+				onretry={() => void loadCatalog(true)}
+				onedit={(slug) => void openEditor(slug)}
 				onreorder={reorder}
 			/>
-		{:else if view === 'cart'}
+		{:else if view === 'cart' || view === 'cover'}
+			{@const row = view === 'cart' ? availabilityRow : settingsRow}
 			{#if opsError !== null}
-				<ErrorCard title="No se pudo cargar la configuración" message={opsError} onretry={() => go('cart')} fullPage={false} />
-			{:else if settingsRow === null || availabilityRow === null}
-				<div class="flex min-h-[300px] items-center justify-center"><Spinner size={36} /></div>
-			{:else}
-				{#key `${settingsRow.updatedAt}|${availabilityRow.updatedAt}`}
-					<CartSection
-						settings={settingsRow.data}
-						availability={availabilityRow.data}
-						onsavesettings={(mutate) => saveRow('site_settings', mutate)}
-						onsaveavailability={(mutate) => saveRow('availability', mutate)}
-					/>
-				{/key}
+				<div class="module-header"><div><div class="kicker">{view === 'cart' ? 'Días, horarios y cierres' : 'Lo primero que ven tus clientes'}</div><h1 class="admin-section-title" tabindex="-1">{sectionTitles[view]}</h1></div></div>
+				<div class="stack">
+					<div class="block" role="alert" data-testid="ops-error">
+						<h2>{opsErrorTitle}</h2>
+						<p class="caption">{opsError}</p>
+						<button type="button" class="lift full" onclick={() => void openSettingsData(view === 'cover', view === 'cart')}>Reintentar</button>
+					</div>
+				</div>
+			{:else if row === null}
+				<div class="module-header"><div><div class="kicker">{view === 'cart' ? 'Días, horarios y cierres' : 'Lo primero que ven tus clientes'}</div><h1 class="admin-section-title" tabindex="-1">{sectionTitles[view]}</h1></div></div>
+				<div class="stack"><div class="block"><p class="caption" role="status">Cargando…</p></div></div>
+			{:else if view === 'cart' && availabilityRow !== null}
+				<DeliverySection
+					availability={availabilityRow.data}
+					onsave={(mutate) => saveRow('availability', mutate)}
+					onrefresh={() => refreshRows(false, true)}
+				/>
+			{:else if settingsRow !== null}
+				<CoverSection
+					data={settingsRow.data}
+					bucket={client.storage.from('catalog') as never}
+					{supabaseUrl}
+					onsave={(mutate) => saveRow('site_settings', mutate)}
+				/>
 			{/if}
+		{:else if view === 'cart-advanced'}
+			{#if opsError !== null}
+				<div class="admin-page">
+					<SectionIntro title={sectionTitles['cart-advanced']} />
+					<ErrorCard
+						title={opsErrorTitle}
+						message={opsError}
+						detail={opsErrorDetail}
+						onretry={() => void openSettingsData(true, true)}
+						fullPage={false}
+					/>
+				</div>
+			{:else if settingsRow === null || availabilityRow === null}
+				<div class="admin-page">
+					<SectionIntro title={sectionTitles['cart-advanced']} />
+					<div class="flex min-h-[300px] items-center justify-center"><Spinner size={36} /></div>
+				</div>
+			{:else}
+				<CartSection
+					settings={settingsRow.data}
+					availability={availabilityRow.data}
+					onsavesettings={(mutate) => saveRow('site_settings', mutate)}
+					onsaveavailability={(mutate) => saveRow('availability', mutate)}
+					onprecheck={precheckDelivery}
+					onrefresh={() => refreshRows(true, true)}
+				/>
+			{/if}
+		{:else if view === 'settings'}
+			{#if opsError !== null}
+				<div class="admin-page">
+					<SectionIntro title={sectionTitles.settings} />
+					<ErrorCard
+						title="No se pudo cargar la configuración"
+						message={opsError}
+						detail={opsErrorDetail}
+						onretry={() => void openSettingsData(true, false)}
+						fullPage={false}
+					/>
+				</div>
+			{:else if settingsRow === null}
+				<div class="admin-page">
+					<SectionIntro title={sectionTitles.settings} />
+					<div class="flex min-h-[300px] items-center justify-center"><Spinner size={36} /></div>
+				</div>
+			{:else}
+				<!-- Sin `{#key}`: tras publicar llega la fila nueva sin plegar secciones ni mover el scroll. -->
+				<ContentSection
+					data={settingsRow.data}
+					onsave={(mutate) => saveRow('site_settings', mutate)}
+					onrefresh={() => refreshRows(true, false)}
+				/>
+			{/if}
+		{:else if view === 'analytics'}
+			<ActivitySection summary={analytics} error={analyticsError} {products} onretry={() => void loadStats(true)} />
 		{:else if view === 'audit'}
-			<AuditSection entries={auditEntries} error={auditError} refreshing={auditRefreshing} onrefresh={() => void loadAudit()} />
+			<AuditSection
+				entries={auditEntries}
+				error={auditError}
+				errorDetail={auditErrorDetail}
+				refreshing={auditRefreshing}
+				onrefresh={() => void loadAudit(true)}
+				onmore={() => void loadMoreAudit()}
+				hasMore={auditHasMore}
+				loadingMore={auditLoadingMore}
+				updatedAt={auditUpdatedAt}
+			/>
 		{/if}
 	</AdminShell>
-{/if}
 	{#if editing}
 		{#key editing.slug + String(editing.isNew)}
 			<ProductEditor
@@ -390,24 +831,55 @@
 			{client}
 			onclose={(changed) => {
 				changingPassword = false;
-				if (changed) notices.show('Contraseña actualizada.');
+				if (changed) notify.success('Contraseña actualizada.');
 			}}
 		/>
 	{/if}
+	<AdminNotice panel />
+	</div>
+	{#if relogin !== null}
+		<!-- Sesión terminada con cambios sin guardar: se entra de nuevo sin salir del panel. -->
+		<div
+			class="fixed inset-0 z-[85] overflow-y-auto bg-canvas/95"
+			role="dialog"
+			aria-modal="true"
+			aria-label="Vuelve a entrar"
+			data-testid="admin-relogin"
+			use:modal
+		>
+			<p
+				class="mx-4 mt-6 max-w-[460px] sm:mx-auto rounded-card border border-border bg-pink-soft px-5 py-4 text-body-lg text-rose-deep"
+				role="alert"
+			>
+				Tu sesión terminó. Vuelve a entrar con la misma cuenta: tus cambios sin guardar siguen aquí.
+			</p>
+			{#if relogin.mode === 'login'}
+				<LoginScreen {client} />
+			{:else}
+				<TotpChallenge
+					{client}
+					factorId={relogin.factorId}
+					onverified={() => {
+						void client.auth.getSession().then(({ data }) => {
+							if (data.session) void resumeAfterRelogin(data.session);
+						});
+					}}
+					onsignout={() => void signOut()}
+				/>
+			{/if}
+		</div>
+	{/if}
 {/if}
 
-{#if heroOpen && settingsRow !== null}
-	{#key settingsRow.updatedAt}
-		<HeroEditorDialog
-			data={settingsRow.data}
-			bucket={client.storage.from('catalog') as never}
-			{supabaseUrl}
-			onsave={(mutate) => saveRow('site_settings', mutate)}
-			onclose={(saved) => {
-				heroOpen = false;
-				if (saved) notices.show('Portada actualizada.');
-			}}
-		/>
-	{/key}
+{#if leaveResolve !== null}
+	<ConfirmDialog
+		title={leaveCopy.title}
+		message={leaveCopy.message}
+		cancelLabel={leaveCopy.keep}
+		confirmLabel={leaveCopy.discard}
+		danger
+		oncancel={() => answerLeave(false)}
+		onconfirm={() => answerLeave(true)}
+	/>
 {/if}
-<AppNotice />
+{#if !allowed}<AdminNotice />{/if}

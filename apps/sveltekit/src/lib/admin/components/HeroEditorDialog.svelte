@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { trackUnsaved } from '../unsaved.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolveHeroImage } from '#lib/catalog/images.ts';
-	import { uploadSingleImage } from '../images.ts';
+	import { assertValidUpload, imageAccept, isHeicFile, uploadSingleImage } from '../images.ts';
 	import { applyHero, heroFormFrom, heroImageFrom, validateHero } from '../settings.ts';
+	import { modal } from '../dialog.ts';
+	import { discardCopy } from '../copy.ts';
+	import { humanError } from '../errors.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import Field from './Field.svelte';
 	import Spinner from './Spinner.svelte';
@@ -22,7 +26,7 @@
 	let form = $state(structuredClone(initial));
 	let preview = $state<string | null>(null);
 	let imageName = $state<string | null>(null);
-	let pending: File | null = null;
+	let pending = $state<File | null>(null);
 	let picking = $state(false);
 	let saving = $state(false);
 	let error = $state<string | null>(null);
@@ -43,12 +47,12 @@
 		if (!file) return;
 		picking = true;
 		try {
-			if (file.size > 5 * 1024 * 1024) throw new Error('La imagen no puede superar 5 MB.');
-			if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Usa una imagen JPG, PNG o WebP.');
+			assertValidUpload(file);
 			if (preview) URL.revokeObjectURL(preview);
 			pending = file;
 			imageName = file.name;
-			preview = URL.createObjectURL(file);
+			// El navegador no muestra HEIC: se conserva la vista actual hasta guardar.
+			preview = isHeicFile(file) ? null : URL.createObjectURL(file);
 			error = null;
 		} catch (caught) {
 			error = caught instanceof Error ? caught.message : String(caught);
@@ -78,39 +82,39 @@
 			onclose(true);
 		} catch (caught) {
 			saving = false;
-			error = `No se pudo guardar la portada: ${caught instanceof Error ? caught.message : caught}`;
+			error = humanError(caught, 'guardar la portada');
 		}
 	}
+	$effect(() => trackUnsaved('hero', () => dirty));
 </script>
 
-<div class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-[18px]" role="dialog" aria-modal="true" aria-label="Editar portada e inicio" data-testid="hero-editor">
-	<div class="max-h-full w-full max-w-[760px] overflow-y-auto rounded-dialog border border-border bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.25)] min-[600px]:p-7">
+<div class="admin-backdrop fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-[18px]" role="presentation">
+	<div class="admin-dialog max-h-full w-full max-w-[760px] overflow-y-auto rounded-dialog border border-border bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.25)] min-[600px]:p-7" role="dialog" aria-modal="true" aria-labelledby="hero-editor-title" data-testid="hero-editor" use:modal={{ onclose: requestCancel }}>
 		<div class="flex items-start">
-			<h2 class="min-w-0 flex-1 font-display text-headline-md">Editar portada e inicio</h2>
-			<button type="button" class="flex h-12 w-12 shrink-0 items-center justify-center disabled:opacity-40" aria-label="Cerrar" title="Cerrar" disabled={saving} onclick={requestCancel}><Icon name="close_rounded" size={24} /></button>
+			<h2 id="hero-editor-title" class="min-w-0 flex-1 font-display text-headline-md">Cambiar portada</h2>
+			<button type="button" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full disabled:opacity-40" aria-label="Cerrar" title="Cerrar" disabled={saving} onclick={requestCancel}><Icon name="close_rounded" size={24} /></button>
 		</div>
-		<p class="mt-[6px] text-body-md text-muted">Cambia la bienvenida del administrador y la portada que verán tus clientes.</p>
+		<p class="mt-[6px] text-body-md text-muted">Es lo primero que ven tus clientes al entrar a la tienda.</p>
 		<div class="mt-5 aspect-[2.4] overflow-hidden rounded-[18px] bg-pink-soft">
 			<img src={preview ?? current} alt="" class="h-full w-full object-cover" data-testid="hero-preview" />
 		</div>
-		<input bind:this={input} type="file" accept="image/jpeg,image/png,image/webp" class="hidden" data-testid="hero-file" onchange={chosen} />
-		<button type="button" class="mt-[10px] flex min-h-12 items-center gap-2 rounded-pill border-[1.2px] border-border px-[22px] font-semibold disabled:opacity-60" disabled={saving || picking} onclick={() => input?.click()}>
+		<input bind:this={input} type="file" accept={imageAccept} class="hidden" data-testid="hero-file" onchange={chosen} />
+		<button type="button" data-autofocus class="mt-[10px] flex min-h-12 items-center gap-2 rounded-pill border-[1.2px] border-border px-[22px] font-semibold disabled:opacity-60" disabled={saving || picking} onclick={() => input?.click()}>
 			<Icon name="image_outlined" size={24} />{imageName === null ? 'Cambiar imagen de portada' : `Imagen elegida: ${imageName}`}
 		</button>
 		<div class="mt-[18px] flex flex-col gap-[14px]">
-			<Field label="Descripción del modo administrador" multiline rows={2} bind:value={form.adminDescription} testid="hero-admin-description" />
-			<Field label="Etiqueta de la portada pública" bind:value={form.eyebrow} testid="hero-eyebrow" />
-			<Field label="Título de la portada pública" bind:value={form.title} testid="hero-title" />
-			<Field label="Descripción de la portada pública" multiline rows={3} bind:value={form.subtitle} testid="hero-subtitle" />
+			<Field label="Etiqueta de la portada" bind:value={form.eyebrow} testid="hero-eyebrow" />
+			<Field label="Título de la portada" bind:value={form.title} testid="hero-title" />
+			<Field label="Descripción de la portada" multiline rows={3} maxRows={6} bind:value={form.subtitle} testid="hero-subtitle" />
 		</div>
 		{#if error}<p class="mt-[14px] text-error" role="alert">{error}</p>{/if}
-		<div class="mt-[22px] flex justify-end">
-			<button type="button" class="btn-filled disabled:bg-border disabled:text-muted" disabled={saving || picking} data-testid="hero-save" onclick={() => void save()}>
-				{#if saving}<Spinner light />{:else}<Icon name="save_outlined" size={24} />{/if}Guardar cambios
+		<div class="mt-[22px] flex sm:justify-end">
+			<button type="button" class="btn-filled w-full sm:w-auto disabled:bg-border disabled:text-muted" disabled={saving || picking} data-testid="hero-save" onclick={() => void save()}>
+				{#if saving}<Spinner light />{:else}<Icon name="save_outlined" size={24} />{/if}{saving ? 'Guardando…' : 'Guardar cambios'}
 			</button>
 		</div>
 	</div>
 </div>
 {#if askCancel}
-	<ConfirmDialog title="¿Cancelar los cambios?" message="Si sales ahora, se descartarán los cambios que no guardaste." cancelLabel="Seguir aquí" confirmLabel="Sí, cancelar" oncancel={() => (askCancel = false)} onconfirm={() => onclose(false)} />
+	<ConfirmDialog title={discardCopy.title} message={discardCopy.message} cancelLabel={discardCopy.keep} confirmLabel={discardCopy.discard} danger oncancel={() => (askCancel = false)} onconfirm={() => onclose(false)} />
 {/if}

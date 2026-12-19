@@ -1,17 +1,23 @@
 <script lang="ts">
 	interface Props {
-		eyebrow: string;
+		eyebrow?: string;
 		title: string;
 		description?: string;
+		/** Obsoleto: todas las secciones usan el mismo título (se conserva para no romper llamadas). */
 		compact?: boolean;
 	}
-	let { eyebrow, title, description = '', compact = false }: Props = $props();
+	let { eyebrow, title, description = '' }: Props = $props();
 </script>
 
 <div>
-	<p class="text-label-md font-medium tracking-[1.15px] text-muted uppercase">{eyebrow}</p>
-	<h1 class={[compact ? 'mt-1 text-title-lg font-bold' : 'mt-[7px] font-display text-headline-md']}>{title}</h1>
+	{#if eyebrow}<p class="text-label-md font-medium tracking-[1.15px] text-muted uppercase">
+			{eyebrow}
+		</p>{/if}
+	<!-- El panel enfoca este título al cambiar de sección (lector de pantalla y teclado). -->
+	<h1 class="admin-section-title mt-[7px] font-display text-headline-md outline-none" tabindex="-1">
+		{title}
+	</h1>
 	{#if description.trim() !== ''}
-		<p class={['text-body-md leading-[1.45] text-muted', compact ? 'mt-1' : 'mt-[7px]']}>{description}</p>
+		<p class="mt-[7px] max-w-[68ch] text-body-md leading-[1.45] text-muted">{description}</p>
 	{/if}
 </div>

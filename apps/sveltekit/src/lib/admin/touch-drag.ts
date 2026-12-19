@@ -9,6 +9,16 @@ export interface TouchDragOptions {
 	ondrop: (targetId: string) => void;
 }
 
+const EDGE = 64;
+const MAX_STEP = 18;
+
+/** Velocidad de desplazamiento (px por fotograma) según lo cerca que está el dedo del borde; 0 si está lejos. */
+export function autoScrollStep(pointerY: number, top: number, bottom: number, edge = EDGE, maxStep = MAX_STEP): number {
+	if (pointerY < top + edge) return -Math.ceil((Math.min(edge, top + edge - pointerY) / edge) * maxStep);
+	if (pointerY > bottom - edge) return Math.ceil((Math.min(edge, pointerY - (bottom - edge)) / edge) * maxStep);
+	return 0;
+}
+
 export function touchDrag(node: HTMLElement, options: TouchDragOptions) {
 	let current = options;
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -16,6 +26,9 @@ export function touchDrag(node: HTMLElement, options: TouchDragOptions) {
 	let startX = 0;
 	let startY = 0;
 	let over: HTMLElement | null = null;
+	let lastX = 0;
+	let lastY = 0;
+	let frame = 0;
 
 	const block = (event: Event) => {
 		if (active) event.preventDefault();
@@ -30,8 +43,28 @@ export function touchDrag(node: HTMLElement, options: TouchDragOptions) {
 		next?.style.setProperty('outline', '2px solid var(--color-ink)');
 		over = next;
 	};
+	/** Contenedor que se desplaza: el del editor si se arrastra dentro de él, si no el panel principal. */
+	const scroller = (): HTMLElement | null =>
+		node.closest<HTMLElement>('[data-testid="editor-scroll"]') ??
+		document.querySelector<HTMLElement>('[data-testid="admin-main"]');
+	const tick = () => {
+		frame = 0;
+		if (!active) return;
+		const box = scroller();
+		if (box) {
+			const rect = box.getBoundingClientRect();
+			const step = autoScrollStep(lastY, rect.top, rect.bottom);
+			if (step !== 0) {
+				box.scrollTop += step;
+				mark(target(lastX, lastY));
+			}
+		}
+		frame = requestAnimationFrame(tick);
+	};
 	const finish = () => {
 		clearTimeout(timer);
+		if (frame) cancelAnimationFrame(frame);
+		frame = 0;
 		window.removeEventListener('pointermove', move);
 		window.removeEventListener('pointerup', up);
 		window.removeEventListener('pointercancel', cancel);
@@ -45,6 +78,8 @@ export function touchDrag(node: HTMLElement, options: TouchDragOptions) {
 			if (Math.hypot(event.clientX - startX, event.clientY - startY) > 8) finish();
 			return;
 		}
+		lastX = event.clientX;
+		lastY = event.clientY;
 		mark(target(event.clientX, event.clientY));
 	};
 	const up = (event: PointerEvent) => {
@@ -64,6 +99,9 @@ export function touchDrag(node: HTMLElement, options: TouchDragOptions) {
 		timer = setTimeout(() => {
 			active = true;
 			node.style.opacity = '0.3';
+				lastX = startX;
+				lastY = startY;
+				frame = requestAnimationFrame(tick);
 			window.addEventListener('touchmove', block, { passive: false });
 			navigator.vibrate?.(10);
 			current.onstart();
