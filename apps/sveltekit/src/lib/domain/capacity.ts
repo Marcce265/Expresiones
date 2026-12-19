@@ -7,8 +7,17 @@ export type DeliveryMethod = 'pickup' | 'shalom';
 export interface ProductionDayOverride {
   readonly capacityPoints?: number;
   readonly isClosed: boolean;
+  /** Cierre parcial: ese día no se ofrece solo el recojo o solo el envío por Shalom. */
+  readonly closedMethods?: readonly DeliveryMethod[];
   readonly reason?: string;
 }
+
+/** Las entregas en agencia Shalom son siempre de 6:00 a 7:00 p. m.; la tienda elige qué días. */
+export const shalomDeliveryHours = Object.freeze({
+  from: '18:00',
+  to: '19:00',
+  label: 'entre las 6:00 p. m. y 7:00 p. m.',
+});
 
 export interface CapacitySnapshot {
   readonly source: 'legacy' | 'public';
@@ -196,8 +205,19 @@ function overrideFor(value: unknown): ProductionDayOverride {
   const entry = asRecord(value);
   const reason =
     typeof entry['reason'] === 'string' ? entry['reason'].trim() : '';
+  const closedMethods = Array.isArray(entry['closedMethods'])
+    ? [
+        ...new Set(
+          (entry['closedMethods'] as unknown[]).filter(
+            (method): method is DeliveryMethod =>
+              method === 'pickup' || method === 'shalom',
+          ),
+        ),
+      ]
+    : [];
   return {
     isClosed: entry['isClosed'] === true,
+    ...(closedMethods.length ? { closedMethods } : {}),
     ...(entry['capacityPoints'] == null
       ? {}
       : { capacityPoints: nonNegativePoints(entry['capacityPoints']) }),
@@ -279,10 +299,25 @@ export function normalizeCapacitySnapshot(
         overridesByDate[date] = overrideFor(value);
       }
     }
-  } else if (Array.isArray(input['closedDates'])) {
-    for (const value of input['closedDates']) {
-      const date = parseCivilDate(value);
-      if (date !== null) overridesByDate[date] = { isClosed: true };
+  } else {
+    // La tienda lee `availability.data` tal cual: los cierres que guarda el panel están en
+    // `overridesByDate` (todo el día o por tipo de entrega). La capacidad interna no se expone.
+    for (const [date, value] of Object.entries(
+      asRecord(input['overridesByDate']),
+    )) {
+      if (parseCivilDate(date) === null) continue;
+      const override = overrideFor(value);
+      if (override.isClosed || override.closedMethods?.length)
+        overridesByDate[date] = {
+          isClosed: override.isClosed,
+          ...(override.closedMethods ? { closedMethods: override.closedMethods } : {}),
+        };
+    }
+    if (Array.isArray(input['closedDates'])) {
+      for (const value of input['closedDates']) {
+        const date = parseCivilDate(value);
+        if (date !== null) overridesByDate[date] = { isClosed: true };
+      }
     }
   }
   const horizonDays = Math.min(
@@ -384,6 +419,7 @@ export function isDeliveryDateSelectable(
   return (
     date >= today &&
     !snapshot.overridesByDate[date]?.isClosed &&
+    !snapshot.overridesByDate[date]?.closedMethods?.includes(method) &&
     (earliestDate === undefined || date >= earliestDate) &&
     date <= addCivilDays(today, snapshot.horizonDays) &&
     deliveryWeekdaysFor(snapshot, method).includes(civilWeekday(date)) &&

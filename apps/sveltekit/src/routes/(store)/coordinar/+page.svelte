@@ -13,6 +13,7 @@
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { emptySettings, settingsText, StorefrontText } from '#lib/catalog/settings.ts';
 	import { createLimiter } from '#lib/checkout/consent.ts';
+	import { shalomDeliveryHours } from '#lib/domain/capacity.ts';
 	import {
 		DNI_LABEL,
 		LEGAL_ACCEPTED_VIA,
@@ -491,7 +492,7 @@
 								<div class="mt-2 flex items-start">
 									<Icon name="schedule_outlined" size={20} />
 									<p class="ml-[10px] min-w-0 flex-1 text-body-sm">
-										Los envíos se llevan a la agencia Shalom los días habilitados entre las 5:00 p. m. y 6:00 p. m.; no necesitas elegir un horario.
+										Los envíos se llevan a la agencia Shalom los días habilitados {shalomDeliveryHours.label}; no necesitas elegir un horario.
 									</p>
 								</div>
 							{/if}

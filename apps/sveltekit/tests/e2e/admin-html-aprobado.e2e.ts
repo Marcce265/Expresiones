@@ -260,10 +260,70 @@ test.describe('Entregas', () => {
 
 		const day = page.getByTestId('calendar').getByRole('button', { name: /^28 de / }).first();
 		await day.click();
+		const panel = page.getByTestId('closure-panel');
+		await panel.getByRole('button', { name: 'Cerrado', exact: true }).click();
 		await expect.poll(() => state.availabilityWrites.length).toBe(2);
-		await expect(page.getByTestId('calendar-summary')).toContainText('28');
-		await day.click();
+		await expect(page.getByTestId('calendar-summary')).toContainText('28 cerrado');
+		await panel.getByRole('button', { name: 'Abierto', exact: true }).click();
 		await expect.poll(() => state.availabilityWrites.length).toBe(3);
+		expect(errors).toEqual([]);
+	});
+
+	test('turno partido, horario distinto el sábado, Shalom de 6 a 7 y cierres por tipo', async ({ page }) => {
+		const { state, errors } = await open(page);
+		await dock(page, 'Entregas');
+		const last = () => state.availabilityWrites.at(-1)!.data as Record<string, any>;
+
+		// Mañana de 9 a 13, almuerzo, tarde de 15 a 19 (todos los días).
+		await page.getByTestId('pickup-to').fill('13:00');
+		await page.getByTestId('pickup-to').blur();
+		await expect.poll(() => state.availabilityWrites.length).toBe(1);
+		await page.getByTestId('shift-add').click();
+		await expect.poll(() => state.availabilityWrites.length).toBe(2);
+		await expect(page.getByTestId('shift')).toHaveCount(2);
+		const shifts = page.getByTestId('shift');
+		await shifts.nth(1).getByRole('textbox').first().fill('15:00');
+		await shifts.nth(1).locator('input').first().blur();
+		await expect.poll(() => state.availabilityWrites.length).toBe(3);
+		await shifts.nth(1).locator('input').nth(1).fill('19:00');
+		await shifts.nth(1).locator('input').nth(1).blur();
+		await expect.poll(() => state.availabilityWrites.length).toBe(4);
+		const monday: string[] = last().pickupTimeSlotsByWeekday['1'];
+		expect(monday).toContain('12:00 - 13:00');
+		expect(monday).toContain('18:00 - 19:00');
+		expect(monday.some((slot) => slot.startsWith('13:') || slot.startsWith('14:'))).toBe(false);
+
+		// Turnos que se cruzan: aviso y no se guarda.
+		await shifts.nth(1).locator('input').first().fill('12:00');
+		await shifts.nth(1).locator('input').first().blur();
+		await expect(page.getByTestId('notice')).toContainText('Los turnos no pueden cruzarse.');
+		expect(state.availabilityWrites.length).toBe(4);
+
+		// El sábado solo en la mañana.
+		await page.getByTestId('hours-mode').click();
+		const saturday = page.getByTestId('day-hours').filter({ hasText: 'Sábado' });
+		await saturday.getByTestId('shift-remove').nth(1).click();
+		await expect.poll(() => state.availabilityWrites.length).toBe(5);
+		expect(last().pickupTimeSlotsByWeekday['6']).not.toContain('15:00 - 16:00');
+		expect(last().pickupTimeSlotsByWeekday['1']).toContain('15:00 - 16:00');
+
+		// Shalom: hora fija y los días que ella marque; sin ningún día, no se ofrece.
+		await expect(page.getByTestId('shalom-hours')).toContainText('6:00 p. m. y 7:00 p. m.');
+		for (const name of ['Martes de envío', 'Jueves de envío', 'Sábado de envío']) await page.getByRole('button', { name }).click();
+		await expect.poll(() => state.availabilityWrites.length).toBe(8);
+		expect(last().deliveryWeekdays.shalom).toEqual([]);
+		await expect(page.getByTestId('shalom-hours')).toContainText('Sin días de envío');
+		await page.getByRole('button', { name: 'Viernes de envío' }).click();
+		await expect.poll(() => state.availabilityWrites.length).toBe(9);
+		expect(last().deliveryWeekdays.shalom).toEqual([5]);
+
+		// Una fecha sin Shalom (pero con recojo).
+		await page.getByTestId('calendar').getByRole('button', { name: /^26 de / }).click();
+		await page.getByTestId('closure-panel').getByRole('button', { name: 'Sin Shalom' }).click();
+		await expect.poll(() => state.availabilityWrites.length).toBe(10);
+		const closed = Object.entries(last().overridesByDate).find(([date]) => date.endsWith('-26'));
+		expect(closed?.[1]).toEqual({ closedMethods: ['shalom'] });
+		await expect(page.getByTestId('calendar-summary')).toContainText('26 sin Shalom');
 		expect(errors).toEqual([]);
 	});
 });

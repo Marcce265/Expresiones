@@ -272,14 +272,15 @@ describe('fechas civiles y agenda pública', () => {
       'public',
     );
     expect(snapshot.reservedPointsByDate).toEqual({});
-    expect(snapshot.overridesByDate).toEqual({});
+    // Como el original (production_capacity.dart:114): la tienda respeta los cierres guardados.
+    expect(snapshot.overridesByDate).toEqual({ '2026-12-03': { isClosed: true } });
     expect(snapshot.availablePointsByDate).toEqual({
       '2026-12-01': 0,
       '2026-12-02': 2,
     });
     expect(availableFor(snapshot, civil('2026-12-01'))).toBe(0);
     expect(availableFor(snapshot, civil('2026-12-02'))).toBe(2);
-    expect(availableFor(snapshot, civil('2026-12-03'))).toBe(6);
+    expect(availableFor(snapshot, civil('2026-12-03'))).toBe(0);
     expect(
       planProduction(snapshot, {
         requiredPoints: 0,
@@ -295,7 +296,7 @@ describe('fechas civiles y agenda pública', () => {
       }).allocations,
     ).toEqual([
       { date: '2026-12-02', points: 2, capacityBeforeAllocation: 2 },
-      { date: '2026-12-03', points: 3, capacityBeforeAllocation: 6 },
+      { date: '2026-12-08', points: 3, capacityBeforeAllocation: 8 },
     ]);
   });
 

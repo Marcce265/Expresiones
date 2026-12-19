@@ -186,10 +186,11 @@
 				</div>
 			</div>
 		</nav>
-		{#if section === 'catalog'}
-			<button type="button" class="add" aria-label="Nuevo producto" title="Nuevo producto" data-testid="admin-add" onclick={onadd}
-				><EeIcon name="plus" /><span class="txt">Nuevo producto</span></button
-			>
-		{/if}
 	</div>
+	<!-- Fuera de la barra: la barra queda centrada y «Nuevo producto» va a la derecha. -->
+	{#if section === 'catalog'}
+		<button type="button" class="add" aria-label="Nuevo producto" title="Nuevo producto" data-testid="admin-add" onclick={onadd}
+			><EeIcon name="plus" /><span class="txt">Nuevo producto</span></button
+		>
+	{/if}
 </div>

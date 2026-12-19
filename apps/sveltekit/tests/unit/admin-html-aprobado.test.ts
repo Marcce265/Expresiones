@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { catalogHaystack, countLabel, priceSize, statusFor } from '../../src/lib/admin/catalog-view.ts';
-import { deliveryViewFrom, setPickupHours, setShalomCutoff, storeToday, toggleClosedDate, toggleWeekday } from '../../src/lib/admin/schedule.ts';
+import { deliveryViewFrom, nextShift, setClosure, setPickupHours, setShifts, storeToday, toggleClosedDate, toggleWeekday, validateShifts } from '../../src/lib/admin/schedule.ts';
+import { capacityFromAvailability, DeliverySchedule } from '../../src/lib/checkout/schedule.ts';
+import { pickupSlotsForDate, shalomDeliveryHours } from '../../src/lib/domain/capacity.ts';
 import { lastWeekDays, summarize } from '../../src/lib/admin/analytics.ts';
 import { buildPayload, draftSnapshot, emptyDraft } from '../../src/lib/admin/form.ts';
 
@@ -33,40 +35,119 @@ describe('Catálogo del diseño aprobado', () => {
 	});
 });
 
-describe('Entregas del diseño aprobado', () => {
+describe('Entregas: todos los casos de la dueña', () => {
 	const base = {
 		deliveryWeekdays: { pickup: [1, 2, 3], shalom: [2] },
 		pickupTimeSlots: ['09:00 - 10:00', '10:00 - 11:00'],
 		overridesByDate: { '2026-12-24': { isClosed: true, note: 'Navidad' } },
 		weeklyCapacityPoints: { '1': 24 }
 	};
-	it('lee días, horario común, hora límite y cierres', () => {
-		const view = deliveryViewFrom({ ...base, shalomCutoff: '17:00' });
-		expect(view).toEqual({ pickup: [1, 2, 3], shalom: [2], from: '09:00', to: '11:00', until: '17:00', closed: ['2026-12-24'] });
-		expect(deliveryViewFrom(base).until).toBe('');
+	const now = new Date('2026-12-21T15:00:00Z'); // lunes 21 de diciembre de 2026, 10:00 en Huancayo
+	const store = (data: Record<string, unknown>) => new DeliverySchedule(capacityFromAvailability(data), () => now);
+
+	it('lee días, turnos comunes y cierres', () => {
+		const view = deliveryViewFrom(base);
+		expect(view.pickup).toEqual([1, 2, 3]);
+		expect(view.shalom).toEqual([2]);
+		expect(view.uniform).toBe(true);
+		expect(view.common).toEqual([{ from: '09:00', to: '11:00' }]);
+		expect(view.closures).toEqual({ '2026-12-24': 'all' });
 	});
-	it('un día de recojo nuevo toma el horario común; quitarlo no toca los demás', () => {
-		const added = toggleWeekday(base, 'pickup', 6);
-		expect(deliveryViewFrom(added).pickup).toEqual([1, 2, 3, 6]);
-		expect((added.pickupTimeSlotsByWeekday as Record<string, string[]>)['6']).toEqual(['09:00 - 10:00', '10:00 - 11:00']);
-		expect(deliveryViewFrom(toggleWeekday({ ...base, deliveryWeekdays: { pickup: [1], shalom: [2, 4] } }, 'shalom', 2)).shalom).toEqual([4]);
+
+	it('turno partido (mañana y tarde): la tienda no ofrece la hora del almuerzo', () => {
+		const next = setShifts(base, 'all', [
+			{ from: '15:00', to: '19:00' },
+			{ from: '09:00', to: '13:00' }
+		]);
+		expect(deliveryViewFrom(next).common).toEqual([
+			{ from: '09:00', to: '13:00' },
+			{ from: '15:00', to: '19:00' }
+		]);
+		const slots = pickupSlotsForDate(capacityFromAvailability(next), '2026-12-22' as never);
+		expect(slots).toContain('12:00 - 13:00');
+		expect(slots).toContain('15:00 - 16:00');
+		expect(slots.some((slot) => slot.startsWith('13:') || slot.startsWith('14:'))).toBe(false);
+	});
+
+	it('horario distinto por día: el sábado solo en la mañana', () => {
+		const withSaturday = toggleWeekday(base, 'pickup', 6);
+		const next = setShifts(withSaturday, [6], [{ from: '09:00', to: '12:30' }]);
+		const view = deliveryViewFrom(next);
+		expect(view.uniform).toBe(false);
+		expect(view.shifts[6]).toEqual([{ from: '09:00', to: '12:30' }]);
+		expect(view.shifts[1]).toEqual([{ from: '09:00', to: '11:00' }]);
+		const saturday = pickupSlotsForDate(capacityFromAvailability(next), '2026-12-26' as never);
+		expect(saturday.at(-1)).toBe('12:00 - 12:30');
+	});
+
+	it('un día de recojo nuevo toma los turnos comunes; quitarlo no toca los demás', () => {
+		const split = setShifts(base, 'all', [
+			{ from: '09:00', to: '13:00' },
+			{ from: '15:00', to: '19:00' }
+		]);
+		const added = toggleWeekday(split, 'pickup', 6);
+		expect(deliveryViewFrom(added).shifts[6]).toEqual(deliveryViewFrom(split).common);
+		expect(deliveryViewFrom(toggleWeekday(added, 'pickup', 6)).pickup).toEqual([1, 2, 3]);
 		expect(added.weeklyCapacityPoints).toEqual({ '1': 24 });
 	});
-	it('el horario de recojo exige inicio anterior al cierre', () => {
-		const next = setPickupHours(base, '08:00', '10:30');
-		expect(deliveryViewFrom(next)).toMatchObject({ from: '08:00', to: '10:30' });
+
+	it('valida los turnos: inicio antes del cierre, sin cruces y al menos uno', () => {
+		expect(validateShifts([{ from: '18:00', to: '09:00' }])).toBe('La hora de inicio debe ser anterior al cierre.');
+		expect(validateShifts([{ from: '09:00', to: '09:00' }])).toBe('La hora de inicio debe ser anterior al cierre.');
+		expect(
+			validateShifts([
+				{ from: '09:00', to: '13:00' },
+				{ from: '12:00', to: '16:00' }
+			])
+		).toBe('Los turnos no pueden cruzarse.');
+		expect(validateShifts([])).toBe('Deja al menos un turno de atención.');
 		expect(() => setPickupHours(base, '18:00', '09:00')).toThrow();
-		expect(() => setPickupHours(base, '09:00', '09:00')).toThrow();
+		expect(nextShift([{ from: '09:00', to: '13:00' }])).toEqual({ from: '14:00', to: '18:00' });
+		expect(nextShift([{ from: '17:00', to: '22:30' }])).toBeNull();
 	});
-	it('hora límite de Shalom y cierres que conservan los demás ajustes del día', () => {
-		expect(setShalomCutoff(base, '16:30').shalomCutoff).toBe('16:30');
-		expect(() => setShalomCutoff(base, '')).toThrow();
-		const reopened = toggleClosedDate(base, '2026-12-24');
-		expect(reopened.overridesByDate).toEqual({ '2026-12-24': { note: 'Navidad' } });
-		const closed = toggleClosedDate(base, '2026-12-31');
-		expect(deliveryViewFrom(closed).closed).toEqual(['2026-12-24', '2026-12-31']);
-		expect(toggleClosedDate(closed, '2026-12-31').overridesByDate).toEqual(base.overridesByDate);
+
+	it('sin ningún día de Shalom la tienda no ofrece Shalom (no vuelve a días por defecto)', () => {
+		const none = toggleWeekday(base, 'shalom', 2);
+		expect(deliveryViewFrom(none).shalom).toEqual([]);
+		expect(store(none).isSelectable('shalom', '2026-12-22' as never)).toBe(false);
+		expect(store(none).isSelectable('pickup', '2026-12-22' as never)).toBe(true);
 	});
+
+	it('Shalom solo los días que ella marca', () => {
+		const days = toggleWeekday(base, 'shalom', 4);
+		expect(store(days).isSelectable('shalom', '2026-12-22' as never)).toBe(true); // martes
+		expect(store(days).isSelectable('shalom', '2026-12-24' as never)).toBe(false); // jueves 24: cerrado
+		expect(store(days).isSelectable('shalom', '2026-12-31' as never)).toBe(true); // jueves 31
+		expect(store(days).isSelectable('shalom', '2026-12-23' as never)).toBe(false); // miércoles
+	});
+
+	it('cierres por fecha: todo el día, solo sin recojo o solo sin Shalom, y llegan a la tienda', () => {
+		const data = { ...base, deliveryWeekdays: { pickup: [1, 2, 3, 4, 5, 6], shalom: [2, 4, 6] } };
+		const noShalom = setClosure(data, '2026-12-26', 'shalom');
+		expect(deliveryViewFrom(noShalom).closures['2026-12-26']).toBe('shalom');
+		expect(store(noShalom).isSelectable('shalom', '2026-12-26' as never)).toBe(false);
+		expect(store(noShalom).isSelectable('pickup', '2026-12-26' as never)).toBe(true);
+
+		const noPickup = setClosure(data, '2026-12-26', 'pickup');
+		expect(store(noPickup).isSelectable('pickup', '2026-12-26' as never)).toBe(false);
+		expect(store(noPickup).isSelectable('shalom', '2026-12-26' as never)).toBe(true);
+
+		const closed = setClosure(data, '2026-12-26', 'all');
+		expect(store(closed).isSelectable('pickup', '2026-12-26' as never)).toBe(false);
+		expect(store(closed).isSelectable('shalom', '2026-12-26' as never)).toBe(false);
+
+		const reopened = setClosure(closed, '2026-12-26', 'open');
+		expect(reopened.overridesByDate).toEqual(data.overridesByDate);
+		expect(store(reopened).isSelectable('shalom', '2026-12-26' as never)).toBe(true);
+		// Abrir un día conserva la nota del día.
+		expect(setClosure(data, '2026-12-24', 'open').overridesByDate).toEqual({ '2026-12-24': { note: 'Navidad' } });
+		expect(toggleClosedDate(data, '2026-12-24').overridesByDate).toEqual({ '2026-12-24': { note: 'Navidad' } });
+	});
+
+	it('la hora de Shalom es fija de 6:00 a 7:00 p. m.', () => {
+		expect(shalomDeliveryHours).toMatchObject({ from: '18:00', to: '19:00' });
+	});
+
 	it('la fecha de hoy es la de Huancayo (sin saltos por UTC)', () => {
 		// 2026-12-19 03:00 UTC sigue siendo 18 de diciembre en Lima.
 		expect(storeToday(new Date('2026-12-19T03:00:00Z'))).toEqual({ year: 2026, month: 11, day: 18 });

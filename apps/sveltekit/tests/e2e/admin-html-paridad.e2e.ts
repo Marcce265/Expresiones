@@ -51,7 +51,6 @@ const delivery: Pair[] = [
 	['lunes', '#page .block:nth-child(1) .days button:first-child', '[data-testid=admin-delivery] .block:nth-child(1) .days button:first-child'],
 	['hora desde', '#from', '[data-testid=pickup-from]'],
 	['bloque Shalom', '#page .block:nth-child(2)', '[data-testid=admin-delivery] .block:nth-child(2)'],
-	['hora límite', '#until', '[data-testid=shalom-until]'],
 	['bloque cierres', '#page .block:nth-child(3)', '[data-testid=admin-delivery] .block:nth-child(3)'],
 	['calendario', '#calendar', '[data-testid=calendar]']
 ];

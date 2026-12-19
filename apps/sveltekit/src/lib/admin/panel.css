@@ -152,7 +152,7 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 	display: block;
 	max-width: 800px;
 	margin: auto;
-	padding: calc(20px + env(safe-area-inset-top)) clamp(16px, 5vw, 28px) calc(126px + env(safe-area-inset-bottom));
+	padding: calc(20px + env(safe-area-inset-top)) clamp(16px, 5vw, 28px) calc(146px + env(safe-area-inset-bottom));
 }
 .ee main.ee-main.activity {
 	max-width: 676px;
@@ -647,6 +647,15 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 	background-position: 5.7% 9.1%;
 }
 .ee .add {
+	/* Celular y tableta: flotante en la esquina derecha, encima de la barra centrada. */
+	position: fixed;
+	z-index: 6;
+	right: calc(16px + env(safe-area-inset-right));
+	bottom: calc(82px + env(safe-area-inset-bottom));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
 	width: 51px;
 	height: 51px;
 	border-radius: 50px;
@@ -1703,6 +1712,82 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 		scrollbar-width: none;
 	}
 }
+/* ── Entregas: turnos, horario por día y cierres por tipo ─────────────────── */
+.ee .hours-head {
+	margin-top: 14px;
+	align-items: center;
+}
+.ee .hours-head .quiet {
+	font-size: 0.78rem;
+}
+.ee .times.shift {
+	margin-top: 10px;
+}
+.ee .times.shift .tiny {
+	flex: none;
+}
+.ee .add-shift {
+	margin-top: 8px;
+	font-size: 0.8rem;
+}
+.ee .day-hours {
+	margin-top: 12px;
+	padding-top: 10px;
+	border-top: 1px solid #efe3da;
+}
+.ee .day-hours:first-of-type {
+	border-top: 0;
+	padding-top: 0;
+}
+.ee .day-hours > b {
+	font-size: 0.84rem;
+	color: var(--texto);
+}
+.ee .shalom-hours {
+	margin-top: 12px;
+}
+.ee .calendar button.partial {
+	background: var(--petalo);
+	box-shadow: inset 0 0 0 1.5px var(--rosa);
+}
+.ee .calendar button.selected {
+	outline: 2px solid var(--rosa);
+	outline-offset: 1px;
+}
+.ee .closure {
+	margin-top: 12px;
+	display: grid;
+	gap: 8px;
+}
+.ee .closure > b {
+	font-size: 0.86rem;
+}
+.ee .closure > b::first-letter {
+	text-transform: uppercase;
+}
+.ee .closure .seg button {
+	font-size: 0.78rem;
+}
+
+/* Desde 760 px el botón «Nuevo producto» va a la altura de la barra, alineado con el borde
+   derecho del contenido (sin tocar la barra, que queda centrada). */
+@media (min-width: 760px) {
+	.ee .add {
+		bottom: calc(17px + env(safe-area-inset-bottom));
+		right: max(24px, calc((100vw - 800px) / 2 + 28px));
+	}
+}
+@media (min-width: 1100px) {
+	.ee .add {
+		right: max(24px, calc((100vw - 1180px) / 2 + 48px));
+	}
+}
+@media (min-width: 1440px) {
+	.ee .add {
+		right: max(24px, calc((100vw - 1320px) / 2 + 48px));
+	}
+}
+
 /* Grupo foto + emojis del editor: invisible en celular, columna propia en escritorio. */
 .ee .pane .media {
 	display: contents;

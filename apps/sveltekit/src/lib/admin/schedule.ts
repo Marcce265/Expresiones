@@ -128,18 +128,30 @@ export function slotsForNewPickupDay(data: Record<string, unknown>, day: number)
 	return [...(snapshot.pickupTimeSlotsByWeekday[day] ?? snapshot.pickupTimeSlots)];
 }
 
-// ── Entregas (diseño aprobado): un horario de recojo común, hora límite de Shalom y cierres ──
+// ── Entregas (diseño aprobado): días, turnos de recojo por día, Shalom y cierres por fecha ──
+
+/** Un turno de atención en la tienda («09:00» a «13:00»). Un día puede tener varios (mañana y tarde). */
+export interface Shift {
+	from: string;
+	to: string;
+}
+
+/** Cierre de una fecha: todo el día, solo el recojo o solo los envíos por Shalom. */
+export type Closure = 'all' | 'pickup' | 'shalom';
 
 export interface DeliveryView {
 	/** Días 1 (lunes) a 7 (domingo). */
 	pickup: number[];
 	shalom: number[];
-	/** Horario de recojo común (`HH:MM`); vacío si no hay franjas. */
-	from: string;
-	to: string;
-	/** Hora límite de entrega en agencia Shalom (`shalomCutoff`); vacía si no está definida. */
-	until: string;
-	/** Fechas `AAAA-MM-DD` cerradas (`overridesByDate[fecha].isClosed`). */
+	/** Turnos de cada día de recojo. */
+	shifts: Record<number, Shift[]>;
+	/** ¿Todos los días de recojo tienen los mismos turnos? */
+	uniform: boolean;
+	/** Turnos comunes (o los del primer día si cambian por día). */
+	common: Shift[];
+	/** Fechas `AAAA-MM-DD` con algún cierre y su tipo. */
+	closures: Record<string, Closure>;
+	/** Fechas cerradas todo el día (compatibilidad). */
 	closed: string[];
 }
 
@@ -147,70 +159,158 @@ function asObject(value: unknown): Record<string, unknown> {
 	return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+function cleanDays(value: unknown[]): number[] {
+	return [...new Set(value.map(Number).filter((day) => Number.isInteger(day) && day >= 1 && day <= 7))].sort((a, b) => a - b);
+}
+
+/** Días de un tipo tal como los lee la tienda: una lista vacía guardada significa «ningún día». */
+function readDays(data: Record<string, unknown>, kind: 'pickup' | 'shalom'): number[] {
+	const raw = asObject(data['deliveryWeekdays'])[kind];
+	if (Array.isArray(raw)) return cleanDays(raw);
+	return [...normalizeCapacitySnapshot(data, 'legacy').deliveryWeekdays[kind]];
+}
+
+function validSlots(value: unknown): string[] {
+	return Array.isArray(value) ? value.filter((slot): slot is string => typeof slot === 'string' && slotPattern.test(slot)) : [];
+}
+
+/** Franjas de un día como la tienda: las propias del día o, si no tiene, las generales. */
+function readSlots(data: Record<string, unknown>, day: number): string[] {
+	const own = asObject(data['pickupTimeSlotsByWeekday'])[String(day)];
+	if (Array.isArray(own)) return validSlots(own);
+	const general = validSlots(data['pickupTimeSlots']);
+	return general.length ? general : [...normalizeCapacitySnapshot(data, 'legacy').pickupTimeSlots];
+}
+
+export function shiftsFromSlots(slots: readonly string[]): Shift[] {
+	return rangesForSlots(slots).map((range) => ({ from: formatMinutes(range.start), to: formatMinutes(range.end) }));
+}
+
+export function slotsFromShifts(shifts: readonly Shift[]): string[] {
+	return shifts.flatMap((shift) => hourlySlots(parseClock(shift.from) ?? 0, parseClock(shift.to) ?? 0));
+}
+
+/** Cada turno empieza antes de terminar y no se cruza con el siguiente. Devuelve el problema o `null`. */
+export function validateShifts(shifts: readonly Shift[]): string | null {
+	if (shifts.length === 0) return 'Deja al menos un turno de atención.';
+	const ranges = shifts.map((shift) => ({ start: parseClock(shift.from), end: parseClock(shift.to) }));
+	if (ranges.some((range) => range.start === null || range.end === null)) return 'Completa las horas de cada turno.';
+	if (ranges.some((range) => (range.end as number) <= (range.start as number))) return 'La hora de inicio debe ser anterior al cierre.';
+	const sorted = [...ranges].sort((a, b) => (a.start as number) - (b.start as number));
+	for (let index = 1; index < sorted.length; index++) {
+		if ((sorted[index].start as number) < (sorted[index - 1].end as number)) return 'Los turnos no pueden cruzarse.';
+	}
+	return null;
+}
+
+function sortShifts(shifts: readonly Shift[]): Shift[] {
+	return [...shifts].sort((a, b) => (parseClock(a.from) ?? 0) - (parseClock(b.from) ?? 0));
+}
+
+function readClosures(data: Record<string, unknown>): Record<string, Closure> {
+	const closures: Record<string, Closure> = {};
+	for (const [date, value] of Object.entries(asObject(data['overridesByDate']))) {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+		const entry = asObject(value);
+		const methods = Array.isArray(entry['closedMethods']) ? entry['closedMethods'] : [];
+		if (entry['isClosed'] === true || (methods.includes('pickup') && methods.includes('shalom'))) closures[date] = 'all';
+		else if (methods.includes('pickup')) closures[date] = 'pickup';
+		else if (methods.includes('shalom')) closures[date] = 'shalom';
+	}
+	return closures;
+}
+
 export function deliveryViewFrom(data: Record<string, unknown>): DeliveryView {
-	const form = scheduleFormFrom(data);
-	const range = rangeForSlots(allPickupSlots(form));
-	const until = typeof data['shalomCutoff'] === 'string' && parseClock(data['shalomCutoff']) !== null ? data['shalomCutoff'] : '';
-	const closed = Object.entries(asObject(data['overridesByDate']))
-		.filter(([date, value]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && asObject(value)['isClosed'] === true)
-		.map(([date]) => date)
-		.sort();
+	const pickup = readDays(data, 'pickup');
+	const shalom = readDays(data, 'shalom');
+	const shifts: Record<number, Shift[]> = {};
+	for (const day of pickup) shifts[day] = shiftsFromSlots(readSlots(data, day));
+	const keys = pickup.map((day) => JSON.stringify(shifts[day]));
+	const general = shiftsFromSlots(validSlots(data['pickupTimeSlots']));
+	const closures = readClosures(data);
 	return {
-		pickup: [...form.pickupDays].sort((a, b) => a - b),
-		shalom: [...form.shalomDays].sort((a, b) => a - b),
-		from: range ? formatMinutes(range.start) : '',
-		to: range ? formatMinutes(range.end) : '',
-		until,
-		closed
+		pickup,
+		shalom,
+		shifts,
+		uniform: keys.every((key) => key === keys[0]),
+		common: pickup.length ? shifts[pickup[0]] : general.length ? general : shiftsFromSlots(normalizeCapacitySnapshot(data, 'legacy').pickupTimeSlots),
+		closures,
+		closed: Object.keys(closures)
+			.filter((date) => closures[date] === 'all')
+			.sort()
 	};
 }
 
-/** Marca o quita un día de recojo o de envío. Un día de recojo nuevo toma el horario común. */
-export function toggleWeekday(data: Record<string, unknown>, kind: 'pickup' | 'shalom', day: number): Record<string, unknown> {
-	const form = scheduleFormFrom(data);
-	const view = deliveryViewFrom(data);
-	const list = kind === 'pickup' ? form.pickupDays : form.shalomDays;
-	const next = list.includes(day) ? list.filter((item) => item !== day) : [...list, day];
-	if (kind === 'shalom') return applySchedule(data, { ...form, shalomDays: next });
-	const slots = { ...form.slotsByWeekday };
-	if (!list.includes(day)) {
-		const start = parseClock(view.from);
-		const end = parseClock(view.to);
-		slots[day] = start !== null && end !== null && end > start ? hourlySlots(start, end) : slotsForNewPickupDay(data, day);
-	}
-	return applySchedule(data, { ...form, pickupDays: next, slotsByWeekday: slots });
-}
-
-/** Aplica el mismo horario de recojo a todos los días de recojo. */
-export function setPickupHours(data: Record<string, unknown>, from: string, to: string): Record<string, unknown> {
-	const start = parseClock(from);
-	const end = parseClock(to);
-	if (start === null || end === null || end <= start) throw new Error(validateRange(start ?? 0, end ?? 0) ?? 'Horario no válido.');
-	const form = scheduleFormFrom(data);
-	const slots: Record<number, string[]> = {};
-	for (const day of form.pickupDays) slots[day] = hourlySlots(start, end);
-	return applySchedule(data, { ...form, slotsByWeekday: slots });
-}
-
-export function setShalomCutoff(data: Record<string, unknown>, value: string): Record<string, unknown> {
-	if (parseClock(value) === null) throw new Error('Hora no válida.');
-	const next: Record<string, unknown> = { ...data, shalomCutoff: value };
+/** Escribe días y franjas; conserva capacidad, reservas, cierres y lo demás. */
+function writeSchedule(data: Record<string, unknown>, pickup: number[], shalom: number[], slotsByDay: Record<number, string[]>): Record<string, unknown> {
+	const next: Record<string, unknown> = { ...data };
 	delete next['updatedAt'];
+	next['deliveryWeekdays'] = { ...asObject(data['deliveryWeekdays']), pickup: cleanDays(pickup), shalom: cleanDays(shalom) };
+	const byDay: Record<string, unknown> = { ...asObject(data['pickupTimeSlotsByWeekday']) };
+	// Cada día de recojo guarda sus propias franjas: así cambiar un día nunca arrastra a los demás.
+	for (const day of cleanDays(pickup)) if (!Array.isArray(byDay[String(day)])) byDay[String(day)] = readSlots(data, day);
+	for (const [day, slots] of Object.entries(slotsByDay)) byDay[day] = [...slots];
+	next['pickupTimeSlotsByWeekday'] = byDay;
+	const union = new Set<string>();
+	for (const day of cleanDays(pickup)) for (const slot of validSlots(byDay[String(day)])) union.add(slot);
+	if (union.size) next['pickupTimeSlots'] = [...union].sort((a, b) => slotStartMinutes(a) - slotStartMinutes(b));
 	return next;
 }
 
-/** Cierra una fecha o la vuelve a abrir; conserva cualquier otro ajuste de ese día. */
-export function toggleClosedDate(data: Record<string, unknown>, date: string): Record<string, unknown> {
+/** Marca o quita un día de recojo o de envío. Un día de recojo nuevo toma los turnos comunes. */
+export function toggleWeekday(data: Record<string, unknown>, kind: 'pickup' | 'shalom', day: number): Record<string, unknown> {
+	const view = deliveryViewFrom(data);
+	const list = kind === 'pickup' ? view.pickup : view.shalom;
+	const next = list.includes(day) ? list.filter((item) => item !== day) : [...list, day];
+	if (kind === 'shalom') return writeSchedule(data, view.pickup, next, {});
+	const slots: Record<number, string[]> = {};
+	if (!list.includes(day)) slots[day] = slotsFromShifts(view.common);
+	return writeSchedule(data, next, view.shalom, slots);
+}
+
+/** Pone los mismos turnos en los días indicados (o en todos los de recojo). */
+export function setShifts(data: Record<string, unknown>, days: readonly number[] | 'all', shifts: readonly Shift[]): Record<string, unknown> {
+	const problem = validateShifts(shifts);
+	if (problem) throw new Error(problem);
+	const view = deliveryViewFrom(data);
+	const targets = days === 'all' ? view.pickup : days.filter((day) => view.pickup.includes(day));
+	const slots = slotsFromShifts(sortShifts(shifts));
+	const byDay: Record<number, string[]> = {};
+	for (const day of targets) byDay[day] = slots;
+	return writeSchedule(data, view.pickup, view.shalom, byDay);
+}
+
+/** Un solo turno igual para todos los días de recojo. */
+export function setPickupHours(data: Record<string, unknown>, from: string, to: string): Record<string, unknown> {
+	return setShifts(data, 'all', [{ from, to }]);
+}
+
+/** Turno siguiente propuesto: una hora después del último, de 4 horas, sin pasar de las 23:59. `null` si no cabe. */
+export function nextShift(shifts: readonly Shift[]): Shift | null {
+	const last = sortShifts(shifts).at(-1);
+	const start = last ? (parseClock(last.to) ?? 0) + 60 : 9 * 60;
+	if (start > 22 * 60) return null;
+	return { from: formatMinutes(start), to: formatMinutes(Math.min(start + 240, 23 * 60 + 59)) };
+}
+
+/** Cierra una fecha (todo, solo recojo o solo Shalom) o la vuelve a abrir; conserva otros ajustes del día. */
+export function setClosure(data: Record<string, unknown>, date: string, closure: Closure | 'open'): Record<string, unknown> {
 	const overrides = { ...asObject(data['overridesByDate']) };
 	const current = { ...asObject(overrides[date]) };
-	if (current['isClosed'] === true) {
-		delete current['isClosed'];
-		if (Object.keys(current).length === 0) delete overrides[date];
-		else overrides[date] = current;
-	} else overrides[date] = { ...current, isClosed: true };
+	delete current['isClosed'];
+	delete current['closedMethods'];
+	if (closure === 'all') current['isClosed'] = true;
+	else if (closure !== 'open') current['closedMethods'] = [closure];
+	if (Object.keys(current).length === 0) delete overrides[date];
+	else overrides[date] = current;
 	const next: Record<string, unknown> = { ...data, overridesByDate: overrides };
 	delete next['updatedAt'];
 	return next;
+}
+
+/** Cierra todo el día o lo vuelve a abrir. */
+export function toggleClosedDate(data: Record<string, unknown>, date: string): Record<string, unknown> {
+	return setClosure(data, date, readClosures(data)[date] === 'all' ? 'open' : 'all');
 }
 
 /** Fecha de hoy en la tienda (America/Lima), sin desplazamientos por UTC. */

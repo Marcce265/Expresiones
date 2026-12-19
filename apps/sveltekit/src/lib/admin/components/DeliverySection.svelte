@@ -3,7 +3,8 @@
 	import ModuleHeader from './ee/ModuleHeader.svelte';
 	import { humanError } from '../errors.ts';
 	import { notify } from '../notify.ts';
-	import { deliveryViewFrom, setPickupHours, setShalomCutoff, storeToday, toggleClosedDate, toggleWeekday } from '../schedule.ts';
+	import { shalomDeliveryHours } from '#lib/domain/capacity.ts';
+	import { deliveryViewFrom, nextShift, setClosure, setShifts, storeToday, toggleWeekday, validateShifts, type Closure, type Shift } from '../schedule.ts';
 
 	type Mutate = (data: Record<string, unknown>) => Record<string, unknown>;
 	interface Props {
@@ -50,33 +51,53 @@
 
 	function toggleDay(kind: 'pickup' | 'shalom', day: number) {
 		const list = kind === 'pickup' ? view.pickup : view.shalom;
-		// Sin ningún día la tienda vuelve a sus días por defecto: se pide dejar al menos uno.
-		if (list.length === 1 && list[0] === day) {
-			notify.error(`Deja al menos un día de ${kind === 'pickup' ? 'recojo' : 'envío'} marcado.`);
-			return;
-		}
-		commit((data) => toggleWeekday(data, kind, day), 'Días actualizados');
+		const removing = list.includes(day);
+		const last = removing && list.length === 1;
+		commit(
+			(data) => toggleWeekday(data, kind, day),
+			last ? (kind === 'pickup' ? 'Sin días de recojo: la tienda no ofrecerá recojo' : 'Sin días de envío: la tienda no ofrecerá Shalom') : 'Días actualizados'
+		);
 	}
 
-	function changeHours(field: 'from' | 'to', input: HTMLInputElement) {
-		const from = field === 'from' ? input.value : view.from;
-		const to = field === 'to' ? input.value : view.to;
-		if (!input.value || from >= to) {
-			input.value = view[field];
-			notify.error('La hora de inicio debe ser anterior al cierre.');
+	// ── Turnos de atención ──
+	/** «Horario distinto por día»: se abre solo si ya hay días con turnos diferentes. */
+	let perDay = $state<boolean | null>(null);
+	const byDay = $derived(perDay ?? !view.uniform);
+
+	/** Guarda los turnos de unos días tras validarlos; si no son válidos, avisa y no guarda. */
+	function saveShifts(days: number[] | 'all', shifts: Shift[], input?: HTMLInputElement, previous?: string) {
+		const problem = validateShifts(shifts);
+		if (problem) {
+			if (input && previous !== undefined) input.value = previous;
+			notify.error(problem);
 			return;
 		}
-		commit((data) => setPickupHours(data, from, to), 'Horario actualizado');
+		commit((data) => setShifts(data, days, shifts), 'Horario actualizado');
 	}
-
-	function changeUntil(input: HTMLInputElement) {
+	function changeTime(days: number[] | 'all', shifts: Shift[], index: number, field: 'from' | 'to', input: HTMLInputElement) {
+		const previous = shifts[index][field];
 		if (!input.value) {
-			input.value = view.until;
-			notify.error('Indica la hora límite de entrega en agencia.');
+			input.value = previous;
+			notify.error('Completa las horas de cada turno.');
 			return;
 		}
-		const value = input.value;
-		commit((data) => setShalomCutoff(data, value), 'Horario actualizado');
+		const next = shifts.map((shift, position) => (position === index ? { ...shift, [field]: input.value } : shift));
+		saveShifts(days, next, input, previous);
+	}
+	function addShift(days: number[] | 'all', shifts: Shift[]) {
+		const proposal = nextShift(shifts);
+		if (!proposal) return void notify.error('No queda tiempo en el día para otro turno.');
+		saveShifts(days, [...shifts, proposal]);
+	}
+	function removeShift(days: number[] | 'all', shifts: Shift[], index: number) {
+		saveShifts(
+			days,
+			shifts.filter((_, position) => position !== index)
+		);
+	}
+	function sameForAll() {
+		perDay = false;
+		if (!view.uniform && view.pickup.length) saveShifts('all', view.shifts[view.pickup[0]]);
 	}
 
 	// ── Calendario de cierres ──
@@ -89,15 +110,29 @@
 	const offset = $derived((new Date(year, month, 1).getDay() + 6) % 7);
 	const last = $derived(new Date(year, month + 1, 0).getDate());
 	const prefix = $derived(`${year}-${String(month + 1).padStart(2, '0')}-`);
-	const marked = $derived(view.closed.filter((date) => date.startsWith(prefix)).map((date) => Number(date.slice(-2))));
+	const inMonth = $derived(Object.keys(view.closures).filter((date) => date.startsWith(prefix)).sort());
+	let selected = $state<string | null>(null);
 	function shift(delta: number) {
 		const next = new Date(year, month + delta, 1);
 		year = next.getFullYear();
 		month = next.getMonth();
+		selected = null;
 	}
-	function toggleDate(date: string) {
-		commit((data) => toggleClosedDate(data, date), 'Calendario actualizado');
+	const closureLabels: Record<Closure | 'open', string> = { open: 'Abierto', pickup: 'Sin recojo', shalom: 'Sin Shalom', all: 'Cerrado' };
+	const closureOptions: (Closure | 'open')[] = ['open', 'pickup', 'shalom', 'all'];
+	function longDate(iso: string) {
+		const [y, m, d] = iso.split('-').map(Number);
+		return new Date(y, m - 1, d).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 	}
+	function choose(date: string, closure: Closure | 'open') {
+		if ((view.closures[date] ?? 'open') === closure) return;
+		commit((data) => setClosure(data, date, closure), 'Calendario actualizado');
+	}
+	const summary = $derived(
+		inMonth.length
+			? inMonth.map((date) => `${Number(date.slice(-2))} ${view.closures[date] === 'all' ? 'cerrado' : view.closures[date] === 'pickup' ? 'sin recojo' : 'sin Shalom'}`).join(' · ')
+			: 'Sin cierres este mes.'
+	);
 </script>
 
 {#snippet days(kind: 'pickup' | 'shalom')}
@@ -109,23 +144,55 @@
 	</div>
 {/snippet}
 
+{#snippet shiftRows(target: number[] | 'all', shifts: Shift[], label: string)}
+	{#each shifts as item, index (index)}
+		<div class="times shift" data-testid="shift">
+			De <input class="field" type="time" aria-label="Inicio del turno {index + 1}{label}" value={item.from} data-testid={index === 0 && target === 'all' ? 'pickup-from' : undefined} onchange={(event) => changeTime(target, shifts, index, 'from', event.currentTarget)} />
+			a <input class="field" type="time" aria-label="Fin del turno {index + 1}{label}" value={item.to} data-testid={index === 0 && target === 'all' ? 'pickup-to' : undefined} onchange={(event) => changeTime(target, shifts, index, 'to', event.currentTarget)} />
+			{#if shifts.length > 1}
+				<button type="button" class="tiny" aria-label="Quitar el turno {index + 1}{label}" title="Quitar turno" data-testid="shift-remove" onclick={() => removeShift(target, shifts, index)}><EeIcon name="trash" /></button>
+			{/if}
+		</div>
+	{/each}
+	{#if shifts.length < 3}
+		<button type="button" class="quiet add-shift" data-testid="shift-add" onclick={() => addShift(target, shifts)}><EeIcon name="plus" />Agregar turno{label ? ` (${label.slice(3)})` : ''}</button>
+	{/if}
+{/snippet}
+
 <div data-testid="admin-delivery">
 	<ModuleHeader kicker="Días, horarios y cierres" title="Entregas" />
 	<div class="stack delivery-stack">
 		<div class="block">
 			<div class="row"><h3>Recojo en la tienda</h3><span class="kicker">Huancayo</span></div>
 			{@render days('pickup')}
-			<div class="times">
-				De <input class="field" type="time" aria-label="Inicio de recojo" value={view.from} data-testid="pickup-from" onchange={(event) => changeHours('from', event.currentTarget)} />
-				a <input class="field" type="time" aria-label="Fin de recojo" value={view.to} data-testid="pickup-to" onchange={(event) => changeHours('to', event.currentTarget)} />
-			</div>
+			{#if view.pickup.length === 0}
+				<p class="caption" data-testid="pickup-off">Sin días de recojo: la tienda no ofrece recojo. Marca un día para volver a atender.</p>
+			{:else}
+				<div class="row hours-head">
+					<b class="section-title">Horario de atención</b>
+					<button type="button" class="quiet" data-testid="hours-mode" onclick={() => (byDay ? sameForAll() : (perDay = true))}
+						>{byDay ? 'Mismo horario todos los días' : 'Horario distinto por día'}</button
+					>
+				</div>
+				{#if byDay}
+					{#each view.pickup as day (day)}
+						<div class="day-hours" data-testid="day-hours">
+							<b>{names[day - 1]}</b>
+							{@render shiftRows([day], view.shifts[day], ` · ${names[day - 1]}`)}
+						</div>
+					{/each}
+				{:else}
+					{@render shiftRows('all', view.common, '')}
+				{/if}
+				<p class="caption">¿Almuerzas a mediodía? Agrega un segundo turno: por ejemplo, de 9:00 a 13:00 y de 15:00 a 19:00.</p>
+			{/if}
 		</div>
 		<div class="block">
 			<div class="row"><h3>Envío por Shalom</h3><span class="kicker">Agencias</span></div>
 			{@render days('shalom')}
-			<div class="times">
-				Entrega en agencia hasta las <input class="field until" type="time" aria-label="Hora límite de envío" value={view.until} data-testid="shalom-until" onchange={(event) => changeUntil(event.currentTarget)} />
-			</div>
+			<p class="caption shalom-hours" data-testid="shalom-hours">
+				{#if view.shalom.length}Entrega en agencia los días marcados, {shalomDeliveryHours.label}{:else}Sin días de envío: la tienda no ofrece Shalom. Marca un día para volver a enviar.{/if}
+			</p>
 		</div>
 		<div class="block">
 			<div class="row">
@@ -136,23 +203,38 @@
 					<button type="button" class="tiny" aria-label="Mes siguiente" title="Mes siguiente" onclick={() => shift(1)}><EeIcon name="right" /></button>
 				</div>
 			</div>
-			<p class="caption">Toca una fecha para marcar un cierre por vacaciones o feriado. Vuelve a tocarla para abrirla.</p>
+			<p class="caption">Toca una fecha y elige: cerrado todo el día, sin recojo o sin Shalom (vacaciones, feriados o días sin envío).</p>
 			<div class="calendar" data-testid="calendar">
 				{#each names as name (name)}<b>{name[0]}</b>{/each}
 				{#each { length: offset } as _, index (index)}<span></span>{/each}
 				{#each { length: last } as _, index (index)}
 					{@const iso = prefix + String(index + 1).padStart(2, '0')}
+					{@const state = view.closures[iso]}
 					<button
 						type="button"
 						class:today={year === today.year && month === today.month && index + 1 === today.day}
+						class:partial={state === 'pickup' || state === 'shalom'}
+						class:selected={selected === iso}
 						data-date={iso}
-						aria-label="{index + 1} de {monthLabel}"
-						aria-pressed={view.closed.includes(iso)}
-						onclick={() => toggleDate(iso)}>{index + 1}</button
+						aria-label="{index + 1} de {monthLabel}{state ? ` · ${closureLabels[state].toLowerCase()}` : ''}"
+						aria-pressed={state === 'all'}
+						aria-expanded={selected === iso}
+						onclick={() => (selected = selected === iso ? null : iso)}>{index + 1}</button
 					>
 				{/each}
 			</div>
-			<p class="caption" data-testid="calendar-summary">{marked.length ? `Días de cierre del mes · ${marked.join(', ')}` : 'Sin cierres adicionales este mes.'}</p>
+			{#if selected}
+				{@const current = view.closures[selected] ?? 'open'}
+				<div class="closure" data-testid="closure-panel">
+					<b>{longDate(selected)}</b>
+					<div class="seg" role="group" aria-label="Qué se atiende el {longDate(selected)}">
+						{#each closureOptions as option (option)}
+							<button type="button" aria-pressed={current === option} data-closure={option} onclick={() => choose(selected!, option)}>{closureLabels[option]}</button>
+						{/each}
+					</div>
+				</div>
+			{/if}
+			<p class="caption" data-testid="calendar-summary">{summary}</p>
 		</div>
 		<p class="caption">Los cambios se guardan al momento en la tienda.</p>
 	</div>
