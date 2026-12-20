@@ -28,6 +28,7 @@
 		up: '<path d="m6 15 6-6 6 6"/>',
 		down: '<path d="m6 9 6 6 6-6"/>',
 		grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3.2"/>',
+		book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
 		done: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
 	} as const;
 	export type EeIconName = keyof typeof eePaths;

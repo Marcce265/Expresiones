@@ -2052,3 +2052,151 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 .ee .lift.on svg.i {
 	color: currentColor;
 }
+
+/* ── Reclamos (Libro de Reclamaciones) ───────────────────────────────────── */
+.ee .menu-button {
+	position: relative;
+}
+.ee .menu-button .dot {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	background: var(--rosa);
+	box-shadow: 0 0 0 2px var(--crema-calido);
+}
+.ee .quick .count {
+	margin-left: auto;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 6px;
+	border-radius: 11px;
+	background: var(--rosa);
+	color: var(--crema-calido);
+	font-size: 0.72rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+.ee a.lift {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	font-weight: 700;
+	text-decoration: none;
+	color: var(--texto);
+}
+.ee a.lift.full {
+	margin-top: 10px;
+}
+.ee .claims-intro {
+	margin-top: 12px;
+}
+.ee .claims-filters {
+	margin-top: 4px;
+}
+.ee .claims-list {
+	margin-top: 4px;
+}
+.ee .claim {
+	display: grid;
+	gap: 4px;
+	text-align: left;
+	width: 100%;
+	justify-content: stretch;
+	align-items: start;
+	font-weight: 500;
+}
+.ee .claim-top,
+.ee .claim-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+.ee .claim-code {
+	font: 700 1.05rem var(--ee-serif);
+}
+.ee .claim-kind,
+.ee .claim-status {
+	font-size: 0.72rem;
+	font-weight: 800;
+	border-radius: 20px;
+	padding: 3px 10px;
+	background: var(--petalo);
+	color: var(--vino);
+}
+.ee .claim-status[data-status='respondido'] {
+	background: #e7ecd9;
+	color: var(--salvia-profundo);
+}
+.ee .claim-name {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+.ee .claim-due {
+	font-size: 0.82rem;
+	font-weight: 700;
+}
+.ee .claim-warn {
+	font-size: 0.8rem;
+	font-weight: 800;
+}
+.ee .claim[data-state='soon'] {
+	background: linear-gradient(135deg, #fbe3e5, #f8d6da);
+}
+.ee .claim[data-state='soon'] .claim-warn {
+	color: var(--vino);
+}
+.ee .claim[data-state='overdue'] {
+	background: linear-gradient(135deg, #fbdcd6, #f6c9c2);
+}
+.ee .claim[data-state='overdue'] .claim-warn,
+.ee .claim[data-state='overdue'] .claim-due {
+	color: #9d3428;
+}
+.ee .claim-banner {
+	margin: 0 0 12px;
+	padding: 10px 14px;
+	border-radius: 16px;
+	background: var(--arena);
+	color: var(--texto);
+}
+.ee dialog p.claim-banner[data-state='soon'] {
+	background: #f8d6da;
+	color: var(--vino);
+}
+.ee dialog p.claim-banner[data-state='overdue'] {
+	background: #f6c9c2;
+	color: #9d3428;
+}
+.ee .claim-data {
+	display: grid;
+	gap: 10px;
+	margin: 0 0 16px;
+}
+.ee .claim-data dt {
+	font-size: 0.72rem;
+	font-weight: 800;
+	color: var(--suave);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.ee .claim-data dd {
+	margin: 2px 0 0;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.ee .claim-reply-title {
+	font: 800 0.94rem/1.35 var(--ee-sans);
+	margin: 6px 0 4px;
+}
+.ee textarea.claim-text {
+	height: 150px;
+}
+.ee .claim-help {
+	margin-top: 14px;
+}

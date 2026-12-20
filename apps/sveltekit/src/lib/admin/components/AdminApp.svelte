@@ -9,6 +9,7 @@
 	import { adminCatalog, loadAdminRaw, reorderFamilies, type AdminDb } from '../data.ts';
 	import { draftFromRaw, emptyDraft } from '../form.ts';
 	import { buildEntries, loadAuditPage, mergeAuditRows, type AuditEntry, type AuditRow } from '../audit.ts';
+	import { loadComplaints, saveComplaintResponse, pendingCount, type Complaint } from '../complaints.ts';
 	import { loadAnalytics, type AnalyticsSummary } from '../analytics.ts';
 	import {
 		loadSingleton,
@@ -28,6 +29,7 @@
 	import AdminShell from './AdminShell.svelte';
 	import ActivitySection from './ActivitySection.svelte';
 	import AuditSection from './AuditSection.svelte';
+	import ComplaintsSection from './ComplaintsSection.svelte';
 	import CartSection from './CartSection.svelte';
 	import CatalogSection from './CatalogSection.svelte';
 	import ChangePasswordDialog from './ChangePasswordDialog.svelte';
@@ -57,18 +59,20 @@
 		analytics: 'Actividad',
 		settings: 'Contenido de la web',
 		audit: 'Auditoría',
-		'cart-advanced': 'Formulario de entrega'
+		'cart-advanced': 'Formulario de entrega',
+		complaints: 'Reclamos'
 	};
 	/**
 	 * Pantallas técnicas fuera del menú (las usa el desarrollador con un enlace directo):
 	 * `/admin#contenido`, `#auditoria`, `#formulario`, `#contrasena` y `#cerrar-sesion`.
 	 */
-	const hashViews: Record<string, View> = { '#contenido': 'settings', '#auditoria': 'audit', '#formulario': 'cart-advanced' };
+	const hashViews: Record<string, View> = { '#contenido': 'settings', '#auditoria': 'audit', '#formulario': 'cart-advanced', '#reclamos': 'complaints' };
 	const views = Object.keys(sectionTitles) as View[];
 	/** Antigüedad máxima de los datos antes de volver a leerlos al entrar en una sección. */
 	const CATALOG_FRESH_MS = 60_000;
 	const STATS_FRESH_MS = 120_000;
 	const AUDIT_FRESH_MS = 30_000;
+	const COMPLAINTS_FRESH_MS = 30_000;
 
 	const client: SupabaseClient = adminClient();
 	const db = client as unknown as AdminDb;
@@ -100,6 +104,11 @@
 	/** Sube al pulsar «Catálogo» estando en Catálogo: vuelve a Materiales sin filtros. */
 	let catalogReset = $state(0);
 
+	let complaints = $state<Complaint[] | null>(null);
+	let complaintsError = $state<string | null>(null);
+	let complaintsLoadedAt = 0;
+	let complaintsLoading = false;
+	const pendingComplaints = $derived(pendingCount(complaints ?? []));
 	let auditRows: AuditRow[] = [];
 	let auditEntries = $state<AuditEntry[] | null>(null);
 	let auditError = $state<string | null>(null);
@@ -205,6 +214,9 @@
 		changingPassword = false;
 		settingsRow = null;
 		availabilityRow = null;
+		complaints = null;
+		complaintsError = null;
+		complaintsLoadedAt = 0;
 		auditRows = [];
 		auditEntries = null;
 		auditUpdatedAt = null;
@@ -421,6 +433,36 @@
 		} else availabilityRow = saved;
 	}
 
+	// ── Reclamos ────────────────────────────────────────────────────────────────
+
+	async function loadClaims(force = false) {
+		if (complaintsLoading) return;
+		if (!force && complaints !== null && Date.now() - complaintsLoadedAt < COMPLAINTS_FRESH_MS) return;
+		complaintsLoading = true;
+		try {
+			complaints = await loadComplaints(ops);
+			complaintsLoadedAt = Date.now();
+			complaintsError = null;
+		} catch (caught) {
+			if (complaints === null) complaintsError = humanError(caught, 'leer los reclamos');
+			else notify.error(humanError(caught, 'actualizar los reclamos'), { label: 'Reintentar', run: () => void loadClaims(true) });
+		} finally {
+			complaintsLoading = false;
+		}
+	}
+
+	/** Devuelve el mensaje de error, o `null` si la respuesta quedó guardada. */
+	async function saveClaim(id: string, response: string): Promise<string | null> {
+		try {
+			const saved = await saveComplaintResponse(ops, id, response);
+			complaints = (complaints ?? []).map((item) => (item.id === id ? saved : item));
+			notify.success('Respuesta guardada. Recuerda enviarla al cliente por correo.');
+			return null;
+		} catch (caught) {
+			return humanError(caught, 'guardar la respuesta');
+		}
+	}
+
 	// ── Auditoría y Actividad ───────────────────────────────────────────────────
 
 	function familyNames() {
@@ -531,6 +573,7 @@
 			if (raw === null) void loadCatalog();
 			void loadStats();
 		}
+		else if (next === 'complaints') void loadClaims();
 		else if (next === 'catalog') void loadCatalog();
 	}
 
@@ -550,6 +593,10 @@
 		else if (hash === '#contrasena') changingPassword = true;
 		else if (hash === '#cerrar-sesion') void signOut();
 	}
+	$effect(() => {
+		// Para el puntito del menú: cuántas hojas esperan respuesta.
+		if (allowed) untrack(() => void loadClaims());
+	});
 	$effect(() => {
 		if (allowed) untrack(followHash);
 	});
@@ -714,6 +761,7 @@
 	<AdminShell
 		section={view}
 		{view}
+		pending={pendingComplaints}
 		blocked={editing !== null || relogin !== null}
 		onselect={(section) => void select(section)}
 		onhome={() => {
@@ -821,6 +869,8 @@
 			{/if}
 		{:else if view === 'analytics'}
 			<ActivitySection summary={analytics} error={analyticsError} {products} onretry={() => void loadStats(true)} />
+		{:else if view === 'complaints'}
+			<ComplaintsSection {complaints} error={complaintsError} onretry={() => void loadClaims(true)} onsave={saveClaim} />
 		{:else if view === 'audit'}
 			<AuditSection
 				entries={auditEntries}

@@ -13,11 +13,13 @@
 		onhome: () => void;
 		/** Botón «Nuevo producto» (solo en Catálogo). */
 		onadd: () => void;
+		/** Hojas de reclamación sin responder (puntito en el menú). */
+		pending?: number;
 		/** `true` mientras hay un editor encima: el panel de fondo no recibe foco ni clics. */
 		blocked?: boolean;
 		children: Snippet;
 	}
-	let { section, view, onselect, onhome, onadd, blocked = false, children }: Props = $props();
+	let { section, view, onselect, onhome, onadd, blocked = false, pending = 0, children }: Props = $props();
 
 	/** Rutas del HTML aprobado; las pantallas técnicas se tratan como «del menú». */
 	const titles: Partial<Record<SectionKey, string>> = {
@@ -25,7 +27,8 @@
 		analytics: 'Actividad',
 		settings: 'Contenido',
 		audit: 'Auditoría',
-		'cart-advanced': 'Formulario'
+		'cart-advanced': 'Formulario',
+		complaints: 'Reclamos'
 	};
 	const slot = $derived(section === 'catalog' ? 0 : section === 'cart' ? 1 : 2);
 	const area = $derived(slot === 2 ? (titles[section] ?? 'Menú') : 'Menú');
@@ -139,7 +142,7 @@
 />
 
 <div inert={blocked} data-testid="admin-shell">
-	<main class={['ee-main', section === 'analytics' && 'activity']} data-testid="admin-main" bind:this={main}>
+	<main class={['ee-main', (section === 'analytics' || section === 'complaints') && 'activity']} data-testid="admin-main" bind:this={main}>
 		{#key view}
 			{@render children()}
 		{/key}
@@ -173,15 +176,16 @@
 					class:active={slot === 2}
 					bind:this={menuButton}
 					aria-current={slot === 2 ? 'page' : undefined}
-					aria-label="Menú"
+					aria-label={pending > 0 ? `Menú (${pending} reclamos sin responder)` : 'Menú'}
 					aria-expanded={open}
 					aria-controls="ee-quick"
 					data-testid="admin-menu-button"
-					onclick={() => (open ? hideQuick(true) : (open = true))}><EeIcon name="menu" /><span class="txt">{area}</span></button
+					onclick={() => (open ? hideQuick(true) : (open = true))}><EeIcon name="menu" /><span class="txt">{area}</span>{#if pending > 0}<i class="dot" aria-hidden="true" data-testid="menu-dot"></i>{/if}</button
 				>
 				<div class="quick" id="ee-quick" role="group" aria-label="Más opciones" hidden={!open} data-testid="admin-menu">
 					<button type="button" data-to="cover" onclick={onQuick} aria-current={section === 'cover' ? 'page' : undefined}><EeIcon name="cover" />Portada</button>
 					<button type="button" data-to="analytics" onclick={onQuick} aria-current={section === 'analytics' ? 'page' : undefined}><EeIcon name="activity" />Actividad</button>
+					<button type="button" data-to="complaints" onclick={onQuick} aria-current={section === 'complaints' ? 'page' : undefined}><EeIcon name="book" />Reclamos{#if pending > 0}<b class="count" data-testid="complaints-count">{pending}</b>{/if}</button>
 					<button type="button" class="exit" data-exit onclick={onQuick}><EeIcon name="leave" />Salir</button>
 				</div>
 			</div>

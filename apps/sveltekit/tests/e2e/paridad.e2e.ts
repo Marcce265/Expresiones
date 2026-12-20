@@ -24,19 +24,6 @@ test.describe('paridad · tienda', () => {
 		expect(days).toBeLessThanOrEqual(366);
 	});
 
-	test('libro de reclamaciones: abre WhatsApp de verdad (sin simular window.open) y confirma la hoja', async ({ page }) => {
-		await page.goto('/libro-de-reclamaciones');
-		await page.getByRole('textbox', { name: /Nombres y Apellidos/ }).fill('Ana Quispe');
-		await page.getByRole('textbox', { name: /DNI/ }).fill('12345678');
-		await page.getByRole('textbox', { name: /Teléfono/ }).fill('987654321');
-		await page.getByRole('textbox', { name: /Detalle del Reclamo/ }).fill('El pedido llegó incompleto.');
-		const popupPromise = page.waitForEvent('popup');
-		await page.getByRole('button', { name: 'Generar y enviar Hoja de Reclamación' }).click();
-		expect((await popupPromise).url()).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
-		await expect(page.getByTestId('notice')).toContainText('Hoja de reclamación LR-');
-		await expect(page.getByText('No pudimos abrir WhatsApp')).toHaveCount(0);
-	});
-
 	test('al abrir «Datos» vuelve a leer la disponibilidad si pasaron más de 2 minutos', async ({ page }) => {
 		// Reloj adelantable sin detener los temporizadores de la página.
 		await page.addInitScript(() => {

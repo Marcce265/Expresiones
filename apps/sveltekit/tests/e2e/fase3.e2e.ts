@@ -127,7 +127,7 @@ for (const vp of viewports) {
 			// El diálogo desde el pie de página.
 			await page.goto('/');
 			await page.getByTestId('store-footer').getByRole('link', { name: 'Términos y condiciones' }).click();
-			await expect(page.getByTestId('legal-dialog')).toContainText('Identificación del Proveedor');
+			await expect(page.getByTestId('legal-dialog')).toContainText('Quiénes somos');
 		});
 
 		test('guía de Jashy: 6 pasos, se cierra y recuerda que ya se vio', async ({ page, showTour }) => {

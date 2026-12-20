@@ -113,6 +113,8 @@
 
 	{#if showHero}
 		<div class="intro-hero relative overflow-hidden rounded-2xl bg-card-edge">
+			<!-- Sin dirección no se dibuja la imagen: evita el onerror en línea que la CSP bloquea. -->
+			{#if heroSrc !== ''}
 			<img
 				src={heroSrc}
 				alt="Estantes con limpiapipas de colores en el local de Expresiones"
@@ -125,6 +127,7 @@
 					if (heroSrc !== fallbackHeroImage) heroSrc = fallbackHeroImage;
 				}}
 			/>
+			{/if}
 			<div class="absolute inset-0 bg-gradient-to-b from-transparent to-black/20"></div>
 		</div>
 	{/if}

@@ -146,8 +146,8 @@ export interface DraftValidation {
 }
 
 /**
- * Pantallas del panel. A la vista: Catálogo, Entregas (`cart`), Portada y Actividad.
+ * Pantallas del panel. A la vista: Catálogo, Entregas (`cart`), Portada, Actividad y Reclamos (`complaints`).
  * Técnicas (solo por enlace directo, para el desarrollador): Contenido (`settings`),
  * Auditoría (`audit`) y Formulario de entrega (`cart-advanced`).
  */
-export type SectionKey = 'catalog' | 'cart' | 'cover' | 'analytics' | 'settings' | 'audit' | 'cart-advanced';
+export type SectionKey = 'catalog' | 'cart' | 'cover' | 'analytics' | 'settings' | 'audit' | 'cart-advanced' | 'complaints';

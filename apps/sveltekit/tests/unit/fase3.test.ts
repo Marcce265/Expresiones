@@ -20,7 +20,7 @@ import {
 	shouldShowOnboarding,
 	spotlightRect
 } from '#lib/ui/guide.ts';
-import { claimError, claimMessage, legalRoutes } from '#lib/legal/docs.ts';
+import { legalRoutes } from '#lib/legal/docs.ts';
 
 class MemoryStorage {
 	data = new Map<string, string>();
@@ -156,14 +156,5 @@ describe('textos legales', () => {
 		expect(Object.values(legalRoutes).sort()).toEqual(
 			['/cookies', '/entrega-devolucion', '/libro-de-reclamaciones', '/privacidad', '/terminos']
 		);
-	});
-	it('el reclamo exige datos mínimos y arma el mensaje', () => {
-		const claim = { type: 'Reclamo' as const, name: 'Ana Quispe', dni: '12345678', phone: '987654321', detail: 'Producto dañado', request: '' };
-		expect(claimError(claim)).toBeNull();
-		expect(claimError({ ...claim, dni: '123' })).toContain('DNI');
-		const { code, text } = claimMessage(claim, new Date(2026, 11, 16, 10, 5));
-		expect(code.startsWith('LR-2026-')).toBe(true);
-		expect(text).toContain('Fecha y hora: 16/12/2026 10:05');
-		expect(text).not.toContain('Pedido del consumidor');
 	});
 });

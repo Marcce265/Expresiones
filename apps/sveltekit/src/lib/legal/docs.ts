@@ -1,7 +1,8 @@
-/** Textos legales de lib/screens/privacy_screen.dart (versión 2026-11-PE). */
+/** Textos legales de la tienda (Perú). Los datos del titular vienen de business.ts. */
+import { business, businessField } from './business.ts';
 export type LegalSection = 'privacy' | 'terms' | 'refunds' | 'cookies' | 'claims';
 
-export const LEGAL_POLICY_VERSION = '2026-11-PE';
+export const LEGAL_POLICY_VERSION = '2026-12-PE';
 
 export const legalLabels: Readonly<Record<LegalSection, string>> = {
 	privacy: 'Política de Privacidad',
@@ -23,8 +24,8 @@ export const legalRoutes: Readonly<Record<LegalSection, string>> = {
 export const legalSubtitles: Readonly<Record<LegalSection, string>> = {
 	privacy: `Ley N° 29733 y Reglamento D.S. N° 016-2024-JUS · Perú (Versión ${LEGAL_POLICY_VERSION})`,
 	terms: `Condiciones de uso, precios, entregas y derechos de autor · Perú (Versión ${LEGAL_POLICY_VERSION})`,
-	refunds: 'Garantía legal, cambios y devoluciones conforme a la Ley N° 29571 · INDECOPI',
-	cookies: 'Transparencia sobre almacenamiento local estrictamente técnico · Perú',
+	refunds: `Garantía legal, cambios y devoluciones · Ley N° 29571 (Versión ${LEGAL_POLICY_VERSION})`,
+	cookies: 'Sin cookies: solo almacenamiento técnico en tu dispositivo · Perú',
 	claims: 'Hoja de Reclamación Virtual · D.S. N° 011-2011-PCM y Ley N° 31435 (INDECOPI)',
 };
 
@@ -33,129 +34,134 @@ export interface LegalBlock {
 	body: string;
 }
 
-/** Bloques fijos de «Privacidad», antes de las secciones que edita el administrador. */
+/** Fecha de la versión vigente de los documentos legales (se muestra en cada página). */
+export const LEGAL_UPDATED_AT = '20 de diciembre de 2026';
+
+const b = business;
+const titular = `${businessField(b.legalName)} (RUC ${businessField(b.ruc)}), con nombre comercial «${b.tradeName}» y domicilio en ${businessField(b.address)}, ${b.city}`;
+const contacto = `el correo ${businessField(b.email)} o el WhatsApp ${b.whatsapp}`;
+
+/**
+ * Política de privacidad completa (Ley N° 29733 y su Reglamento, D.S. N° 016-2024-JUS).
+ * Se define en el código (no la edita el panel) para que nunca quede incompleta.
+ */
 export const privacyIntro: readonly LegalBlock[] = [
 	{
-		title: 'Marco Legal Peruano (Ley N° 29733 y Nuevo Reglamento D.S. N° 016-2024-JUS)',
-		body: 'Expresiones (Huancayo, Junín, Perú) garantiza la protección de tus datos personales conforme a la Ley N° 29733 — Ley de Protección de Datos Personales y su Reglamento aprobado por Decreto Supremo N° 016-2024-JUS. Aplicamos el principio de minimización de datos (Art. 7): únicamente solicitamos Nombre, Apellidos y Celular para coordinar recojos en tienda, y añadimos el número de DNI (8 dígitos) exclusivamente cuando eliges envío nacional por agencia Shalom (requisito legal de identificación exigido por la empresa de transporte para entregar encomiendas a mayores de edad). No solicitamos dirección domiciliaria privada ni datos de tarjetas bancarias o CVV.',
+		title: '1. Quién es responsable de tus datos',
+		body: `El titular del banco de datos personales y responsable de su tratamiento es ${titular}. Puedes comunicarte con nosotros por ${contacto}. Esta política se rige por la Ley N° 29733, Ley de Protección de Datos Personales, y su Reglamento aprobado por Decreto Supremo N° 016-2024-JUS.`,
 	},
 	{
-		title: 'Ubicación para buscar agencias',
-		body: 'Si tocas «Agencias cerca de mí», el navegador puede pedir permiso para usar tu ubicación. Se usa en tu dispositivo para ordenar las agencias y mostrar la distancia. Expresiones no recibe ni guarda esa ubicación.',
+		title: '2. Qué datos recogemos y para qué',
+		body: '• Cotización y coordinación del pedido: nombre, apellidos y celular; el DNI solo si eliges envío por agencia Shalom (la agencia lo exige para entregar la encomienda); la forma de entrega, la agencia, la fecha, el horario y tu nota. Se usan para preparar tu cotización, coordinar el pago y la entrega y comunicarnos contigo.\n• Constancia de aceptación: al coordinar guardamos tu nombre, celular, la versión de las políticas aceptadas y la fecha y hora, para poder demostrar que aceptaste los Términos y esta Política.\n• Libro de Reclamaciones: los datos de la Hoja de Reclamación (nombre, documento, domicilio, teléfono, correo, detalle y pedido), para atender tu reclamo o queja como exige la ley.\n• Seguridad: una huella cifrada (no reversible) de la dirección IP, para limitar abusos y registrar intentos sospechosos.\n• Medición del catálogo: conteos agregados y anónimos de productos vistos y agregados al carrito y de búsquedas sin resultado. No incluyen tu nombre, teléfono ni IP.\nNo pedimos tu dirección de domicilio para compras, ni datos de tarjetas, ni datos sensibles.',
 	},
 	{
-		title: 'Consentimiento Libre, Expreso y Separado (Cero Casillas Pre-marcadas)',
-		body: 'En cumplimiento del artículo 13.5 de la Ley N° 29733 y el D.S. N° 016-2024-JUS, ningún formulario de Expresiones utiliza casillas pre-marcadas ni agrupa autorizaciones en una sola casilla. El usuario otorga su consentimiento mediante dos casillas independientes: una para los Términos y Condiciones / Política de Reembolsos y otra para la Política de Privacidad, guardándose constancia auditable de la fecha, hora exacta, versión de la política y modalidad de aceptación.',
+		title: '3. Base para usar tus datos y si es obligatorio darlos',
+		body: 'Tratamos tus datos con tu consentimiento libre, previo, expreso, informado e inequívoco (casillas separadas y nunca pre-marcadas al coordinar), para ejecutar la relación comercial que tú solicitas, y para cumplir obligaciones legales (Libro de Reclamaciones y constancia de consentimiento). Los datos marcados como obligatorios son necesarios para cotizar, coordinar o registrar tu reclamo: si no los proporcionas, no podremos atender esa solicitud. Puedes ver el catálogo sin dar ningún dato.',
 	},
 	{
-		title: 'Ejercicio de Derechos ARCO y Notificación de Seguridad',
-		body: 'Como titular de tus datos personales puedes ejercer gratuitamente tus derechos de Acceso, Rectificación, Cancelación y Oposición (Derechos ARCO), así como revocar tu consentimiento en cualquier momento escribiendo a nuestro canal oficial de atención en WhatsApp (+51 956 744 914) o eliminando directamente tus datos locales con el botón al final de esta sección.',
+		title: '4. Dónde se guardan y con quién se comparten',
+		body: 'No vendemos ni alquilamos tus datos. Para que la web funcione trabajamos con estos proveedores, que actúan como encargados del tratamiento bajo sus propias medidas de seguridad:\n• Supabase Inc. (Estados Unidos): base de datos donde se guardan las constancias y las hojas de reclamación; los servidores están en São Paulo, Brasil.\n• Cloudflare Inc. (Estados Unidos): alojamiento y entrega segura de la web.\n• WhatsApp (Meta Platforms): solo cuando tú decides enviarnos tu cotización o un mensaje; ese envío se rige también por las condiciones de WhatsApp.\n• OpenStreetMap Foundation (Reino Unido): muestra los mapas; tu navegador le pide las imágenes del mapa y por eso recibe tu dirección IP.\n• Shalom Empresarial S.A.C.: si eliges envío por agencia, le entregamos el nombre, DNI y celular del destinatario para despachar y entregar la encomienda.\nAlgunos de estos proveedores están fuera del Perú, por lo que hay un flujo transfronterizo de datos; al aceptar esta política lo autorizas. Solo entregaríamos datos a una autoridad cuando la ley lo exija.',
+	},
+	{
+		title: '5. Cuánto tiempo los guardamos',
+		body: '• Datos en tu dispositivo (carrito, borrador de coordinación, constancias locales): hasta que los borres con el botón de esta página o limpies tu navegador.\n• Constancias de aceptación: 2 años desde su registro.\n• Hojas de reclamación: al menos 2 años desde su registro, como exige la normativa del Libro de Reclamaciones.\n• Huellas de IP para limitar abusos: 24 horas. Registros de seguridad: 180 días.\n• Conversaciones de WhatsApp: mientras sean necesarias para atender tu pedido y su garantía.\nVencidos estos plazos, los datos se eliminan o se anonimizan.',
+	},
+	{
+		title: '6. Tus derechos (ARCO) y cómo ejercerlos',
+		body: `Puedes ejercer en cualquier momento y gratis tus derechos de información, acceso, rectificación, cancelación (supresión) y oposición, y revocar tu consentimiento, escribiendo a ${contacto}. Indica tu nombre, el derecho que quieres ejercer y adjunta una copia de tu documento de identidad (o del poder si actúas por otra persona). Responderemos en los plazos del Reglamento: hasta 8 días hábiles para el derecho de información, 20 días hábiles para el de acceso y 10 días hábiles para rectificación, cancelación u oposición. Si consideras que no atendimos tu solicitud, puedes presentar una reclamación ante la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia y Derechos Humanos.`,
+	},
+	{
+		title: '7. Cómo protegemos tus datos',
+		body: 'La web funciona solo con conexión cifrada (HTTPS). En la base de datos, solo el personal autorizado puede leer las constancias y reclamos, y además debe ingresar con contraseña y un código de verificación (doble factor). Aplicamos límites contra el envío masivo, validamos cada dato en el servidor y registramos la actividad sospechosa. Si ocurriera un incidente de seguridad que afecte tus datos, lo comunicaremos a la Autoridad y, cuando corresponda, a ti.',
+	},
+	{
+		title: '8. Menores de edad',
+		body: 'Las compras y la coordinación deben hacerlas personas mayores de 18 años. Si eres menor de edad, pide a tu madre, padre o apoderado que coordine por ti. Si un menor nos dio sus datos sin autorización, escríbenos para eliminarlos.',
+	},
+	{
+		title: '9. Cambios a esta política',
+		body: `Si cambiamos esta política publicaremos la nueva versión en esta página con su fecha. Si el cambio afecta la forma en que usamos tus datos, te pediremos de nuevo tu aceptación al coordinar. Versión ${LEGAL_POLICY_VERSION}, vigente desde el ${LEGAL_UPDATED_AT}.`,
 	},
 ];
 
-/** Secciones de «Privacidad» que muestra la tienda sin cuentas (`[1, 3, 4, 5, 6, 7]`). */
-export const privacySectionIndexes = [1, 3, 4, 5, 6, 7] as const;
-
-/** Textos fijos de las secciones 3 y 7 cuando no hay cuentas (la tienda web no las tiene). */
-export const privacyFixedBodies: Readonly<Record<number, string>> = {
-	3: 'Supabase almacena el catálogo y los días de entrega para mantener la información actualizada.',
-	7: 'Los datos locales pueden borrarse desde esta pantalla. Para otras solicitudes, comunícate con Expresiones.',
-};
+/** La política completa vive en `privacyIntro`; ya no se muestran secciones editables. */
+export const privacySectionIndexes = [] as const;
+export const privacyFixedBodies: Readonly<Record<number, string>> = {};
 
 export const termsBlocks: readonly LegalBlock[] = [
 	{
-		title: '1. Identificación del Proveedor y Alcance Comercial (Perú)',
-		body: 'El presente sitio web y catálogo digital es operado por Expresiones, con sede de atención comercial y taller en Huancayo, Junín, Perú (canal oficial WhatsApp +51 956 744 914, horario de atención de Lunes a Sábado de 11:00 a. m. a 5:00 p. m.). Estos Términos y Condiciones regulan el uso del catálogo, cotizador, carrito y coordinación de pedidos conforme al Código de Protección y Defensa del Consumidor (Ley N° 29571 - INDECOPI) y al Código Civil Peruano.',
+		title: '1. Quiénes somos',
+		body: `Esta web y catálogo es de ${titular}. Atención: ${contacto}. Estos Términos regulan el uso del catálogo, el carrito, la cotización y la coordinación de pedidos, conforme al Código de Protección y Defensa del Consumidor (Ley N° 29571) y al Código Civil.`,
 	},
 	{
-		title: '2. Precios en Soles (S/), Escalas por Mayor y Cotizaciones',
-		body: 'Todos los precios exhibidos en el catálogo están expresados en Soles Peruanos (S/). Las tarifas por mayor (por ejemplo, desde 3 unidades, docena o ciento) se calculan automáticamente según las reglas vigentes publicadas en cada ficha de producto y son verificadas en el servidor al registrar la solicitud. Enviar la cotización por WhatsApp permite coordinar el pedido, sujeto a confirmación de pago y disponibilidad de stock.',
+		title: '2. Cómo se hace un pedido',
+		body: 'La web no cobra ni procesa pagos. Al «Coordinar» armas una cotización y nos la envías por WhatsApp. El pedido queda confirmado solo cuando te respondemos confirmando disponibilidad, precio total y entrega, y se recibe el pago por los medios que te indiquemos (por ejemplo Yape, Plin o transferencia). Hasta entonces la cotización no obliga a ninguna de las partes.',
 	},
 	{
-		title: '3. Modalidades de Entrega: Recojo en Huancayo y Envíos por Shalom',
-		body: '• Recojo en tienda (Huancayo): El cliente selecciona entre las fechas y bloques horarios habilitados en el calendario. No tiene costo de envío.\n• Envío nacional por agencia Shalom: El pedido se despacha a la agencia Shalom elegida por el cliente. Por disposición de seguridad de transporte en el Perú, el destinatario debe ser mayor de edad y presentar su DNI físico original coincidente con los datos registrados. El costo del flete de transporte de Shalom es asumido por el comprador al recoger en agencia destino, salvo acuerdo distinto por escrito.',
+		title: '3. Precios',
+		body: 'Los precios se muestran en soles (S/) e incluyen todos los cargos del producto; los precios por mayor (por ejemplo docena o ciento) se aplican según la cantidad indicada en cada ficha. El costo del envío por agencia no está incluido y se informa antes de confirmar. Si por un error evidente un precio publicado no corresponde, te avisaremos antes de confirmar el pedido y podrás aceptarlo o desistir sin costo. Emitimos el comprobante de pago que corresponda según las normas de SUNAT.',
 	},
 	{
-		title: '4. Propiedad Intelectual y Derechos de Imagen (D.L. N° 822)',
-		body: 'Conforme al Decreto Legislativo N° 822 (Ley sobre el Derecho de Autor en el Perú) y la Decisión 486 sobre Propiedad Industrial, la marca Expresiones, las fotografías propias de productos (limpiapipas, cintas satinadas, papeles coreanos, coronas, accesorios y ramos), las ilustraciones originales de la asistente Jashy, el diseño de interfaz y el código fuente son titularidad exclusiva de Expresiones o cuentan con autorización comercial legítima. Queda estrictamente prohibida su reproducción, clonación, raspado automatizado (web scraping) o entrenamiento de modelos de inteligencia artificial sin autorización escrita.',
+		title: '4. Entregas',
+		body: '• Recojo en Huancayo: eliges un día y un horario de los que muestra el calendario de la web; no tiene costo.\n• Envío por agencia Shalom: despachamos a la agencia que elijas. El destinatario debe ser mayor de edad y presentar su DNI. El flete lo paga el comprador al recoger, salvo que acordemos otra cosa por escrito.\nLos días y horarios de atención son los que muestra el calendario de la web en cada momento.',
 	},
 	{
-		title: '5. Uso Legítimo del Sitio y Seguridad',
-		body: 'El usuario se compromete a consignar datos veraces en sus solicitudes y a no realizar intentos de alteración de precios, inyección de código ni sobrecarga automatizada de los servidores. Toda actividad maliciosa es bloqueada y auditada por nuestros sistemas de seguridad.',
+		title: '5. Garantía, cambios y reclamos',
+		body: 'Tienes la garantía legal que reconoce el Código de Protección y Defensa del Consumidor. Las condiciones de cambio y devolución están en la Política de entrega y devolución. Puedes presentar un reclamo o queja en nuestro Libro de Reclamaciones Virtual, sin perjuicio de acudir al INDECOPI.',
+	},
+	{
+		title: '6. Propiedad intelectual',
+		body: 'La marca Expresiones Eternas, las fotografías de productos, las ilustraciones de Jashy, los textos y el diseño de la web pertenecen a su titular o se usan con autorización (Decreto Legislativo N° 822 y Decisión 486). No está permitido copiarlos, descargarlos de forma automatizada (scraping) ni usarlos para entrenar sistemas de inteligencia artificial sin autorización escrita.',
+	},
+	{
+		title: '7. Uso correcto de la web',
+		body: 'Te comprometes a dar datos verdaderos y a no intentar alterar precios, introducir código, sobrecargar los servidores ni acceder a zonas restringidas. Bloqueamos y registramos ese tipo de actividad.',
+	},
+	{
+		title: '8. Cambios, ley aplicable y contacto',
+		body: `Podemos actualizar estos Términos; la versión vigente es la publicada en esta página (versión ${LEGAL_POLICY_VERSION}, vigente desde el ${LEGAL_UPDATED_AT}). Se aplican las leyes del Perú. Para cualquier consulta escríbenos a ${contacto}.`,
 	},
 ];
 
 export const refundsBlocks: readonly LegalBlock[] = [
 	{
-		title: '1. Garantía Legal y Derecho de Reposición o Reembolso (Ley N° 29571)',
-		body: 'En estricto respeto al artículo 97 del Código de Protección y Defensa del Consumidor (Ley N° 29571 - INDECOPI), todo cliente tiene derecho a la reposición del producto, cambio por otro material o devolución íntegra del importe pagado cuando:\n• El producto entregado presente defectos de fabricación o daños de origen.\n• El material recibido no corresponda al modelo, color, medida o cantidad detallada en la cotización confirmada.',
+		title: '1. Garantía legal',
+		body: 'Conforme al Código de Protección y Defensa del Consumidor (Ley N° 29571), si el producto tiene un defecto o no corresponde a lo confirmado (modelo, color, medida o cantidad), puedes elegir entre la reparación o reposición del producto, el cambio por otro de igual valor o la devolución del dinero pagado.',
 	},
 	{
-		title: '2. Plazo y Procedimiento para Solicitar Cambios o Devoluciones',
-		body: 'El cliente cuenta con un plazo de siete (7) días calendario contados desde la fecha de recojo en Huancayo o de retiro en la agencia Shalom para reportar cualquier incidencia a nuestro WhatsApp oficial (+51 956 744 914), adjuntando el número de cotización/comprobante y una fotografía o video breve del producto y su empaque sin haber sido utilizado ni alterado.',
+		title: '2. Cómo pedir un cambio o devolución',
+		body: `Escríbenos a ${contacto} con el número de tu cotización o comprobante y una foto o video del producto y su empaque. Te recomendamos hacerlo dentro de los 7 días calendario desde que recibiste el pedido, para revisar el producto en buen estado; este plazo no limita tu garantía legal ni tu derecho a presentar un reclamo.`,
 	},
 	{
-		title: '3. Condiciones para Productos Personalizados o a Medida',
-		body: 'Tratándose de arreglos florales eternos hechos a medida, ramos con dedicatorias personalizadas o cajas con nombres/frases específicas solicitadas por el cliente, una vez aprobada la personalización e iniciada su confección artesanal no procede la cancelación por simple cambio de opinión, manteniéndose intacta la garantía por cualquier defecto de elaboración.',
+		title: '3. Productos personalizados',
+		body: 'Los arreglos y productos hechos a pedido con nombres, frases o diseños que tú solicitas no se pueden cancelar por cambio de opinión una vez aprobada la personalización y empezada su elaboración. Mantienen siempre la garantía por defectos de elaboración.',
 	},
 	{
-		title: '4. Plazos y Medios de Devolución de Dinero',
-		body: 'Una vez verificado y aprobado el reembolso, Expresiones efectuará la devolución del dinero en un plazo máximo de tres (3) a cinco (5) días hábiles mediante el mismo canal utilizado por el cliente (Yape, Plin o transferencia bancaria), sin aplicar penalidades ni cobros ocultos. Si el error fue atribuible a Expresiones, nosotros asumimos íntegramente el costo de reenvío.',
+		title: '4. Devolución del dinero y costos de envío',
+		body: 'Si corresponde una devolución, la haremos en un plazo máximo de 5 días hábiles después de aprobarla, por el mismo medio de pago (Yape, Plin o transferencia), sin cobros adicionales. Si el problema fue nuestro, asumimos el costo del reenvío.',
 	},
 ];
 
 export const cookiesBlocks: readonly LegalBlock[] = [
 	{
-		title: '1. ¿Expresiones utiliza cookies publicitarias o de rastreo?',
-		body: 'No. Expresiones NO utiliza cookies publicitarias, ni píxeles de seguimiento de redes sociales (Facebook Pixel, TikTok Pixel), ni Google Analytics, ni vende o comparte tu historial de navegación con terceros.',
+		title: '1. ¿Usamos cookies?',
+		body: 'No. Esta web no instala cookies propias ni de terceros: no usamos publicidad, píxeles de redes sociales, Google Analytics ni otras herramientas de rastreo, y no vendemos ni compartimos tu navegación.',
 	},
 	{
-		title: '2. Almacenamiento Local Estrictamente Técnico (Necesario)',
-		body: 'Para que la tienda funcione correctamente en tu navegador o teléfono, utilizamos únicamente almacenamiento técnico local (localStorage / SharedPreferences) con cuatro finalidades indispensables:\n• Guardar temporalmente los productos que agregas a tu carrito para que no se pierdan al cambiar de pantalla.\n• Recordar tu borrador de datos de coordinación en tu propio dispositivo.\n• Mantener activa tu sesión segura (token JWT de Supabase Auth) si decides iniciar sesión.\n• Guardar la constancia técnica de que fuiste informado sobre nuestras políticas legales.',
+		title: '2. Almacenamiento técnico en tu dispositivo',
+		body: 'Para que la tienda funcione usamos el almacenamiento local de tu navegador (localStorage y sessionStorage), que se queda en tu dispositivo:\n• Carrito: los productos y cantidades que agregas. Hasta que los quites o borres tus datos.\n• Borrador de coordinación: tus datos y la forma de entrega, para no volver a escribirlos. Hasta que los borres.\n• Constancias de aceptación: copia local de las políticas que aceptaste. Hasta que las borres.\n• Guía de Jashy: si ya la viste o la silenciaste.\n• Aviso de cookies: que ya leíste este aviso.\n• Precarga: que ya viste la animación de inicio. Se borra al cerrar el navegador.\n• Sesión del panel de administración: solo para el personal autorizado.',
 	},
 	{
-		title: '3. ¿Se requiere consentimiento para cookies técnicas?',
-		body: 'Conforme a los lineamientos de la Autoridad Nacional de Protección de Datos Personales del Perú (ANPD) y estándares internacionales de privacidad, el almacenamiento técnico estrictamente necesario para prestar el servicio solicitado por el usuario (como mantener el carrito de compras) está exento de bloqueo previo. Aun así, te informamos de forma transparente al ingresar y te permitimos vaciar todo el almacenamiento local en cualquier momento desde la pestaña "Política de Privacidad" → "Borrar datos de este dispositivo".',
+		title: '3. Servicios externos que se cargan',
+		body: 'Los mapas se cargan desde OpenStreetMap, que recibe tu dirección IP para enviarte las imágenes del mapa. Los datos del catálogo se cargan desde nuestra base de datos (Supabase) y la web se entrega a través de Cloudflare. Ninguno de ellos instala cookies en esta web.',
+	},
+	{
+		title: '4. ¿Necesitas aceptar algo?',
+		body: 'Como solo usamos almacenamiento técnico indispensable para el servicio que pides, no hace falta tu consentimiento previo; te lo informamos al entrar. Puedes borrar todo este almacenamiento cuando quieras desde la Política de privacidad, botón «Borrar mis datos locales», o desde la configuración de tu navegador.',
 	},
 ];
 
 export const claimsIntro: LegalBlock = {
-	title: 'Libro de Reclamaciones Virtual (D.S. N° 011-2011-PCM y Ley N° 31435)',
-	body: 'Conforme al Código de Protección y Defensa del Consumidor (Ley N° 29571), ponemos a tu disposición nuestra Hoja de Reclamación Virtual:\n• RECLAMO: Disconformidad relacionada directamente con los productos o servicios adquiridos.\n• QUEJA: Disconformidad no relacionada a los bienes o servicios, o malestar respecto a la atención al público.\nLa formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI. El proveedor debe dar respuesta en un plazo no mayor a quince (15) días hábiles improrrogables.',
+	title: 'Libro de Reclamaciones Virtual',
+	body: 'Conforme al Código de Protección y Defensa del Consumidor (Ley N° 29571) y al Reglamento del Libro de Reclamaciones (D.S. N° 011-2011-PCM), ponemos a tu disposición nuestra Hoja de Reclamación Virtual:\n• RECLAMO: disconformidad relacionada con los productos o servicios.\n• QUEJA: disconformidad no relacionada con los productos o servicios, o malestar respecto a la atención al público.\nLa formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI. Te responderemos en un plazo no mayor a quince (15) días hábiles.',
 };
-
-export interface ClaimInput {
-	type: 'Reclamo' | 'Queja';
-	name: string;
-	dni: string;
-	phone: string;
-	detail: string;
-	request: string;
-}
-
-/** Validación de `_submitClaimBook`: devuelve el mensaje de error o `null`. */
-export function claimError(claim: ClaimInput): string | null {
-	if (claim.name.length < 3 || claim.dni.length < 8 || claim.phone.length < 9 || claim.detail.length < 10) {
-		return `Completa tu nombre, DNI (8 dígitos), celular y el detalle del ${claim.type}.`;
-	}
-	return null;
-}
-
-/** Mensaje de la Hoja de Reclamación (`_submitClaimBook`). */
-export function claimMessage(claim: ClaimInput, now: Date): { code: string; text: string } {
-	const two = (value: number): string => String(value).padStart(2, '0');
-	const code = `LR-${now.getFullYear()}-${String(now.getTime()).slice(7)}`;
-	const text = [
-		'📖 *HOJA DE RECLAMACIÓN VIRTUAL · EXPRESIONES*',
-		`Código de Hoja: ${code}`,
-		`Fecha y hora: ${two(now.getDate())}/${two(now.getMonth() + 1)}/${now.getFullYear()} ${two(now.getHours())}:${two(now.getMinutes())}`,
-		`Tipo: ${claim.type} (Ley N° 29571 - INDECOPI)`,
-		`Consumidor: ${claim.name}`,
-		`DNI/CE: ${claim.dni}`,
-		`Teléfono: ${claim.phone}`,
-		`Detalle: ${claim.detail}`,
-		...(claim.request === '' ? [] : [`Pedido del consumidor: ${claim.request}`]),
-		'Plazo legal de atención: Máximo 15 días hábiles (Ley N° 31435).',
-	].join('\n');
-	return { code, text };
-}

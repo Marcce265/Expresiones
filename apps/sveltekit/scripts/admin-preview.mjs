@@ -3,13 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseEnv} from 'node:util';
-const {mockSupabase}=await import(pathToFileURL(path.resolve('tests/e2e/admin-mock.ts')));
+const {mockSupabase,demoComplaints}=await import(pathToFileURL(path.resolve('tests/e2e/admin-mock.ts')));
 const endpoint=new URL(parseEnv(fs.readFileSync('.env','utf8')).PUBLIC_SUPABASE_URL);
 const key='sb-'+endpoint.hostname.split('.')[0]+'-auth-token';
-const tables=['families','variants','family_price_tiers','variant_price_tiers','family_presentations','admins','site_settings','availability','admin_audit_logs','commerce_event_counts'];
+const tables=['families','variants','family_price_tiers','variant_price_tiers','family_presentations','admins','site_settings','availability','admin_audit_logs','commerce_event_counts','complaints'];
 async function fake(){
  let session, routes={};
- await mockSupabase({addInitScript(fn,s){session=JSON.parse(s)},route(p,fn){routes[p.split('/')[1]]=fn}},{startAal2:true});
+ await mockSupabase({addInitScript(fn,s){session=JSON.parse(s)},route(p,fn){routes[p.split('/')[1]]=fn}},{startAal2:true,complaints:demoComplaints()});
  let db={};
  for(const name of tables)await routes.rest({request:()=>({method:()=>'GET',url:()=>endpoint.origin+'/rest/v1/'+name}),fulfill:({body})=>db[name]=JSON.parse(body)});
  return {session,db,key};
@@ -33,6 +33,13 @@ function demo({session,db,key}){
    const name=p.split('/').pop();
    if(Object.hasOwn(db,name)){
     if(m==='GET')return json(db[name]);
+    if(m==='PATCH'&&name==='complaints'){
+     // Hojas de ejemplo (ficticias): la respuesta se guarda solo en memoria, hasta recargar.
+     const id=(u.searchParams.get('id')||'').replace(/^eq\./,''),row=db.complaints.find(r=>r.id===id);
+     if(!row)return json([]);
+     Object.assign(row,await req.json());
+     return json([row]);
+    }
     if(m==='PATCH'&&['site_settings','availability'].includes(name)){
      db[name]=[{...db[name][0],...await req.json(),updated_at:new Date().toISOString()}];
      return json(db[name]);
@@ -96,7 +103,7 @@ async function handler(req,res){
  if(p==='/celular')return reply('text/html; charset=utf-8','<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>Admin · Celular 390 × 844</title><style>body{margin:0;background:#f0e9e7;display:grid;place-items:center;height:100dvh;overflow:hidden}iframe{border:0;width:390px;height:844px;border-radius:20px;box-shadow:0 4px 28px #32212333;position:absolute}</style><iframe src="/admin" title="Admin móvil"></iframe><script>onresize=()=>document.querySelector("iframe").style.transform="scale("+Math.min(1,innerWidth/390,(innerHeight-24)/844)+")";onresize()</script>');
  if(['/', '/admin','/admin.html'].includes(p))return reply('text/html; charset=utf-8',fs.readFileSync('build/admin.html','utf8').replace('<head>','<head><script src="/local-demo.js"></script>'));
  const type=mime[path.extname(p)];
- if(!type||!(/^\/(?:_app|images|fonts|data)\/[a-zA-Z0-9_.\/-]+$/.test(p)||/^\/(?:favicon\.(?:png|ico)|apple-touch-icon\.png)$/.test(p))||p.includes('..'))return reply('text/plain','',404);
+ if(!type||!(/^\/(?:_app|images|fonts|data)\/[a-zA-Z0-9_.\/-]+$/.test(p)||/^\/(?:favicon\.(?:png|ico)|apple-touch-icon\.png|carga\.js)$/.test(p))||p.includes('..'))return reply('text/plain','',404);
  reply(type,fs.readFileSync(path.join('build',p)));
  }catch{reply('text/plain','',404)}
 }

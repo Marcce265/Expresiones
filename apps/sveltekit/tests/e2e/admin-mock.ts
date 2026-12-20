@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
+import { businessDaysBetween, complaintDueKey, limaKey } from '../../src/lib/admin/complaint-days.ts';
 
 /**
  * Supabase simulado para el panel: Auth (correo, TOTP), tablas de lectura, RPC de escritura y Storage.
@@ -35,6 +36,10 @@ export interface MockOptions {
 	/** `true`: la lectura de `site_settings` o de `availability` falla. */
 	settingsReadError?: boolean;
 	availabilityReadError?: boolean;
+	/** Filas de `complaints` (Libro de Reclamaciones); por omisión, ninguna. */
+	complaints?: Record<string, unknown>[];
+	/** `true`: guardar una respuesta falla (RLS la rechaza). */
+	complaintWriteError?: boolean;
 	/** `true`: las lecturas de auditoría y actividad fallan. */
 	readError?: boolean;
 }
@@ -52,6 +57,8 @@ export interface MockState {
 	/** Cuerpos de los PATCH a `site_settings` y `availability` (ninguno llega a la red real). */
 	settingsWrites: { data: Record<string, unknown> }[];
 	availabilityWrites: { data: Record<string, unknown> }[];
+	/** Cuerpos de los PATCH a `complaints` (ninguno llega a la red real). */
+	complaintWrites: { id: string; body: Record<string, unknown> }[];
 }
 
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -84,7 +91,7 @@ const json = (route: Route, body: unknown, status = 200) =>
 
 export async function mockSupabase(page: Page, options: MockOptions = {}): Promise<MockState> {
 	const { admin = true, hasFactor = true, startAal2 = false, saveError = null, realImages = false } = options;
-	const state: MockState = { saves: [], deletes: [], reorders: [], uploads: [], logins: [], verified: [], enrolled: 0, signOuts: 0, passwordUpdates: 0, settingsWrites: [], availabilityWrites: [] };
+	const state: MockState = { saves: [], deletes: [], reorders: [], uploads: [], logins: [], verified: [], enrolled: 0, signOuts: 0, passwordUpdates: 0, settingsWrites: [], availabilityWrites: [], complaintWrites: [] };
 	let aal: 'aal1' | 'aal2' = startAal2 ? 'aal2' : 'aal1';
 	let factorVerified = hasFactor;
 
@@ -160,7 +167,8 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 		site_settings: [],
 		availability: [],
 		admin_audit_logs: options.audit ?? defaultAudit(families),
-		commerce_event_counts: options.counts ?? []
+		commerce_event_counts: options.counts ?? [],
+		complaints: (options.complaints ?? []) as unknown[]
 	};
 	const config: Record<string, { data: Record<string, unknown>; updated_at: string; version: number }> = {
 		site_settings: { data: options.settings ?? { texts: snapshot.settings.texts }, updated_at: '2026-12-16T10:00:00.000000+00:00', version: 1 },
@@ -204,6 +212,16 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 			row.data = body.data;
 			row.updated_at = `2026-12-16T10:00:0${row.version}.000000+00:00`;
 			return json(route, [{ data: row.data, updated_at: row.updated_at }]);
+		}
+		if (table === 'complaints' && request.method() === 'PATCH') {
+			const body = request.postDataJSON() as Record<string, unknown>;
+			const id = (url.searchParams.get('id') ?? '').replace(/^eq\./, '');
+			state.complaintWrites.push({ id, body });
+			if (options.complaintWriteError) return json(route, []);
+			const row = (tables['complaints'] as Record<string, unknown>[]).find((item) => item['id'] === id);
+			if (!row) return json(route, []);
+			Object.assign(row, body);
+			return json(route, [row]);
 		}
 		if (options.readError && (table === 'admin_audit_logs' || table === 'commerce_event_counts')) return json(route, { code: '42501', message: 'permission denied for table', details: null, hint: null }, 403);
 		if (request.method() === 'GET' && table in tables) return json(route, tables[table]);
@@ -288,10 +306,10 @@ function filePart(body: Buffer, contentType: string): { type: string; bytes: Buf
 /** Pantallas técnicas que ya no están en el menú (diseño aprobado): se abren con su dirección. */
 const hiddenScreens = { 'Entrega y formulario': '#formulario', Auditoría: '#auditoria', 'Contenido de la web': '#contenido' } as const;
 
-/** Abre una opción del menú rápido ☰ (Portada, Actividad o Salir). */
-export async function quickMenu(page: Page, name: 'Portada' | 'Actividad' | 'Salir') {
+/** Abre una opción del menú rápido ☰ (Portada, Actividad, Reclamos o Salir). */
+export async function quickMenu(page: Page, name: 'Portada' | 'Actividad' | 'Reclamos' | 'Salir') {
 	await page.locator('.menu-button').click();
-	await page.getByTestId('admin-menu').getByRole('button', { name, exact: true }).click();
+	await page.getByTestId('admin-menu').getByRole('button', { name: name === 'Reclamos' ? /^Reclamos/ : name, exact: name !== 'Reclamos' }).click();
 }
 
 export async function navigateAdmin(page: Page, name: 'Entrega y formulario' | 'Entregas' | 'Auditoría' | 'Contenido de la web' | 'Actividad') {
@@ -308,4 +326,37 @@ export async function accountAction(page: Page, name: 'Cambiar contraseña' | 'C
 /** Abre la Portada desde el menú rápido. */
 export async function openCover(page: Page) {
 	await quickMenu(page, 'Portada');
+}
+
+/**
+ * Hojas de ejemplo, claramente ficticias, con fechas relativas a hoy para que los avisos de plazo
+ * (rosa y rojo) se vean siempre: una vencida, una por vencer, una con tiempo y una ya respondida.
+ */
+export function demoComplaints(now: Date = new Date()): Record<string, unknown>[] {
+	const at = (key: string) => `${key}T15:00:00+00:00`;
+	/** Día de Lima en que se recibió una hoja a la que le quedan `left` días hábiles de plazo. */
+	const createdFor = (left: number) => {
+		const today = limaKey(now);
+		for (let back = 1; back < 90; back += 1) {
+			const candidate = limaKey(new Date(now.getTime() - back * 86_400_000));
+			const due = complaintDueKey(candidate);
+			if (due >= today && businessDaysBetween(today, due) === left) return candidate;
+		}
+		return today;
+	};
+	const base = {
+		doc_type: 'DNI',
+		address: 'Calle Ejemplo 123, Lima (dato de ejemplo)',
+		is_minor: false,
+		guardian_name: null,
+		good_type: 'producto',
+		status: 'pendiente',
+		response: null,
+		responded_at: null
+	};
+	return [
+		{ ...base, id: 'demo-0001', code: 'LR-2026-000003', created_at: at(createdFor(2)), kind: 'reclamo', consumer_name: 'Cliente de Ejemplo Uno', doc_number: '00000001', phone: '900000001', email: 'ejemplo1@example.test', amount: 25, good_description: 'Pedido de ejemplo (no es real)', detail: 'Texto de ejemplo: el ramo llegó con una flor aplastada.', request: 'Texto de ejemplo: que me cambien el ramo.' },
+		{ ...base, id: 'demo-0002', code: 'LR-2026-000002', created_at: at('2026-11-02'), kind: 'queja', consumer_name: 'Cliente de Ejemplo Dos', doc_number: '00000002', phone: '900000002', email: 'ejemplo2@example.test', amount: null, good_type: 'servicio', good_description: 'Atención de ejemplo (no es real)', detail: 'Texto de ejemplo: tardaron en contestar mi mensaje.', request: 'Texto de ejemplo: que me contesten más rápido.' },
+		{ ...base, id: 'demo-0003', code: 'LR-2026-000001', created_at: at('2026-10-01'), kind: 'reclamo', consumer_name: 'Cliente de Ejemplo Tres', doc_number: '00000003', phone: '900000003', email: 'ejemplo3@example.test', amount: 12.5, good_description: 'Pedido de ejemplo (no es real)', detail: 'Texto de ejemplo: el color no era el que pedí.', request: 'Texto de ejemplo: devolución del dinero.', status: 'respondido', response: 'Texto de ejemplo: ya enviamos su respuesta por correo.', responded_at: at('2026-10-10') }
+	];
 }

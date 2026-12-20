@@ -44,7 +44,7 @@ for (const viewport of viewports) {
 	test.describe(`panel · fase 2 · ${viewport.name}`, () => {
 		test.use({ viewport: { width: viewport.width, height: viewport.height }, timezoneId: 'America/Lima' });
 
-		test('menú: dock con Catálogo y Entregas a la vista y menú rápido (Portada, Actividad, Salir)', async ({ page }) => {
+		test('menú: dock con Catálogo y Entregas a la vista y menú rápido (Portada, Actividad, Reclamos, Salir)', async ({ page }) => {
 			await mockSupabase(page);
 			await signIn(page);
 			await expect(page.getByTestId('admin-count')).toBeVisible();
@@ -55,7 +55,7 @@ for (const viewport of viewports) {
 			const trigger = page.locator('.menu-button');
 			await trigger.click();
 			const menu = page.getByTestId('admin-menu');
-			await expect(menu.getByRole('button')).toHaveText([/Portada/, /Actividad/, /Salir/]);
+			await expect(menu.getByRole('button')).toHaveText([/Portada/, /Actividad/, /Reclamos/, /Salir/]);
 			const box = (await menu.boundingBox())!;
 			expect(box.width).toBeLessThanOrEqual(320);
 			expect(box.height).toBeLessThan(viewport.height * 0.65);

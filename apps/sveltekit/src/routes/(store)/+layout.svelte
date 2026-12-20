@@ -9,6 +9,7 @@
 	import JashyButton from '#lib/components/JashyButton.svelte';
 	import JashyTour from '#lib/components/JashyTour.svelte';
 	import SealLoader from '#lib/components/SealLoader.svelte';
+	import CookieNotice from '#lib/components/legal/CookieNotice.svelte';
 	import LegalDialog from '#lib/components/legal/LegalDialog.svelte';
 	import { activeNav } from '#lib/components/nav.ts';
 	import { tipsFor } from '#lib/components/tips.ts';
@@ -96,6 +97,7 @@
 	<AppNotice />
 	<LegalDialog />
 	<JashyTour />
+	<CookieNotice />
 	<!-- Precarga con el sello: la tienda aparece cuando termina la animación y el catálogo está listo. -->
 	<SealLoader ready={catalogStore.status === 'ready' || catalogStore.status === 'error'} />
 </div>
