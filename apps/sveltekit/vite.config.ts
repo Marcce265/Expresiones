@@ -1,7 +1,19 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+
+// Origen del Supabase que usa la web (de .env), para la política de seguridad de contenido.
+const supabaseEnv = loadEnv('', '.', 'PUBLIC_');
+type Origin = `https://${string}.${string}`;
+const supabaseOrigin: Origin = (() => {
+	try {
+		return new URL(supabaseEnv.PUBLIC_SUPABASE_URL ?? '').origin as Origin;
+	} catch {
+		return 'https://*.supabase.co';
+	}
+})();
 
 export default defineConfig({
 	plugins: [
@@ -14,7 +26,25 @@ export default defineConfig({
 			},
 			// El shell se prerenderiza; las rutas dinámicas y el catálogo se resuelven en el
 			// cliente a través del fallback SPA.
-			adapter: adapter({ fallback: '200.html' })
+			adapter: adapter({ fallback: '200.html' }),
+			// Política de seguridad de contenido: solo scripts propios (con hash los que genera
+			// SvelteKit), sin scripts en línea ajenos; conexiones solo a Supabase.
+			csp: {
+				mode: 'hash',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self', 'wasm-unsafe-eval'],
+					'worker-src': ['self', 'blob:'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:', 'blob:', supabaseOrigin, 'https://tile.openstreetmap.org'],
+					'font-src': ['self', 'data:'],
+					'connect-src': ['self', supabaseOrigin, supabaseOrigin.replace('https://', 'wss://') as `wss://${string}.${string}`],
+					'object-src': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self'],
+					'manifest-src': ['self']
+				}
+			}
 		})
 	],
 	test: {

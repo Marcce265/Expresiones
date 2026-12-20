@@ -125,6 +125,16 @@ for (const vp of viewports) {
 			await expect(badge(page)).toHaveCount(0);
 		});
 
+		test('tocar la foto de la tarjeta abre la ficha del producto', async ({ page }) => {
+			await openCatalog(page);
+			const card = page.getByTestId('product-card').filter({ hasText: 'CORONITA 3CM DORADA' }).first();
+			// La foto deja pasar el toque al enlace: se pulsa en su centro como lo haría un dedo.
+			const box = await card.locator('.photo').boundingBox();
+			if (!box) throw new Error('La foto no está en pantalla.');
+			await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+			await expect(page).toHaveURL(/\/producto\//, slow);
+		});
+
 		test('alambre floral: presentaciones con sus precios y paquetes completos', async ({ page }) => {
 			await page.goto('/producto/alambre-floral');
 			const packs = page.getByTestId('presentations');

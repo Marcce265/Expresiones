@@ -176,6 +176,8 @@
 		overflow: hidden;
 		border-radius: 18px;
 		isolation: isolate;
+		/* La foto deja pasar el toque al enlace extendido del nombre: tocarla abre la ficha. */
+		pointer-events: none;
 		transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
 	}
 	@media (hover: hover) {
