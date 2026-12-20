@@ -1,0 +1,2 @@
+# Cloudflare Pages: las rutas dinámicas usan el shell SPA (fallback de adapter-static).
+/producto/* /200 200
