@@ -9,6 +9,7 @@
 	} from '#lib/catalog/settings.ts';
 	import { consentSummary, loadConsentHistory, type ConsentRecord } from '#lib/checkout/consent.ts';
 	import ClaimsBook from './ClaimsBook.svelte';
+	import CookieChoice from './CookieChoice.svelte';
 	import {
 		claimsIntro,
 		cookiesBlocks,
@@ -118,6 +119,7 @@
 				<ClaimsBook />
 		{:else}
 			{#each blocks as item (item.title)}{@render block(item)}{/each}
+			{#if section === 'cookies'}<CookieChoice />{/if}
 		{/if}
 	</div>
 	<div class="mt-7"></div>

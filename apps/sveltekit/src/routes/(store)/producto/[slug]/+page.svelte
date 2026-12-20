@@ -13,6 +13,8 @@
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
 	import type { IconName } from '#lib/icons/paths.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
+	import { openCart } from '#lib/cart/drawer.svelte.ts';
+	import { activeTier, nextTier, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import type { CatalogPresentation } from '#lib/catalog/types.ts';
 	import {
@@ -93,9 +95,10 @@
 		product ? quantity < MAX_LINE_QUANTITY && canRequest(product, quantity + 1, lineVariantId) : false
 	);
 	// Con paquetes no hay escalas (el paquete se vende completo).
-	const tiers = $derived(
-		product && !pack ? (variant && variant.priceTiers.length > 0 ? variant.priceTiers : product.priceTiers) : []
-	);
+	const tiers = $derived(product && !pack ? tiersFor(product, variant) : []);
+	const baseCents = $derived(product ? unitPriceFor(product, 1, lineVariantId) : 0);
+	const currentTier = $derived(activeTier(tiers, quantity));
+	const upcoming = $derived(nextTier(tiers, quantity));
 
 	const title = $derived(product ? (variant ? variantDisplayName(variant) : product.name) : '');
 	const detailImage = $derived(
@@ -138,11 +141,11 @@
 		goBack(categoryHref);
 		notices.show(`${count} × ${name} agregado a tu carrito.`, {
 			actionLabel: 'Ver',
-			onAction: () => void goto('/carrito')
+			onAction: () => openCart()
 		});
 	}
 	function onBuyNow(): void {
-		if (addToCart()) void goto('/carrito');
+		if (addToCart()) openCart();
 	}
 	function toggleFavorite(): void {
 		favorite = !favorite;
@@ -208,6 +211,7 @@
 							square ? 'aspect-square' : 'aspect-[1.18] @min-[760px]:aspect-auto @min-[760px]:h-[520px]'
 						]}
 						data-testid="product-image"
+						data-fly-source
 					>
 						<ProductVisual
 							src={detailImage}
@@ -286,18 +290,41 @@
 						</div>
 
 						{#if tiers.length > 0}
-							<div class="mt-[18px] w-full rounded-[16px] border border-border bg-canvas p-[14px]" data-testid="tiers">
-								<p class="flex items-center text-label-lg font-bold">
-									<Icon name="loyalty_outlined" size={16} class="mr-[6px]" />
+							<div class="bulk mt-[18px] w-full" data-testid="tiers">
+								<p class="flex items-center font-display text-[17px] leading-[1.2] font-semibold">
+									<Icon name="loyalty_outlined" size={20} class="mr-2" />
 									Ahorra por mayor
 								</p>
-								<p class="mt-[6px] text-body-sm leading-[1.35] text-muted">
-									{tiers
-										.map(
-											(tier) =>
-												`${tier.minQuantity} ${product.unitLabel}${product.unitLabel === 'unidad' ? 'es' : 's'}: ${formatSoles(tier.unitPriceCents)} c/u`
-										)
-										.join(' · ')}
+								<ul class="mt-3 flex flex-col gap-[6px]">
+									{#each tiers as tier (tier.minQuantity)}
+										{@const on = currentTier?.minQuantity === tier.minQuantity}
+										{@const percent = tierPercent(baseCents, tier)}
+										<li>
+											<button
+												type="button"
+												class={['tier flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 py-2 text-left', on && 'on']}
+												aria-pressed={on}
+												data-testid="tier-row"
+												onclick={() => setQuantity(tier.minQuantity)}
+											>
+												<span class="min-w-0 flex-1 text-[13.5px] leading-[1.3]">
+													<strong class="font-bold">{tier.minQuantity} o más</strong>
+													<span class="text-muted"> · </span>
+													<span class="font-display text-[15px] font-semibold whitespace-nowrap">{formatSoles(tier.unitPriceCents)} c/u</span>
+												</span>
+												{#if percent > 0}
+													<span class="pct shrink-0 rounded-full px-2 py-[2px] text-[12px] font-extrabold">ahorras {percent}%</span>
+												{/if}
+											</button>
+										</li>
+									{/each}
+								</ul>
+								<p class="mt-3 text-[13.5px] leading-[1.35] font-semibold text-rose-deep" aria-live="polite" data-testid="tiers-hint">
+									{#if upcoming}
+										Lleva {upcoming.missing} más y paga {formatSoles(upcoming.tier.unitPriceCents)} c/u
+									{:else if currentTier}
+										¡Ya tienes el precio por mayor!
+									{/if}
 								</p>
 							</div>
 						{/if}
@@ -375,3 +402,41 @@
 {/if}
 
 <StoreFooter />
+
+<style>
+	/* Bloque protagonista: crema con relieve suave y rosa pétalo para la escala vigente. */
+	.bulk {
+		padding: 16px;
+		border-radius: 18px;
+		background: var(--color-crema);
+		color: var(--color-ink);
+		box-shadow:
+			0 2px 10px #8a294522,
+			inset 0 1px 0 #ffffffcc,
+			inset 0 0 0 1.5px var(--color-rose-light);
+	}
+	.tier {
+		background: #ffffffa0;
+		transition: background-color 140ms ease-out, transform 120ms ease-out;
+	}
+	.tier:active {
+		transform: scale(0.99);
+	}
+	.tier.on {
+		background: var(--color-rose-light);
+		box-shadow: 0 1px 4px #8a294530;
+	}
+	.pct {
+		background: var(--color-pink-soft);
+		color: var(--color-rose-deep);
+	}
+	.tier.on .pct {
+		background: var(--color-rose-deep);
+		color: var(--color-crema);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.tier {
+			transition: none;
+		}
+	}
+</style>

@@ -1049,6 +1049,38 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 	padding: 8px 13px;
 	font-size: 0.82rem;
 }
+/* Actividad: filas con barra horizontal (embudo, origen, dispositivo, categorías). */
+.ee .hbar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 6px 12px;
+	padding-top: 14px;
+	font-size: 0.86rem;
+}
+.ee .hbar span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.ee .hbar strong {
+	font: 700 1.1rem var(--ee-serif);
+}
+.ee .hbar .track {
+	grid-column: 1 / -1;
+	height: 9px;
+	border-radius: 6px;
+	background: #f3e6df;
+	overflow: hidden;
+}
+.ee .hbar .track i {
+	display: block;
+	height: 100%;
+	border-radius: 6px;
+	background: var(--rosa-pastel);
+}
+.ee .hbar.last .track i {
+	background: var(--rosa);
+}
 
 /* ── Diálogos, editor y avisos ───────────────────────────────────────────── */
 .ee dialog {
@@ -1860,10 +1892,13 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 		grid-column: 2;
 	}
 
-	/* Actividad: los tres bloques lado a lado. */
+	/* Actividad: los bloques en hasta tres columnas; el embudo ocupa todo el ancho. */
 	.ee .activity-stack {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		align-items: stretch;
+	}
+	.ee .activity-stack > .block-wide {
+		grid-column: 1 / -1;
 	}
 
 	/* Editor: ventana más ancha; en Datos, foto y emojis a la izquierda y campos a la derecha. */

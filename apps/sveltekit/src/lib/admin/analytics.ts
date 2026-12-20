@@ -1,7 +1,74 @@
+import { categoryLabels } from '#lib/catalog/visual.ts';
 import { OpsError, type OpsDb } from './ops.ts';
 
-export type CommerceEvent = 'zero_result_search' | 'product_view' | 'product_added' | 'quote_abandoned' | 'quote_sent';
-const events: readonly CommerceEvent[] = ['zero_result_search', 'product_view', 'product_added', 'quote_abandoned', 'quote_sent'];
+export type CommerceEvent =
+	| 'zero_result_search'
+	| 'product_view'
+	| 'product_added'
+	| 'quote_abandoned'
+	| 'quote_sent'
+	| 'visit'
+	| 'visit_source'
+	| 'visit_device'
+	| 'category_view'
+	| 'search'
+	| 'cart_view'
+	| 'checkout_start'
+	| 'funnel_view'
+	| 'funnel_add';
+const events: readonly CommerceEvent[] = [
+	'zero_result_search',
+	'product_view',
+	'product_added',
+	'quote_abandoned',
+	'quote_sent',
+	'visit',
+	'visit_source',
+	'visit_device',
+	'category_view',
+	'search',
+	'cart_view',
+	'checkout_start',
+	'funnel_view',
+	'funnel_add'
+];
+
+/** Un paso del embudo «¿Cuántos llegan a cotizar?». */
+export interface FunnelStep {
+	event: CommerceEvent;
+	label: string;
+	count: number;
+}
+
+/** Pasos del embudo, en el orden en que una persona los recorre. */
+export const funnelSteps: readonly { event: CommerceEvent; label: string }[] = [
+	{ event: 'visit', label: 'Entraron' },
+	// Una vez por sesión (no por producto), para que el embudo nunca supere a «Entraron».
+	{ event: 'funnel_view', label: 'Vieron un producto' },
+	{ event: 'funnel_add', label: 'Añadieron al carrito' },
+	{ event: 'cart_view', label: 'Abrieron el carrito' },
+	{ event: 'checkout_start', label: 'Empezaron a coordinar' },
+	{ event: 'quote_sent', label: 'Enviaron por WhatsApp' }
+];
+
+/** Nombre claro del origen de una visita (`directo`, dominio o etiqueta `utm_source`). */
+export function friendlySource(key: string): string {
+	const raw = key.trim().toLowerCase().replace(/^www\./, '');
+	if (raw === '' || raw === 'directo') return 'Directo o enlace guardado';
+	if (/(^|\.)instagram\.com$/.test(raw) || raw === 'instagram' || raw === 'ig') return 'Instagram';
+	if (/(^|\.)(facebook|fb)\.com$/.test(raw) || raw === 'fb.me' || raw === 'facebook' || raw === 'fb') return 'Facebook';
+	if (/(^|\.)google\.[a-z.]+$/.test(raw) || raw === 'google') return 'Google';
+	if (/(^|\.)tiktok\.com$/.test(raw) || raw === 'tiktok') return 'TikTok';
+	if (raw === 'wa.me' || raw.includes('whatsapp')) return 'WhatsApp';
+	return raw;
+}
+
+const deviceLabels: Record<string, string> = { celular: 'Celular', tableta: 'Tableta', computadora: 'Computadora' };
+
+/** Nombre claro de una categoría de la tienda (`korean_paper` → «Papel Coreano»). */
+export function friendlyCategory(key: string): string {
+	return Object.hasOwn(categoryLabels, key) ? categoryLabels[key as keyof typeof categoryLabels] : key.replace(/_/g, ' ');
+}
 
 export interface Rank {
 	label: string;
@@ -24,6 +91,18 @@ export interface AnalyticsSummary {
 	topAddedProducts: Rank[];
 	/** Últimos 7 días de `quote_sent` (siempre 7 entradas; 0 si no hubo). */
 	dailyQuotes?: DailyCount[];
+	/** Últimos 7 días de `visit` (siempre 7 entradas). */
+	dailyVisits?: DailyCount[];
+	/** Embudo de la ventana: de «Entraron» a «Enviaron por WhatsApp». */
+	funnel?: FunnelStep[];
+	/** Origen de las visitas, con nombres amigables y agrupados. */
+	topSources?: Rank[];
+	/** Dispositivos: celular, tableta y computadora (siempre los tres, aunque sea 0). */
+	devices?: Rank[];
+	/** Búsquedas más hechas (con o sin resultado). */
+	topSearches?: Rank[];
+	/** Categorías más vistas, con su nombre en la tienda. */
+	topCategories?: Rank[];
 	windowDays: number;
 	/** `true` si se alcanzó el tope de lectura y el resumen puede estar incompleto. */
 	truncated?: boolean;
@@ -69,6 +148,11 @@ export function summarize(
 	const viewKeys = new Map<string, string>();
 	const week = lastWeekDays(now);
 	const daily = new Map(week.map((day) => [day, 0]));
+	const dailyVisits = new Map(week.map((day) => [day, 0]));
+	const sources = new Map<string, number>();
+	const devices = new Map<string, number>([['celular', 0], ['tableta', 0], ['computadora', 0]]);
+	const allSearches = new Map<string, number>();
+	const categories = new Map<string, number>();
 	const added = new Map<string, number>();
 	let total = 0;
 	/** Producto que ya no existe: se agrupa como «Producto eliminado» en vez de mostrar su enlace. */
@@ -97,6 +181,14 @@ export function summarize(
 			if (daily.has(day)) daily.set(day, (daily.get(day) ?? 0) + amount);
 		}
 		if (event === 'product_added') bump(added, product(key), amount);
+		if (event === 'visit') {
+			const day = String((row as { day?: unknown }).day ?? '').slice(0, 10);
+			if (dailyVisits.has(day)) dailyVisits.set(day, (dailyVisits.get(day) ?? 0) + amount);
+		}
+		if (event === 'visit_source') bump(sources, friendlySource(key), amount);
+		if (event === 'visit_device' && devices.has(key)) devices.set(key, (devices.get(key) ?? 0) + amount);
+		if (event === 'search') bump(allSearches, key, amount);
+		if (event === 'category_view') bump(categories, friendlyCategory(key), amount);
 	}
 	return {
 		totalEvents: total,
@@ -105,6 +197,12 @@ export function summarize(
 		topViewedProducts: rank(views, viewKeys),
 		topAddedProducts: rank(added),
 		dailyQuotes: week.map((day) => ({ day, count: daily.get(day) ?? 0 })),
+		dailyVisits: week.map((day) => ({ day, count: dailyVisits.get(day) ?? 0 })),
+		funnel: funnelSteps.map(({ event, label }) => ({ event, label, count: counts[event] })),
+		topSources: rank(sources),
+		devices: [...devices.entries()].map(([name, count]) => ({ label: deviceLabels[name] ?? name, count })),
+		topSearches: rank(allSearches),
+		topCategories: rank(categories),
 		windowDays
 	};
 }

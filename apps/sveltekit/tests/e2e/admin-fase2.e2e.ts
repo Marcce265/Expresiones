@@ -327,6 +327,72 @@ for (const viewport of viewports) {
 			await expect(page.getByTestId('activity-missing')).toContainText('cinta roja');
 		});
 
+		test('actividad: visitas, embudo, origen, dispositivo, categorías y búsquedas', async ({ page }) => {
+			const today = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
+			const row = (event: string, item_key: string, count: number) => ({ day: today, event, item_key, count });
+			await mockSupabase(page, {
+				counts: [
+					row('visit', '', 40),
+					row('product_view', 'limpiapipas-premium-8mm', 20),
+					row('product_added', 'cinta-satinada-100m', 9),
+					row('funnel_view', '', 20),
+					row('funnel_add', '', 9),
+					row('cart_view', '', 6),
+					row('checkout_start', '', 4),
+					row('quote_sent', '', 2),
+					row('visit_source', 'l.instagram.com', 15),
+					row('visit_source', 'facebook.com', 5),
+					row('visit_source', 'directo', 10),
+					row('visit_source', 'google.com.pe', 4),
+					row('visit_source', 'wa.me', 3),
+					row('visit_source', 'tiktok.com', 2),
+					row('visit_device', 'celular', 30),
+					row('visit_device', 'tableta', 3),
+					row('visit_device', 'computadora', 7),
+					row('category_view', 'korean_paper', 8),
+					row('category_view', 'materials', 20),
+					row('search', 'cinta roja', 6),
+					row('search', 'limpiapipas', 11),
+					row('zero_result_search', 'tul dorado', 2)
+				]
+			});
+			await signIn(page);
+			await stats(page);
+			const visits = page.getByTestId('activity-visits');
+			await expect(visits.locator('.metric')).toHaveText('40');
+			await expect(visits.locator('.bar')).toHaveCount(7);
+			const steps = page.getByTestId('funnel-step');
+			await expect(steps).toHaveCount(6);
+			await expect(steps.locator('span')).toHaveText(['Entraron', 'Vieron un producto', 'Añadieron al carrito', 'Abrieron el carrito', 'Empezaron a coordinar', 'Enviaron por WhatsApp']);
+			await expect(steps.locator('strong')).toHaveText(['40', '20', '9', '6', '4', '2']);
+			const sources = page.getByTestId('activity-sources');
+			await expect(sources.locator('.hbar span')).toHaveText(['Instagram', 'Directo o enlace guardado', 'Facebook', 'Google', 'WhatsApp', 'TikTok']);
+			await expect(page.getByTestId('activity-devices').locator('.hbar span')).toHaveText(['Celular', 'Tableta', 'Computadora']);
+			await expect(page.getByTestId('activity-devices').locator('.hbar strong')).toHaveText(['30', '3', '7']);
+			await expect(page.getByTestId('activity-categories').locator('.hbar span')).toHaveText(['Materiales', 'Papel Coreano']);
+			await expect(page.getByTestId('activity-searches')).toContainText('limpiapipas');
+			await expect(page.getByTestId('activity-searches')).toContainText('cinta roja');
+			await expect(page.getByTestId('activity-missing')).toContainText('tul dorado');
+			// Lo que ya existía sigue ahí.
+			await expect(page.getByTestId('activity-views')).toContainText(/limpiapipas premium/i);
+			await expect(page.getByTestId('activity-quotes').locator('.metric')).toHaveText('2');
+			// Sin desbordes horizontales en celular.
+			await page.setViewportSize({ width: 390, height: 844 });
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		});
+
+		test('actividad: bloques nuevos con avisos amables sin datos', async ({ page }) => {
+			await mockSupabase(page);
+			await signIn(page);
+			await stats(page);
+			await expect(page.getByTestId('activity-visits').locator('.metric')).toHaveText('0');
+			await expect(page.getByTestId('funnel-step').locator('strong')).toHaveText(['0', '0', '0', '0', '0', '0']);
+			await expect(page.getByTestId('activity-sources')).toContainText('Aún no sabemos de dónde llegan.');
+			await expect(page.getByTestId('activity-devices').locator('.hbar strong')).toHaveText(['0', '0', '0']);
+			await expect(page.getByTestId('activity-categories')).toContainText('Aún no hay categorías vistas');
+			await expect(page.getByTestId('activity-searches')).toContainText('Aún no hay búsquedas');
+		});
+
 		test('actividad: error de lectura', async ({ page }) => {
 			await mockSupabase(page, { readError: true });
 			await signIn(page);

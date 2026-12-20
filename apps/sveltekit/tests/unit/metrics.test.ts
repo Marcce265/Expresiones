@@ -28,9 +28,14 @@ describe('métricas públicas', () => {
 		expect(calls.map((call) => call.url)).toEqual([
 			'https://p.supabase.co/rest/v1/rpc/record_product_popularity',
 			'https://p.supabase.co/rest/v1/rpc/record_commerce_event',
+			'https://p.supabase.co/rest/v1/rpc/record_commerce_event',
 		]);
 		expect(calls[0]!.body).toEqual({ p_product_slug: 'limpiapipas-premium-8mm', p_action: 'view', p_quantity: 1 });
 		expect(calls[1]!.body).toEqual({ p_event: 'product_view', p_key: 'limpiapipas-premium-8mm' });
+		// Paso del embudo: una sola vez por sesión, aunque se vean varios productos.
+		expect(calls[2]!.body).toEqual({ p_event: 'funnel_view', p_key: '' });
+		metrics.recordProductView('coronitas-decorativas');
+		expect(calls.filter((call) => (call.body as { p_event?: string }).p_event === 'funnel_view')).toHaveLength(1);
 		expect(calls[0]!.headers.apikey).toBe('clave-publica');
 	});
 
@@ -38,12 +43,13 @@ describe('métricas públicas', () => {
 		const { metrics, calls, advance } = setup();
 		metrics.recordProductAdded('coronitas-decorativas', 2);
 		metrics.recordProductAdded('coronitas-decorativas', 1);
-		expect(calls).toHaveLength(2);
+		expect(calls).toHaveLength(3);
 		expect(calls[0]!.body).toEqual({ p_product_slug: 'coronitas-decorativas', p_action: 'add', p_quantity: 2 });
 		expect(calls[1]!.body).toEqual({ p_event: 'product_added', p_key: 'coronitas-decorativas' });
+		expect(calls[2]!.body).toEqual({ p_event: 'funnel_add', p_key: '' });
 		advance(20_000);
 		metrics.recordProductAdded('coronitas-decorativas', 1);
-		expect(calls).toHaveLength(4);
+		expect(calls).toHaveLength(5);
 	});
 
 	it('descarta slugs inválidos y cantidades no positivas', () => {

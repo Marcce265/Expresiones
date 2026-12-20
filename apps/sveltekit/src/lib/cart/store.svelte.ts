@@ -25,6 +25,12 @@ function safeStorage(): Storage | null {
 	}
 }
 
+export interface CartAddEvent {
+	product: PricingProduct;
+	/** Unidades que realmente entraron al carrito. */
+	added: number;
+}
+
 /** Carrito de la visita: mismas reglas y misma clave de almacenamiento que Flutter. */
 class CartStore {
 	lines = $state.raw<readonly QuoteLine[]>([]);
@@ -32,6 +38,13 @@ class CartStore {
 	ready = $state(false);
 	#started = false;
 	#storage: Storage | null = null;
+	#addListeners = new Set<(event: CartAddEvent) => void>();
+
+	/** Avisa cada vez que `add` mete unidades al carrito (el vuelo de la foto). Devuelve cómo cancelar. */
+	onAdd(listener: (event: CartAddEvent) => void): () => void {
+		this.#addListeners.add(listener);
+		return () => this.#addListeners.delete(listener);
+	}
 
 	/** Total de unidades (el número del icono del carrito). */
 	readonly count = $derived(cartQuantity(this.lines));
@@ -84,7 +97,16 @@ class CartStore {
 		const before = this.lines;
 		this.#commit(next);
 		const added = cartQuantity(next) - cartQuantity(before);
-		if (added > 0) metrics.recordProductAdded(product.id, added);
+		if (added > 0) {
+			metrics.recordProductAdded(product.id, added);
+			for (const listener of this.#addListeners) {
+				try {
+					listener({ product, added });
+				} catch {
+					// Un efecto visual nunca rompe el carrito.
+				}
+			}
+		}
 		return true;
 	}
 

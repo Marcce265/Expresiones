@@ -116,7 +116,7 @@
 {/snippet}
 
 {#if receipt && sentPayload}
-	<section class="claim-receipt surface-relief rounded-card p-5" aria-labelledby="claim-receipt-title" data-testid="claim-receipt">
+	<section class="claim-receipt surface-relief rounded-card p-5" aria-labelledby="claim-receipt-title" data-testid="claim-receipt" data-clarity-mask="true">
 		<div class="flex items-center gap-2 text-rose-deep">
 			<Icon name="check_circle_rounded" size={24} />
 			<p class="text-label-lg">Hoja registrada</p>
@@ -183,7 +183,7 @@
 		</div>
 	</section>
 {:else}
-	<form class="claim-form surface-relief rounded-card p-5" novalidate onsubmit={(event) => { event.preventDefault(); void submit(); }}>
+	<form class="claim-form surface-relief rounded-card p-5" data-clarity-mask="true" novalidate onsubmit={(event) => { event.preventDefault(); void submit(); }}>
 		<h2 class="text-title-lg">Hoja de Reclamación</h2>
 
 		<dl class="mt-3 divide-y divide-border rounded-2xl bg-pink-soft/60 px-4" data-testid="claim-header">

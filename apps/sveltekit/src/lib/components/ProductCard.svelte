@@ -5,6 +5,7 @@
 	import { unitPriceFor } from '#lib/domain/pricing.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { variantDisplayName } from '#lib/domain/search.ts';
+	import { bulkSavings } from '#lib/catalog/bulk-savings.ts';
 	import type { CatalogProduct, CatalogVariant } from '#lib/catalog/types.ts';
 	import {
 		formatSoles,
@@ -46,6 +47,7 @@
 	const pricePrefix = $derived(product.startingAt ? 'Desde ' : '');
 	const priceNumber = $derived(formatSoles(price).replace(/^S\/\s*/, ''));
 	const look = $derived(productLook(product));
+	const savings = $derived(unavailable ? null : bulkSavings(product, variant));
 	/** Línea del carrito de este producto (sin personalización): si existe, se ve el selector de cantidad. */
 	const inCart = $derived(
 		onAdd
@@ -102,7 +104,7 @@
 			<a {href}>{title}</a>
 		{/if}
 	</h3>
-	<div class="photo">
+	<div class="photo" data-fly-source>
 		<ProductVisual
 			src={tileImage(product, variant)}
 			label={title}
@@ -115,6 +117,11 @@
 		/>
 		{#if unavailable}
 			<div class="sold"><span>Agotado</span></div>
+		{/if}
+		{#if savings}
+			<span class="bulk" data-testid="bulk-badge" title={`Desde ${formatSoles(savings.bestCents)} c/u comprando ${savings.bestMinQuantity} o más`}>
+				Por mayor −{savings.percent}%
+			</span>
 		{/if}
 	</div>
 	<div class="info">
@@ -189,6 +196,26 @@
 		.photo {
 			transition: none;
 		}
+	}
+	/* Etiqueta de ahorro: rosa pétalo con vino, sobre la esquina de la foto; nunca toca el botón del carrito. */
+	.bulk {
+		position: absolute;
+		top: 8px;
+		left: 8px;
+		z-index: 1;
+		max-width: calc(100% - 16px);
+		padding: 4px 9px 4px 8px;
+		border-radius: 999px;
+		background: var(--color-rose-light);
+		color: var(--color-rose-deep);
+		font-size: 0.68rem;
+		font-weight: 800;
+		line-height: 1.2;
+		letter-spacing: 0.01em;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		box-shadow: 0 1px 3px #8a294533, inset 0 1px 0 #ffffff66;
 	}
 	.sold {
 		position: absolute;

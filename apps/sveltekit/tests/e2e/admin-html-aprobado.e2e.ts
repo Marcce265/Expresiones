@@ -374,14 +374,14 @@ test.describe('Actividad', () => {
 		await menuTo(page, 'Actividad');
 		await expect(page.getByRole('heading', { name: 'Hola, Expresiones' })).toBeVisible();
 		await expect(page.getByTestId('activity-views')).toContainText('124');
-		await expect(page.locator('.metric')).toHaveText('18');
-		await expect(page.locator('.bars > *')).toHaveCount(7);
+		await expect(page.getByTestId('activity-quotes').locator('.metric')).toHaveText('18');
+		await expect(page.getByTestId('activity-quotes').locator('.bars > *')).toHaveCount(7);
 		await expect(page.getByTestId('activity-missing')).toContainText('Papel celofán');
 	});
 	test('sin datos y con error se distinguen', async ({ page }) => {
 		await open(page, { counts: [] });
 		await menuTo(page, 'Actividad');
-		await expect(page.locator('.metric')).toHaveText('0');
+		await expect(page.getByTestId('activity-quotes').locator('.metric')).toHaveText('0');
 		await expect(page.getByTestId('activity-error')).toHaveCount(0);
 		await page.unrouteAll({ behavior: 'ignoreErrors' });
 		const second = await open(page, { readError: true });

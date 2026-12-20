@@ -83,7 +83,23 @@ for (const vp of viewports) {
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText('CORONITA 3CM DORADA');
 			await expect(page.getByTestId('unit-price')).toHaveText('S/ 4.00');
 			await expect(page.getByTestId('availability')).toContainText('Disponible');
-			await expect(page.getByTestId('tiers')).toContainText('Ahorra por mayor');
+			const tiersBox = page.getByTestId('tiers');
+			await expect(tiersBox).toContainText('Ahorra por mayor');
+			await expect(tiersBox.getByTestId('tier-row').first()).toContainText(/\d+ o más · S\/ [\d.]+ c\/u/);
+			await expect(tiersBox.getByTestId('tier-row').first()).toContainText(/ahorras \d+%/);
+			// Con 1 unidad ninguna escala está vigente y el mensaje invita a llevar más.
+			await expect(tiersBox.locator('[aria-pressed="true"]')).toHaveCount(0);
+			await expect(page.getByTestId('tiers-hint')).toContainText(/Lleva \d+ más y paga S\/ [\d.]+ c\/u/);
+			// Tocar una escala pone esa cantidad, la resalta y avisa que ya aplica.
+			const rows = tiersBox.getByTestId('tier-row');
+			const last = rows.last();
+			await last.click();
+			await expect(last).toHaveAttribute('aria-pressed', 'true');
+			await expect(page.getByTestId('tiers-hint')).toHaveText('¡Ya tienes el precio por mayor!');
+			await page.getByRole('button', { name: 'Reducir cantidad' }).click();
+			await expect(page.getByTestId('tiers-hint')).not.toBeEmpty();
+			await page.reload();
+			await expect(page.getByTestId('unit-price')).toHaveText('S/ 4.00', slow);
 			await expect(badge(page)).toHaveCount(0);
 
 			// Cantidad: el total del botón se recalcula con las escalas.
@@ -97,11 +113,13 @@ for (const vp of viewports) {
 			// Como `Navigator.pop`: vuelve a la lista de la sección.
 			await expect(page).toHaveURL(/\/catalogo\?categoria=materials$/);
 
-			// El aviso lleva al carrito, con la línea y el subtotal.
+			// El aviso abre el carrito lateral (sin salir del catálogo), con la línea y el subtotal.
 			await page.getByTestId('notice').getByRole('button', { name: 'Ver' }).click();
-			await expect(page).toHaveURL(/\/carrito$/);
-			await expect(page.getByTestId('cart-lines')).toContainText('CORONITA 3CM DORADA');
-			await expect(page.getByTestId('cart-subtotal')).toHaveText('S/ 4.00');
+			const drawer = page.getByRole('dialog', { name: 'Tu carrito' });
+			await expect(drawer).toBeVisible();
+			await expect(page).toHaveURL(/\/catalogo\?categoria=materials$/);
+			await expect(drawer.getByTestId('cart-lines')).toContainText('CORONITA 3CM DORADA');
+			await expect(drawer.getByTestId('cart-subtotal')).toHaveText('S/ 4.00');
 			await expect(badge(page)).toHaveText('1');
 		});
 
@@ -123,6 +141,27 @@ for (const vp of viewports) {
 			// En 0 sale del carrito y vuelve el botón de añadir.
 			await expect(page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' })).toBeVisible();
 			await expect(badge(page)).toHaveCount(0);
+		});
+
+		test('la tarjeta con escalas muestra la etiqueta «Por mayor» sin desbordar a 360 px', async ({ page }) => {
+			await page.setViewportSize({ width: 360, height: 780 });
+			await openCatalog(page);
+			const card = page.getByTestId('product-card').filter({ hasText: 'CORONITA 3CM DORADA' }).first();
+			const badgeEl = card.getByTestId('bulk-badge');
+			await expect(badgeEl).toHaveText(/Por mayor −\d+%/);
+			await expect(card.locator('[data-fly-source]')).toHaveCount(1);
+			const [photo, tag, add] = await Promise.all([
+				card.locator('.photo').boundingBox(),
+				badgeEl.boundingBox(),
+				card.getByRole('button', { name: /al carrito/ }).boundingBox()
+			]);
+			if (!photo || !tag || !add) throw new Error('Faltan cajas de la tarjeta.');
+			expect(tag.x).toBeGreaterThanOrEqual(photo.x);
+			expect(tag.x + tag.width).toBeLessThanOrEqual(photo.x + photo.width + 0.5);
+			// No tapa el botón del carrito (que vive bajo la foto).
+			expect(tag.y + tag.height).toBeLessThanOrEqual(add.y);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+			await page.screenshot({ path: 'test-results/bulk-card-360.png' });
 		});
 
 		test('tocar la foto de la tarjeta abre la ficha del producto', async ({ page }) => {

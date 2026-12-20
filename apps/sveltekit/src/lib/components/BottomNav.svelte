@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import Icon from './Icon.svelte';
 	import { hrefs, type NavKey } from './nav';
 	import type { IconName } from '#lib/icons/paths.ts';
@@ -15,6 +17,14 @@
 		{ key: 'cart', label: 'Carrito', outline: 'shopping_cart_outlined', filled: 'shopping_cart_rounded' },
 		{ key: 'help', label: 'Ayuda', outline: 'help_outline_rounded', filled: 'help_rounded' }
 	];
+
+	/** El botón Carrito abre el panel lateral; con Ctrl/Cmd/medio clic (o ya en /carrito) navega como un enlace. */
+	function onCartClick(event: MouseEvent): void {
+		if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+		if (page.url.pathname.startsWith('/carrito')) return;
+		event.preventDefault();
+		openCart();
+	}
 </script>
 
 <!-- Barra flotante en cápsula (celular y tableta): ramo a la izquierda, solo el destino activo muestra su texto. -->
@@ -28,6 +38,9 @@
 		<a
 			href={hrefs[item.key]}
 			data-guide={`nav-${item.key}`}
+			data-cart-target={item.key === 'cart' ? '' : undefined}
+			aria-haspopup={item.key === 'cart' ? 'dialog' : undefined}
+			onclick={item.key === 'cart' ? onCartClick : undefined}
 			aria-current={selected ? 'page' : undefined}
 			aria-label={item.label}
 			class={[

@@ -12,7 +12,40 @@ async function fake(){
  await mockSupabase({addInitScript(fn,s){session=JSON.parse(s)},route(p,fn){routes[p.split('/')[1]]=fn}},{startAal2:true,complaints:demoComplaints()});
  let db={};
  for(const name of tables)await routes.rest({request:()=>({method:()=>'GET',url:()=>endpoint.origin+'/rest/v1/'+name}),fulfill:({body})=>db[name]=JSON.parse(body)});
+ db.commerce_event_counts=demoActivity(db.families||[]);
  return {session,db,key};
+}
+// Actividad de ejemplo (ficticia, solo en memoria): todos los bloques de «Actividad» con datos.
+function demoActivity(families){
+ const slugs=families.map(f=>f.slug).filter(Boolean).slice(0,3),rows=[];
+ const lima=Date.now()-5*3600e3,dayOf=n=>new Date(lima-n*864e5).toISOString().slice(0,10);
+ const add=(day,event,item_key,count)=>count>0&&rows.push({day,event,item_key,count});
+ for(let n=0;n<14;n++){
+  const day=dayOf(n),f=1+((n*5)%4)/4;
+  add(day,'visit','',Math.round(22*f));
+  add(day,'quote_sent','',n%3===0?2:1);
+  add(day,'cart_view','',Math.round(6*f));
+  add(day,'checkout_start','',Math.round(3*f));
+  add(day,'visit_source','l.instagram.com',Math.round(9*f));
+  add(day,'visit_source','facebook.com',Math.round(4*f));
+  add(day,'visit_source','google.com.pe',Math.round(3*f));
+  add(day,'visit_source','directo',Math.round(5*f));
+  add(day,'visit_source','wa.me',Math.round(2*f));
+  add(day,'visit_device','celular',Math.round(17*f));
+  add(day,'visit_device','tableta',Math.round(2*f));
+  add(day,'visit_device','computadora',Math.round(5*f));
+  add(day,'category_view','materials',Math.round(14*f));
+  add(day,'category_view','korean_paper',Math.round(7*f));
+  add(day,'category_view','crowns',Math.round(3*f));
+  add(day,'search','cinta roja',Math.round(3*f));
+  add(day,'search','limpiapipas',Math.round(5*f));
+  add(day,'search','papel coreano',Math.round(2*f));
+  add(day,'zero_result_search','tul dorado',n%2);
+  add(day,'funnel_view','',Math.round(15*f));
+  add(day,'funnel_add','',Math.round(8*f));
+  slugs.forEach((slug,i)=>{add(day,'product_view',slug,Math.round((9-i*3)*f));add(day,'product_added',slug,Math.round((4-i)*f))});
+ }
+ return rows;
 }
 function demo({session,db,key}){
  localStorage.setItem(key,JSON.stringify(session));

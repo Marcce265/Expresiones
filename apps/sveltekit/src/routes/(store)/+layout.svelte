@@ -4,17 +4,20 @@
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import AppNotice from '#lib/components/AppNotice.svelte';
+	import CartDrawer from '#lib/components/cart/CartDrawer.svelte';
 	import BottomNav from '#lib/components/BottomNav.svelte';
 	import DesktopNav from '#lib/components/DesktopNav.svelte';
 	import JashyButton from '#lib/components/JashyButton.svelte';
 	import JashyTour from '#lib/components/JashyTour.svelte';
 	import SealLoader from '#lib/components/SealLoader.svelte';
 	import CookieNotice from '#lib/components/legal/CookieNotice.svelte';
+	import VisitTracker from '#lib/metrics/VisitTracker.svelte';
 	import LegalDialog from '#lib/components/legal/LegalDialog.svelte';
 	import { activeNav } from '#lib/components/nav.ts';
 	import { tipsFor } from '#lib/components/tips.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
+	import { startFly } from '#lib/cart/fly.ts';
 	import { checkoutStore } from '#lib/checkout/store.svelte.ts';
 	import { tour } from '#lib/ui/tour.svelte.ts';
 	import { navOrigin, trackNavigationDepth } from '#lib/ui/history.svelte.ts';
@@ -27,6 +30,7 @@
 	onMount(() => {
 		catalogStore.start();
 		cartStore.start();
+		startFly();
 		checkoutStore.start();
 		tour.loadPreferences();
 	});
@@ -94,7 +98,9 @@
 		{#if !stacked && !bare}<BottomNav active={active.bar} {cartCount} />{/if}
 		{#if !bare}<JashyButton tips={tipsFor(page.url.pathname)} raised={!stacked} />{/if}
 	</div>
+	{#if !bare}<CartDrawer />{/if}
 	<AppNotice />
+	<VisitTracker />
 	<LegalDialog />
 	<JashyTour />
 	<CookieNotice />

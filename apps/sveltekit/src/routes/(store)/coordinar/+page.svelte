@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { metrics } from '#lib/metrics/client.ts';
 	import { goto } from '$app/navigation';
 	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -121,6 +122,11 @@
 		ready = true;
 		const timer = setInterval(() => (now = new Date()), 60_000);
 		return () => clearInterval(timer);
+	});
+
+	// Entrada real a coordinar (con productos en la cotización): una vez por sesión.
+	$effect(() => {
+		if (ready && cartStore.ready && cartStore.lines.length > 0) metrics.recordCheckoutStart();
 	});
 
 	// Sin cotización no hay coordinación: vuelve al carrito (`if (!store.hasQuote) return`).
@@ -369,7 +375,7 @@
 {/snippet}
 
 {#if ready && cartStore.lines.length > 0 && catalog}
-	<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-10" data-testid="coordination">
+	<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-10" data-testid="coordination" data-clarity-mask="true">
 		<Breadcrumb items={[{ label: 'Carrito', href: '/carrito' }, { label: 'Datos' }]} onBack={() => goBack('/carrito')} />
 		<form class="mt-[18px] flex flex-col gap-[18px]" novalidate onsubmit={(event) => event.preventDefault()}>
 			<SectionCard

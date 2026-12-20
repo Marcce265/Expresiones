@@ -15,6 +15,12 @@ const supabaseOrigin: Origin = (() => {
 	}
 })();
 
+// Microsoft Clarity (mapa de calor, solo con consentimiento): dominios oficiales según
+// learn.microsoft.com/clarity/setup-and-installation/clarity-csp (`*.clarity.ms` y `c.bing.com`).
+const clarityScript = ['https://www.clarity.ms', 'https://*.clarity.ms'] as const;
+const clarityConnect = ['https://*.clarity.ms'] as const;
+const clarityImg = ['https://*.clarity.ms', 'https://c.bing.com'] as const;
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -33,12 +39,12 @@ export default defineConfig({
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
-					'script-src': ['self', 'wasm-unsafe-eval'],
+					'script-src': ['self', 'wasm-unsafe-eval', ...clarityScript],
 					'worker-src': ['self', 'blob:'],
 					'style-src': ['self', 'unsafe-inline'],
-					'img-src': ['self', 'data:', 'blob:', supabaseOrigin, 'https://tile.openstreetmap.org'],
+					'img-src': ['self', 'data:', 'blob:', supabaseOrigin, 'https://tile.openstreetmap.org', ...clarityImg],
 					'font-src': ['self', 'data:'],
-					'connect-src': ['self', supabaseOrigin, supabaseOrigin.replace('https://', 'wss://') as `wss://${string}.${string}`],
+					'connect-src': ['self', supabaseOrigin, supabaseOrigin.replace('https://', 'wss://') as `wss://${string}.${string}`, ...clarityConnect],
 					'object-src': ['none'],
 					'base-uri': ['self'],
 					'form-action': ['self'],

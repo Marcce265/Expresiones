@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import Icon from './Icon.svelte';
 	import { hrefs, type NavKey } from './nav';
 	import type { IconName } from '#lib/icons/paths.ts';
@@ -40,6 +42,14 @@
 			items: [{ key: 'help', label: 'Ayuda', outline: 'help_outline_rounded', filled: 'help_rounded' }]
 		}
 	];
+
+	/** El botón Carrito abre el panel lateral; con Ctrl/Cmd/medio clic (o ya en /carrito) navega como un enlace. */
+	function onCartClick(event: MouseEvent): void {
+		if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+		if (page.url.pathname.startsWith('/carrito')) return;
+		event.preventDefault();
+		openCart();
+	}
 </script>
 
 <aside
@@ -70,7 +80,10 @@
 				{@const selected = active === item.key}
 				<a
 					href={hrefs[item.key]}
-						data-guide={guideKeys[item.key]}
+					data-guide={guideKeys[item.key]}
+					data-cart-target={item.key === 'cart' ? '' : undefined}
+					aria-haspopup={item.key === 'cart' ? 'dialog' : undefined}
+					onclick={item.key === 'cart' ? onCartClick : undefined}
 					aria-current={selected ? 'page' : undefined}
 					class={[
 						'mb-1 flex items-center gap-3 rounded-full px-[16px] py-3 text-label-lg transition-colors duration-[140ms] ease-out',

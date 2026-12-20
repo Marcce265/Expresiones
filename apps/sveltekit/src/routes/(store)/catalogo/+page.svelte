@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
 	import StoreFooter from '#lib/components/StoreFooter.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
@@ -28,12 +29,16 @@
 
 	/** Retardo antes de informar una búsqueda sin resultados (`zeroResultTelemetryDebounce`). */
 	const zeroResultDelayMs = 3000;
+	/** Pausa al escribir antes de contar una búsqueda como «final» (también se cuenta al enviar). */
+	const searchSettleMs = 1200;
 
 	// `url.searchParams` no existe al prerenderizar: los parámetros se leen ya en el navegador.
 	let params = $state(new URLSearchParams());
+	let paramsReady = $state(false);
 	$effect(() => {
 		void page.url.href;
 		params = new URLSearchParams(window.location.search);
+		paramsReady = true;
 	});
 
 	const catalog = $derived(catalogStore.catalog);
@@ -57,6 +62,13 @@
 	let applied = $state('');
 	let filterTimer: ReturnType<typeof setTimeout> | undefined;
 	let reportTimer: ReturnType<typeof setTimeout> | undefined;
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+	// Categoría vista (una vez por sesión): solo al listar la categoría, ya con la dirección leída y
+	// el catálogo cargado, para no contar la categoría por defecto antes de saber cuál se pidió.
+	$effect(() => {
+		if (paramsReady && catalog !== null && family === null && params.get('familia') === null) metrics.recordCategoryView(category);
+	});
 
 	// Cambiar de sección o de familia limpia la búsqueda.
 	$effect(() => {
@@ -64,12 +76,14 @@
 		void family?.id;
 		clearTimeout(filterTimer);
 		clearTimeout(reportTimer);
+		clearTimeout(searchTimer);
 		input = '';
 		applied = '';
 	});
 	onDestroy(() => {
 		clearTimeout(filterTimer);
 		clearTimeout(reportTimer);
+		clearTimeout(searchTimer);
 	});
 
 	const tiles = $derived<CatalogTile[]>(catalogTiles(available, family, applied));
@@ -84,22 +98,27 @@
 	function onInput(value: string): void {
 		clearTimeout(filterTimer);
 		clearTimeout(reportTimer);
+		clearTimeout(searchTimer);
 		if (value.trim() === '') {
 			applied = '';
 			return;
 		}
 		filterTimer = setTimeout(() => (applied = value), catalogSearchDefaults.inputFilterDebounceMs);
 		reportTimer = setTimeout(() => reportIfEmpty(value), zeroResultDelayMs);
+		searchTimer = setTimeout(() => metrics.recordSearch(value), searchSettleMs);
 	}
 	function onSubmit(value: string): void {
 		clearTimeout(filterTimer);
 		clearTimeout(reportTimer);
+		clearTimeout(searchTimer);
 		applied = value;
 		reportIfEmpty(value);
+		metrics.recordSearch(value);
 	}
 	function onClear(): void {
 		clearTimeout(filterTimer);
 		clearTimeout(reportTimer);
+		clearTimeout(searchTimer);
 		input = '';
 		applied = '';
 	}
@@ -117,7 +136,7 @@
 		const added = cartStore.add(tile.product, { variantId: target.variantId });
 		notices.show(
 			added ? `${tile.product.name} agregado al carrito.` : 'Revisa la disponibilidad o el límite del carrito.',
-			added ? { actionLabel: 'Ver carrito', onAction: () => void goto('/carrito') } : {}
+			added ? { actionLabel: 'Ver carrito', onAction: () => openCart() } : {}
 		);
 	}
 
