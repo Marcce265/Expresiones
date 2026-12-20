@@ -4,7 +4,7 @@
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { emptySettings, normalizedWhatsappNumber } from '#lib/catalog/settings.ts';
 	import { supabasePublishableKey, supabaseUrl } from '#lib/config/public.ts';
-	import { business, businessField } from '#lib/legal/business.ts';
+	import { providerRows } from '#lib/legal/business.ts';
 	import {
 		CLAIM_RESPONSE_DAYS,
 		claimDocTypes,
@@ -98,13 +98,7 @@
 	const lineClass = 'h-[54px]';
 	const areaClass = 'h-auto py-3';
 	const pillBase = 'min-h-11 text-label-lg transition-colors';
-	// Sin RUC (persona natural aún sin inscribir) la fila del RUC no se muestra.
-	const provider: [string, string][] = [
-		['Nombre comercial', business.tradeName],
-		[business.ruc.trim() === '' ? 'Titular' : 'Razón social', business.legalName],
-		...(business.ruc.trim() === '' ? [] : [['RUC', business.ruc] as [string, string]]),
-		['Domicilio', business.address]
-	];
+	const provider = providerRows();
 </script>
 
 {#snippet problem(field: ClaimField)}
@@ -140,7 +134,7 @@
 
 		<h3 class="mt-5 text-title-md">Proveedor</h3>
 		<dl class="divide-y divide-border">
-			{#each provider as [label, value] (label)}{@render row(label, businessField(value))}{/each}
+			{#each provider as [label, value] (label)}{@render row(label, value)}{/each}
 		</dl>
 
 		<h3 class="mt-5 text-title-md">1. Consumidor</h3>
@@ -193,7 +187,7 @@
 		<h2 class="text-title-lg">Hoja de Reclamación</h2>
 
 		<dl class="mt-3 divide-y divide-border rounded-2xl bg-pink-soft/60 px-4" data-testid="claim-header">
-			{#each provider as [label, value] (label)}{@render row(label, businessField(value))}{/each}
+			{#each provider as [label, value] (label)}{@render row(label, value)}{/each}
 			{@render row('Fecha', today)}
 		</dl>
 

@@ -1,4 +1,4 @@
-import { business, businessField, type BusinessIdentity } from './business.ts';
+import { business, providerRows, type BusinessIdentity } from './business.ts';
 
 /**
  * Libro de Reclamaciones Virtual (D.S. N° 011-2011-PCM, Anexo I, y Ley N° 31435).
@@ -217,9 +217,7 @@ export function claimMessage(
 		'📖 *HOJA DE RECLAMACIÓN VIRTUAL*',
 		`N° de hoja: ${receipt.code}`,
 		`Fecha y hora: ${limaDateTime(receipt.createdAt)} (hora de Lima)`,
-		`Proveedor: ${businessField(provider.tradeName)} · ${businessField(provider.legalName)}`,
-		...(provider.ruc.trim() === '' ? [] : [`RUC: ${provider.ruc.trim()}`]),
-		`Domicilio: ${businessField(provider.address)}`,
+		...providerRows(provider).map(([label, value]) => `${label}: ${value}`),
 		'',
 		'*1. Consumidor*',
 		`Nombre: ${payload.consumer_name}`,

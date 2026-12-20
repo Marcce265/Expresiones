@@ -1,5 +1,5 @@
 /** Textos legales de la tienda (Perú). Los datos del titular vienen de business.ts. */
-import { business, businessField } from './business.ts';
+import { contactPhrase, providerPhrase } from './business.ts';
 export type LegalSection = 'privacy' | 'terms' | 'refunds' | 'cookies' | 'claims';
 
 export const LEGAL_POLICY_VERSION = '2026-12-PE';
@@ -37,9 +37,8 @@ export interface LegalBlock {
 /** Fecha de la versión vigente de los documentos legales (se muestra en cada página). */
 export const LEGAL_UPDATED_AT = '20 de diciembre de 2026';
 
-const b = business;
-const titular = `${businessField(b.legalName)}${b.ruc.trim() === '' ? '' : ` (RUC ${b.ruc.trim()})`}, con nombre comercial «${b.tradeName}» y domicilio en ${businessField(b.address)}, ${b.city}`;
-const contacto = `el correo ${businessField(b.email)} o el WhatsApp ${b.whatsapp}`;
+const titular = providerPhrase();
+const contacto = contactPhrase();
 
 /**
  * Política de privacidad completa (Ley N° 29733 y su Reglamento, D.S. N° 016-2024-JUS).

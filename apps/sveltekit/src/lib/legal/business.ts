@@ -2,9 +2,10 @@
  * Datos legales del proveedor que exigen el Código de Protección al Consumidor (Ley N° 29571),
  * el Libro de Reclamaciones (D.S. N° 011-2011-PCM) y la Ley de Datos Personales (Ley N° 29733).
  *
- * IMPORTANTE: los campos vacíos se muestran como «Pendiente» en la web. No inventar datos:
- * los completa el propietario (nombre del titular, domicilio y correo de atención).
- * El RUC es opcional mientras el negocio no esté inscrito en SUNAT: si está vacío no se muestra.
+ * Decisión del propietario (2026-12-20): negocio informal, sin publicar datos personales. Los
+ * campos vacíos NO se muestran (ni como «Pendiente»); se usa solo lo que ya es público: nombre
+ * comercial, WhatsApp y punto de recojo. No inventar datos. Cuando haya RUC, nombre del titular o
+ * correo, basta con llenarlos aquí y aparecen solos en las políticas y el libro de reclamaciones.
  */
 export interface BusinessIdentity {
 	/** Nombre comercial que ve el cliente. */
@@ -27,20 +28,35 @@ export const business: BusinessIdentity = {
 	tradeName: 'Expresiones Eternas',
 	legalName: '',
 	ruc: '',
-	address: '',
+	// Punto de recojo que la tienda ya publica en Coordinar.
+	address: 'Pje. Porvenir 149, Huancayo',
 	email: '',
 	whatsapp: '+51 956 744 914',
 	city: 'Huancayo, Junín, Perú',
 };
 
-/** Texto de un dato legal, o «Pendiente» si el propietario aún no lo completó. */
-export function businessField(value: string): string {
-	return value.trim() === '' ? 'Pendiente' : value.trim();
+/** Filas del proveedor que se muestran (solo las que tienen dato). */
+export function providerRows(identity: BusinessIdentity = business): [string, string][] {
+	const rows: [string, string][] = [['Nombre comercial', identity.tradeName]];
+	if (identity.legalName.trim() !== '') rows.push([identity.ruc.trim() === '' ? 'Titular' : 'Razón social', identity.legalName]);
+	if (identity.ruc.trim() !== '') rows.push(['RUC', identity.ruc]);
+	if (identity.address.trim() !== '') rows.push(['Punto de atención', identity.address]);
+	if (identity.whatsapp.trim() !== '') rows.push(['WhatsApp', identity.whatsapp]);
+	if (identity.email.trim() !== '') rows.push(['Correo', identity.email]);
+	return rows.map(([label, value]) => [label, value.trim()]);
 }
 
-/** true cuando están todos los datos que exige la ley para publicar. */
-export function businessComplete(identity: BusinessIdentity = business): boolean {
+/** «el correo … o el WhatsApp …», o solo el WhatsApp si no hay correo. */
+export function contactPhrase(identity: BusinessIdentity = business): string {
+	const email = identity.email.trim();
+	return email === '' ? `nuestro WhatsApp ${identity.whatsapp}` : `el correo ${email} o el WhatsApp ${identity.whatsapp}`;
+}
+
+/** Quién responde por la web, solo con los datos disponibles. */
+export function providerPhrase(identity: BusinessIdentity = business): string {
+	const name = identity.legalName.trim();
 	const ruc = identity.ruc.trim();
-	return [identity.legalName, identity.address, identity.email].every((value) => value.trim() !== '')
-		&& (ruc === '' || /^\d{11}$/.test(ruc));
+	const who = name === '' ? `el negocio «${identity.tradeName}»` : `${name}${ruc === '' ? '' : ` (RUC ${ruc})`}, con nombre comercial «${identity.tradeName}»`;
+	const where = identity.address.trim() === '' ? `, en ${identity.city}` : `, con punto de atención en ${identity.address.trim()} (${identity.city})`;
+	return who + where;
 }
