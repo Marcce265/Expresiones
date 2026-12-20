@@ -152,7 +152,7 @@ export const mailSubject = (code: string) => `Respuesta a su Hoja de Reclamació
 
 export function mailtoUrl(complaint: Pick<Complaint, 'email' | 'code' | 'consumerName'>, response: string): string {
 	const body = `Estimado(a) ${complaint.consumerName}:\n\n${response.trim()}\n\nAtentamente,\n${businessName}`;
-	return `mailto:${complaint.email}?subject=${encodeURIComponent(mailSubject(complaint.code))}&body=${encodeURIComponent(body)}`;
+	return `mailto:${encodeURIComponent(complaint.email).replace('%40', '@')}?subject=${encodeURIComponent(mailSubject(complaint.code))}&body=${encodeURIComponent(body)}`;
 }
 
 // ── Base de datos ───────────────────────────────────────────────────────────

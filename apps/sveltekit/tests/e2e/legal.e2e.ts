@@ -84,7 +84,7 @@ test.describe('libro de reclamaciones', () => {
 			route.fulfill({
 				status: 429,
 				contentType: 'application/json',
-				body: JSON.stringify({ message: 'Demasiadas hojas desde este dispositivo. Intenta más tarde.' }),
+				body: JSON.stringify({ code: '54000', message: 'Demasiadas hojas desde este dispositivo. Intenta más tarde.' }),
 			})
 		);
 		await page.goto('/libro-de-reclamaciones');

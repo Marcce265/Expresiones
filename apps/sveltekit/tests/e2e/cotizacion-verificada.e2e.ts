@@ -69,7 +69,7 @@ test.describe('cotización verificada', () => {
 	test('si la base rechaza, muestra su mensaje y no abre WhatsApp', async ({ page, context }) => {
 		await reachReview(page);
 		await page.route('**/rest/v1/rpc/submit_quote', (route) =>
-			route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'Limpiapipas premium está agotado. Quítalo del carrito para continuar.' }) })
+			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ code: null, error: 'Limpiapipas premium está agotado. Quítalo del carrito para continuar.' }]) })
 		);
 		const waRequests: string[] = [];
 		context.on('request', (request) => {

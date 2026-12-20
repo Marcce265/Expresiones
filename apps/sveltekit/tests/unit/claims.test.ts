@@ -113,7 +113,10 @@ describe('libro de reclamaciones · envío', () => {
 			ok: true,
 			receipt: { code: 'LR-2026-000001', createdAt: '2026-12-20T15:00:00Z' },
 		});
-		expect(parseClaimResponse(400, { message: 'Hoja inválida.' })).toEqual({ ok: false, message: 'Hoja inválida.' });
+		expect(parseClaimResponse(400, { code: '22023', message: 'Hoja inválida.' })).toEqual({ ok: false, message: 'Hoja inválida.' });
+		expect(parseClaimResponse(200, [{ code: null, created_at: null, error: 'Demasiadas hojas.' }])).toEqual({ ok: false, message: 'Demasiadas hojas.' });
+		expect(parseClaimResponse(403, { code: '42501', message: 'permission denied for function submit_complaint' }).ok).toBe(false);
+		expect(parseClaimResponse(403, { code: '42501', message: 'permission denied for function submit_complaint' })).not.toEqual({ ok: false, message: 'permission denied for function submit_complaint' });
 		expect(parseClaimResponse(500, null).ok).toBe(false);
 		expect(parseClaimResponse(200, []).ok).toBe(false);
 	});
@@ -140,7 +143,7 @@ describe('libro de reclamaciones · envío', () => {
 	});
 
 	it('muestra el mensaje del servidor y tolera fallos de red', async () => {
-		const server = async (): Promise<Response> => new Response(JSON.stringify({ message: 'Demasiadas hojas.' }), { status: 429 });
+		const server = async (): Promise<Response> => new Response(JSON.stringify({ code: '54000', message: 'Demasiadas hojas.' }), { status: 429 });
 		const target = { url: 'https://x.supabase.co', publishableKey: 'k' };
 		expect(await submitClaim(claimPayload(valid()), target, server)).toEqual({ ok: false, message: 'Demasiadas hojas.' });
 		const down = async (): Promise<Response> => {

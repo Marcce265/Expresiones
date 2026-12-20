@@ -117,11 +117,16 @@ function cents(value: unknown): number | null {
 }
 
 /** Interpreta la respuesta de `rpc/submit_quote` (una fila) o el error JSON `{ message }`. */
+/** Códigos de error que lanzan las funciones públicas con un texto pensado para el cliente. */
+const SAFE_ERROR_CODES = new Set(['22023', '54000', 'P0002', '40001']);
+
 export function parseQuoteResponse(status: number, body: unknown): QuoteSubmitResult {
 	if (status >= 200 && status < 300) {
 		const row: unknown = Array.isArray(body) ? body[0] : body;
 		if (row !== null && typeof row === 'object') {
 			const data = row as Record<string, unknown>;
+			// El servidor devuelve los rechazos como dato (columna «error») para que cuenten en el límite.
+			if (typeof data['error'] === 'string' && data['error'].trim() !== '') return { ok: false, message: data['error'].trim() };
 			const subtotal = cents(data['subtotal_cents']);
 			const shipping = cents(data['shipping_cents']);
 			const total = cents(data['total_cents']);
@@ -131,9 +136,12 @@ export function parseQuoteResponse(status: number, body: unknown): QuoteSubmitRe
 		}
 		return { ok: false, message: QUOTE_NOT_SAVED };
 	}
+	// Solo los mensajes propios de la función (códigos conocidos); nunca errores internos de la base.
 	if (body !== null && typeof body === 'object') {
-		const message = (body as { message?: unknown }).message;
-		if (typeof message === 'string' && message.trim() !== '') return { ok: false, message: message.trim() };
+		const { message, code } = body as { message?: unknown; code?: unknown };
+		if (typeof code === 'string' && SAFE_ERROR_CODES.has(code) && typeof message === 'string' && message.trim() !== '') {
+			return { ok: false, message: message.trim() };
+		}
 	}
 	return { ok: false, message: QUOTE_NOT_SAVED };
 }

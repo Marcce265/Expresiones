@@ -81,7 +81,7 @@ export function emptyClaimForm(): ClaimForm {
 const forbidden = /[<>{}]/u;
 const docPattern = /^[A-Za-z0-9]{6,15}$/u;
 const phonePattern = /^[0-9+() -]{6,24}$/u;
-const emailPattern = /^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$/iu;
+const emailPattern = /^[^@\s<>?&=#]+@[^@\s<>?&=#]+\.[a-z]{2,}$/iu;
 const amountPattern = /^\d{1,6}([.,]\d{1,2})?$/u;
 
 /** Texto de una línea: sin saltos ni espacios repetidos. */
@@ -252,21 +252,29 @@ export type ClaimResult = { ok: true; receipt: ClaimReceipt } | { ok: false; mes
 const NOT_CONFIGURED = 'El Libro de Reclamaciones no está disponible en este momento. Escríbenos por WhatsApp y registraremos tu hoja.';
 const GENERIC_FAILURE = 'No pudimos registrar tu hoja. Revisa tu conexión e inténtalo de nuevo.';
 
+/** Códigos de error que lanzan las funciones públicas con un texto pensado para el cliente. */
+const SAFE_ERROR_CODES = new Set(['22023', '54000', 'P0002', '40001']);
+
 /** Interpreta la respuesta de `rpc/submit_complaint`. */
 export function parseClaimResponse(status: number, body: unknown): ClaimResult {
 	if (status >= 200 && status < 300) {
 		const row: unknown = Array.isArray(body) ? body[0] : body;
 		if (row !== null && typeof row === 'object') {
-			const { code, created_at: createdAt } = row as { code?: unknown; created_at?: unknown };
+			const { code, created_at: createdAt, error } = row as { code?: unknown; created_at?: unknown; error?: unknown };
+			// El servidor devuelve los rechazos como dato (columna «error») para que cuenten en el límite.
+			if (typeof error === 'string' && error.trim() !== '') return { ok: false, message: error.trim() };
 			if (typeof code === 'string' && code !== '' && typeof createdAt === 'string' && createdAt !== '') {
 				return { ok: true, receipt: { code, createdAt } };
 			}
 		}
 		return { ok: false, message: GENERIC_FAILURE };
 	}
+	// Solo los mensajes propios de la función (códigos conocidos); nunca errores internos de la base.
 	if (body !== null && typeof body === 'object') {
-		const message = (body as { message?: unknown }).message;
-		if (typeof message === 'string' && message.trim() !== '') return { ok: false, message: message.trim() };
+		const { message, code } = body as { message?: unknown; code?: unknown };
+		if (typeof code === 'string' && SAFE_ERROR_CODES.has(code) && typeof message === 'string' && message.trim() !== '') {
+			return { ok: false, message: message.trim() };
+		}
 	}
 	return { ok: false, message: GENERIC_FAILURE };
 }

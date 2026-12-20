@@ -181,7 +181,7 @@
 	</div>
 {/snippet}
 
-<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-12" data-testid="review">
+<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-12" data-testid="review" data-clarity-mask="true">
 	<Breadcrumb
 		items={[{ label: 'Carrito', href: '/carrito' }, { label: 'Datos', href: '/coordinar' }, { label: 'Revisión' }]}
 		onBack={() => goBack('/coordinar')}

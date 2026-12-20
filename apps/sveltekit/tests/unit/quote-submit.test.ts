@@ -97,8 +97,11 @@ describe('submitQuote', () => {
 	});
 
 	it('muestra el mensaje del servidor en un error 400', async () => {
-		const result = await submitQuote(payload, { url: 'https://x.co', key: 'k', fetcher: reply(400, { message: 'Limpiapipas está agotado.' }) });
+		const result = await submitQuote(payload, { url: 'https://x.co', key: 'k', fetcher: reply(200, [{ code: null, error: 'Limpiapipas está agotado.' }]) });
 		expect(result).toEqual({ ok: false, message: 'Limpiapipas está agotado.' });
+		// Errores internos de la base nunca se muestran; los propios (código conocido) sí.
+		expect(await submitQuote(payload, { url: 'https://x.co', key: 'k', fetcher: reply(404, { code: 'PGRST202', message: 'Could not find the function public.submit_quote' }) })).toEqual({ ok: false, message: QUOTE_NOT_SAVED });
+		expect(await submitQuote(payload, { url: 'https://x.co', key: 'k', fetcher: reply(400, { code: '22023', message: 'Revisa tu DNI.' }) })).toEqual({ ok: false, message: 'Revisa tu DNI.' });
 	});
 
 	it('error genérico sin mensaje, sin red o respuesta rara', async () => {
