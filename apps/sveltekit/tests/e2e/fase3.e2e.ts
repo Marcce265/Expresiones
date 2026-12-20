@@ -92,9 +92,13 @@ for (const vp of viewports) {
 			await page.getByTestId('submit-coordination').click();
 			await expect(page.getByRole('alert').first()).toBeVisible();
 
-			await page.getByLabel('Departamento').selectOption('CUSCO');
-			await page.getByLabel('Provincia').selectOption({ index: 1 });
-			await page.getByLabel('Distrito').selectOption({ index: 1 });
+			// Desplegables propios (combobox + lista), no la lista nativa del sistema.
+			await page.getByRole('combobox', { name: 'Departamento' }).click();
+			await page.getByRole('option', { name: 'CUSCO', exact: true }).click();
+			await page.getByRole('combobox', { name: 'Provincia' }).click();
+			await page.getByRole('option').first().click();
+			await page.getByRole('combobox', { name: 'Distrito' }).click();
+			await page.getByRole('option').first().click();
 			await page.getByTestId('agency-results').getByRole('radio').first().check({ force: true });
 			await pickLastDate(page);
 			await page.getByRole('radio', { name: /Gratis|Salida|Shalom/ }).first().click().catch(() => undefined);

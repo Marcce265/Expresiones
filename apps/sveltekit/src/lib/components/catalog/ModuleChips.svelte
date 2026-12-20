@@ -14,17 +14,17 @@
 	];
 </script>
 
-<div class="flex gap-2 overflow-x-auto pb-[2px] [scrollbar-width:none]" role="group" aria-label="Secciones del catálogo">
+<div class="-mx-5 -my-[10px] flex gap-2 overflow-x-auto px-5 py-[10px] [scrollbar-width:none]" role="group" aria-label="Secciones del catálogo">
 	{#each chips as chip (chip.key)}
 		{@const isSelected = selected === chip.key}
 		<button
 			type="button"
 			aria-pressed={isSelected}
 			class={[
-				'flex shrink-0 items-center rounded-[20px] border px-[14px] py-[8.5px]',
+				'flex shrink-0 items-center rounded-full px-[16px] py-[8.5px] transition-shadow',
 				isSelected
-					? 'border-rose bg-rose text-white shadow-[0_1px_3px_rgba(0,0,0,0.2)]'
-					: 'border-border bg-surface text-ink'
+					? 'bg-rose text-crema shadow-[var(--flotante)]'
+					: 'surface-relief text-ink'
 			]}
 			onclick={() => onSelect(chip.key)}
 		>

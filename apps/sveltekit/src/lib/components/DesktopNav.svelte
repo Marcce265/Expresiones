@@ -43,15 +43,15 @@
 </script>
 
 <aside
-	class="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col border-r border-border bg-surface px-4 pt-[22px] pb-[18px] lg:flex"
+	class="surface-relief sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col px-4 pt-[22px] pb-[18px] lg:flex"
 >
-	<a href="/" class="mx-auto block" aria-label="Expresiones, ir al inicio">
+	<a href="/" class="mx-auto block" aria-label="Expresiones Eternas, ir al inicio">
 		<img
-			src="/images/brand_lockup_black.webp"
-			width="140"
-			height="140"
-			alt="Expresiones"
-			class="h-[140px] w-[140px] object-contain"
+			src="/images/brand/logo-vertical.webp"
+			width="866"
+			height="631"
+			alt="Expresiones Eternas"
+			class="h-auto w-[176px] object-contain"
 			fetchpriority="high"
 		/>
 	</a>
@@ -73,15 +73,15 @@
 						data-guide={guideKeys[item.key]}
 					aria-current={selected ? 'page' : undefined}
 					class={[
-						'mb-1 flex items-center gap-3 rounded-[14px] px-[14px] py-3 text-label-lg transition-colors duration-[140ms] ease-out',
-						selected ? 'bg-rose text-white' : 'text-ink hover:bg-pink-soft/60'
+						'mb-1 flex items-center gap-3 rounded-full px-[16px] py-3 text-label-lg transition-colors duration-[140ms] ease-out',
+						selected ? 'bg-rose text-crema shadow-[0_2px_5px_#96244420]' : 'text-ink hover:bg-pink-soft/60'
 					]}
 				>
 					<span class="relative flex h-5 w-5 items-center justify-center">
 						<Icon name={selected ? item.filled : item.outline} size={20} />
 						{#if item.key === 'cart' && cartCount > 0}
 							<span
-								class="absolute -top-2 -right-2 min-w-4 rounded-full bg-pink-strong px-1 text-center text-[10px] leading-4 text-white"
+								class="absolute -top-2 -right-2 min-w-4 rounded-full bg-rose px-1 text-center text-[10px] leading-4 text-crema"
 								data-testid="cart-badge" >{cartCount}</span
 							>
 						{/if}
@@ -91,7 +91,7 @@
 			{/each}
 		{/each}
 	</nav>
-	<div class="mt-2 w-full rounded-2xl bg-pink-soft p-[14px]">
+	<div class="mt-2 w-full rounded-2xl bg-pink-soft p-[14px] shadow-[var(--bajo)]">
 		<Icon name="lock_open_rounded" size={20} />
 		<p class="mt-2 text-label-lg">Cotiza libremente</p>
 		<p class="mt-[3px] text-body-sm text-muted">

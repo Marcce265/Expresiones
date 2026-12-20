@@ -38,12 +38,12 @@
 		<div class="footer-grid">
 			<section class="footer-brand" aria-label="Expresiones">
 				<img
-					src="/images/brand/expresiones_wordmark.webp"
-					alt="Expresiones"
-					height="44"
-					width="165"
+					src="/images/brand/logo-horizontal.webp"
+					alt="Expresiones Eternas"
+					height="201"
+					width="1034"
 					loading="lazy"
-					class="h-11 w-auto object-contain object-left"
+					class="h-9 w-auto object-contain object-left"
 				/>
 				<p class="mt-3 text-[13px] leading-[1.5] text-ink/78">
 					Taller artesanal de rosas eternas, ramos de listón y materiales de alta calidad para
@@ -57,7 +57,7 @@
 							rel="noopener noreferrer"
 							title={social.label}
 							aria-label={social.label}
-							class="flex h-9 w-9 items-center justify-center rounded-full border border-footer-divider bg-white transition-colors hover:bg-pink-soft"
+							class="flex h-9 w-9 items-center justify-center rounded-full border border-footer-divider bg-surface transition-colors hover:bg-pink-soft"
 						>
 							<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
 								{#if social.id === 'facebook'}
@@ -130,7 +130,7 @@
 				<ul class="mt-[10px] flex flex-wrap items-center gap-[6px] md:gap-2">
 					{#each payments as payment (payment.name)}
 						<li
-							class="h-[22px] w-[22px] overflow-hidden rounded-[7px] border border-footer-divider bg-white shadow-[0_1px_4px_rgba(0,0,0,0.04)] md:h-7 md:w-7"
+							class="h-[22px] w-[22px] overflow-hidden rounded-[7px] border border-footer-divider bg-surface shadow-[0_1px_4px_#80523714] md:h-7 md:w-7"
 							title={payment.name}
 						>
 							<img src={payment.src} alt={payment.name} width="28" height="28" loading="lazy" class="h-full w-full rounded-md object-cover" />
@@ -145,6 +145,8 @@
 <style>
 	.footer {
 		container-type: inline-size;
+		/* Espacio de la barra flotante dentro del propio pie: el fondo rosado llega hasta abajo. */
+		padding-bottom: calc(var(--dock-space, 0px) + env(safe-area-inset-bottom));
 	}
 	.footer-grid {
 		display: grid;

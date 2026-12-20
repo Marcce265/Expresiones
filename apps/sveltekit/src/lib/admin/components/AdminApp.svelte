@@ -37,6 +37,7 @@
 	import DeliverySection from './DeliverySection.svelte';
 	import ErrorCard from './ErrorCard.svelte';
 	import LoadingScreen from './LoadingScreen.svelte';
+	import { INTRO_MIN_MS, LOADING_SEEN_KEY } from '../loading.ts';
 	import LoginScreen from './LoginScreen.svelte';
 	import ProductEditor from './ProductEditor.svelte';
 	import SectionIntro from './SectionIntro.svelte';
@@ -135,8 +136,29 @@
 		const timer = setTimeout(() => (loaderTimedOut = true), 6000);
 		return () => clearTimeout(timer);
 	});
+	/**
+	 * Precarga: la primera vez de la sesión el sello se ve al menos una vuelta completa del anillo (2,6 s)
+	 * antes de salir, aunque todo cargue antes. En pruebas automáticas (navigator.webdriver) no se espera, salvo con ?carga=1.
+	 */
+	let introDone = $state(false);
+	$effect(() => {
+		const force = new URLSearchParams(location.search).has('carga');
+		const automated = navigator.webdriver && !force;
+		// Solo la primera vez de la sesión se espera la vuelta completa; al recargar, solo lo que tarde en cargar.
+		let seen = false;
+		try {
+			seen = window.sessionStorage.getItem(LOADING_SEEN_KEY) !== null;
+		} catch {
+			seen = false;
+		}
+		const timer = setTimeout(() => (introDone = true), automated || (seen && !force) ? 0 : INTRO_MIN_MS);
+		return () => clearTimeout(timer);
+	});
 	const showLoader = $derived(
-		phase === 'loading' || phase === 'checking' || (allowed && raw === null && loadError === null && !loaderTimedOut)
+		!introDone ||
+			phase === 'loading' ||
+			phase === 'checking' ||
+			(allowed && raw === null && loadError === null && !loaderTimedOut)
 	);
 	const pageTitle = $derived(
 		allowed ? `${sectionTitles[view]} · Expresiones Eternas` : 'Expresiones · Administración'

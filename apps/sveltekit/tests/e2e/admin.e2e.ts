@@ -249,10 +249,11 @@ test.describe('acceso y seguridad', () => {
 		await expect(page.getByTestId('admin-nav')).toBeVisible();
 	});
 
-	test('reordenar con el dedo: mantener presionado y arrastrar la tarjeta', async ({ page }) => {
+	test('reordenar arrastrando la tarjeta en modo reordenar (pulsación larga o ratón)', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await toCatalog(page);
+		await page.getByTestId('module-header').getByRole('button', { name: 'Reordenar' }).click();
 		const source = page.locator('.grid [data-slug="limpiapipas-premium-8mm"] .photo');
 		const target = page.locator('.grid [data-slug="cinta-satinada-100m"] .photo');
 		const a = (await source.boundingBox())!;
@@ -354,15 +355,12 @@ test.describe('editor: cambios, imágenes y orden', () => {
 		expect(state.uploads).toEqual([]);
 	});
 
-	test('reordenar con flechas guarda el orden completo', async ({ page }) => {
+	test('reordenar con flechas guarda el orden completo al instante', async ({ page }) => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await toCatalog(page);
 		await page.getByTestId('module-header').getByRole('button', { name: 'Reordenar' }).click();
-		const dialog = page.getByTestId('admin-reorder-dialog');
-		await expect(dialog).toBeVisible();
-		await dialog.getByRole('button', { name: 'Bajar LIMPIAPIPAS PREMIUM' }).click();
-		await dialog.getByRole('button', { name: 'Guardar orden' }).click();
+		await page.getByRole('button', { name: 'Bajar LIMPIAPIPAS PREMIUM' }).click();
 		await expect.poll(() => state.reorders.length).toBe(1);
 		const slugs = state.reorders[0];
 		expect(slugs).toHaveLength(49);

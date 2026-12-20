@@ -16,7 +16,7 @@
 		style:gap={`${spacing}px`}
 	>
 		{#each Array(8) as _, index (index)}
-			<li class="animate-pulse rounded-card border border-card-edge bg-surface"></li>
+			<li class="animate-pulse rounded-[18px] surface-sunken"></li>
 		{/each}
 	</ul>
 </div>

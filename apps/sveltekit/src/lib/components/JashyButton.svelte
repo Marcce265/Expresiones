@@ -23,12 +23,12 @@
 </script>
 
 <div
-	class={['fixed right-4 bottom-4 z-40 flex flex-col items-end', raised ? 'md:bottom-[84px] lg:bottom-4' : '']}
+	class={['fixed right-4 bottom-4 z-40 flex flex-col items-end', raised ? 'bottom-[88px] lg:bottom-4' : '']}
 	data-testid="jashy"
 >
 	{#if expanded}
 		<div
-			class="mb-[14px] w-[180px] rounded-[20px] border border-border bg-surface pt-[14px] pr-[10px] pb-4 pl-[14px] shadow-[0_8px_20px_rgba(0,0,0,0.157)] md:w-[210px]"
+			class="mb-[14px] w-[180px] rounded-[20px] border border-border bg-surface pt-[14px] pr-[10px] pb-4 pl-[14px] shadow-[0_8px_20px_#622b2d26] md:w-[210px]"
 			role="status"
 		>
 			<div class="flex items-center">

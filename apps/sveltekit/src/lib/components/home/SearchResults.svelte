@@ -12,10 +12,6 @@
 
 	let width = $state(0);
 	const compact = $derived(width < 600);
-	const spacing = $derived(compact ? 12 : 16);
-	const maxExtent = $derived(compact ? 210 : 250);
-	// `SliverGridDelegateWithMaxCrossAxisExtent`: ceil(ancho / (extensión máxima + separación)).
-	const columns = $derived(width === 0 ? 2 : Math.max(1, Math.ceil(width / (maxExtent + spacing))));
 
 	function hrefFor(tile: CatalogTile): string {
 		const activeVariants = tile.product.variants.filter((variant) => variant.isActive);
@@ -27,7 +23,7 @@
 	}
 </script>
 
-<div bind:clientWidth={width}>
+<div class="results-box" bind:clientWidth={width}>
 	{#if results.length === 0}
 		<div class="flex flex-col items-center rounded-card border border-border bg-surface px-6 py-10 text-center" data-testid="search-empty">
 			<Icon name="search_off_rounded" size={40} class="text-muted" />
@@ -36,14 +32,11 @@
 		</div>
 	{:else}
 		<ul
-			class="grid"
-			style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}
-			style:grid-auto-rows={compact ? '286px' : '292px'}
-			style:gap={`${spacing}px`}
+			class="cards"
 			data-testid="search-results"
 		>
 			{#each results as tile (`${tile.product.id}::${tile.variant?.id ?? ''}`)}
-				<li class="min-w-0">
+				<li class="cell">
 					<ProductCard product={tile.product} variant={tile.variant} href={hrefFor(tile)} {compact} />
 				</li>
 			{/each}
@@ -62,3 +55,32 @@
 		{/if}
 	{/if}
 </div>
+
+<style>
+	.results-box {
+		container-type: inline-size;
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 18px;
+	}
+	@container (min-width: 900px) {
+		.cards {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			column-gap: 27px;
+		}
+	}
+	@container (min-width: 1100px) {
+		.cards {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			column-gap: 28px;
+		}
+	}
+	.cell {
+		min-width: 0;
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+	}
+</style>

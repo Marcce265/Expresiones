@@ -47,7 +47,7 @@
 		</div>
 		<a
 			href="/catalogo?categoria=materials"
-			class="btn-all inline-flex h-11 items-center justify-center gap-2 rounded-full bg-rose px-5 py-[11px] text-[13px] font-semibold tracking-[0.15px] text-white transition-colors hover:bg-rose-deep"
+			class="btn-all inline-flex h-11 items-center justify-center gap-2 rounded-full bg-rose px-5 py-[11px] text-[13px] font-semibold tracking-[0.15px] text-crema transition-colors hover:bg-rose-deep"
 		>
 			<Icon name="grid_view_rounded" size={17} />
 			Ver todo el catálogo
@@ -58,7 +58,7 @@
 		{#if loading}
 			<ul class="grid-cards" aria-hidden="true">
 				{#each Array(6) as _, index (index)}
-					<li class="card-skeleton animate-pulse rounded-card border border-card-edge bg-surface"></li>
+					<li class="card-skeleton animate-pulse rounded-[18px] surface-sunken"></li>
 				{/each}
 			</ul>
 		{:else if tiles.length === 0}
@@ -117,21 +117,25 @@
 	}
 	.grid-cards {
 		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		grid-auto-rows: 288px;
-		gap: 12px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 18px;
 	}
 	.card-skeleton {
 		height: 288px;
+		margin-bottom: 12px;
 	}
+	/* Nombre, foto y precio alineados con las tarjetas vecinas (como en el panel). */
 	.card-cell {
 		min-width: 0;
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
 	}
 	/* Cuatro y cinco columnas muestran solo una fila (4 o 5 tarjetas). */
-	@container (min-width: 620px) {
+	@container (min-width: 860px) {
 		.grid-cards {
-			grid-template-columns: repeat(3, 1fr);
-			grid-auto-rows: 304px;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			column-gap: 27px;
 		}
 		.card-skeleton {
 			height: 304px;
@@ -139,8 +143,8 @@
 	}
 	@container (min-width: 900px) {
 		.grid-cards {
-			grid-template-columns: repeat(4, 1fr);
-			gap: 16px;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 0 28px;
 		}
 		.card-cell:nth-child(n + 5),
 		.card-skeleton:nth-child(n + 5) {
@@ -149,9 +153,11 @@
 	}
 	@container (min-width: 1060px) {
 		.grid-cards {
-			grid-template-columns: repeat(5, 1fr);
+			grid-template-columns: repeat(5, minmax(0, 1fr));
 		}
-		.card-cell:nth-child(5),
+		.card-cell:nth-child(5) {
+			display: grid;
+		}
 		.card-skeleton:nth-child(5) {
 			display: block;
 		}

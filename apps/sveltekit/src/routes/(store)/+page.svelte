@@ -12,7 +12,6 @@
 	import { settingsText, StorefrontText } from '#lib/catalog/settings.ts';
 	import { catalogSearchDefaults, searchProducts } from '#lib/domain/search.ts';
 	import type { CatalogTile } from '#lib/catalog/types.ts';
-	import Icon from '#lib/components/Icon.svelte';
 
 	const catalog = $derived(catalogStore.catalog);
 	const loading = $derived(catalogStore.status === 'idle' || (catalogStore.status === 'loading' && catalog === null));
@@ -80,21 +79,6 @@
 </svelte:head>
 
 <div class="mx-auto max-w-storefront px-5 pt-3 pb-9">
-	<!-- Cabecera de 768 a 1023 px: logo y accesos rápidos (`_AppHomeTopBar`). -->
-	<div class="mb-[18px] hidden h-11 items-center gap-2 md:flex lg:hidden">
-		<a href="/" class="flex flex-1 items-center" aria-label="Expresiones, ir al inicio">
-			<img src="/images/brand/expresiones_mobile_v2.png" alt="Expresiones" height="38" width="116" class="h-[38px] w-auto object-contain object-left" />
-		</a>
-		<a href="/catalogo?categoria=materials" class="chip-soft gap-[6px] px-3 py-2 text-[12.5px] leading-[1.1] font-bold">
-			<Icon name="auto_awesome_rounded" size={15} />
-			Materiales
-		</a>
-		<a href="/catalogo?categoria=korean_paper" class="chip-soft gap-[6px] px-3 py-2 text-[12.5px] leading-[1.1] font-bold">
-			<Icon name="layers_rounded" size={15} />
-			Papel
-		</a>
-	</div>
-
 	<HomeIntro
 		title={text(StorefrontText.homeTitle)}
 		subtitle={text(StorefrontText.homeSubtitle)}

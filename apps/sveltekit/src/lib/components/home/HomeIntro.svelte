@@ -60,7 +60,7 @@
 		{/if}
 
 		<form
-			class="search mt-[18px] flex h-[46px] max-w-[460px] items-center rounded-full border border-border bg-surface"
+			class="search mt-[18px] flex h-[46px] max-w-[460px] items-center rounded-full surface-sunken focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-rose"
 			role="search"
 			onsubmit={(event) => {
 				event.preventDefault();
@@ -89,7 +89,7 @@
 			{/if}
 			<button
 				type="submit"
-				class="btn-search m-1 h-9 min-w-[78px] rounded-full bg-rose px-4 text-[11.5px] font-semibold text-white"
+				class="btn-search m-1 h-9 min-w-[78px] rounded-full bg-rose px-4 text-[11.5px] font-bold text-crema shadow-[var(--flotante)]"
 			>
 				Buscar
 			</button>

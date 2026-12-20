@@ -12,9 +12,9 @@
 </script>
 
 <div
-	class="flex min-h-[54px] items-center rounded-input border border-border bg-surface focus-within:border-[1.4px] focus-within:border-rose"
+	class="flex min-h-[54px] items-center rounded-full surface-sunken focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-rose"
 >
-	<span class="flex w-12 shrink-0 justify-center text-ink" aria-hidden="true"><Icon name="search_rounded" size={24} /></span>
+	<span class="flex w-12 shrink-0 justify-center text-muted" aria-hidden="true"><Icon name="search_rounded" size={24} /></span>
 	<input
 		type="search"
 		class="min-w-0 flex-1 bg-transparent py-4 text-body-lg outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"

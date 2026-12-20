@@ -296,7 +296,7 @@
 	let pageWidth = $state(0);
 
 	const inputBase =
-		'min-w-0 flex-1 self-stretch bg-transparent pr-4 pl-[3px] text-body-md outline-none placeholder:text-muted';
+		'field-input min-w-0 flex-1 self-stretch bg-transparent pr-4 pl-[3px] text-body-md outline-none placeholder:text-muted';
 	const options = $derived([
 		{ key: 'pickup' as const, title: text(StorefrontText.coordinationPickupTitle), body: text(StorefrontText.coordinationPickupBody), icon: 'storefront_outlined' as const },
 		{ key: 'shalom' as const, title: text(StorefrontText.coordinationShalomTitle), body: text(StorefrontText.coordinationShalomBody), icon: 'local_shipping_outlined' as const }
@@ -324,15 +324,15 @@
 	{@const icon = fieldIcon(field.icon !== '' ? field.icon : kind === 'name' || kind === 'lastName' ? 'person' : kind === 'phone' ? 'phone' : kind === 'dni' ? 'badge' : 'edit')}
 	{@const multiline = kind === 'custom' && field.multiline}
 	<div class={multiline ? 'col-span-full' : ''}>
-		<label for={`field-${field.id}`} class="block text-label-md tracking-[0.8px] uppercase">{label}</label>
+		<label for={`field-${field.id}`} class="block text-[13.5px] font-bold text-ink">{label}</label>
 		<div
 			class={[
-				'mt-2 flex rounded-input border bg-surface focus-within:border-[1.4px]',
-				error ? 'border-error' : 'border-border focus-within:border-rose',
-				multiline ? 'min-h-[88px] items-start' : 'h-[54px] items-center'
+				'surface-sunken mt-[6px] flex rounded-[14px] focus-within:outline-2 focus-within:outline-rose',
+				error ? 'outline-2 outline-error' : '',
+				multiline ? 'min-h-[88px] items-start' : 'h-[50px] items-center'
 			]}
 		>
-			<span class={['flex h-12 w-12 shrink-0 items-center justify-center', multiline ? '' : '']}><Icon name={icon} size={24} /></span>
+			<span class={['flex w-11 shrink-0 items-center justify-center text-rose/70', multiline ? 'h-12 pt-1' : 'h-12']}><Icon name={icon} size={20} /></span>
 			{#if multiline}
 				<textarea
 					id={`field-${field.id}`}
@@ -364,7 +364,7 @@
 				/>
 			{/if}
 		</div>
-		{#if error}<p class="mt-[6px] px-3 text-body-sm text-error" role="alert">{error}</p>{/if}
+		{#if error}<p class="mt-[6px] px-1 text-[13px] text-error" role="alert">{error}</p>{/if}
 	</div>
 {/snippet}
 
@@ -380,7 +380,7 @@
 				testid="section-delivery"
 			>
 				<div bind:clientWidth={cardWidth} class="flex flex-col">
-					<div class={['grid gap-[10px]', cardWidth >= 620 ? 'grid-cols-2 gap-[14px]' : 'grid-cols-1']} role="radiogroup" aria-label="Forma de entrega">
+					<div class={['grid gap-1 rounded-[30px] bg-[#f5e8e5] p-1', cardWidth >= 620 ? 'grid-cols-2' : 'grid-cols-1']} role="radiogroup" aria-label="Forma de entrega">
 						{#each options as option (option.key)}
 							{@const selected = method === option.key}
 							<button
@@ -388,18 +388,18 @@
 								role="radio"
 								aria-checked={selected}
 								class={[
-									'flex min-h-[104px] w-full items-center rounded-2xl border p-4 text-left transition-colors duration-[160ms]',
-									selected ? 'border-rose bg-pink-soft' : 'border-border bg-surface'
+									'flex min-h-[96px] w-full items-center rounded-[26px] p-4 text-left transition-colors duration-[160ms]',
+									selected ? 'bg-rose shadow-(--flotante)' : 'bg-transparent hover:bg-[#f0dfdb]'
 								]}
 								data-testid={`delivery-${option.key}`}
 								onclick={() => chooseMethod(option.key)}
 							>
-								<Icon name={option.icon} size={24} class={selected ? 'text-rose-deep' : 'text-ink'} />
+								<Icon name={option.icon} size={24} class={selected ? 'text-[#fefaf4]' : 'text-rose'} />
 								<span class="mx-3 min-w-0 flex-1">
-									<span class={['block text-label-lg', selected ? 'text-rose-deep' : 'text-ink']}>{option.title}</span>
-									<span class={['mt-1 block text-body-sm', selected ? 'text-rose-deep' : 'text-muted']}>{option.body}</span>
+									<span class={['block text-label-lg', selected ? 'text-[#fefaf4]' : 'text-ink']}>{option.title}</span>
+									<span class={['mt-1 block text-body-sm', selected ? 'text-[#fefaf4]' : 'text-muted']}>{option.body}</span>
 								</span>
-								{#if selected}<Icon name="check_circle_rounded" size={24} class="text-rose-deep" />{/if}
+								{#if selected}<Icon name="check_circle_rounded" size={24} class="text-[#fefaf4]" />{/if}
 							</button>
 						{/each}
 					</div>
@@ -456,9 +456,9 @@
 						{#if firstSelectable === null}<p class="mt-2">No hay fechas disponibles para esta forma de entrega.</p>{/if}
 						<div class="mt-[18px]">
 							{#if method === 'pickup'}
-								<p class="text-label-md tracking-[0.8px] uppercase">Horario de recojo</p>
+								<p class="text-[13.5px] font-bold text-ink">Horario de recojo</p>
 								{#if desiredDate === null}
-									<div class="mt-[10px] rounded-xl bg-canvas p-3">Elige primero el día de recojo.</div>
+									<div class="surface-sunken mt-[10px] rounded-[14px] p-3 text-muted">Elige primero el día de recojo.</div>
 								{/if}
 								<div class={['flex flex-col gap-[10px]', desiredDate === null ? 'mt-[10px]' : 'mt-[10px]']} role="radiogroup" aria-label="Horario de recojo">
 									{#each slots as option (option)}
@@ -468,27 +468,27 @@
 											role="radio"
 											aria-checked={selected}
 											class={[
-												'flex w-full items-center rounded-[14px] px-4 py-[14px] text-left',
-												selected ? 'border-[1.4px] border-rose bg-pink-soft/50' : 'border border-border bg-surface'
+												'flex min-h-[56px] w-full items-center rounded-[18px] px-4 py-[14px] text-left transition-colors duration-[140ms]',
+												selected ? 'bg-rose shadow-(--flotante)' : 'surface-relief'
 											]}
 											onclick={() => {
 												slot = option;
 												slotError = false;
 											}}
 										>
-											<span class={['flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.6px]', selected ? 'border-ink' : 'border-muted']}>
-												{#if selected}<span class="h-[10px] w-[10px] rounded-full bg-ink"></span>{/if}
+											<span class={['flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.6px]', selected ? 'border-[#fefaf4]' : 'border-muted']}>
+												{#if selected}<span class="h-[10px] w-[10px] rounded-full bg-[#fefaf4]"></span>{/if}
 											</span>
 											<span class="ml-[14px]">
-												<span class="block text-title-sm font-bold text-ink">{option}</span>
-												<span class="mt-[2px] block text-body-sm text-muted">Gratis</span>
+												<span class={['block text-title-sm font-bold', selected ? 'text-[#fefaf4]' : 'text-ink']}>{option}</span>
+												<span class={['mt-[2px] block text-body-sm', selected ? 'text-[#fefaf4]' : 'text-muted']}>Gratis</span>
 											</span>
 										</button>
 									{/each}
 								</div>
 								{#if slotError}<p class="mt-2 text-body-sm text-error" role="alert">Selecciona un horario de recojo.</p>{/if}
 							{:else}
-								<p class="text-label-md tracking-[0.8px] uppercase">Horario de envío</p>
+								<p class="text-[13.5px] font-bold text-ink">Horario de envío</p>
 								<div class="mt-2 flex items-start">
 									<Icon name="schedule_outlined" size={20} />
 									<p class="ml-[10px] min-w-0 flex-1 text-body-sm">
@@ -509,7 +509,7 @@
 					>
 						<div class="relative">
 							<textarea
-								class="min-h-[124px] w-full resize-none rounded-input border border-border bg-surface px-4 py-4 text-body-md outline-none placeholder:text-muted focus:border-[1.4px] focus:border-rose"
+								class="surface-sunken min-h-[124px] w-full resize-none rounded-[14px] px-4 py-4 text-body-md outline-none placeholder:text-muted focus:outline-2 focus:outline-rose"
 								rows="4"
 								maxlength="500"
 								aria-label="Detalles finales"
@@ -550,9 +550,20 @@
 	</div>
 {:else}
 	<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-10">
-		<div class="h-[180px] animate-pulse rounded-card border border-border bg-surface" aria-hidden="true"></div>
+		<div class="h-[180px] animate-pulse rounded-card surface-sunken" aria-hidden="true"></div>
 	</div>
 {/if}
 
 <div class="h-6"></div>
 <StoreFooter />
+
+<style>
+	/* El autorrelleno del navegador pinta el input: se tapa con el tono hundido del contenedor. */
+	.field-input:-webkit-autofill,
+	.field-input:-webkit-autofill:focus {
+		-webkit-text-fill-color: #3b2529;
+		box-shadow: 0 0 0 60px #f8f2ea inset;
+		caret-color: #3b2529;
+		border-radius: 14px;
+	}
+</style>

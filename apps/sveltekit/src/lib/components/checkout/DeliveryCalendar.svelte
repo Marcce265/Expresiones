@@ -59,11 +59,11 @@
 	] as const;
 </script>
 
-<div class="rounded-[14px] border border-border bg-canvas p-2" data-testid="delivery-calendar">
+<div class="surface-sunken rounded-[18px] p-3" data-testid="delivery-calendar">
 	<div class="flex items-center">
 		<button
 			type="button"
-			class="flex h-12 w-12 items-center justify-center rounded-full disabled:text-border"
+			class="surface-relief flex h-11 w-11 items-center justify-center rounded-full text-rose transition-transform duration-[120ms] active:scale-95 disabled:text-muted disabled:opacity-45"
 			aria-label="Mes anterior"
 			title="Mes anterior"
 			disabled={!canGoBack}
@@ -71,12 +71,12 @@
 		>
 			<Icon name="chevron_left_rounded" size={24} />
 		</button>
-		<p class="flex-1 text-center text-title-sm" aria-live="polite" data-testid="calendar-month">
+		<p class="flex-1 text-center text-title-sm font-bold first-letter:uppercase" aria-live="polite" data-testid="calendar-month">
 			{formatMonthYear(month.year, month.month)}
 		</p>
 		<button
 			type="button"
-			class="flex h-12 w-12 items-center justify-center rounded-full disabled:text-border"
+			class="surface-relief flex h-11 w-11 items-center justify-center rounded-full text-rose transition-transform duration-[120ms] active:scale-95 disabled:text-muted disabled:opacity-45"
 			aria-label="Mes siguiente"
 			title="Mes siguiente"
 			disabled={!canGoForward}
@@ -85,36 +85,37 @@
 			<Icon name="chevron_right_rounded" size={24} />
 		</button>
 	</div>
-	<div class="grid grid-cols-7">
+	<div class="mt-3 grid grid-cols-7 gap-[6px]">
 		{#each weekdays as [letter, name], position (position)}
-			<span class="text-center text-label-sm" aria-label={name}>{letter}</span>
+			<span class="text-center text-label-sm font-bold text-muted" aria-label={name}>{letter}</span>
 		{/each}
 	</div>
-	<div class="mt-1 grid grid-cols-7" role="group" aria-label="Calendario de fechas">
+	<div class="mt-2 grid grid-cols-7 gap-[6px]" role="group" aria-label="Calendario de fechas">
 		{#each { length: rows * 7 } as _, position (position)}
 			{@const item = cell(Math.floor(position / 7), position % 7)}
 			{#if item}
 				{@const enabled = item.date >= first && item.date <= last && isSelectable(item.date)}
 				{@const isSelected = enabled && item.date === selected}
 				{@const isToday = enabled && item.date === today}
-				<div class="p-px">
-					<button
-						type="button"
-						class={[
-							'h-[42px] w-full rounded-lg text-body-md',
-							isSelected ? 'bg-rose text-[15px] font-extrabold text-white' : 'bg-surface',
-							isToday && !isSelected ? 'border border-ink' : '',
-							enabled ? '' : 'text-muted line-through decoration-muted decoration-[2.2px]'
-						]}
-						disabled={!enabled}
-						aria-label={formatLongDate(item.date)}
-						aria-pressed={isSelected}
-						data-date={item.date}
-						onclick={() => onSelect(item.date)}
-					>
-						{item.day}
-					</button>
-				</div>
+				<button
+					type="button"
+					class={[
+						'aspect-square w-full max-w-[45px] min-w-0 justify-self-center rounded-full text-body-md transition-colors duration-[140ms]',
+						isSelected
+							? 'bg-rose font-extrabold text-[#fefaf4] shadow-(--flotante)'
+							: enabled
+								? 'bg-[#f5ece5] text-ink hover:bg-pink-soft'
+								: 'bg-transparent text-muted/50',
+						isToday && !isSelected ? 'outline outline-1 outline-rose' : ''
+					]}
+					disabled={!enabled}
+					aria-label={formatLongDate(item.date)}
+					aria-pressed={isSelected}
+					data-date={item.date}
+					onclick={() => onSelect(item.date)}
+				>
+					{item.day}
+				</button>
 			{:else}
 				<div></div>
 			{/if}

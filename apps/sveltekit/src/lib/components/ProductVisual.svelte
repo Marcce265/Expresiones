@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import type { ImageFit } from '#lib/catalog/visual.ts';
+	import { palettes, type ProductLook } from './productLook.ts';
 
 	interface Props {
 		src: string | null;
@@ -14,6 +15,8 @@
 		eager?: boolean;
 		/** Miniatura que se ve mientras llega la foto grande. */
 		placeholder?: string | null;
+		/** Tienda: sin foto se muestra el emoji y el tono pastel del producto (como en el panel). */
+		look?: ProductLook | null;
 	}
 	let {
 		src,
@@ -23,7 +26,8 @@
 		colorHex = null,
 		category = 'materials',
 		eager = false,
-		placeholder = null
+		placeholder = null,
+		look = null
 	}: Props = $props();
 
 	let failed = $state(false);
@@ -51,14 +55,14 @@
 </script>
 
 {#if src && !failed}
-	<div class="absolute inset-0 overflow-hidden bg-white">
+	<div class="pv-wrap absolute inset-0 overflow-hidden bg-white">
 		{#if !loaded}
 			{#if placeholder && placeholder !== src}
 				<img
 					src={placeholder}
 					alt=""
 					aria-hidden="true"
-					class={['absolute top-0 left-0 w-full', fit === 'cover' ? 'object-cover' : 'object-contain']}
+					class={['pv-img absolute top-0 left-0 w-full', fit === 'cover' ? 'object-cover' : 'object-contain']}
 					style:height={cropBottom > 0 ? `${100 / visible}%` : '100%'}
 				/>
 			{:else}
@@ -73,7 +77,7 @@
 			loading={eager ? 'eager' : 'lazy'}
 			decoding="async"
 			class={[
-				'absolute top-0 left-0 w-full transition-opacity duration-150',
+				'pv-img absolute top-0 left-0 w-full transition-opacity duration-150',
 				fit === 'cover' ? 'object-cover' : 'object-contain',
 				loaded ? 'opacity-100' : 'opacity-0'
 			]}
@@ -81,6 +85,19 @@
 			onload={() => (loaded = true)}
 			onerror={() => (failed = true)}
 		/>
+	</div>
+{:else if look}
+	{@const colors = palettes[look.tone] ?? palettes[0]}
+	<div
+		class="absolute inset-0 flex items-center justify-center overflow-hidden [container-type:inline-size]"
+		style:background={`radial-gradient(ellipse at 43% 34%, #fffaf165, transparent 67%), linear-gradient(140deg, ${colors[0]}, ${colors[1]})`}
+		role="img"
+		aria-label={label}
+	>
+		<span class="pv-emoji block text-[51cqi] leading-none" aria-hidden="true">{look.emoji}</span>
+		<i class="pv-spark top-[15%] right-[15%] h-[9%] w-[7%]"></i>
+		<i class="pv-spark top-[11%] right-[23%] h-[6%] w-[4%]"></i>
+		<i class="pv-spark top-[73%] left-[14%] h-[9%] w-[5%]"></i>
 	</div>
 {:else}
 	<div

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from './fixtures';
 
+// Reestilo de la tienda: celular y tableta usan la barra inferior flotante en cápsula; ya no hay cabecera superior con logo.
 const viewports = [
-	{ name: 'móvil', width: 390, height: 844, header: true, bar: false, sidebar: false },
+	{ name: 'móvil', width: 390, height: 844, header: false, bar: true, sidebar: false },
 	{ name: 'tableta', width: 768, height: 1024, header: false, bar: true, sidebar: false },
 	{ name: 'escritorio', width: 1366, height: 768, header: false, bar: false, sidebar: true }
 ];

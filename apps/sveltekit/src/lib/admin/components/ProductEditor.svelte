@@ -497,24 +497,9 @@
 						<Photo src={preview(draft.image.preview)} label={draft.name.trim() || 'Imagen del producto'} {emoji} {tone} />
 						<button type="button" class="lift" disabled={uploading} data-testid="product-photo" onclick={() => pick(null)}><EeIcon name="camera" />{uploading && pickTarget === null ? 'Subiendo…' : 'Cambiar foto'}</button>
 					</div>
-					<div class="row">
-						<b class="caption">Imagen cuadrada · 1:1</b>
-						{#if imageChanged(draft.image) && draft.image.replacement}<button type="button" class="quiet" onclick={undoPhoto}>Quitar foto</button>{/if}
-					</div>
-					<div class="choices" role="group" aria-label="Emoji si no hay foto">
-						{#each emojiOptions as option, index (option)}
-							<button
-								type="button"
-								aria-label="Usar {option}"
-								aria-pressed={!hasImage && draft.emoji === option}
-								onclick={() => {
-									if (imageChanged(draft.image) && draft.image.replacement) undoPhoto();
-									draft.emoji = option;
-									draft.tone = index % palettes.length;
-								}}>{option}</button
-							>
-						{/each}
-					</div>
+					{#if imageChanged(draft.image) && draft.image.replacement}
+						<div class="row"><button type="button" class="quiet" onclick={undoPhoto}>Quitar foto</button></div>
+					{/if}
 					</div>
 					<label
 						>Nombre<input

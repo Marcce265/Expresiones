@@ -86,20 +86,22 @@ test.describe('Catálogo', () => {
 		await expect(page.locator('.grid article').nth(2).getByTestId('admin-product-price')).toHaveText('Sin precio');
 	});
 
-	test('reordenar con el diálogo de flechas guarda el orden', async ({ page }) => {
+	const enterReorder = (page: Page) => page.getByTestId('module-header').getByRole('button', { name: 'Reordenar' }).click();
+
+	test('reordenar con flechas guarda solo, sin botón Guardar orden', async ({ page }) => {
 		const { state } = await open(page);
-		await page.getByTestId('module-header').getByRole('button', { name: 'Reordenar' }).click();
-		const dialog = page.getByTestId('admin-reorder-dialog');
-		await expect(dialog).toBeVisible();
-		await dialog.getByRole('button', { name: /Bajar/ }).first().click();
-		await dialog.getByRole('button', { name: 'Guardar orden' }).click();
+		await enterReorder(page);
+		await expect(page.getByTestId('admin-reorder-note')).toContainText('El orden se guarda solo');
+		await expect(page.getByRole('button', { name: 'Guardar orden' })).toHaveCount(0);
+		await page.locator('.grid article').first().getByRole('button', { name: /^Bajar / }).click();
 		await expect.poll(() => state.reorders.length).toBe(1);
 		const order = await names(page);
 		expect(order.slice(0, 2)).toEqual(['CINTA SATINADA 100 M', 'LIMPIAPIPAS PREMIUM 8 MM']);
 	});
 
-	test('reordenar manteniendo pulsado y arrastrando', async ({ page }) => {
+	test('reordenar arrastrando con el ratón en modo reordenar', async ({ page }) => {
 		const { state } = await open(page);
+		await enterReorder(page);
 		const first = page.locator('.grid article').first();
 		const target = page.locator('.grid article').nth(1);
 		const from = await first.locator('.photo').boundingBox();
@@ -107,11 +109,31 @@ test.describe('Catálogo', () => {
 		if (!from || !to) throw new Error('sin cajas');
 		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 		await page.mouse.down();
-		await page.waitForTimeout(420);
 		await page.mouse.move(to.x + to.width * 0.8, to.y + to.height / 2, { steps: 12 });
 		await page.mouse.up();
 		await expect.poll(() => state.reorders.length).toBe(1);
 		expect((await names(page))[1]).toBe('LIMPIAPIPAS PREMIUM 8 MM');
+	});
+
+	test('con menos de 2 productos Reordenar está deshabilitado', async ({ page }) => {
+		// El mock exige 2 familias para su historial: la segunda es de otra categoría y deja Materiales con una sola.
+		const other = { ...demoFamilies[1], attributes: { ...demoFamilies[1].attributes, module: 'korean_paper' } };
+		await open(page, { families: [demoFamilies[0], other] });
+		await expect(page.getByTestId('module-header').getByRole('button', { name: 'Reordenar' })).toBeDisabled();
+	});
+
+	test('fuera del modo reordenar arrastrar no mueve nada', async ({ page }) => {
+		const { state } = await open(page);
+		const from = await page.locator('.grid article').first().locator('.photo').boundingBox();
+		const to = await page.locator('.grid article').nth(1).locator('.photo').boundingBox();
+		if (!from || !to) throw new Error('sin cajas');
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.waitForTimeout(300);
+		await page.mouse.move(to.x + to.width * 0.8, to.y + to.height / 2, { steps: 8 });
+		await page.mouse.up();
+		await page.waitForTimeout(200);
+		expect(state.reorders).toHaveLength(0);
 	});
 });
 

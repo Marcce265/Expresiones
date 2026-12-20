@@ -1,0 +1,10 @@
+Fuentes incrustadas en el HTML aprobado del panel (Catalogo-Expresiones-Eternas.html):
+
+fraunces-700-ee.woff
+  Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+nunito-400-ee.woff, nunito-700-ee.woff
+  Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+Ambas se distribuyen bajo la SIL Open Font License, Version 1.1:
+https://openfontlicense.org/open-font-license-official-text/
+El texto completo de la licencia está copiado en el comentario de licencias del HTML aprobado.

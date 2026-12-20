@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import LeafletMap from './LeafletMap.svelte';
+	import NiceSelect from './NiceSelect.svelte';
 	import { loadShalomDirectory } from '#lib/checkout/directory.ts';
 	import {
 		destinationAgencies,
@@ -67,40 +68,17 @@
 </script>
 
 {#snippet field(label: string, value: string | null, options: string[], change: (value: string | null) => void)}
-	{@const enabled = options.length > 0}
-	{@const current = value !== null && options.includes(value) ? value : ''}
-	<label
-		class={[
-			'relative block h-[46px] rounded-input border border-border',
-			enabled ? 'bg-surface' : 'bg-canvas'
-		]}
-	>
-		<span class={['absolute -top-[9px] left-[10px] px-1 text-[12px] leading-4 text-muted', enabled ? 'bg-surface' : 'bg-canvas']}>{label}</span>
-		<select
-			class="h-full w-full appearance-none truncate rounded-input bg-transparent pr-9 pl-[14px] text-body-md disabled:cursor-default"
-			class:text-muted={current === ''}
-			disabled={!enabled}
-			value={current}
-			aria-label={label}
-			onchange={(event) => change(event.currentTarget.value === '' ? null : event.currentTarget.value)}
-		>
-			<option value="" disabled hidden>Elegir</option>
-			{#each options as option (option)}
-				<option value={option}>{option}</option>
-			{/each}
-		</select>
-		<Icon name="keyboard_arrow_down_rounded" size={24} class="pointer-events-none absolute top-1/2 right-[10px] -translate-y-1/2 text-muted" />
-	</label>
+	<NiceSelect {label} {value} {options} onchange={change} />
 {/snippet}
 
 <div class="pt-[22px]" bind:clientWidth={width} data-testid="shalom-picker">
 	{#if status === 'error'}
-		<div class="flex items-center rounded-2xl border border-border bg-canvas p-4">
+		<div class="surface-sunken flex items-center rounded-2xl p-4">
 			<p class="flex-1 text-body-md">No pudimos cargar las agencias Shalom.</p>
-			<button type="button" class="min-h-12 rounded-full px-4 text-[13.5px] font-semibold text-rose" onclick={() => void load()}>Reintentar</button>
+			<button type="button" class="min-h-12 rounded-full px-4 text-[13.5px] font-semibold text-rose-deep" onclick={() => void load()}>Reintentar</button>
 		</div>
 	{:else if status === 'loading'}
-		<div class="flex h-[110px] items-center justify-center rounded-2xl bg-canvas text-body-md text-muted">Cargando agencias Shalom...</div>
+		<div class="flex h-[110px] items-center justify-center rounded-2xl surface-sunken text-body-md text-muted">Cargando agencias Shalom...</div>
 	{:else}
 		<div class="flex flex-col">
 			<p class="text-title-sm font-bold">¿A dónde enviamos tu pedido?</p>
@@ -124,7 +102,7 @@
 					<div class="mt-[10px]">
 						{#if matches.length === 0}
 							<div
-								class={['rounded-2xl border bg-surface px-4 py-[22px] text-center', showError ? 'border-error' : 'border-border']}
+								class={['surface-relief rounded-2xl px-4 py-[22px] text-center', showError ? 'outline-2 outline-error' : '']}
 							>
 								<span class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-pink-soft text-rose-deep">
 									<Icon name="pin_drop_outlined" size={22} />
@@ -149,8 +127,8 @@
 									<li class="shrink-0">
 										<label
 											class={[
-												'flex min-h-[100px] cursor-pointer items-center rounded-2xl border bg-surface py-3 pr-[14px] pl-2',
-												isSelected ? 'border-[1.6px] border-rose bg-pink-soft/45' : 'border-border'
+												'flex min-h-[100px] cursor-pointer items-center rounded-2xl py-3 pr-[14px] pl-2 transition-colors duration-[140ms] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-rose',
+												isSelected ? 'bg-pink-soft shadow-[inset_0_0_0_1.5px_var(--color-rose)]' : 'surface-relief'
 											]}
 										>
 											<input
@@ -170,7 +148,7 @@
 														{formatTitleCase(displayName(agency))}
 													</span>
 													<span
-														class={['ml-2 shrink-0 rounded-full px-2 py-[3px] text-[11px] font-semibold text-rose-deep', isSelected ? 'bg-surface' : 'bg-pink-soft']}
+														class={['ml-2 shrink-0 rounded-full px-2 py-[3px] text-[11px] font-semibold text-rose-deep', isSelected ? 'bg-[#fefaf4]' : 'bg-pink-soft']}
 													>
 														{shortTransit(estimateTransit({ department: agency.department, locality: localityLabel(agency), latitude: agency.latitude, longitude: agency.longitude }))}
 													</span>
@@ -213,10 +191,9 @@
 							<button
 								type="button"
 								class={[
-									'inline-flex min-h-11 items-center gap-2 rounded-xl border px-[14px] py-[10px] text-[13.5px] font-semibold text-rose-deep',
-									showMobileMap ? 'bg-pink-soft/50' : 'bg-surface'
+									'inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-[10px] text-[13.5px] font-semibold text-rose-deep',
+									showMobileMap ? 'surface-sunken' : 'surface-relief'
 								]}
-								style:border-color="rgba(190, 68, 103, 0.45)"
 								onclick={() => (showMobileMap = !showMobileMap)}
 							>
 								<Icon name={showMobileMap ? 'visibility_off_outlined' : 'map_outlined'} size={18} />

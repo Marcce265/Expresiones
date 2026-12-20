@@ -23,7 +23,7 @@
 			aria-live="polite"
 			data-testid="notice"
 		>
-			<p class="rounded-[14px] bg-ink px-4 py-[14px] text-[14px] leading-[1.4] text-white shadow-[0_3px_8px_rgba(0,0,0,0.25)]">
+			<p class="rounded-[14px] bg-ink px-4 py-[14px] text-[14px] leading-[1.4] text-white shadow-[0_3px_10px_#3b252940]">
 				{notice.message}
 			</p>
 		</div>
@@ -40,7 +40,7 @@
 			data-testid="notice"
 		>
 			<div
-				class="pointer-events-auto flex items-center rounded-[16px] bg-ink py-[11px] pr-4 pl-3 shadow-[0_10px_24px_rgba(0,0,0,0.18)]"
+				class="pointer-events-auto flex items-center rounded-[16px] bg-ink py-[11px] pr-4 pl-3 shadow-[0_10px_24px_#3b252938]"
 			>
 				<span class={['flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-white', accent]}>
 					<Icon name={icon} size={19} />

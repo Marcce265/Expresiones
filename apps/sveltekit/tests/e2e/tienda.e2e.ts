@@ -110,10 +110,19 @@ for (const vp of viewports) {
 			await page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' }).click();
 			await expect(page.getByTestId('notice')).toContainText('CORONITA 3CM DORADA agregado al carrito.');
 			await expect(badge(page)).toHaveText('1');
-			await page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' }).click();
+			// Ya en el carrito, la tarjeta muestra el selector − cantidad +.
+			await expect(page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' })).toHaveCount(0);
+			await page.getByRole('button', { name: 'Agregar uno de CORONITA 3CM DORADA' }).click();
 			await expect(badge(page)).toHaveText('2');
 			await page.reload();
 			await expect(badge(page)).toHaveText('2', slow);
+			const card = page.getByTestId('product-card').filter({ hasText: 'CORONITA 3CM DORADA' }).first();
+			await expect(card.getByTestId('card-qty')).toHaveText('2');
+			await page.getByRole('button', { name: 'Quitar uno de CORONITA 3CM DORADA' }).click();
+			await page.getByRole('button', { name: 'Quitar uno de CORONITA 3CM DORADA' }).click();
+			// En 0 sale del carrito y vuelve el botón de añadir.
+			await expect(page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' })).toBeVisible();
+			await expect(badge(page)).toHaveCount(0);
 		});
 
 		test('alambre floral: presentaciones con sus precios y paquetes completos', async ({ page }) => {

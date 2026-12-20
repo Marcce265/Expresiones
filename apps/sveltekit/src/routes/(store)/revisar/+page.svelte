@@ -109,7 +109,7 @@
 
 {#snippet row(icon: 'person_outline_rounded' | 'phone_outlined' | 'storefront_outlined' | 'local_shipping_outlined' | 'location_on_outlined' | 'calendar_today_outlined' | 'assignment_outlined', label: string)}
 	<div class="flex items-start">
-		<Icon name={icon} size={20} class="text-muted" />
+		<Icon name={icon} size={20} class="text-rose/70" />
 		<p class="ml-[10px] min-w-0 flex-1 text-[12px] leading-[1.5] whitespace-pre-line">{label}</p>
 	</div>
 {/snippet}
@@ -123,7 +123,7 @@
 		<div class="mt-6" bind:clientWidth={width}>
 			<div class={['flex gap-[18px]', wide ? 'flex-row items-start gap-7' : 'flex-col']}>
 				<div class={wide ? 'min-w-0 flex-[7_1_0%]' : ''}>
-					<section class="rounded-card border border-border bg-surface p-4" data-testid="review-summary">
+					<section class="surface-relief rounded-[22px] p-[18px]" data-testid="review-summary">
 						<h2 class="text-[14px] leading-[1.32] font-semibold">Productos y subtotal</h2>
 						<div class="mt-1">
 							{#each families as family (`${family[0]!.product.id}:${family[0]!.product.unitLabel}`)}
@@ -161,7 +161,7 @@
 											</div>
 											<p class="font-display text-[12px] leading-[1.2] font-semibold">{formatSoles(item.totalCents)}</p>
 										</div>
-										<hr class="border-border" />
+										<hr class="h-px border-0 bg-[#e6d8cf]" />
 									{/each}
 								</div>
 							{/each}
@@ -175,7 +175,7 @@
 								<span class="flex-1 text-body-sm">{shalom ? 'Transporte y embalaje' : 'Entrega'}</span>
 								<span class="text-body-sm" data-testid="review-transport">{shalom ? formatSoles(amounts.transportAndPackingCents) : 'Recojo gratis'}</span>
 							</div>
-							<hr class="my-[6px] border-border" />
+							<hr class="my-[6px] h-px border-0 bg-[#e6d8cf]" />
 							<div class="flex items-center py-[3px]">
 								<span class="flex-1 text-[12px] font-semibold">Total</span>
 								<span class="font-display text-[14px] leading-[1.2] font-semibold" data-testid="review-total">{formatSoles(amounts.totalCents)}</span>
@@ -183,15 +183,15 @@
 						</div>
 					</section>
 
-					<section class="mt-[14px] rounded-card border border-border bg-surface p-[22px]" data-testid="review-coordination">
+					<section class="surface-relief mt-[14px] rounded-[22px] p-[22px]" data-testid="review-coordination">
 						<div class="flex items-center">
-							<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pink-soft"><Icon name="person_pin_circle_outlined" size={22} /></span>
+							<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pink-soft text-rose-deep"><Icon name="person_pin_circle_outlined" size={22} /></span>
 							<div class="ml-3 min-w-0">
 								<h2 class="text-[14px] leading-[1.32] font-semibold">{settingsText(settings, StorefrontText.reviewContactTitle)}</h2>
 								<p class="text-body-sm text-muted">{settingsText(settings, StorefrontText.reviewContactBody)}</p>
 							</div>
 						</div>
-						<hr class="my-[18px] border-border" />
+						<hr class="my-[18px] h-px border-0 bg-[#e6d8cf]" />
 						<div class="flex flex-col gap-3">
 							{@render row('person_outline_rounded', `Nombres y apellidos: ${draft.name}`)}
 							{@render row('phone_outlined', draft.phone)}
@@ -223,7 +223,7 @@
 							{/each}
 						</div>
 						{#if draft.note.trim() !== ''}
-							<hr class="my-4 border-border" />
+							<hr class="my-4 h-px border-0 bg-[#e6d8cf]" />
 							<p class="text-label-lg">Nota</p>
 							<p class="mt-[5px] text-body-md whitespace-pre-line" data-testid="review-note">{draft.note.trim()}</p>
 						{/if}
@@ -231,17 +231,17 @@
 				</div>
 
 				<div class={wide ? 'min-w-0 flex-[5_1_0%]' : ''}>
-					<section class="rounded-card border border-border bg-surface p-[22px]" data-testid="review-send">
+					<section class="surface-relief rounded-[22px] p-[22px]" data-testid="review-send">
 						<h2 class="text-[14px] leading-[1.32] font-semibold" data-testid="review-heading">{heading}</h2>
-						<div class="mt-[14px] max-h-[320px] overflow-y-auto rounded-2xl bg-canvas p-4">
+						<div class="mt-[14px] max-h-[320px] overflow-y-auto surface-sunken rounded-[18px] p-4">
 							<p class="text-[12px] leading-[1.5] whitespace-pre-wrap select-text" data-testid="review-message">{preview}</p>
 						</div>
-						<button type="button" class="btn-filled mt-4 w-full disabled:bg-border disabled:text-muted" disabled={sending} onclick={send} data-testid="send-whatsapp">
+						<button type="button" class="btn-filled mt-4 w-full disabled:bg-[#e6d8cf] disabled:text-muted disabled:shadow-none" disabled={sending} onclick={send} data-testid="send-whatsapp">
 							<Icon name="chat_outlined" size={24} />Enviar mensaje por WhatsApp
 						</button>
 						<a
 							href="/carrito"
-							class="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-[13px] px-[14px] py-[10px] text-[13.5px] font-semibold text-rose-deep"
+							class="mt-4 flex min-h-11 w-full items-center justify-center gap-2 surface-relief rounded-full px-4 py-[10px] text-[13.5px] font-semibold text-rose-deep"
 							data-testid="edit-cart"
 							onclick={(event) => {
 								event.preventDefault();
@@ -255,7 +255,7 @@
 			</div>
 		</div>
 	{:else}
-		<div class="mt-6 h-[180px] animate-pulse rounded-card border border-border bg-surface" aria-hidden="true"></div>
+		<div class="mt-6 h-[180px] animate-pulse rounded-card surface-sunken" aria-hidden="true"></div>
 	{/if}
 </div>
 

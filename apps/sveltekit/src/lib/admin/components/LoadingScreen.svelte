@@ -182,15 +182,27 @@
 		clip-path: inset(50%);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.anillo,
-		.ramo,
-		.punto,
-		.l span {
-			animation: none !important;
+		/* La dueña quiere ver el sello completo también con «reducir movimiento»: el anillo gira (es el
+		   indicador de carga) y la salida es más suave (sin acercamiento grande ni desplazamientos). */
+		.anillo {
+			animation-duration: 3600ms;
 		}
-		.carga:global(.fin),
-		.carga:global(.fin-corto) {
-			animation: fondo 200ms ease 0ms forwards;
+		.carga:global(.fin) .l span {
+			animation-name: irse-suave;
+		}
+		.carga:global(.fin) .ramo {
+			animation-name: acercarse-suave;
+		}
+	}
+	@keyframes irse-suave {
+		to {
+			opacity: 0;
+		}
+	}
+	@keyframes acercarse-suave {
+		to {
+			transform: scale(1.12);
+			opacity: 0;
 		}
 	}
 </style>

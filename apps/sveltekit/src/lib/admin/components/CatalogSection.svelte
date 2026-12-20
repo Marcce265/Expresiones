@@ -38,11 +38,12 @@
 
 	let filter = $state(-1);
 	let width = $state(1024);
-	let panel = $state<null | 'filters' | 'order'>(null);
-	let orderDraft = $state<CatalogProduct[]>([]);
-	/** Anuncio para lectores de pantalla al mover con Subir/Bajar (no se ve). */
-	let orderStatus = $state('');
-	let saving = $state(false);
+	let panel = $state<null | 'filters'>(null);
+	let reordering = $state(false);
+	let saved = $state(false);
+	let pending = $state(0);
+	let touch = $state(false);
+	const saving = $derived(pending > 0);
 	let announcement = $state('');
 	let input: HTMLInputElement | undefined = $state();
 	let grid: HTMLElement | undefined = $state();
@@ -68,43 +69,61 @@
 		if (key !== module) onmodule(key);
 	}
 
-	function openOrder() {
-		orderDraft = items.slice();
-		orderStatus = '';
-		panel = 'order';
+	$effect(() => {
+		touch = matchMedia('(pointer: coarse)').matches;
+	});
+	// Al cambiar de sección se sale del modo reordenar.
+	$effect(() => {
+		void module;
+		reordering = false;
+	});
+
+	function toggleReorder() {
+		if (reordering) {
+			reordering = false;
+			announcement = 'Reordenar terminado';
+			return;
+		}
+		// La búsqueda se limpia y se desactiva; los filtros también para ver todo el módulo.
+		onquery('');
+		filter = -1;
+		reordering = true;
+		saved = false;
+		announcement = 'Modo reordenar activado';
 	}
-	function step(index: number, delta: number) {
-		const target = index + delta;
-		if (target < 0 || target >= orderDraft.length) return;
-		orderDraft = moveItem(orderDraft, index, target);
-		orderStatus = `${orderDraft[target].name}: movido a la posición ${target + 1} de ${orderDraft.length}`;
-		void tick().then(() => {
-			const button = document.querySelector<HTMLButtonElement>(`[data-order-row="${target}"] [data-d="${delta}"]`);
-			(button && !button.disabled ? button : document.querySelector<HTMLButtonElement>(`[data-order-row="${target}"] [data-d="${-delta}"]`))?.focus();
-		});
-	}
-	async function persist(moduleSlugs: string[]) {
-		if (saving) return;
-		saving = true;
+	/** Guarda de inmediato el orden del módulo; los demás productos conservan el suyo. */
+	async function persist(moduleSlugs: string[], moved: string) {
+		pending += 1;
 		try {
 			await onreorder(globalOrderAfterMove(globalIds, moduleSlugs));
-			announcement = 'Orden guardado';
+			saved = true;
+			if (pending === 1) announcement = `${moved}. Orden guardado`;
 		} finally {
-			saving = false;
+			pending -= 1;
 		}
 	}
-	async function saveOrder() {
-		const slugs = orderDraft.map((product) => product.id);
-		panel = null;
-		await persist(slugs);
+	function move(index: number, delta: -1 | 1) {
+		const target = index + delta;
+		const list = items;
+		if (target < 0 || target >= list.length) return;
+		const product = list[index];
+		const name = displayProductName(product.name, module, false);
+		announcement = `${name}: movido a la posición ${target + 1} de ${list.length}`;
+		void persist(moveItem(list.map((item) => item.id), index, target), announcement);
+		void tick().then(() => {
+			const card = [...(grid?.querySelectorAll<HTMLElement>('article') ?? [])].find((node) => node.dataset.product === product.id);
+			const same = card?.querySelector<HTMLButtonElement>(`[data-d="${delta}"]`);
+			(same && !same.disabled ? same : card?.querySelector<HTMLButtonElement>(`[data-d="${-delta}"]`))?.focus();
+		});
 	}
 
-	// ── Arrastre con pulsación larga (unos 320 ms), vista flotante y desplazamiento en el borde ──
+	// ── Arrastre: con el dedo tras pulsación larga (220 ms), con ratón directo; vista flotante y desplazamiento en el borde ──
 	interface Grab {
 		from: HTMLElement;
 		x: number;
 		y: number;
-		timer: ReturnType<typeof setTimeout>;
+		timer?: ReturnType<typeof setTimeout>;
+		touch: boolean;
 		ghost?: HTMLElement;
 		over?: HTMLElement | null;
 	}
@@ -113,7 +132,7 @@
 		if (!grab) return;
 		const { from, over, ghost, timer } = grab;
 		grab = null;
-		clearTimeout(timer);
+		if (timer) clearTimeout(timer);
 		ghost?.remove();
 		from.classList.remove('dragging');
 		over?.classList.remove('over');
@@ -122,41 +141,43 @@
 		const a = slugs.indexOf(from.dataset.product ?? '');
 		const b = slugs.indexOf(over.dataset.product ?? '');
 		if (a < 0 || b < 0) return;
-		void persist(moveItem(slugs, a, b));
+		void persist(moveItem(slugs, a, b), `${displayProductName(items[a].name, module, false)}: movido a la posición ${b + 1} de ${slugs.length}`);
 	}
 	function point(event: MouseEvent | TouchEvent) {
 		const touch = 'touches' in event ? event.touches[0] : null;
 		return touch ? { x: touch.clientX, y: touch.clientY } : { x: (event as MouseEvent).clientX, y: (event as MouseEvent).clientY };
 	}
+	function startGhost(from: HTMLElement, x: number, y: number) {
+		if (!grab) return;
+		const ghost = from.querySelector('.photo')?.cloneNode(true) as HTMLElement | undefined;
+		if (!ghost) return;
+		ghost.classList.add('ghost');
+		ghost.style.left = `${x}px`;
+		ghost.style.top = `${y}px`;
+		ghost.setAttribute('aria-hidden', 'true');
+		grid?.closest('.ee')?.append(ghost);
+		from.classList.add('dragging');
+		grab.ghost = ghost;
+	}
 	function grabStart(event: MouseEvent | TouchEvent) {
 		const target = event.target as HTMLElement;
-		if (target.closest('button') || ('button' in event && event.button > 0) || grab || saving || items.length < 2) return;
+		if (!reordering || target.closest('button') || ('button' in event && event.button > 0) || grab || items.length < 2) return;
 		const from = target.closest<HTMLElement>('article');
 		if (!from) return;
 		const { x, y } = point(event);
-		grab = {
-			from,
-			x,
-			y,
-			timer: setTimeout(() => {
-				if (!grab) return;
-				const ghost = from.querySelector('.photo')?.cloneNode(true) as HTMLElement | undefined;
-				if (!ghost) return;
-				ghost.classList.add('ghost');
-				ghost.style.left = `${x}px`;
-				ghost.style.top = `${y}px`;
-				grid?.closest('.ee')?.append(ghost);
-				from.classList.add('dragging');
-				grab.ghost = ghost;
-			}, 320)
-		};
+		const isTouch = 'touches' in event;
+		grab = { from, x, y, touch: isTouch };
+		if (isTouch) grab.timer = setTimeout(() => startGhost(from, x, y), 220);
 	}
 	function dragMove(event: MouseEvent | TouchEvent) {
 		if (!grab) return;
 		const { x, y } = point(event);
 		if (!grab.ghost) {
-			// Un desplazamiento antes de tiempo es scroll: no se arrastra.
-			if (Math.hypot(x - grab.x, y - grab.y) > 9) release(false);
+			const far = Math.hypot(x - grab.x, y - grab.y);
+			// Con el dedo, moverse antes de tiempo es scroll; con ratón, mover empieza el arrastre.
+			if (grab.touch) {
+				if (far > 9) release(false);
+			} else if (far > 4) startGhost(grab.from, x, y);
 			return;
 		}
 		if (event.cancelable) event.preventDefault();
@@ -207,7 +228,9 @@
 
 <div data-testid="admin-catalog">
 	{#snippet orderButton()}
-		<button type="button" class="lift" disabled={items.length < 2 || saving || products === null} onclick={openOrder}><EeIcon name="sort" />Reordenar</button>
+		<button type="button" class={['lift', reordering && 'on']} data-testid="admin-reorder-toggle" disabled={items.length < 2 || saving || products === null} onclick={toggleReorder}
+			><EeIcon name={reordering ? 'done' : 'sort'} />{reordering ? 'Listo' : 'Reordenar'}</button
+		>
 	{/snippet}
 	<ModuleHeader kicker={products === null ? '' : countLabel(items.length, module)} title="Catálogo" action={orderButton} />
 	<section class="catalog-body">
@@ -223,7 +246,8 @@
 				type="text"
 				inputmode="search"
 				autocomplete="off"
-				placeholder="Nombre, color o código"
+				placeholder={reordering ? 'Búsqueda desactivada mientras reordenas' : 'Nombre, color o código'}
+				disabled={reordering}
 				aria-label="Buscar por nombre, color o código"
 				value={query}
 				oninput={(event) => onquery(event.currentTarget.value)}
@@ -241,15 +265,21 @@
 		</div>
 		<div class="filters" role="group" aria-label="Estado del producto" data-testid="admin-filters">
 			{#each filterDefs as item (item.value)}
-				<button type="button" class={['chip', item.value === secondary && 'secondary']} data-filter={item.value} aria-pressed={filter === item.value} onclick={() => (filter = item.value)}
+				<button type="button" class={['chip', item.value === secondary && 'secondary']} data-filter={item.value} aria-pressed={filter === item.value} disabled={reordering} onclick={() => (filter = item.value)}
 					>{item.label}<b>{countOf(item.value)}</b></button
 				>
 			{/each}
-			<button type="button" class="lift more" aria-label="Todos los filtros" aria-pressed={filter > 0 && width <= 338 ? 'true' : undefined} onclick={() => (panel = 'filters')}
+			<button type="button" class="lift more" aria-label="Todos los filtros" aria-pressed={filter > 0 && width <= 338 ? 'true' : undefined} disabled={reordering} onclick={() => (panel = 'filters')}
 				><EeIcon name="filters" /></button
 			>
 		</div>
-		<section class="grid" aria-label="Productos" bind:this={grid}>
+		{#if reordering}
+			<p class="reorder-note" data-testid="admin-reorder-note">
+				<span>Arrastra una tarjeta o usa las flechas. El orden se guarda solo y los productos nuevos van al final.</span>
+				<b class="saving" data-testid="admin-reorder-saving" role="status">{saving ? 'Guardando…' : saved ? 'Orden guardado' : ''}</b>
+			</p>
+		{/if}
+		<section class={['grid', reordering && 'reordering']} aria-label="Productos" bind:this={grid}>
 			{#if error}
 				<div class="empty" data-testid="admin-catalog-error">
 					<p>No se pudo leer el catálogo. {error}</p>
@@ -258,8 +288,13 @@
 			{:else if products === null}
 				<div class="empty"><p class="caption" role="status">Cargando el catálogo…</p></div>
 			{:else}
-				{#each shown as product (product.id)}
-					<AdminProductCard {product} displayName={displayProductName(product.name, module, needle !== '')} onedit={() => onedit(product.id)} />
+				{#each reordering ? items : shown as product, index (product.id)}
+					<AdminProductCard
+						{product}
+						displayName={displayProductName(product.name, module, needle !== '')}
+						onedit={() => onedit(product.id)}
+						reorder={reordering ? { index, count: items.length, touch, onmove: (delta) => move(index, delta) } : undefined}
+					/>
 				{:else}
 					<div class="empty">
 						<p>{items.length ? 'No hay productos con esos filtros.' : 'Todavía no hay productos en esta categoría.'}</p>
@@ -290,24 +325,6 @@
 					>
 				{/each}
 			</div>
-		</dialog>
-	{:else if panel === 'order'}
-		<dialog use:sheet={{ onclose: () => (panel = null) }} aria-labelledby="ee-order-title" data-testid="admin-reorder-dialog">
-			<div class="top">
-				<div><div class="kicker sub"></div><h2 id="ee-order-title">Reordenar</h2></div>
-				<p class="sr" role="status" aria-live="polite" data-testid="admin-reorder-dialog-status">{orderStatus}</p>
-				<button type="button" class="close" aria-label="Cerrar" onclick={() => (panel = null)}><EeIcon name="x" /></button>
-			</div>
-			<div>
-				{#each orderDraft as product, index (product.id)}
-					<div class="line" data-order-row={index}>
-						<span>{product.name}</span>
-						<button type="button" class="move" aria-label="Subir {product.name}" data-d="-1" disabled={index === 0} onclick={() => step(index, -1)}><EeIcon name="up" /></button>
-						<button type="button" class="move" aria-label="Bajar {product.name}" data-d="1" disabled={index === orderDraft.length - 1} onclick={() => step(index, 1)}><EeIcon name="down" /></button>
-					</div>
-				{/each}
-			</div>
-			<button type="button" class="solid full" onclick={() => void saveOrder()}>Guardar orden</button>
 		</dialog>
 	{/if}
 </div>

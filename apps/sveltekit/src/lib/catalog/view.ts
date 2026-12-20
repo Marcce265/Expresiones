@@ -80,6 +80,8 @@ const hiddenAttributeKeys = new Set([
 	'sku',
 	'codigo',
 	'código',
+	// Dato interno del catálogo (en inglés): la clienta ya está viendo el módulo.
+	'module',
 ]);
 
 /** Etiquetas de la tarjeta «Descripción del producto» (`ProductDescriptionCard._badges`). */

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import '@fontsource-variable/fraunces';
+	import '@fontsource-variable/nunito';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import AppNotice from '#lib/components/AppNotice.svelte';
@@ -6,8 +8,8 @@
 	import DesktopNav from '#lib/components/DesktopNav.svelte';
 	import JashyButton from '#lib/components/JashyButton.svelte';
 	import JashyTour from '#lib/components/JashyTour.svelte';
+	import SealLoader from '#lib/components/SealLoader.svelte';
 	import LegalDialog from '#lib/components/legal/LegalDialog.svelte';
-	import MobileHeader from '#lib/components/MobileHeader.svelte';
 	import { activeNav } from '#lib/components/nav.ts';
 	import { tipsFor } from '#lib/components/tips.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
@@ -78,15 +80,22 @@
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 </svelte:head>
 
-<div class="min-h-screen lg:flex">
-	{#if !bare}<DesktopNav active={active.sidebar} {cartCount} />{/if}
-	<div class={['min-w-0 flex-1', stacked || bare ? '' : 'md:pb-[69px] lg:pb-0']}>
-		{#if !stacked && !bare}<MobileHeader active={active.bar} {cartCount} />{/if}
-		<main>{@render children()}</main>
+<div class="store">
+	<div class="min-h-screen lg:flex">
+		{#if !bare}<DesktopNav active={active.sidebar} {cartCount} />{/if}
+		<!-- Sin cabecera superior: cada pantalla empieza con su contenido. El espacio de la barra flotante
+		     lo reserva el pie (--dock-space) para que su fondo llegue hasta abajo sin franja vacía. -->
+		<div
+			class={['min-w-0 flex-1 pt-[env(safe-area-inset-top)] lg:pt-0', !stacked && !bare && '[--dock-space:44px] lg:[--dock-space:0px]']}
+		>
+			<main>{@render children()}</main>
+		</div>
+		{#if !stacked && !bare}<BottomNav active={active.bar} {cartCount} />{/if}
+		{#if !bare}<JashyButton tips={tipsFor(page.url.pathname)} raised={!stacked} />{/if}
 	</div>
-	{#if !stacked && !bare}<BottomNav active={active.bar} {cartCount} />{/if}
-	{#if !bare}<JashyButton tips={tipsFor(page.url.pathname)} raised={!stacked} />{/if}
+	<AppNotice />
+	<LegalDialog />
+	<JashyTour />
+	<!-- Precarga con el sello: la tienda aparece cuando termina la animación y el catálogo está listo. -->
+	<SealLoader ready={catalogStore.status === 'ready' || catalogStore.status === 'error'} />
 </div>
-<AppNotice />
-<LegalDialog />
-<JashyTour />

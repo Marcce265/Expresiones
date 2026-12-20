@@ -7,6 +7,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { tour } from '#lib/ui/tour.svelte.ts';
 	import ProductVisual from '#lib/components/ProductVisual.svelte';
+	import { productLook } from '#lib/components/productLook.ts';
 	import QuantityInput from '#lib/components/QuantityInput.svelte';
 	import StoreFooter from '#lib/components/StoreFooter.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
@@ -164,7 +165,7 @@
 		<div class="h-11"></div>
 		<div class="mt-3 grid gap-6 md:grid-cols-[6fr_5fr] md:gap-8">
 			<div class="aspect-square animate-pulse rounded-[24px] bg-card-edge"></div>
-			<div class="h-[420px] animate-pulse rounded-[24px] border border-border bg-surface"></div>
+			<div class="h-[420px] animate-pulse rounded-[24px] surface-sunken"></div>
 		</div>
 	</div>
 {:else if !product}
@@ -203,7 +204,7 @@
 				<div class="min-w-0 @min-[760px]:flex-[6_1_0%]">
 					<div
 						class={[
-							'relative overflow-hidden rounded-[24px] bg-white',
+							'photo-surface relative overflow-hidden rounded-[24px]',
 							square ? 'aspect-square' : 'aspect-[1.18] @min-[760px]:aspect-auto @min-[760px]:h-[520px]'
 						]}
 						data-testid="product-image"
@@ -216,6 +217,7 @@
 							cropBottom={productImageCropBottom(product, variant)}
 							colorHex={variant?.colorHex ?? null}
 							category={product.category}
+							look={productLook(product)}
 							eager
 						/>
 					</div>

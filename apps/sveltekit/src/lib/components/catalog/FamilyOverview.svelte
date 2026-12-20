@@ -1,5 +1,6 @@
 <script lang="ts">
 	import DescriptionCard from '#lib/components/DescriptionCard.svelte';
+	import { productLook } from '#lib/components/productLook.ts';
 	import ProductVisual from '#lib/components/ProductVisual.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { familyDisplayName } from '#lib/domain/search.ts';
@@ -29,8 +30,8 @@
 {/snippet}
 
 {#snippet tile(src: string | null)}
-	<div class="relative min-h-0 min-w-0 flex-1 bg-white">
-		<ProductVisual {src} label={name} category={product.category} />
+	<div class="relative min-h-0 min-w-0 flex-1 photo-surface">
+		<ProductVisual {src} label={name} category={product.category} look={productLook(product)} />
 	</div>
 {/snippet}
 
@@ -38,12 +39,12 @@
 	<div class="flex flex-col gap-3 @min-[720px]:flex-row @min-[720px]:items-start @min-[720px]:gap-4">
 		<div class="min-w-0 @min-[720px]:flex-[3_1_0%]">
 			<div
-				class={['relative overflow-hidden rounded-[20px] bg-white', square ? 'aspect-square' : 'aspect-[4/3]']}
+				class={['relative overflow-hidden photo-surface rounded-[20px]', square ? 'aspect-square' : 'aspect-[4/3]']}
 				role="img"
 				aria-label={`Portada de ${name}`}
 			>
 				{#if cover}
-					<ProductVisual src={cover} label={name} category={product.category} eager />
+					<ProductVisual src={cover} label={name} category={product.category} look={productLook(product)} eager />
 				{:else if mosaic.length >= 4}
 					<div class="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-[3px]">
 						{#each mosaic.slice(0, 4) as image (image)}
@@ -64,7 +65,7 @@
 						{@render tile(mosaic[1]!)}
 					</div>
 				{:else}
-					<ProductVisual src={mosaic[0] ?? null} label={name} category={product.category} />
+					<ProductVisual src={mosaic[0] ?? null} label={name} category={product.category} look={productLook(product)} />
 				{/if}
 			</div>
 		</div>

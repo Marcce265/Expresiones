@@ -14,7 +14,7 @@
 </script>
 
 <section
-	class={['w-full border border-border bg-surface', compact ? 'rounded-[20px] p-[18px]' : 'rounded-[24px] p-6']}
+	class={['surface-relief w-full', compact ? 'rounded-[20px] p-[18px]' : 'rounded-[24px] p-6']}
 	data-testid="description-card"
 >
 	<h2 class="font-display text-headline-sm font-semibold">Descripción del producto</h2>
@@ -25,7 +25,7 @@
 	{#if badges.length > 0}
 		<ul class="mt-[18px] flex flex-wrap gap-2">
 			{#each badges as badge (badge)}
-				<li class="rounded-[10px] border border-border bg-canvas px-3 py-[6px] text-[12px] leading-[1.3] font-semibold">{badge}</li>
+				<li class="rounded-full bg-pink-soft px-[13px] py-[7px] text-[12px] leading-[1.3] font-bold tracking-[0.02em] text-rose-deep shadow-[inset_0_1px_1px_#fffcf6]">{badge}</li>
 			{/each}
 		</ul>
 	{/if}

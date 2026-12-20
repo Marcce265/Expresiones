@@ -19,16 +19,16 @@
 </script>
 
 <div class="pt-[22px]" bind:clientWidth={width} data-testid="pickup-section">
-	<p class="text-label-md tracking-[0.8px] uppercase">Ubicación de recojo</p>
+	<p class="text-[13.5px] font-bold text-ink">Ubicación de recojo</p>
 	<div class={['mt-[10px] flex gap-3', wide ? 'flex-row items-start gap-[18px]' : 'flex-col']}>
-		<div class={['rounded-[18px] border border-border bg-surface p-5', wide ? 'min-w-0 flex-[5_1_0%]' : '']}>
+		<div class={['surface-relief rounded-[18px] p-5', wide ? 'min-w-0 flex-[5_1_0%]' : '']}>
 			<div class="flex items-start">
-				<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pink-soft"><Icon name="storefront_outlined" size={24} /></span>
+				<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pink-soft text-rose-deep"><Icon name="storefront_outlined" size={24} /></span>
 				<div class="ml-3 min-w-0 flex-1">
 					<p class="text-body-sm text-muted">Punto de recojo</p>
 					<p class="text-title-md">{name}</p>
 				</div>
-				{#if hasCoordinates}<Icon name="check_circle_rounded" size={24} />{/if}
+				{#if hasCoordinates}<Icon name="check_circle_rounded" size={24} class="text-rose" />{/if}
 			</div>
 			<div class="mt-[18px] flex items-start">
 				<Icon name="place_outlined" size={17} class="mt-[2px] text-muted" />
@@ -44,7 +44,7 @@
 			{#if hasCoordinates}
 				<LeafletMap mode="pickup" height={320} store={{ name, address, latitude: latitude!, longitude: longitude! }} />
 			{:else}
-				<div class="flex h-[320px] w-full flex-col items-center justify-center rounded-[20px] border border-border bg-pink-soft p-6 text-center">
+				<div class="flex h-[320px] w-full flex-col items-center justify-center rounded-[20px] bg-pink-soft p-6 text-center">
 					<Icon name="map_outlined" size={42} />
 					<p class="mt-[10px] text-title-md">Ubicación de recojo pendiente</p>
 					<p class="mt-1 text-body-sm">El administrador todavía no ha configurado las coordenadas.</p>
