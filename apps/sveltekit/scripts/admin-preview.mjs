@@ -3,13 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseEnv} from 'node:util';
-const {mockSupabase,demoComplaints}=await import(pathToFileURL(path.resolve('tests/e2e/admin-mock.ts')));
+const {mockSupabase,demoComplaints,demoQuotes}=await import(pathToFileURL(path.resolve('tests/e2e/admin-mock.ts')));
 const endpoint=new URL(parseEnv(fs.readFileSync('.env','utf8')).PUBLIC_SUPABASE_URL);
 const key='sb-'+endpoint.hostname.split('.')[0]+'-auth-token';
-const tables=['families','variants','family_price_tiers','variant_price_tiers','family_presentations','admins','site_settings','availability','admin_audit_logs','commerce_event_counts','complaints'];
+const tables=['families','variants','family_price_tiers','variant_price_tiers','family_presentations','admins','site_settings','availability','admin_audit_logs','commerce_event_counts','complaints','quotes'];
 async function fake(){
  let session, routes={};
- await mockSupabase({addInitScript(fn,s){session=JSON.parse(s)},route(p,fn){routes[p.split('/')[1]]=fn}},{startAal2:true,complaints:demoComplaints()});
+ await mockSupabase({addInitScript(fn,s){session=JSON.parse(s)},route(p,fn){routes[p.split('/')[1]]=fn}},{startAal2:true,complaints:demoComplaints(),quotes:demoQuotes()});
  let db={};
  for(const name of tables)await routes.rest({request:()=>({method:()=>'GET',url:()=>endpoint.origin+'/rest/v1/'+name}),fulfill:({body})=>db[name]=JSON.parse(body)});
  db.commerce_event_counts=demoActivity(db.families||[]);
@@ -65,6 +65,24 @@ function demo({session,db,key}){
   if(p.startsWith('/rest/v1/')){
    const name=p.split('/').pop();
    if(Object.hasOwn(db,name)){
+    if(name==='quotes'){
+     // Cotizaciones de ejemplo (ficticias): el estado se cambia solo en memoria, hasta recargar.
+     const q=u.searchParams;
+     if(m==='GET'){
+      let list=[...db.quotes];
+      for(const c of ['status','code','id']){const v=q.get(c);if(v&&v.startsWith('eq.'))list=list.filter(r=>r[c]===v.slice(3));}
+      list.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+      const off=Number(q.get('offset')||0),lim=q.has('limit')?Number(q.get('limit')):list.length;
+      list=list.slice(off,off+lim);
+      return json(q.get('select')==='status'?list.map(r=>({status:r.status})):list);
+     }
+     if(m==='PATCH'){
+      const id=(q.get('id')||'').replace(/^eq\./,''),row=db.quotes.find(r=>r.id===id);
+      if(!row)return json([]);
+      Object.assign(row,await req.json());
+      return json([row]);
+     }
+    }
     if(m==='GET')return json(db[name]);
     if(m==='PATCH'&&name==='complaints'){
      // Hojas de ejemplo (ficticias): la respuesta se guarda solo en memoria, hasta recargar.

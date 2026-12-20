@@ -14,7 +14,17 @@
 	import { draftToDetails } from '#lib/checkout/draft.ts';
 	import { formatLongDate } from '#lib/checkout/schedule.ts';
 	import { checkoutStore } from '#lib/checkout/store.svelte.ts';
-	import { deliveryLabel, quoteId, quoteMessage, whatsappQuoteUrl } from '#lib/domain/quote.ts';
+	import { deliveryLabel, quoteMessage, whatsappQuoteUrl } from '#lib/domain/quote.ts';
+	import { supabasePublishableKey, supabaseUrl } from '#lib/config/public.ts';
+	import {
+		buildQuotePayload,
+		QUOTE_NOT_SAVED,
+		quoteSignature,
+		readSavedQuote,
+		submitQuote,
+		writeSavedQuote,
+		type SavedQuote
+	} from '#lib/quote/submit.ts';
 	import {
 		groupQuoteLines,
 		quoteAmounts,
@@ -22,18 +32,25 @@
 		sharesQuoteUnitPrice,
 		type ResolvedQuoteLine
 	} from '#lib/domain/pricing.ts';
-	import { openExternal } from '#lib/ui/external.ts';
 	import { goBack } from '#lib/ui/history.svelte.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 
 	let ready = $state(false);
 	let sending = $state(false);
-	let id = $state('');
+	let saved = $state<SavedQuote | null>(null);
+
+	function session(): Storage | null {
+		try {
+			return window.sessionStorage;
+		} catch {
+			return null;
+		}
+	}
 
 	onMount(() => {
 		cartStore.start();
 		checkoutStore.start();
-		id = quoteId(new Date());
+		saved = readSavedQuote(session());
 		ready = true;
 	});
 
@@ -45,9 +62,13 @@
 	const families = $derived(groupQuoteLines(lines));
 	const details = $derived(draftToDetails(draft));
 	const amounts = $derived(quoteAmounts(lines, draft.deliveryMethod));
-	const message = $derived(quoteMessage(id, lines, details));
-	const heading = $derived(`Resumen de cotización - ${id}`);
-	const preview = $derived(message.startsWith(heading) ? message.slice(heading.length).trimStart() : message);
+	const payload = $derived(buildQuotePayload(lines.map((item) => item.line), details));
+	const signature = $derived(quoteSignature(payload));
+	// El código solo existe cuando la base ya guardó esta misma cotización (mismo carrito y mismos datos).
+	const code = $derived(saved !== null && saved.signature === signature ? saved.code : null);
+	const heading = $derived(code ? `Resumen de cotización - ${code}` : 'Resumen de cotización');
+	// La vista previa omite el encabezado (primera línea y el espacio que le sigue).
+	const preview = $derived(quoteMessage(code ?? '', lines, details, code ?? undefined).split('\n').slice(2).join('\n'));
 	const shalom = $derived(draft.deliveryMethod === 'shalom');
 	const hasAgency = $derived(shalom && draft.shalomAgencyId !== '');
 
@@ -77,16 +98,62 @@
 		return variant?.thumbUrl ?? variant?.detailUrl ?? product?.thumbUrl ?? product?.detailUrl ?? null;
 	}
 
-	/** `onSendWhatsapp`: abre WhatsApp con el mensaje y, si salió, cuenta la cotización enviada. */
-	function send(): void {
+	const fail = (message: string): void => notices.show(message, { tone: 'error', style: 'snack' });
+
+	/**
+	 * `onSendWhatsapp`: guarda la cotización en la base (que recalcula los precios), y solo entonces abre
+	 * WhatsApp con el código que devolvió. La ventana se abre en el clic para que el celular no la bloquee.
+	 */
+	async function send(): Promise<void> {
 		if (sending) return;
 		sending = true;
+		// Se abre ya, de forma síncrona con el clic; si el navegador la bloquea, se usa la misma pestaña al final.
+		let win: Window | null = null;
 		try {
-			const url = whatsappQuoteUrl(normalizedWhatsappNumber(settings), message);
-			if (url === null || !openExternal(url)) throw new Error('No se pudo abrir WhatsApp.');
-			checkoutStore.recordQuoteSent(lines.map((item) => ({ productSlug: item.product.id, quantity: item.line.quantity })));
+			win = window.open('', '_blank');
+			if (win !== null) win.opener = null;
 		} catch {
-			notices.show('No pudimos abrir WhatsApp. Inténtalo nuevamente.', { tone: 'error', style: 'snack' });
+			win = null;
+		}
+		const closeWindow = (): void => {
+			try {
+				win?.close();
+			} catch {
+				// Ya cerrada.
+			}
+		};
+		try {
+			const previous = saved !== null && saved.signature === signature && saved.totals.totalCents === amounts.totalCents ? saved : null;
+			let serverCode = previous?.code ?? null;
+			if (serverCode === null) {
+				const result = await submitQuote(payload, { url: supabaseUrl, key: supabasePublishableKey });
+				if (!result.ok) {
+					closeWindow();
+					fail(result.message);
+					return;
+				}
+				if (result.totals.totalCents !== amounts.totalCents) {
+					closeWindow();
+					fail('Los precios se actualizaron. Revisa tu carrito antes de enviar.');
+					void catalogStore.reload();
+					return;
+				}
+				serverCode = result.code;
+				saved = { signature, code: result.code, totals: result.totals };
+				writeSavedQuote(session(), saved);
+			}
+			const url = whatsappQuoteUrl(normalizedWhatsappNumber(settings), quoteMessage(serverCode, lines, details, serverCode));
+			if (url === null) {
+				closeWindow();
+				fail('No pudimos abrir WhatsApp. Inténtalo nuevamente.');
+				return;
+			}
+			checkoutStore.recordQuoteSent(lines.map((item) => ({ productSlug: item.product.id, quantity: item.line.quantity })));
+			if (win !== null) win.location.href = url;
+			else window.location.href = url;
+		} catch {
+			closeWindow();
+			fail(QUOTE_NOT_SAVED);
 		} finally {
 			sending = false;
 		}
@@ -233,11 +300,14 @@
 				<div class={wide ? 'min-w-0 flex-[5_1_0%]' : ''}>
 					<section class="surface-relief rounded-[22px] p-[22px]" data-testid="review-send">
 						<h2 class="text-[14px] leading-[1.32] font-semibold" data-testid="review-heading">{heading}</h2>
+							{#if code === null}
+								<p class="mt-1 text-body-sm text-muted" data-testid="review-code-hint">Al enviar se genera tu código de verificación</p>
+							{/if}
 						<div class="mt-[14px] max-h-[320px] overflow-y-auto surface-sunken rounded-[18px] p-4">
 							<p class="text-[12px] leading-[1.5] whitespace-pre-wrap select-text" data-testid="review-message">{preview}</p>
 						</div>
 						<button type="button" class="btn-filled mt-4 w-full disabled:bg-[#e6d8cf] disabled:text-muted disabled:shadow-none" disabled={sending} onclick={send} data-testid="send-whatsapp">
-							<Icon name="chat_outlined" size={24} />Enviar mensaje por WhatsApp
+							<Icon name="chat_outlined" size={24} />{sending ? 'Guardando tu cotización…' : 'Enviar mensaje por WhatsApp'}
 						</button>
 						<a
 							href="/carrito"

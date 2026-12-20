@@ -30,6 +30,7 @@
 	import ActivitySection from './ActivitySection.svelte';
 	import AuditSection from './AuditSection.svelte';
 	import ComplaintsSection from './ComplaintsSection.svelte';
+	import QuotesSection from './QuotesSection.svelte';
 	import CartSection from './CartSection.svelte';
 	import CatalogSection from './CatalogSection.svelte';
 	import ChangePasswordDialog from './ChangePasswordDialog.svelte';
@@ -60,13 +61,14 @@
 		settings: 'Contenido de la web',
 		audit: 'Auditoría',
 		'cart-advanced': 'Formulario de entrega',
-		complaints: 'Reclamos'
+		complaints: 'Reclamos',
+		quotes: 'Cotizaciones'
 	};
 	/**
 	 * Pantallas técnicas fuera del menú (las usa el desarrollador con un enlace directo):
 	 * `/admin#contenido`, `#auditoria`, `#formulario`, `#contrasena` y `#cerrar-sesion`.
 	 */
-	const hashViews: Record<string, View> = { '#contenido': 'settings', '#auditoria': 'audit', '#formulario': 'cart-advanced', '#reclamos': 'complaints' };
+	const hashViews: Record<string, View> = { '#contenido': 'settings', '#auditoria': 'audit', '#formulario': 'cart-advanced', '#reclamos': 'complaints', '#cotizaciones': 'quotes' };
 	const views = Object.keys(sectionTitles) as View[];
 	/** Antigüedad máxima de los datos antes de volver a leerlos al entrar en una sección. */
 	const CATALOG_FRESH_MS = 60_000;
@@ -871,6 +873,8 @@
 			<ActivitySection summary={analytics} error={analyticsError} {products} onretry={() => void loadStats(true)} />
 		{:else if view === 'complaints'}
 			<ComplaintsSection {complaints} error={complaintsError} onretry={() => void loadClaims(true)} onsave={saveClaim} />
+		{:else if view === 'quotes'}
+			<QuotesSection db={ops} {supabaseUrl} />
 		{:else if view === 'audit'}
 			<AuditSection
 				entries={auditEntries}

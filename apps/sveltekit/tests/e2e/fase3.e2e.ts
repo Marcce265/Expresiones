@@ -7,6 +7,21 @@ const viewports = [
 ];
 const slow = { timeout: 25_000 };
 
+const QUOTE_CODE = 'COT-AB3D-9XYZ';
+
+/** Simula `rpc/submit_quote`: nunca se escribe en la base real. */
+async function stubSubmitQuote(page: Page, totalCents: number): Promise<void> {
+	await page.route('**/rest/v1/rpc/submit_quote', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify([
+				{ code: QUOTE_CODE, created_at: '2026-12-20T15:00:00Z', subtotal_cents: totalCents, shipping_cents: 0, total_cents: totalCents, items: [] }
+			])
+		})
+	);
+}
+
 async function addToCart(page: Page, times = 1): Promise<void> {
 	for (let i = 0; i < times; i += 1) {
 		await page.goto('/producto/limpiapipas-premium-8mm?variante=verde-militar');
@@ -65,12 +80,20 @@ for (const vp of viewports) {
 			expect(message).toContain('Teléfono: 987 654 321');
 			expect(message).toContain('Recojo en Huancayo (gratis)');
 
-			// `window.open` real (sin stub): debe abrirse la pestaña y no mostrarse el aviso de error.
+			// Antes de enviar no hay código inventado.
+			await expect(page.getByTestId('review-heading')).toHaveText('Resumen de cotización');
+			await expect(page.getByTestId('review-code-hint')).toHaveText('Al enviar se genera tu código de verificación');
+
+			// `window.open` real (sin stub): se abre la pestaña al instante y, con el código del servidor, va a WhatsApp.
+			await stubSubmitQuote(page, 1000);
 			const popupPromise = page.waitForEvent('popup');
 			await page.getByTestId('send-whatsapp').click();
-			const url = (await popupPromise).url();
-			expect(url).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
-			expect(decodeURIComponent(url.split('?text=')[1]!)).toContain('Resumen de cotización - COT-');
+			const popup = await popupPromise;
+			await popup.waitForURL(/^https:\/\/wa\.me\/\d+\?text=/);
+			const text = decodeURIComponent(popup.url().split('?text=')[1]!);
+			expect(text).toContain(`Resumen de cotización - ${QUOTE_CODE}`);
+			expect(text).toContain(`Código de verificación: ${QUOTE_CODE}`);
+			await expect(page.getByTestId('review-heading')).toHaveText(`Resumen de cotización - ${QUOTE_CODE}`);
 
 			// El consentimiento y las métricas salieron, pero interceptados.
 			await expect.poll(() => sent.length).toBeGreaterThanOrEqual(3);
@@ -108,9 +131,11 @@ for (const vp of viewports) {
 			await expect(page.getByTestId('review-transport')).toHaveText('S/ 5.00');
 			await expect(page.getByTestId('review-total')).toHaveText('S/ 10.00');
 			expect(await page.getByTestId('review-message').innerText()).toContain('Shalom');
+			await stubSubmitQuote(page, 1000);
 			const popupPromise = page.waitForEvent('popup');
 			await page.getByTestId('send-whatsapp').click();
-			expect((await popupPromise).url()).toMatch(/^https:\/\/wa\.me\//);
+			const popup = await popupPromise;
+			await popup.waitForURL(/^https:\/\/wa\.me\//);
 			await expect(page.getByText('No pudimos abrir WhatsApp')).toHaveCount(0);
 		});
 

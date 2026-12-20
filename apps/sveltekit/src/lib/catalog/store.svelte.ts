@@ -70,6 +70,13 @@ class CatalogStore {
 		return refresh;
 	}
 
+	/** Vuelve a leer catálogo y disponibilidad (p. ej. cuando el servidor calculó otro precio). */
+	async reload(): Promise<void> {
+		if (typeof window === 'undefined' || !supabaseCheck.ok) return;
+		this.#availabilityCheckedAt = null;
+		await Promise.all([this.#refresh(safeStorage()), this.refreshAvailabilityIfNeeded()]);
+	}
+
 	async #refresh(storage: Storage | null): Promise<void> {
 		try {
 			const { snapshot, source } = await loadSnapshot({ config, storage, fetch });

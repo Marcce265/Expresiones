@@ -28,10 +28,11 @@
 		settings: 'Contenido',
 		audit: 'Auditoría',
 		'cart-advanced': 'Formulario',
-		complaints: 'Reclamos'
+		complaints: 'Reclamos',
+		quotes: 'Cotizaciones'
 	};
-	const slot = $derived(section === 'catalog' ? 0 : section === 'cart' ? 1 : 2);
-	const area = $derived(slot === 2 ? (titles[section] ?? 'Menú') : 'Menú');
+	const slot = $derived(section === 'catalog' ? 0 : section === 'quotes' ? 1 : section === 'cart' ? 2 : 3);
+	const area = $derived(slot === 3 ? (titles[section] ?? 'Menú') : 'Menú');
 
 	let open = $state(false);
 	let wrap: HTMLElement | undefined = $state();
@@ -166,6 +167,14 @@
 				type="button"
 				class:active={slot === 1}
 				aria-current={slot === 1 ? 'page' : undefined}
+				aria-label="Cotizaciones"
+				data-testid="nav-quotes"
+				onclick={() => choose('quotes')}><EeIcon name="quote" /><span class="txt">Cotizaciones</span></button
+			>
+			<button
+				type="button"
+				class:active={slot === 2}
+				aria-current={slot === 2 ? 'page' : undefined}
 				aria-label="Entregas"
 				onclick={() => choose('cart')}><EeIcon name="truck" /><span class="txt">Entregas</span></button
 			>
@@ -173,9 +182,9 @@
 				<button
 					type="button"
 					class="menu-button"
-					class:active={slot === 2}
+					class:active={slot === 3}
 					bind:this={menuButton}
-					aria-current={slot === 2 ? 'page' : undefined}
+					aria-current={slot === 3 ? 'page' : undefined}
 					aria-label={pending > 0 ? `Menú (${pending} reclamos sin responder)` : 'Menú'}
 					aria-expanded={open}
 					aria-controls="ee-quick"

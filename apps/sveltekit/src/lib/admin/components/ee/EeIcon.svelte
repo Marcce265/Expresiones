@@ -29,7 +29,11 @@
 		down: '<path d="m6 9 6 6 6-6"/>',
 		grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3.2"/>',
 		book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
-		done: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+		done: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+		quote: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+		phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+		pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+		chat: '<path d="M4 5h16v11H9l-5 4z"/>'
 	} as const;
 	export type EeIconName = keyof typeof eePaths;
 </script>

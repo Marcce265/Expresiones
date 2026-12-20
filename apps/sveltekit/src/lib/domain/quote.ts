@@ -118,6 +118,7 @@ export function quoteMessage(
   id: string,
   lines: readonly ResolvedQuoteLine[],
   details: CoordinationDetails,
+  verificationCode?: string,
 ): string {
   const output = [quoteHeading(id), ''];
   for (const family of groupQuoteLines(lines)) {
@@ -181,6 +182,7 @@ export function quoteMessage(
       ([label, value]) => `${label}: ${value}`,
     ),
     '',
+    ...(verificationCode ? [`Código de verificación: ${verificationCode}`, ''] : []),
     '¿Me confirman la disponibilidad y la fecha, por favor? ¡Gracias!',
   );
   return output.join('\n');

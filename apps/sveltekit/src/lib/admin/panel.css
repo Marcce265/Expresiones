@@ -2235,3 +2235,390 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 .ee .claim-help {
 	margin-top: 14px;
 }
+
+/* ── Cotizaciones verificadas ────────────────────────────────────────────── */
+.ee .quote-find {
+	margin-top: var(--header-gap);
+}
+.ee .quote-find-label {
+	font: 700 1.05rem/1.3 var(--ee-serif);
+	margin-bottom: 10px;
+}
+.ee .quote-find-row {
+	display: flex;
+	gap: 10px;
+	align-items: stretch;
+}
+.ee .quote-search {
+	flex: 1;
+	min-width: 0;
+	height: 52px;
+}
+.ee .quote-search input {
+	font-size: 1.1rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+.ee .quote-search input::placeholder {
+	text-transform: none;
+	letter-spacing: 0;
+	font-weight: 500;
+	font-size: 0.95rem;
+}
+.ee .quote-find-button {
+	min-height: 52px;
+	min-width: 92px;
+	font-size: 0.95rem;
+}
+.ee .quote-find .caption,
+.ee .quote-find-message {
+	margin-top: 8px;
+}
+.ee .quote-list {
+	margin-top: 4px;
+}
+.ee .claims-filters,
+.ee .quote-filters {
+	flex-wrap: wrap;
+	overflow: visible;
+	gap: 10px;
+	padding-inline: 4px;
+	margin-inline: 0;
+}
+.ee .claims-filters .chip:nth-child(n),
+.ee .quote-filters .chip:nth-child(n) {
+	display: inline-flex;
+	flex: 0 0 auto;
+	height: 38px;
+	padding: 0 16px;
+	font-size: 0.8rem;
+	gap: 7px;
+}
+.ee .quote-row {
+	display: grid;
+	gap: 4px;
+	text-align: left;
+	width: 100%;
+	justify-content: stretch;
+	align-items: start;
+	font-weight: 500;
+}
+.ee .quote-row[data-status='cancelada'] {
+	opacity: 0.78;
+}
+.ee .quote-row-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 4px;
+}
+.ee .quote-row-code {
+	white-space: nowrap;
+}
+.ee .quote-thumbs {
+	display: flex;
+	gap: 6px;
+	flex: none;
+}
+.ee .quote-thumb {
+	display: block;
+	width: 52px;
+}
+.ee .quote-thumb .photo {
+	border-radius: 12px;
+}
+.ee .quote-thumb .photo .emoji {
+	font-size: 24px;
+}
+.ee .quote-more {
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 12px;
+	background: var(--petalo);
+	color: var(--vino);
+	font-size: 0.85rem;
+	font-weight: 800;
+}
+.ee .quote-total {
+	font: 700 1.05rem var(--ee-serif);
+}
+.ee .quote-status[data-status='pendiente'] {
+	background: #fbe9c8;
+	color: #8a5a12;
+}
+.ee .quote-status[data-status='confirmada'] {
+	background: var(--rosa-suave);
+	color: var(--vino);
+}
+.ee .quote-status[data-status='entregada'] {
+	background: #e7ecd9;
+	color: var(--salvia-profundo);
+}
+.ee .quote-status[data-status='cancelada'] {
+	background: #ece4e1;
+	color: var(--suave);
+}
+.ee dialog.quote-panel {
+	background: var(--crema-calido);
+}
+.ee .quote-code {
+	font-size: 1.2rem;
+	letter-spacing: 0;
+	white-space: nowrap;
+	user-select: all;
+}
+@media (min-width: 760px) {
+	.ee .quote-code {
+		font-size: 1.55rem;
+		letter-spacing: 0.02em;
+	}
+}
+.ee .quote-copy {
+	min-height: 44px;
+	margin-left: auto;
+}
+.ee .quote-body {
+	padding-top: 4px;
+}
+.ee .quote-stamp {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	margin: 0 0 10px;
+	padding: 11px 14px;
+	border-radius: 16px;
+	background: #e7efd9;
+	color: var(--salvia-profundo);
+	font-size: 0.86rem;
+	line-height: 1.4;
+}
+.ee .quote-stamp svg.i {
+	color: var(--salvia-profundo);
+	margin-top: 1px;
+}
+.ee dialog p.quote-stamp {
+	color: var(--salvia-profundo);
+	font-size: 0.86rem;
+}
+.ee .quote-warn {
+	margin: 0 0 14px;
+	padding: 10px 14px;
+	border-radius: 16px;
+	background: var(--petalo);
+	color: var(--vino);
+	font-weight: 800;
+	font-size: 0.9rem;
+}
+.ee dialog p.quote-warn {
+	color: var(--vino);
+	font-size: 0.9rem;
+}
+.ee .quote-title {
+	font: 800 0.94rem/1.35 var(--ee-sans);
+	margin: 18px 0 8px;
+}
+.ee .quote-groups {
+	display: grid;
+	gap: 12px;
+}
+.ee .quote-group,
+.ee .quote-card {
+	padding: 14px;
+	border-radius: 20px;
+	background: linear-gradient(135deg, #fefaf4, #fbf5ed);
+	box-shadow: var(--relieve);
+}
+.ee .quote-group-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+.ee .quote-name {
+	font: 700 1.05rem/1.25 var(--ee-serif);
+	overflow-wrap: anywhere;
+}
+.ee .quote-lines {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 14px;
+}
+.ee .quote-line {
+	display: grid;
+	grid-template-columns: 112px minmax(0, 1fr);
+	gap: 14px;
+	align-items: start;
+}
+.ee .quote-lines .quote-line + .quote-line {
+	padding-top: 14px;
+	border-top: 1px solid var(--sep);
+}
+.ee .quote-photo {
+	position: relative;
+	display: block;
+	width: 112px;
+	border-radius: 18px;
+	box-shadow: var(--relieve);
+	cursor: zoom-in;
+}
+.ee .quote-photo .photo {
+	border-radius: 18px;
+}
+.ee .quote-zoom {
+	position: absolute;
+	right: 6px;
+	bottom: 6px;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: #fcf8f2e6;
+	color: var(--rosa);
+}
+.ee .quote-zoom svg.i {
+	width: 16px;
+	height: 16px;
+}
+.ee .quote-line-info {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+	justify-items: start;
+}
+.ee .quote-variant {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+.ee .quote-variant-main {
+	font-size: 1rem;
+}
+.ee .quote-swatch {
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px #3b252933;
+	flex: none;
+}
+.ee .quote-calc {
+	font-weight: 700;
+}
+.ee .quote-tier {
+	font-size: 0.74rem;
+	font-weight: 800;
+	border-radius: 20px;
+	padding: 3px 10px;
+	background: var(--petalo);
+	color: var(--vino);
+}
+.ee .quote-custom {
+	font-size: 0.86rem;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	padding: 6px 10px;
+	border-radius: 12px;
+	background: var(--arena);
+}
+.ee .quote-line-total {
+	font: 700 1.15rem var(--ee-serif);
+	margin-top: 2px;
+}
+.ee .quote-totals {
+	margin-top: 12px;
+	display: grid;
+	gap: 8px;
+}
+.ee .quote-sum {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+.ee .quote-sum-total {
+	padding-top: 8px;
+	border-top: 1px solid var(--sep);
+	font: 700 1.2rem var(--ee-serif);
+}
+.ee .quote-data {
+	margin-bottom: 10px;
+}
+.ee .quote-actions,
+.ee .quote-buttons {
+	display: grid;
+	gap: 10px;
+}
+.ee .quote-actions .lift,
+.ee .quote-card a.lift {
+	min-height: 44px;
+}
+.ee .quote-buttons .full {
+	margin-top: 0;
+	min-height: 48px;
+	font-size: 0.95rem;
+}
+.ee .quote-now {
+	margin-bottom: 12px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 8px;
+	align-items: center;
+	color: var(--texto);
+}
+.ee dialog p.quote-now {
+	color: var(--texto);
+	font-size: 0.94rem;
+}
+.ee .quote-note-label {
+	margin-bottom: 10px;
+}
+.ee textarea.quote-note {
+	height: 84px;
+	margin-top: 6px;
+}
+.ee dialog.quote-light {
+	width: min(680px, calc(100% - 24px));
+	padding: 14px 14px 18px;
+}
+.ee dialog.quote-light .top {
+	margin-bottom: 10px;
+}
+.ee .quote-big {
+	display: block;
+	width: 100%;
+	max-height: 70dvh;
+	object-fit: contain;
+	border-radius: 18px;
+	background: var(--arena);
+}
+@media (min-width: 760px) {
+	.ee .quote-list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.ee .quote-list > .full {
+		grid-column: 1 / -1;
+	}
+	.ee .quote-actions {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.ee .quote-buttons {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.ee .quote-line {
+		grid-template-columns: 140px minmax(0, 1fr);
+	}
+	.ee .quote-photo {
+		width: 140px;
+	}
+	.ee dialog.quote-panel .quote-body {
+		padding-inline: 26px;
+	}
+}

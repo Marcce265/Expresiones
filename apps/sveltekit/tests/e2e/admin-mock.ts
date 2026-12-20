@@ -42,6 +42,12 @@ export interface MockOptions {
 	complaintWriteError?: boolean;
 	/** `true`: las lecturas de auditoría y actividad fallan. */
 	readError?: boolean;
+	/** Filas de `quotes` (cotizaciones verificadas); por omisión, ninguna. */
+	quotes?: Record<string, unknown>[];
+	/** `true`: cambiar el estado de una cotización falla (RLS lo rechaza). */
+	quoteWriteError?: boolean;
+	/** `true`: la lectura de `quotes` falla. */
+	quoteReadError?: boolean;
 }
 
 export interface MockState {
@@ -59,6 +65,10 @@ export interface MockState {
 	availabilityWrites: { data: Record<string, unknown> }[];
 	/** Cuerpos de los PATCH a `complaints` (ninguno llega a la red real). */
 	complaintWrites: { id: string; body: Record<string, unknown> }[];
+	/** Cuerpos de los PATCH a `quotes` (ninguno llega a la red real). */
+	quoteWrites: { id: string; body: Record<string, unknown> }[];
+	/** Consultas GET a `quotes` (parámetros de la URL), para comprobar filtros y páginas. */
+	quoteReads: string[];
 }
 
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -91,7 +101,7 @@ const json = (route: Route, body: unknown, status = 200) =>
 
 export async function mockSupabase(page: Page, options: MockOptions = {}): Promise<MockState> {
 	const { admin = true, hasFactor = true, startAal2 = false, saveError = null, realImages = false } = options;
-	const state: MockState = { saves: [], deletes: [], reorders: [], uploads: [], logins: [], verified: [], enrolled: 0, signOuts: 0, passwordUpdates: 0, settingsWrites: [], availabilityWrites: [], complaintWrites: [] };
+	const state: MockState = { saves: [], deletes: [], reorders: [], uploads: [], logins: [], verified: [], enrolled: 0, signOuts: 0, passwordUpdates: 0, settingsWrites: [], availabilityWrites: [], complaintWrites: [], quoteWrites: [], quoteReads: [] };
 	let aal: 'aal1' | 'aal2' = startAal2 ? 'aal2' : 'aal1';
 	let factorVerified = hasFactor;
 
@@ -168,7 +178,8 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 		availability: [],
 		admin_audit_logs: options.audit ?? defaultAudit(families),
 		commerce_event_counts: options.counts ?? [],
-		complaints: (options.complaints ?? []) as unknown[]
+		complaints: (options.complaints ?? []) as unknown[],
+		quotes: (options.quotes ?? []) as unknown[]
 	};
 	const config: Record<string, { data: Record<string, unknown>; updated_at: string; version: number }> = {
 		site_settings: { data: options.settings ?? { texts: snapshot.settings.texts }, updated_at: '2026-12-16T10:00:00.000000+00:00', version: 1 },
@@ -223,6 +234,21 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 			Object.assign(row, body);
 			return json(route, [row]);
 		}
+		if (table === 'quotes' && request.method() === 'GET') {
+			state.quoteReads.push(url.search);
+			if (options.quoteReadError) return json(route, { code: '42501', message: 'permission denied for table', details: null, hint: null }, 403);
+			return json(route, selectQuotes(tables['quotes'] as Record<string, unknown>[], url.searchParams));
+		}
+		if (table === 'quotes' && request.method() === 'PATCH') {
+			const body = request.postDataJSON() as Record<string, unknown>;
+			const id = (url.searchParams.get('id') ?? '').replace(/^eq\./, '');
+			state.quoteWrites.push({ id, body });
+			if (options.quoteWriteError) return json(route, []);
+			const row = (tables['quotes'] as Record<string, unknown>[]).find((item) => item['id'] === id);
+			if (!row) return json(route, []);
+			Object.assign(row, body);
+			return json(route, [row]);
+		}
 		if (options.readError && (table === 'admin_audit_logs' || table === 'commerce_event_counts')) return json(route, { code: '42501', message: 'permission denied for table', details: null, hint: null }, 403);
 		if (request.method() === 'GET' && table in tables) return json(route, tables[table]);
 		// Las demás lecturas (snapshot público, metadatos) pasan tal cual: son de solo lectura.
@@ -257,6 +283,20 @@ function defaultAudit(families: { id: string; name?: string }[]): unknown[] {
 		{ ...row(3, '2026-12-15T22:10:00+00:00', 'site_settings', 'public', { data: { whatsappNumber: '51956744914' } }, { data: { whatsappNumber: '51999888777' } }), actor_id: 'otro-admin' },
 		row(2, '2026-12-15T21:00:00+00:00', 'availability', 'public', { data: { deliveryWeekdays: { pickup: [3] } } }, { data: { deliveryWeekdays: { pickup: [3, 7] } } })
 	];
+}
+
+/** Como PostgREST: filtros `col=eq.valor`, `select=`, `order=created_at.desc`, `offset` y `limit`. */
+export function selectQuotes(rows: Record<string, unknown>[], params: URLSearchParams): unknown[] {
+	let list = [...rows];
+	for (const column of ['status', 'code', 'id']) {
+		const value = params.get(column);
+		if (value?.startsWith('eq.')) list = list.filter((row) => row[column] === value.slice(3));
+	}
+	list.sort((a, b) => Date.parse(String(b['created_at'])) - Date.parse(String(a['created_at'])));
+	const offset = Number(params.get('offset') ?? 0);
+	const limit = params.has('limit') ? Number(params.get('limit')) : list.length;
+	list = list.slice(offset, offset + limit);
+	return params.get('select') === 'status' ? list.map((row) => ({ status: row['status'] })) : list;
 }
 
 /** Entra con la cuenta simulada: correo, contraseña y (si hace falta) código TOTP. */
@@ -358,5 +398,113 @@ export function demoComplaints(now: Date = new Date()): Record<string, unknown>[
 		{ ...base, id: 'demo-0001', code: 'LR-2026-000003', created_at: at(createdFor(2)), kind: 'reclamo', consumer_name: 'Cliente de Ejemplo Uno', doc_number: '00000001', phone: '900000001', email: 'ejemplo1@example.test', amount: 25, good_description: 'Pedido de ejemplo (no es real)', detail: 'Texto de ejemplo: el ramo llegó con una flor aplastada.', request: 'Texto de ejemplo: que me cambien el ramo.' },
 		{ ...base, id: 'demo-0002', code: 'LR-2026-000002', created_at: at('2026-11-02'), kind: 'queja', consumer_name: 'Cliente de Ejemplo Dos', doc_number: '00000002', phone: '900000002', email: 'ejemplo2@example.test', amount: null, good_type: 'servicio', good_description: 'Atención de ejemplo (no es real)', detail: 'Texto de ejemplo: tardaron en contestar mi mensaje.', request: 'Texto de ejemplo: que me contesten más rápido.' },
 		{ ...base, id: 'demo-0003', code: 'LR-2026-000001', created_at: at('2026-10-01'), kind: 'reclamo', consumer_name: 'Cliente de Ejemplo Tres', doc_number: '00000003', phone: '900000003', email: 'ejemplo3@example.test', amount: 12.5, good_description: 'Pedido de ejemplo (no es real)', detail: 'Texto de ejemplo: el color no era el que pedí.', request: 'Texto de ejemplo: devolución del dinero.', status: 'respondido', response: 'Texto de ejemplo: ya enviamos su respuesta por correo.', responded_at: at('2026-10-10') }
+	];
+}
+
+/** Ruta de foto real del catálogo (de `tests/fixtures/snapshot-real.json`) para las cotizaciones de ejemplo. */
+const photos = {
+	limpiaVerde: ['products/limpiapipas-premium-8mm/variants/thumbnails/1793751481979000-whatsapp-image-2026-11-03-at-15-35-39-3.jpg', 'products/limpiapipas-premium-8mm/variants/1793751481979000-whatsapp-image-2026-11-03-at-15-35-39-3.jpg'],
+	limpiaPasto: ['products/limpiapipas-premium-8mm/variants/thumbnails/1793751497924000-whatsapp-image-2026-11-03-at-15-35-40-1.jpg', 'products/limpiapipas-premium-8mm/variants/1793751497924000-whatsapp-image-2026-11-03-at-15-35-40-1.jpg'],
+	limpiaAgua: ['products/limpiapipas-premium-8mm/variants/thumbnails/1796272339885000-whatsapp-image-2026-11-03-at-15-35-36.webp', 'products/limpiapipas-premium-8mm/variants/1796272339885000-whatsapp-image-2026-11-03-at-15-35-36.webp'],
+	satin01: ['products/cinta-satinada-100m/variants/optimized/20261111224100-satin-01_thumb480.webp', 'products/cinta-satinada-100m/variants/optimized/20261111224100-satin-01.webp'],
+	satin02: ['products/cinta-satinada-100m/variants/optimized/20261111224100-satin-02_thumb480.webp', 'products/cinta-satinada-100m/variants/optimized/20261111224100-satin-02.webp'],
+	perlaDorado: ['images/a2643ef755521523c7e8dccb2b5bda1826e2f47af1d29a91abc871764832db93/thumb.webp', 'images/a2643ef755521523c7e8dccb2b5bda1826e2f47af1d29a91abc871764832db93/detail.webp'],
+	perlaBlanco: ['images/379db5dc7d812d2a88b17b62b73d0916b45aaea24bed546d14b0843f3b268765/thumb.webp', 'images/379db5dc7d812d2a88b17b62b73d0916b45aaea24bed546d14b0843f3b268765/detail.webp'],
+	tulBlanco: ['images/467593ae62255ca00167f82b045d1abcf281bc4ae48e6385327abccbff4cd473/thumb.webp', 'images/467593ae62255ca00167f82b045d1abcf281bc4ae48e6385327abccbff4cd473/detail.webp'],
+	tulRosa: ['images/e3b3cba0db0137205acd231415c5616edc524f5df2648dab409360b2328847fe/thumb.webp', 'images/e3b3cba0db0137205acd231415c5616edc524f5df2648dab409360b2328847fe/detail.webp'],
+	papelBlanco: ['images/48b183e509206ca88d24cc23e2ed4ba6eefbf98cb223c0a473a070c2bb214121/thumb.webp', 'images/48b183e509206ca88d24cc23e2ed4ba6eefbf98cb223c0a473a070c2bb214121/detail.webp'],
+	papelRojo: ['images/f2253394427c78274d70086ec265a60d476fce312be338e6c87ba8e2988ce644/thumb.webp', 'images/f2253394427c78274d70086ec265a60d476fce312be338e6c87ba8e2988ce644/detail.webp'],
+	coronaPlata: ['products/corona-perlada-plateada/thumbnails/1794374676962000-source-d0725642-573c-4b0b-9a96-f280da14698a.webp', 'products/corona-perlada-plateada/1794374676962000-source-d0725642-573c-4b0b-9a96-f280da14698a.webp'],
+	tarjetero: ['products/tarjetero-acrilico/thumbnails/1794374737993000-source-581308ce-8c15-4980-949c-659e8dc73cfb.webp', 'products/tarjetero-acrilico/1794374737993000-source-581308ce-8c15-4980-949c-659e8dc73cfb.webp'],
+	ganchos: ['products/ganchos-para-foto/thumbnails/1794374758262000-source-804a2255-9753-45fc-b696-2c7f0c2fb727.webp', 'products/ganchos-para-foto/1794374758262000-source-804a2255-9753-45fc-b696-2c7f0c2fb727.webp']
+} as const;
+
+interface DemoLine {
+	family: [slug: string, name: string, sku: string | null];
+	variant?: [slug: string, name: string, sku: string, hex?: string];
+	photo: readonly [string, string];
+	unit: string;
+	quantity: number;
+	unitCents: number;
+	tier?: string;
+	presentation?: string;
+	custom?: string;
+	reference?: boolean;
+}
+
+function demoItem(line: DemoLine) {
+	return {
+		line: { productId: line.family[0], variantId: line.variant?.[0] ?? null },
+		quantity: line.quantity,
+		customization: line.custom ?? null,
+		family_slug: line.family[0],
+		family_name: line.family[1],
+		family_sku: line.family[2],
+		variant_slug: line.variant?.[0] ?? null,
+		variant_name: line.variant?.[1] ?? null,
+		variant_sku: line.variant?.[2] ?? null,
+		color_hex: line.variant?.[3] ?? null,
+		unit_label: line.unit,
+		presentation_label: line.presentation ?? null,
+		thumb_path: line.photo[0],
+		detail_path: line.photo[1],
+		price_is_reference: line.reference ?? false,
+		unit_price_cents: line.unitCents,
+		total_cents: line.unitCents * line.quantity,
+		tier_label: line.tier ?? null,
+		tier_quantity: line.tier ? line.quantity : null
+	};
+}
+
+/**
+ * Cotizaciones de ejemplo (ficticias; clientes inventados, fotos reales del catálogo) con fechas
+ * relativas a hoy: una pendiente de hace 2 horas, una de ayer 18:40 con perlas por Shalom,
+ * una con 7 productos, una entregada y una cancelada.
+ */
+export function demoQuotes(now: Date = new Date()): Record<string, unknown>[] {
+	const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
+	const yesterday1840 = () => {
+		const [y, m, d] = limaKey(new Date(now.getTime() - 86_400_000)).split('-').map(Number);
+		return new Date(Date.UTC(y, m - 1, d, 23, 40)).toISOString();
+	};
+	const limpia = { family: ['limpiapipas-premium-8mm', 'LIMPIAPIPAS PREMIUM', 'XS'] as [string, string, string] };
+	const satin = { family: ['cinta-satinada-100m', 'CINTA SATINADA 100 M', null] as [string, string, null] };
+	const perlas = { family: ['perlas-decorativas', 'PERLAS DECORATIVAS', null] as [string, string, null] };
+	const tul = { family: ['tul-con-perlas', 'TUL CON PERLAS', null] as [string, string, null] };
+	const papel = { family: ['papel-leche-cortado', 'PAPEL LECHE CORTADO', null] as [string, string, null] };
+	const pickup = (date: string, slot: string, note?: string) => ({ method: 'pickup', desiredDate: date, pickupSlot: slot, ...(note ? { note } : {}) });
+	const day = (offset: number) => limaKey(new Date(now.getTime() + offset * 86_400_000));
+	const build = (id: string, code: string, createdAt: string, status: string, customer: Record<string, unknown>, delivery: Record<string, unknown>, lines: DemoLine[], extra: Record<string, unknown> = {}) => {
+		const items = lines.map(demoItem);
+		const subtotal = items.reduce((sum, item) => sum + item.total_cents, 0);
+		const shipping = delivery['method'] === 'shalom' ? 500 : 0;
+		return { id, code, created_at: createdAt, status, status_note: null, status_changed_at: null, customer, delivery, items, subtotal_cents: subtotal, shipping_cents: shipping, total_cents: subtotal + shipping, catalog_version: 42, ...extra };
+	};
+	return [
+		build('quote-0001', 'COT-K7M2-9QXA', hoursAgo(2), 'pendiente', { name: 'Rosa de Ejemplo Quispe', phone: '900000011', fields: { 'Para qué lo necesita': 'Ramos para San Valentín (dato de ejemplo)' } }, pickup(day(2), '10:00 a 12:00'), [
+			{ ...limpia, variant: ['verde-militar', 'VERDE MILITAR', 'XS-1', '#4b5320'], photo: photos.limpiaVerde, unit: 'PAQUETE', quantity: 12, unitCents: 450, tier: 'DESDE 12' },
+			{ ...limpia, variant: ['verde-pasto', 'VERDE PASTO', 'XS-6', '#7cb342'], photo: photos.limpiaPasto, unit: 'PAQUETE', quantity: 12, unitCents: 450, tier: 'DESDE 12' },
+			{ ...satin, variant: ['satin-02', 'N.º 02 · CREMA', 'SAT-02', '#f3e5c8'], photo: photos.satin02, unit: 'ROLLO', quantity: 2, unitCents: 2900 }
+		]),
+		build('quote-0002', 'COT-P4RT-HW83', yesterday1840(), 'pendiente', { name: 'Lucía de Ejemplo Mamani', phone: '900000022', dni: '00000022' }, { method: 'shalom', destination: 'Arequipa, Arequipa', desiredDate: day(5), note: 'Por favor, que no vayan sueltas (dato de ejemplo).', agency: { id: 'ag-demo-1', name: 'SHALOM AREQUIPA – AV. EJEMPLO', locality: 'Cercado, Arequipa', address: 'Av. Ejemplo 123, Cercado', lat: -16.4, lng: -71.53 } }, [
+			{ ...perlas, variant: ['catalogo-128', 'DORADO', 'CAT-128', '#d4af37'], photo: photos.perlaDorado, unit: 'PAQUETE', presentation: 'PAQUETE (100 UNIDADES)', quantity: 3, unitCents: 300 },
+			{ ...perlas, variant: ['catalogo-129', 'BLANCO', 'CAT-129', '#fafafa'], photo: photos.perlaBlanco, unit: 'PAQUETE', presentation: 'PAQUETE (100 UNIDADES)', quantity: 2, unitCents: 300 }
+		]),
+		build('quote-0003', 'COT-D9SE-N2VB', hoursAgo(75), 'confirmada', { name: 'Taller Flores de Ejemplo', phone: '900000033', dni: '00000033', fields: { Correo: 'taller@example.test' } }, pickup(day(1), '15:00 a 17:00', 'Pasaré con una caja grande (dato de ejemplo).'), [
+			{ ...limpia, variant: ['verde-agua', 'VERDE AGUA', 'XS-7'], photo: photos.limpiaAgua, unit: 'PAQUETE', quantity: 24, unitCents: 420, tier: 'DOCENA' },
+			{ ...satin, variant: ['satin-01', 'N.°1 BLANCO', 'SAT-01', '#ffffff'], photo: photos.satin01, unit: 'ROLLO', quantity: 6, unitCents: 2700, tier: 'DESDE 6' },
+			{ ...tul, variant: ['catalogo-077', 'BLANCO', 'CAT-077', '#ffffff'], photo: photos.tulBlanco, unit: 'UNIDAD', quantity: 10, unitCents: 800 },
+			{ ...tul, variant: ['catalogo-078', 'ROSA BEBÉ', 'CAT-078', '#f4c2c2'], photo: photos.tulRosa, unit: 'UNIDAD', quantity: 10, unitCents: 800 },
+			{ ...papel, variant: ['catalogo-087', 'BLANCO', 'CAT-087'], photo: photos.papelBlanco, unit: 'PAQUETE', quantity: 5, unitCents: 800 },
+			{ ...papel, variant: ['catalogo-088', 'ROJO', 'CAT-088', '#c62828'], photo: photos.papelRojo, unit: 'PAQUETE', quantity: 5, unitCents: 800 },
+			{ family: ['corona-perlada-plateada', 'CORONA 5CM PLATEADA', 'CAT-065'], photo: photos.coronaPlata, unit: 'UNIDAD', quantity: 8, unitCents: 500, custom: 'Con una perla en el centro (dato de ejemplo)' },
+			{ family: ['tarjetero-acrilico', 'TARJETERO ACRÍLICO', 'CAT-084'], photo: photos.tarjetero, unit: 'PAQUETE', quantity: 2, unitCents: 1200 }
+		], { status_note: 'Pagó el adelanto (dato de ejemplo).', status_changed_at: hoursAgo(70) }),
+		build('quote-0004', 'COT-W6YC-3JFG', hoursAgo(240), 'entregada', { name: 'Carmen de Ejemplo Rojas', phone: '900000044' }, pickup(day(-8), '10:00 a 12:00'), [
+			{ family: ['ganchos-para-foto', 'GANCHOS PARA FOTO', 'CAT-086'], photo: photos.ganchos, unit: 'PAQUETE', quantity: 4, unitCents: 1200 }
+		], { status_changed_at: hoursAgo(200) }),
+		build('quote-0005', 'COT-T8ZU-5BHK', hoursAgo(120), 'cancelada', { name: 'Pedro de Ejemplo Silva', phone: '900000055' }, pickup(day(-3), '15:00 a 17:00'), [
+			{ ...satin, variant: ['satin-01', 'N.°1 BLANCO', 'SAT-01', '#ffffff'], photo: photos.satin01, unit: 'ROLLO', quantity: 1, unitCents: 2900 }
+		], { status_note: 'El cliente ya no lo necesita (dato de ejemplo).', status_changed_at: hoursAgo(110) })
 	];
 }
