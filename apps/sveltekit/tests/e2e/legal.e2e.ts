@@ -21,7 +21,7 @@ test.describe('libro de reclamaciones', () => {
 		await page.goto('/libro-de-reclamaciones');
 		const header = page.getByTestId('claim-header');
 		await expect(header).toContainText('Expresiones Eternas');
-		await expect(header).toContainText('RUC');
+		await expect(header).toContainText('Titular');
 		await expect(page.getByText('no impide acudir a otras vías').first()).toBeVisible();
 		await expect(page.locator('#claim-declared')).not.toBeChecked();
 	});

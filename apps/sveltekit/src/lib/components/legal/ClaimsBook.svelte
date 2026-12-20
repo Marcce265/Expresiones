@@ -98,12 +98,13 @@
 	const lineClass = 'h-[54px]';
 	const areaClass = 'h-auto py-3';
 	const pillBase = 'min-h-11 text-label-lg transition-colors';
-	const provider = [
+	// Sin RUC (persona natural aún sin inscribir) la fila del RUC no se muestra.
+	const provider: [string, string][] = [
 		['Nombre comercial', business.tradeName],
-		['Razón social', business.legalName],
-		['RUC', business.ruc],
+		[business.ruc.trim() === '' ? 'Titular' : 'Razón social', business.legalName],
+		...(business.ruc.trim() === '' ? [] : [['RUC', business.ruc] as [string, string]]),
 		['Domicilio', business.address]
-	] as const;
+	];
 </script>
 
 {#snippet problem(field: ClaimField)}

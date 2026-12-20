@@ -218,7 +218,7 @@ export function claimMessage(
 		`N° de hoja: ${receipt.code}`,
 		`Fecha y hora: ${limaDateTime(receipt.createdAt)} (hora de Lima)`,
 		`Proveedor: ${businessField(provider.tradeName)} · ${businessField(provider.legalName)}`,
-		`RUC: ${businessField(provider.ruc)}`,
+		...(provider.ruc.trim() === '' ? [] : [`RUC: ${provider.ruc.trim()}`]),
 		`Domicilio: ${businessField(provider.address)}`,
 		'',
 		'*1. Consumidor*',

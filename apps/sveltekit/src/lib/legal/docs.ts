@@ -38,7 +38,7 @@ export interface LegalBlock {
 export const LEGAL_UPDATED_AT = '20 de diciembre de 2026';
 
 const b = business;
-const titular = `${businessField(b.legalName)} (RUC ${businessField(b.ruc)}), con nombre comercial «${b.tradeName}» y domicilio en ${businessField(b.address)}, ${b.city}`;
+const titular = `${businessField(b.legalName)}${b.ruc.trim() === '' ? '' : ` (RUC ${b.ruc.trim()})`}, con nombre comercial «${b.tradeName}» y domicilio en ${businessField(b.address)}, ${b.city}`;
 const contacto = `el correo ${businessField(b.email)} o el WhatsApp ${b.whatsapp}`;
 
 /**
@@ -99,7 +99,7 @@ export const termsBlocks: readonly LegalBlock[] = [
 	},
 	{
 		title: '3. Precios',
-		body: 'Los precios se muestran en soles (S/) e incluyen todos los cargos del producto; los precios por mayor (por ejemplo docena o ciento) se aplican según la cantidad indicada en cada ficha. El costo del envío por agencia no está incluido y se informa antes de confirmar. Si por un error evidente un precio publicado no corresponde, te avisaremos antes de confirmar el pedido y podrás aceptarlo o desistir sin costo. Emitimos el comprobante de pago que corresponda según las normas de SUNAT.',
+		body: 'Los precios se muestran en soles (S/) y son precios finales: no se les suma ningún impuesto ni cargo adicional. Los precios por mayor (por ejemplo docena o ciento) se aplican según la cantidad indicada en cada ficha. El costo del envío por agencia no está incluido y se informa antes de confirmar. Si por un error evidente un precio publicado no corresponde, te avisaremos antes de confirmar el pedido y podrás aceptarlo o desistir sin costo.',
 	},
 	{
 		title: '4. Entregas',

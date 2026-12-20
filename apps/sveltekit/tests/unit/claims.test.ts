@@ -164,7 +164,7 @@ describe('libro de reclamaciones · constancia', () => {
 		);
 		expect(text).toContain('N° de hoja: LR-2026-000001');
 		expect(text).toContain('20/12/2026 10:00:00');
-		expect(text).toContain('RUC: Pendiente');
+		expect(text).not.toContain('RUC');
 		expect(text).toContain('DNI: 12345678');
 		expect(text).toContain('Monto reclamado: S/ 45.50');
 		expect(text).toContain('15 días hábiles');
