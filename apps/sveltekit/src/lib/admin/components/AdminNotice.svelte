@@ -2,14 +2,11 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import type { IconName } from '#lib/icons/paths.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
-	import EeIcon from './ee/EeIcon.svelte';
-
-	/** `panel`: aviso del diseño aprobado (`.toast`, abajo y centrado), dentro del panel. */
-	let { panel = false }: { panel?: boolean } = $props();
 
 	/**
-	 * Avisos del panel (mismo almacén que la tienda, dibujo propio): el texto nunca se recorta,
-	 * los errores se anuncian como alerta y se pueden cerrar. Respeta «reducir movimiento».
+	 * Único lugar de los avisos temporales del panel (mismo almacén y mismo estilo que la tienda): tarjeta oscura
+	 * arriba a la derecha (en celular, arriba a lo ancho), 2 líneas como máximo. Los errores se anuncian como alerta y
+	 * se pueden cerrar; la cuenta atrás se pausa con el ratón encima. Respeta «reducir movimiento».
 	 */
 	const notice = $derived(notices.current);
 	const isError = $derived(notice?.tone === 'error');
@@ -25,31 +22,9 @@
 	);
 </script>
 
-{#if panel}
-	<div class="sr" role={isError ? 'alert' : 'status'} aria-live={isError ? 'assertive' : 'polite'}>{notice?.message ?? ''}</div>
-	{#if notice}
-		{#key notice.id}
-			<div class="toast" data-testid="notice" data-tone={notice.tone}>
-				<span>{notice.message}</span>
-				{#if notice.actionLabel && notice.onAction}
-					<button
-						type="button"
-						onclick={() => {
-							notice.onAction?.();
-							notices.dismiss(notice.id);
-						}}>{notice.actionLabel}</button
-					>
-				{/if}
-				{#if isError}
-					<button type="button" class="toast-close" aria-label="Cerrar aviso" onclick={() => notices.dismiss(notice.id)}><EeIcon name="x" /></button>
-				{/if}
-			</div>
-		{/key}
-	{/if}
-{:else}
 <!-- Región viva siempre presente: los lectores de pantalla anuncian cada aviso nuevo. -->
 <div
-	class="pointer-events-none fixed inset-x-3 top-3 z-[90] flex justify-center sm:left-auto sm:w-[380px]"
+	class="admin-notice-host pointer-events-none fixed inset-x-3 z-[90] flex justify-center sm:left-auto sm:w-[380px]"
 	role={isError ? 'alert' : 'status'}
 	aria-live={isError ? 'assertive' : 'polite'}
 >
@@ -62,6 +37,12 @@
 				]}
 				data-testid="notice"
 				data-tone={notice.tone}
+				role="group"
+				aria-label="Aviso"
+				onpointerenter={() => notices.pause()}
+				onpointerleave={() => notices.resume()}
+				onfocusin={() => notices.pause()}
+				onfocusout={() => notices.resume()}
 			>
 				<span
 					class={['mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-full', accent]}
@@ -69,7 +50,7 @@
 				>
 					<Icon name={icon} size={18} />
 				</span>
-				<p class="min-w-0 flex-1 self-center text-[14px] leading-[1.4] font-semibold">
+				<p class="line-clamp-2 min-w-0 flex-1 self-center text-[14px] leading-[1.4] font-semibold" title={notice.message}>
 					{notice.message}
 				</p>
 				{#if notice.actionLabel && notice.onAction}
@@ -84,23 +65,23 @@
 						{notice.actionLabel}
 					</button>
 				{/if}
-				{#if isError}
-					<button
-						type="button"
-						class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/85 hover:bg-white/10"
-						aria-label="Cerrar aviso"
-						onclick={() => notices.dismiss(notice.id)}
-					>
-						<Icon name="close_rounded" size={20} />
-					</button>
-				{/if}
+				<button
+					type="button"
+					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/85 hover:bg-white/10"
+					aria-label="Cerrar aviso"
+					onclick={() => notices.dismiss(notice.id)}
+				>
+					<Icon name="close_rounded" size={20} />
+				</button>
 			</div>
 		{/key}
 	{/if}
 </div>
-{/if}
 
 <style>
+	.admin-notice-host {
+		top: calc(12px + env(safe-area-inset-top));
+	}
 	.admin-notice-in {
 		animation: admin-notice-in 200ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
 	}

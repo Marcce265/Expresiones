@@ -28,6 +28,7 @@
 <div
 	class={['surface-sunken rounded-[14px] p-[14px]', hasError ? 'outline-2 outline-error' : '']}
 	data-testid="consent-box"
+	data-invalid={hasError ? '' : undefined}
 >
 	{@render row('consent-terms', termsAccepted, 'He leído y acepto los Términos y Condiciones *', 'Leer Términos y Condiciones', 'terms', onTerms)}
 	<hr class="my-[7px] h-px border-0 bg-[#e6d8cf]" />

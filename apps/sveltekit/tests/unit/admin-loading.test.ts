@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseExit, exitDuration, INTRO_MIN_MS, LOADING_SEEN_KEY } from '../../src/lib/admin/loading.ts';
+import { chooseExit, exitDuration, INTRO_MIN_MS, LOADING_MAX_TOTAL_MS, LOADING_SEEN_KEY } from '../../src/lib/admin/loading.ts';
 
 function memory(initial: Record<string, string> = {}) {
 	const data = { ...initial };
@@ -37,7 +37,8 @@ describe('salida de la pantalla de carga del admin', () => {
 		expect(chooseExit(roto, false)).toBe('short');
 		expect(chooseExit(null, false)).toBe('full');
 	});
-	it('la precarga dura al menos una vuelta del anillo', () => {
-		expect(INTRO_MIN_MS).toBe(2600);
+	it('la precarga completa (anillo + salida) dura menos de 2,5 s', () => {
+		expect(INTRO_MIN_MS + exitDuration('full')).toBeLessThanOrEqual(LOADING_MAX_TOTAL_MS);
+		expect(LOADING_MAX_TOTAL_MS).toBeLessThan(2500);
 	});
 });

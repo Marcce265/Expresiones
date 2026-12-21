@@ -25,6 +25,7 @@
 		replaceImage,
 		validateDraft
 	} from '../form.ts';
+	import { OTHER_UNIT, saleUnitChoice, saleUnitOptions, saleUnitPayload, unitWords } from '../units.ts';
 	import { discardUploads, imageAccept, uploadImageSet, type UploadedImage } from '../images.ts';
 	import type { CategoryTab } from '../categories.ts';
 	import type { PresentationDraft, ProductDraft, VariantDraft } from '../types.ts';
@@ -80,6 +81,25 @@
 	let slowTimer: ReturnType<typeof setTimeout> | undefined;
 	/** Fotos subidas en esta sesión (nunca las que ya estaban guardadas en la base). */
 	let sessionUploads: UploadedImage[] = [];
+
+	/** Unidad de venta: opción del selector («Otra…» abre el texto libre). */
+	// svelte-ignore state_referenced_locally
+	let unitChoice = $state(saleUnitChoice(draft.unitLabel).choice);
+	// svelte-ignore state_referenced_locally
+	let unitCustom = $state(saleUnitChoice(draft.unitLabel).custom);
+	function syncUnit() {
+		const next = saleUnitChoice(draft.unitLabel);
+		unitChoice = next.choice;
+		unitCustom = next.custom;
+	}
+	function chooseUnit(value: string) {
+		unitChoice = value;
+		// Si coincide con lo guardado (aunque esté en minúsculas) se conserva tal cual: así no se reescribe.
+		draft.unitLabel = value === OTHER_UNIT ? unitCustom : saleUnitPayload(value, draft.raw?.family.sale_unit);
+	}
+	const words = $derived(unitWords(draft.unitLabel));
+	/** Texto de los precios: «paquete completo» solo para paquetes. */
+	const isPackUnit = $derived(words.one === 'paquete');
 
 	const validation = $derived(validateDraft(draft));
 	const fieldErrors = $derived(attempted ? validation.fields : {});
@@ -177,7 +197,8 @@
 	function firstProblem(): [number, string, string] | null {
 		const fields = validation.fields;
 		if (fields.name) return [0, 'Escribe un nombre.', '[data-field=name]'];
-		if (fields.basePrice) return [1, 'Revisa el precio por paquete.', '[data-money="-1"]'];
+		if (fields.unitLabel) return [1, fields.unitLabel, '[data-testid="product-unit-custom"]'];
+		if (fields.basePrice) return [1, `Revisa el precio por ${words.one}.`, '[data-money="-1"]'];
 		for (const [index, tier] of draft.tiers.entries()) {
 			if (fields[`tier:${tier.key}:quantity`]) return [1, 'Usa cantidades distintas mayores que 1.', `[data-q="${index}"]`];
 			if (fields[`tier:${tier.key}:unitPrice`]) return [1, 'Revisa este precio.', `[data-money="${index}"]`];
@@ -228,6 +249,7 @@
 			if (fresh) {
 				draft = fresh;
 				baseline = draftSnapshot(fresh);
+				syncUnit();
 				heading = fresh.name;
 				error = null;
 				hint = null;
@@ -302,6 +324,7 @@
 			};
 		});
 		draft = copy;
+		syncUnit();
 		heading = copy.name;
 		sub = 'Nueva copia · Oculta';
 		error = null;
@@ -556,9 +579,29 @@
 						<button type="button" class="quiet" onclick={() => (draft.presentations = [...(draft.presentations ?? []), newPresentation(draft.presentations ?? [])])}><EeIcon name="plus" />Agregar presentación</button>
 						<div class="note">Indica cuántas unidades trae cada paquete y su precio. El paquete se vende completo.</div>
 					{:else}
-						<div class="row"><b class="section-title">Precio por cantidad</b><span class="kicker">Por paquete</span></div>
+						<label
+							>Se vende por<select class="field" data-testid="product-unit" aria-label="Se vende por" value={unitChoice} onchange={(event) => chooseUnit(event.currentTarget.value)}>
+								{#each saleUnitOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+								<option value={OTHER_UNIT}>Otra…</option>
+							</select></label
+						>
+						{#if unitChoice === OTHER_UNIT}
+							<label
+								>¿Cuál?<input
+									class="field"
+									maxlength="20"
+									placeholder="Ej. Bolsa"
+									data-testid="product-unit-custom"
+									aria-invalid={fieldErrors.unitLabel ? 'true' : undefined}
+									bind:value={unitCustom}
+									oninput={() => (draft.unitLabel = unitCustom)}
+								/></label
+							>
+							{#if fieldErrors.unitLabel}<span class="error" role="alert">{fieldErrors.unitLabel}</span>{/if}
+						{/if}
+						<div class="row" style:margin-top="14px"><b class="section-title">Precio por cantidad</b><span class="kicker" data-testid="unit-kicker">Por {words.one}</span></div>
 						<div class="tier">
-							<div class="units">1 paquete</div>
+							<div class="units" data-testid="unit-first-row">1 {words.one}</div>
 							<div class="money"><span>S/</span><input class="field" inputmode="decimal" aria-label="Precio unitario" placeholder="0.00" data-money="-1" data-testid="product-base-price" aria-invalid={fieldErrors.basePrice ? 'true' : undefined} bind:value={draft.basePrice} /></div>
 							<span class="tiny"></span>
 						</div>
@@ -566,15 +609,15 @@
 							{#each draft.tiers as tier, index (tier.key)}
 								<div class="tier" data-testid="tier-row">
 									<div class="units">
-										<input class="field" aria-label="Cantidad {index + 2}" inputmode="numeric" maxlength="5" data-q={index} data-testid="tier-quantity" aria-invalid={fieldErrors[`tier:${tier.key}:quantity`] ? 'true' : undefined} bind:value={tier.quantity} /><span>paquetes</span>
+										<input class="field" aria-label="Cantidad {index + 2}" inputmode="numeric" maxlength="5" data-q={index} data-testid="tier-quantity" aria-invalid={fieldErrors[`tier:${tier.key}:quantity`] ? 'true' : undefined} bind:value={tier.quantity} /><span data-testid="unit-many">{words.many}</span>
 									</div>
-									<div class="money"><span>S/</span><input class="field" inputmode="decimal" aria-label="Precio por paquete {index + 2}" placeholder="0.00" data-money={index} data-testid="tier-price" aria-invalid={fieldErrors[`tier:${tier.key}:unitPrice`] ? 'true' : undefined} bind:value={tier.unitPrice} /></div>
+									<div class="money"><span>S/</span><input class="field" inputmode="decimal" aria-label="Precio por {words.one} {index + 2}" placeholder="0.00" data-money={index} data-testid="tier-price" aria-invalid={fieldErrors[`tier:${tier.key}:unitPrice`] ? 'true' : undefined} bind:value={tier.unitPrice} /></div>
 									<button type="button" class="tiny" aria-label="Quitar cantidad" title="Quitar cantidad" onclick={() => (draft.tiers = draft.tiers.filter((item) => item !== tier))}><EeIcon name="trash" /></button>
 								</div>
 							{/each}
 						</div>
 						<button type="button" class="quiet" onclick={() => void addTierRow()}><EeIcon name="plus" />Agregar cantidad</button>
-						<div class="note">Indica el precio de cada paquete al comprar esa cantidad. El importe corresponde al paquete completo.</div>
+						<div class="note">Indica el precio de cada {words.one} al comprar esa cantidad.{isPackUnit ? ' El importe corresponde al paquete completo.' : ''}</div>
 					{/if}
 					{@render toggle('Precio por revisar', 'La tienda muestra «A consultar» en lugar del precio.', draft.priceIsEstimate, (value) => (draft.priceIsEstimate = value), 'product-estimate')}
 				{:else if tab === 2}

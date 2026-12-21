@@ -4,7 +4,7 @@
 	import Field from './Field.svelte';
 	import Spinner from './Spinner.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { notices } from '#lib/ui/notice.svelte.ts';
+	import { notify } from '../notify.ts';
 	import { groupSecret, mfaErrorMessage, validTotp } from '../access.ts';
 	import { errorKind } from '../errors.ts';
 	import type { SupabaseClient } from '@supabase/supabase-js';
@@ -90,7 +90,7 @@
 		} catch {
 			// Sin portapapeles: el texto sigue seleccionable.
 		}
-		notices.show('Clave secreta copiada.', { style: 'snack' });
+		notify.success('Clave secreta copiada.');
 	}
 
 	onMount(() => void start());

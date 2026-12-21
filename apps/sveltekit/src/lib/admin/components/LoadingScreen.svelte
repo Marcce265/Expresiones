@@ -114,7 +114,7 @@
 	.anillo {
 		position: absolute;
 		inset: 0;
-		animation: girar 2600ms linear infinite;
+		animation: girar 2000ms linear infinite;
 		will-change: transform;
 	}
 	:global(.fin) .l span {

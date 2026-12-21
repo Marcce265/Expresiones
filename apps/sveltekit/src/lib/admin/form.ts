@@ -1,4 +1,5 @@
 import { familyCategorySlug } from './categories.ts';
+import { customUnitError, knownSaleUnit, saleUnitPayload, unitWords } from './units.ts';
 import type { SnapshotTier } from '#lib/catalog/types.ts';
 import type {
 	AdminRaw,
@@ -123,10 +124,8 @@ export function tierHint(tier: Pick<TierDraft, 'quantity' | 'unitPrice'>, unitLa
 
 /** Unidad real de venta en plural cuando no es «unidad» (paquete, rollo…); `null` = unidades sueltas. */
 export function saleUnitName(unitLabel: string): string | null {
-	const text = unitLabel.trim().toLowerCase();
-	if (text === '' || text === 'unidad' || text === 'unidades') return null;
-	if (/s$/.test(text)) return text;
-	return /[aeiou]$/.test(text) ? `${text}s` : `${text}es`;
+	const many = unitWords(unitLabel).many;
+	return many === 'unidades' ? null : many;
 }
 
 /** Etiqueta automática de una presentación: «Paquete (1.800 unidades)». `null` si la cantidad no es válida. */
@@ -421,6 +420,12 @@ export function validateDraft(draft: ProductDraft): DraftValidation {
 	};
 	set('name', required(draft.name));
 	if (draft.presentations === null) set('basePrice', priceField(draft.basePrice));
+	// Solo se revisa la unidad si se cambió (las antiguas, aunque raras, no bloquean el guardado).
+	const unit = draft.unitLabel.trim();
+	const storedUnit = (draft.raw?.family.sale_unit ?? '').trim();
+	if (draft.presentations === null && knownSaleUnit(unit) === null && unit.toUpperCase() !== storedUnit.toUpperCase()) {
+		set('unitLabel', customUnitError(unit));
+	}
 	const seenTiers = new Set<number>();
 	for (const tier of draft.tiers) {
 		set(`tier:${tier.key}:quantity`, positiveInt(tier.quantity));
@@ -577,7 +582,7 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 		category: draft.category,
 		description: upperUnlessUnchanged(draft.description, raw?.description),
 		sku: draft.sku.trim().toUpperCase(),
-		unitLabel: draft.unitLabel.trim() === '' ? 'UNIDAD' : draft.unitLabel.trim(),
+		unitLabel: saleUnitPayload(draft.unitLabel, raw?.sale_unit),
 		basePrice: hasPresentations ? numeric(raw?.base_price) : (parseDecimal(draft.basePrice) ?? 0),
 		startingAt: raw?.starting_at ?? false,
 		priceIsEstimate: draft.priceIsEstimate,

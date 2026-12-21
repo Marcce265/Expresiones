@@ -162,8 +162,8 @@
 		return () => clearTimeout(timer);
 	});
 	/**
-	 * Precarga: la primera vez de la sesión el sello se ve al menos una vuelta completa del anillo (2,6 s)
-	 * antes de salir, aunque todo cargue antes. En pruebas automáticas (navigator.webdriver) no se espera, salvo con ?carga=1.
+	 * Precarga: la primera vez de la sesión el sello se ve INTRO_MIN_MS (1,3 s) antes de salir, aunque todo
+	 * cargue antes; y es también el tope: si la sesión tarda más, se muestra la pantalla igual (total < 2,5 s). En pruebas automáticas (navigator.webdriver) no se espera, salvo con ?carga=1.
 	 */
 	let introDone = $state(false);
 	$effect(() => {
@@ -179,11 +179,17 @@
 		const timer = setTimeout(() => (introDone = true), automated || (seen && !force) ? 0 : INTRO_MIN_MS);
 		return () => clearTimeout(timer);
 	});
+	let loaderCapped = $state(false);
+	$effect(() => {
+		const timer = setTimeout(() => (loaderCapped = true), INTRO_MIN_MS);
+		return () => clearTimeout(timer);
+	});
 	const showLoader = $derived(
-		!introDone ||
-			phase === 'loading' ||
-			phase === 'checking' ||
-			(allowed && raw === null && loadError === null && !loaderTimedOut)
+		!loaderCapped &&
+			(!introDone ||
+				phase === 'loading' ||
+				phase === 'checking' ||
+				(allowed && raw === null && loadError === null && !loaderTimedOut))
 	);
 	const pageTitle = $derived(
 		allowed ? `${sectionTitles[view]} · Expresiones Eternas` : 'Expresiones · Administración'
@@ -800,7 +806,12 @@
 	<LoadingScreen />
 {/if}
 {#if phase === 'loading' || phase === 'checking'}
-	<!-- La carga se muestra arriba, encima de todo. -->
+	<!-- La carga se muestra arriba, encima de todo; si tarda más que el tope, queda un indicador simple. -->
+	{#if !showLoader}
+		<div class="flex min-h-screen items-center justify-center gap-3 bg-canvas text-body-lg text-ink" role="status">
+			<Spinner /> Comprobando tu acceso…
+		</div>
+	{/if}
 {:else if phase === 'login'}
 	<LoginScreen {client} />
 {:else if phase === 'error'}
@@ -990,7 +1001,6 @@
 			}}
 		/>
 	{/if}
-	<AdminNotice panel />
 	</div>
 	{#if relogin !== null}
 		<!-- Sesión terminada con cambios sin guardar: se entra de nuevo sin salir del panel. -->
@@ -1037,4 +1047,4 @@
 		onconfirm={() => answerLeave(true)}
 	/>
 {/if}
-{#if !allowed}<AdminNotice />{/if}
+<AdminNotice />

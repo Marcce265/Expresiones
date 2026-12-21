@@ -59,7 +59,7 @@
 		clearing = true;
 		onClear?.();
 		clearing = false;
-		notices.show('Los datos locales fueron eliminados.', { style: 'snack' });
+		notices.show('Los datos locales fueron eliminados.', {});
 	}
 </script>
 

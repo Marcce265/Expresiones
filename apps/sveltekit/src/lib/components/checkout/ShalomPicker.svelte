@@ -99,7 +99,7 @@
 							{district !== null ? `Agencias en ${formatTitleCase(district)} (${matches.length})` : 'Agencias Shalom disponibles'}
 						</p>
 					</div>
-					<div class="mt-[10px]">
+					<div class="mt-[10px]" data-invalid={showError ? '' : undefined}>
 						{#if matches.length === 0}
 							<div
 								class={['surface-relief rounded-2xl px-4 py-[22px] text-center', showError ? 'outline-2 outline-error' : '']}

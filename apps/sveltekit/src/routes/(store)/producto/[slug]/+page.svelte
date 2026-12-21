@@ -140,7 +140,7 @@
 		// Como `Navigator.pop`: vuelve a la lista y avisa con un enlace al carrito.
 		goBack(categoryHref);
 		notices.show(`${count} × ${name} agregado a tu carrito.`, {
-			actionLabel: 'Ver',
+			actionLabel: 'Ver carrito',
 			onAction: () => openCart()
 		});
 	}
@@ -149,10 +149,7 @@
 	}
 	function toggleFavorite(): void {
 		favorite = !favorite;
-		notices.show(favorite ? 'Agregado a tus favoritos 🌸' : 'Eliminado de tus favoritos', {
-			style: 'snack',
-			durationMs: 1000
-		});
+		notices.show(favorite ? 'Agregado a tus favoritos 🌸' : 'Eliminado de tus favoritos', { durationMs: 2400 });
 	}
 </script>
 
@@ -290,40 +287,38 @@
 						</div>
 
 						{#if tiers.length > 0}
-							<div class="bulk mt-[18px] w-full" data-testid="tiers">
-								<p class="flex items-center font-display text-[17px] leading-[1.2] font-semibold">
-									<Icon name="loyalty_outlined" size={20} class="mr-2" />
-									Ahorra por mayor
+							<div class="bulk mt-4 w-full" data-testid="tiers">
+								<p class="flex items-center text-[12px] font-extrabold tracking-[0.06em] text-rose-deep uppercase">
+									<Icon name="loyalty_outlined" size={16} class="mr-[6px]" />
+									Precio por mayor
 								</p>
-								<ul class="mt-3 flex flex-col gap-[6px]">
+								<ul class="tiers mt-[10px]">
 									{#each tiers as tier (tier.minQuantity)}
 										{@const on = currentTier?.minQuantity === tier.minQuantity}
 										{@const percent = tierPercent(baseCents, tier)}
 										<li>
 											<button
 												type="button"
-												class={['tier flex min-h-11 w-full items-center gap-2 rounded-[12px] px-3 py-2 text-left', on && 'on']}
+												class={['tier flex min-h-[64px] w-full flex-col items-center justify-center rounded-[14px] px-1 py-2', on && 'on']}
 												aria-pressed={on}
+												aria-label={`${tier.minQuantity} o más a ${formatSoles(tier.unitPriceCents)} c/u${percent > 0 ? `, ahorras ${percent}%` : ''}`}
 												data-testid="tier-row"
 												onclick={() => setQuantity(tier.minQuantity)}
 											>
-												<span class="min-w-0 flex-1 text-[13.5px] leading-[1.3]">
-													<strong class="font-bold">{tier.minQuantity} o más</strong>
-													<span class="text-muted"> · </span>
-													<span class="font-display text-[15px] font-semibold whitespace-nowrap">{formatSoles(tier.unitPriceCents)} c/u</span>
-												</span>
+												<span class="text-[12px] leading-none font-bold text-muted">{tier.minQuantity}+</span>
+												<span class="mt-[5px] font-display text-[16px] leading-none font-semibold whitespace-nowrap">{formatSoles(tier.unitPriceCents)}</span>
 												{#if percent > 0}
-													<span class="pct shrink-0 rounded-full px-2 py-[2px] text-[12px] font-extrabold">ahorras {percent}%</span>
+													<span class="pct mt-[5px] rounded-full px-[7px] py-px text-[11px] leading-[1.3] font-extrabold">−{percent}%</span>
 												{/if}
 											</button>
 										</li>
 									{/each}
 								</ul>
-								<p class="mt-3 text-[13.5px] leading-[1.35] font-semibold text-rose-deep" aria-live="polite" data-testid="tiers-hint">
+								<p class="mt-[10px] min-h-[1.2em] text-[12.5px] leading-[1.3] font-semibold text-rose-deep" aria-live="polite" data-testid="tiers-hint">
 									{#if upcoming}
-										Lleva {upcoming.missing} más y paga {formatSoles(upcoming.tier.unitPriceCents)} c/u
+										+{upcoming.missing} para {formatSoles(upcoming.tier.unitPriceCents)} c/u
 									{:else if currentTier}
-										¡Ya tienes el precio por mayor!
+										Precio por mayor aplicado
 									{/if}
 								</p>
 							</div>
@@ -404,23 +399,27 @@
 <StoreFooter />
 
 <style>
-	/* Bloque protagonista: crema con relieve suave y rosa pétalo para la escala vigente. */
+	/* Bloque compacto: crema con relieve suave (sin borde duro); el escalón vigente en rosa pétalo. */
 	.bulk {
-		padding: 16px;
+		padding: 12px;
 		border-radius: 18px;
 		background: var(--color-crema);
 		color: var(--color-ink);
 		box-shadow:
 			0 2px 10px #8a294522,
-			inset 0 1px 0 #ffffffcc,
-			inset 0 0 0 1.5px var(--color-rose-light);
+			inset 0 1px 0 #ffffffcc;
+	}
+	.tiers {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+		gap: 8px;
 	}
 	.tier {
 		background: #ffffffa0;
 		transition: background-color 140ms ease-out, transform 120ms ease-out;
 	}
 	.tier:active {
-		transform: scale(0.99);
+		transform: scale(0.97);
 	}
 	.tier.on {
 		background: var(--color-rose-light);

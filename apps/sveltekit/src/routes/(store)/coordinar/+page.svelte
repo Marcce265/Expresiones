@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { metrics } from '#lib/metrics/client.ts';
 	import { goto } from '$app/navigation';
 	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
@@ -44,6 +44,7 @@
 	import type { CivilDate } from '#lib/domain/capacity.ts';
 	import { goBack } from '#lib/ui/history.svelte.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
+	import { scrollToFirstError } from '#lib/ui/scroll.ts';
 
 	const catalog = $derived(catalogStore.catalog);
 	const settings = $derived(catalog?.settings ?? emptySettings);
@@ -254,7 +255,11 @@
 		slotError = method === 'pickup' && slot === null;
 		agencyError = method === 'shalom' && agency.id === '';
 		consentError = !termsAccepted || !privacyAccepted;
-		if (!formValid || dateError || slotError || agencyError || consentError) return;
+		if (!formValid || dateError || slotError || agencyError || consentError) {
+			// Lleva la vista al primer error (orden visual) cuando ya se pintaron los mensajes.
+			void tick().then(() => scrollToFirstError(form));
+			return;
+		}
 		if (!submitLimiter()) {
 			notices.show('Espera unos segundos antes de volver a enviar tus datos.');
 			return;
@@ -298,6 +303,7 @@
 		void goto('/revisar');
 	}
 
+	let form = $state<HTMLFormElement | undefined>(undefined);
 	let cardWidth = $state(0);
 	let pageWidth = $state(0);
 
@@ -332,6 +338,7 @@
 	<div class={multiline ? 'col-span-full' : ''}>
 		<label for={`field-${field.id}`} class="block text-[13.5px] font-bold text-ink">{label}</label>
 		<div
+			data-invalid={error ? '' : undefined}
 			class={[
 				'surface-sunken mt-[6px] flex rounded-[14px] focus-within:outline-2 focus-within:outline-rose',
 				error ? 'outline-2 outline-error' : '',
@@ -377,7 +384,7 @@
 {#if ready && cartStore.lines.length > 0 && catalog}
 	<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-10" data-testid="coordination" data-clarity-mask="true">
 		<Breadcrumb items={[{ label: 'Carrito', href: '/carrito' }, { label: 'Datos' }]} onBack={() => goBack('/carrito')} />
-		<form class="mt-[18px] flex flex-col gap-[18px]" novalidate onsubmit={(event) => event.preventDefault()}>
+		<form bind:this={form} class="mt-[18px] flex flex-col gap-[18px]" novalidate onsubmit={(event) => event.preventDefault()}>
 			<SectionCard
 				number="1"
 				icon="local_shipping_outlined"
@@ -447,6 +454,7 @@
 						description={dateDescription}
 						testid="section-date"
 					>
+						<div data-invalid={dateError ? '' : undefined}>
 						{#key method}
 							<DeliveryCalendar
 								first={schedule.today}
@@ -459,6 +467,7 @@
 							/>
 						{/key}
 						{#if dateError}<p class="mt-2 text-error" role="alert">Selecciona una fecha.</p>{/if}
+						</div>
 						{#if firstSelectable === null}<p class="mt-2">No hay fechas disponibles para esta forma de entrega.</p>{/if}
 						<div class="mt-[18px]">
 							{#if method === 'pickup'}
@@ -466,7 +475,7 @@
 								{#if desiredDate === null}
 									<div class="surface-sunken mt-[10px] rounded-[14px] p-3 text-muted">Elige primero el día de recojo.</div>
 								{/if}
-								<div class={['flex flex-col gap-[10px]', desiredDate === null ? 'mt-[10px]' : 'mt-[10px]']} role="radiogroup" aria-label="Horario de recojo">
+								<div class="mt-[10px] flex flex-col gap-[10px]" role="radiogroup" aria-label="Horario de recojo" data-invalid={slotError ? '' : undefined}>
 									{#each slots as option (option)}
 										{@const selected = slot === option}
 										<button

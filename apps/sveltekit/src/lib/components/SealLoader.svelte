@@ -14,10 +14,7 @@
 	}
 	let { ready }: Props = $props();
 
-	const MIN_MS = 2600; // una vuelta del anillo
-	const MAX_MS = 8000; // nunca bloquea más que esto
-	const EXIT_MS = 1020; // letras 340 ms en cascada + ramo 640 ms (desde 400 ms) + fondo
-	const EXIT_REDUCED_MS = 200;
+	import { SEAL_EXIT_MS as EXIT_MS, SEAL_EXIT_REDUCED_MS as EXIT_REDUCED_MS, SEAL_MAX_MS as MAX_MS, SEAL_MIN_MS as MIN_MS } from './seal-timing.ts';
 
 	function ring(text: string, from: number, to: number, side: 'arriba' | 'abajo', start: number) {
 		const chars = [...text];
@@ -98,11 +95,11 @@
 		display: grid;
 		place-items: center;
 		/* Sin JavaScript nunca se queda tapando la tienda. */
-		animation: fondo 300ms ease 9s forwards;
+		animation: fondo 300ms ease 3s forwards;
 	}
 	.carga.fin {
 		pointer-events: none;
-		animation: fondo 260ms ease 760ms forwards;
+		animation: fondo 220ms ease 600ms forwards;
 	}
 	.carga.fin-corto {
 		pointer-events: none;
@@ -124,7 +121,7 @@
 		will-change: transform, opacity;
 	}
 	.fin .ramo {
-		animation: acercarse 640ms cubic-bezier(0.55, 0, 0.25, 1) 400ms forwards;
+		animation: acercarse 520ms cubic-bezier(0.55, 0, 0.25, 1) 250ms forwards;
 	}
 	.l {
 		position: absolute;
@@ -157,14 +154,14 @@
 	.anillo {
 		position: absolute;
 		inset: 0;
-		animation: girar 2600ms linear infinite;
+		animation: girar 1500ms linear infinite;
 		will-change: transform;
 	}
 	.fin .l span {
-		animation: irse 340ms cubic-bezier(0.4, 0, 1, 1) calc(var(--i) * 22ms) forwards;
+		animation: irse 260ms cubic-bezier(0.4, 0, 1, 1) calc(var(--i) * 14ms) forwards;
 	}
 	.fin .punto {
-		animation: irse-punto 260ms ease forwards;
+		animation: irse-punto 220ms ease forwards;
 	}
 	.punto {
 		position: absolute;
@@ -228,7 +225,7 @@
 		/* La dueña quiere ver el sello completo también con «reducir movimiento»: el anillo gira (es el
 		   indicador de carga) y la salida es más suave (sin acercamiento grande ni desplazamientos). */
 		.anillo {
-			animation-duration: 3600ms;
+			animation-duration: 1500ms;
 		}
 		.fin .l span {
 			animation-name: irse-suave;

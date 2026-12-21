@@ -23,6 +23,7 @@
 	} from '#lib/legal/claims.ts';
 	import { openExternal } from '#lib/ui/external.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
+	import { scrollToFirstError } from '#lib/ui/scroll.ts';
 
 	/** Libro de Reclamaciones Virtual: Hoja de Reclamación (Anexo I del D.S. N° 011-2011-PCM) y constancia. */
 	const settings = $derived(catalogStore.catalog?.settings ?? emptySettings);
@@ -57,7 +58,10 @@
 		const first = Object.keys(found)[0];
 		if (first) {
 			await tick();
-			document.getElementById(`claim-${first}`)?.focus();
+			const field = document.getElementById(`claim-${first}`);
+			field?.setAttribute('data-invalid', '');
+			scrollToFirstError();
+			field?.removeAttribute('data-invalid');
 			return;
 		}
 		sending = true;
@@ -89,7 +93,7 @@
 		if (!receipt || !sentPayload) return;
 		const text = claimMessage(sentPayload, receipt);
 		if (!openExternal(`https://wa.me/${normalizedWhatsappNumber(settings)}?text=${encodeURIComponent(text)}`)) {
-			notices.show('No pudimos abrir WhatsApp. Inténtalo nuevamente.', { tone: 'error', style: 'snack' });
+			notices.show('No pudimos abrir WhatsApp. Inténtalo nuevamente.', { tone: 'error' });
 		}
 	}
 

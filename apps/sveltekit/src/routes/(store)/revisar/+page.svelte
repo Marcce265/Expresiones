@@ -98,7 +98,7 @@
 		return variant?.thumbUrl ?? variant?.detailUrl ?? product?.thumbUrl ?? product?.detailUrl ?? null;
 	}
 
-	const fail = (message: string): void => notices.show(message, { tone: 'error', style: 'snack' });
+	const fail = (message: string): void => notices.show(message, { tone: 'error' });
 
 	/**
 	 * `onSendWhatsapp`: guarda la cotización en la base (que recalcula los precios), y solo entonces abre

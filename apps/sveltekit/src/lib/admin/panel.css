@@ -1402,37 +1402,6 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 .ee .switch[aria-pressed='true'] {
 	background: var(--rosa);
 }
-.ee .toast {
-	position: fixed;
-	bottom: calc(93px + env(safe-area-inset-bottom));
-	left: 50%;
-	transform: translateX(-50%);
-	background: var(--texto);
-	color: var(--crema-calido);
-	box-shadow: var(--relieve);
-	padding: 10px 18px;
-	border-radius: 28px;
-	font-size: 0.8125rem;
-	z-index: 8;
-	width: max-content;
-	max-width: 85vw;
-	display: flex;
-	align-items: center;
-	gap: 10px;
-}
-.ee .toast button {
-	color: var(--crema-calido);
-	font-size: 0.8125rem;
-	text-decoration: underline;
-	min-height: 32px;
-}
-.ee .toast .toast-close {
-	text-decoration: none;
-	width: 28px;
-}
-.ee .toast .toast-close svg.i {
-	width: 16px;
-}
 .ee .alert {
 	font-size: 0.83rem;
 	color: #9d3428;

@@ -84,18 +84,18 @@ for (const vp of viewports) {
 			await expect(page.getByTestId('unit-price')).toHaveText('S/ 4.00');
 			await expect(page.getByTestId('availability')).toContainText('Disponible');
 			const tiersBox = page.getByTestId('tiers');
-			await expect(tiersBox).toContainText('Ahorra por mayor');
-			await expect(tiersBox.getByTestId('tier-row').first()).toContainText(/\d+ o más · S\/ [\d.]+ c\/u/);
-			await expect(tiersBox.getByTestId('tier-row').first()).toContainText(/ahorras \d+%/);
+			await expect(tiersBox).toContainText('Precio por mayor');
+			await expect(tiersBox.getByTestId('tier-row').first()).toContainText(/\d+\+\s*S\/ [\d.]+/);
+			await expect(tiersBox.getByTestId('tier-row').first()).toContainText(/−\d+%/);
 			// Con 1 unidad ninguna escala está vigente y el mensaje invita a llevar más.
 			await expect(tiersBox.locator('[aria-pressed="true"]')).toHaveCount(0);
-			await expect(page.getByTestId('tiers-hint')).toContainText(/Lleva \d+ más y paga S\/ [\d.]+ c\/u/);
+			await expect(page.getByTestId('tiers-hint')).toContainText(/\+\d+ para S\/ [\d.]+ c\/u/);
 			// Tocar una escala pone esa cantidad, la resalta y avisa que ya aplica.
 			const rows = tiersBox.getByTestId('tier-row');
 			const last = rows.last();
 			await last.click();
 			await expect(last).toHaveAttribute('aria-pressed', 'true');
-			await expect(page.getByTestId('tiers-hint')).toHaveText('¡Ya tienes el precio por mayor!');
+			await expect(page.getByTestId('tiers-hint')).toHaveText('Precio por mayor aplicado');
 			await page.getByRole('button', { name: 'Reducir cantidad' }).click();
 			await expect(page.getByTestId('tiers-hint')).not.toBeEmpty();
 			await page.reload();

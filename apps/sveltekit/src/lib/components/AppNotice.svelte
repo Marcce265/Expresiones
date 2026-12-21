@@ -12,35 +12,26 @@
 	);
 </script>
 
-{#if notice && notice.style === 'snack'}
+<!-- Único lugar de los avisos: arriba a todo el ancho en celular, esquina superior derecha en escritorio. -->
+{#if notice}
 	{#key notice.id}
 		<div
 			class={[
-				'pointer-events-none fixed bottom-4 left-1/2 z-[60] w-[min(560px,calc(100vw-24px))] -translate-x-1/2',
-				notice.leaving ? 'notice-out' : 'snack-in'
-			]}
-			role="status"
-			aria-live="polite"
-			data-testid="notice"
-		>
-			<p class="rounded-[14px] bg-ink px-4 py-[14px] text-[14px] leading-[1.4] text-white shadow-[0_3px_10px_#3b252940]">
-				{notice.message}
-			</p>
-		</div>
-	{/key}
-{:else if notice}
-	{#key notice.id}
-		<div
-			class={[
-				'pointer-events-none fixed top-4 right-3 z-[60] w-[min(340px,calc(100vw-24px))]',
+				'pointer-events-none fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-[60] sm:right-4 sm:left-auto sm:w-[380px] lg:top-4',
 				notice.leaving ? 'notice-out' : 'notice-in'
 			]}
-			role="status"
-			aria-live="polite"
+			role={notice.tone === 'error' ? 'alert' : 'status'}
+			aria-live={notice.tone === 'error' ? 'assertive' : 'polite'}
 			data-testid="notice"
+			data-tone={notice.tone}
 		>
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="pointer-events-auto flex items-center rounded-[16px] bg-ink py-[11px] pr-4 pl-3 shadow-[0_10px_24px_#3b252938]"
+				class="pointer-events-auto flex items-center rounded-[16px] bg-ink py-[10px] pr-2 pl-3 shadow-[0_10px_24px_#3b252938]"
+				onmouseenter={() => notices.pause()}
+				onmouseleave={() => notices.resume()}
+				onfocusin={() => notices.pause()}
+				onfocusout={() => notices.resume()}
 			>
 				<span class={['flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-white', accent]}>
 					<Icon name={icon} size={19} />
@@ -49,7 +40,7 @@
 				{#if notice.actionLabel && notice.onAction}
 					<button
 						type="button"
-						class="ml-2 min-h-9 shrink-0 rounded-full px-2 text-label-lg text-white hover:bg-white/10"
+						class="ml-2 min-h-9 shrink-0 rounded-full px-3 text-label-lg text-white underline-offset-2 hover:bg-white/10"
 						onclick={() => {
 							notice.onAction?.();
 							notices.dismiss(notice.id);
@@ -58,6 +49,15 @@
 						{notice.actionLabel}
 					</button>
 				{/if}
+				<button
+					type="button"
+					class="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+					aria-label="Cerrar aviso"
+					data-testid="notice-close"
+					onclick={() => notices.dismiss(notice.id)}
+				>
+					<Icon name="close_rounded" size={18} />
+				</button>
 			</div>
 		</div>
 	{/key}
@@ -67,26 +67,13 @@
 	.notice-in {
 		animation: notice-in 220ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
 	}
-	.snack-in {
-		animation: snack-in 200ms ease-out both;
-	}
-	@keyframes snack-in {
-		from {
-			opacity: 0;
-			transform: translate(-50%, 12px);
-		}
-		to {
-			opacity: 1;
-			transform: translate(-50%, 0);
-		}
-	}
 	.notice-out {
 		animation: notice-out 180ms ease-in both;
 	}
 	@keyframes notice-in {
 		from {
 			opacity: 0;
-			transform: translateX(12%);
+			transform: translateY(-10px);
 		}
 		to {
 			opacity: 1;
@@ -99,6 +86,19 @@
 		}
 		to {
 			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.notice-in {
+			animation-name: notice-out-reverse;
+		}
+		@keyframes notice-out-reverse {
+			from {
+				opacity: 0;
+			}
+			to {
+				opacity: 1;
+			}
 		}
 	}
 </style>
