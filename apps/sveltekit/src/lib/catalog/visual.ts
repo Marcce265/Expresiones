@@ -1,3 +1,4 @@
+import { knownCategoryLabels } from '#lib/domain/search.ts';
 import type { CatalogProduct, CatalogVariant } from './types';
 
 export type ImageFit = 'cover' | 'contain';
@@ -55,13 +56,13 @@ export function productImageCropBottom(
 	return Number.isFinite(crop) && crop > 0 && crop < 1 ? crop : 0;
 }
 
-export const categoryLabels: Record<CatalogProduct['category'], string> = {
-	materials: 'Materiales',
-	korean_paper: 'Papel Coreano',
-	crowns: 'Coronas',
-	bouquets: 'Ramos',
-	personalized_gifts: 'Regalos personalizados',
-};
+/** Nombres de respaldo de las categorías conocidas (el nombre visible sale de la base). */
+export const categoryLabels: Record<string, string> = { ...knownCategoryLabels };
+
+/** Nombre visible de la categoría de una familia. */
+export function categoryNameOf(product: Pick<CatalogProduct, 'category' | 'categoryName'>): string {
+	return product.categoryName ?? categoryLabels[product.category] ?? product.category;
+}
 
 /** `S/ 5.00`: importe en céntimos con dos decimales, como `unitAmount` de Flutter. */
 export function formatSoles(cents: number): string {

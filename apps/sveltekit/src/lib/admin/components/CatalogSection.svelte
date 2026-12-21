@@ -9,10 +9,13 @@
 	import { sheet } from './ee/sheet.ts';
 	import { globalOrderAfterMove, moveItem } from '../data.ts';
 	import { displayProductName } from '../display-name.ts';
-	import { editableModules, type ModuleKey } from '../types.ts';
+	import type { CategoryTab } from '../categories.ts';
+	import type { ModuleKey } from '../types.ts';
 
 	interface Props {
 		products: readonly CatalogProduct[] | null;
+		/** Pestañas en su orden; las ocultas, al final. */
+		categories: readonly CategoryTab[];
 		error: string | null;
 		module: ModuleKey;
 		query: string;
@@ -24,9 +27,8 @@
 		onedit: (slug: string | null) => void;
 		onreorder: (globalSlugs: string[]) => Promise<void>;
 	}
-	let { products, error, module, query, resetKey = 0, onmodule, onquery, onretry, onedit, onreorder }: Props = $props();
+	let { products, categories, error, module, query, resetKey = 0, onmodule, onquery, onretry, onedit, onreorder }: Props = $props();
 
-	const catLabels: Record<string, string> = { materials: 'Materiales', korean_paper: 'Papel coreano', crowns: 'Coronas' };
 	/** Filtros en el orden del HTML: Todos, Destacados, Agotados, Ocultos y Disponibles. */
 	const filterDefs: { label: string; value: number }[] = [
 		{ label: 'Todos', value: -1 },
@@ -234,9 +236,11 @@
 	{/snippet}
 	<ModuleHeader kicker={products === null ? '' : countLabel(items.length, module)} title="Catálogo" action={orderButton} />
 	<section class="catalog-body">
-		<div class="category" role="group" aria-label="Categorías">
-			{#each editableModules as key (key)}
-				<button type="button" aria-pressed={module === key} onclick={() => selectCategory(key)}>{catLabels[key]}</button>
+		<div class={['category', categories.length > 3 && 'many']} role="group" aria-label="Categorías" data-testid="admin-category-tabs">
+			{#each categories as tab (tab.slug)}
+				<button type="button" aria-pressed={module === tab.slug} data-category={tab.slug} onclick={() => selectCategory(tab.slug)}
+					>{tab.name}{#if !tab.active}<i class="tag">Oculta</i>{/if}</button
+				>
 			{/each}
 		</div>
 		<div class="search">
@@ -298,7 +302,7 @@
 				{:else}
 					<div class="empty">
 						<p>{items.length ? 'No hay productos con esos filtros.' : 'Todavía no hay productos en esta categoría.'}</p>
-						<button type="button" class="lift full" onclick={() => selectCategory(items.length ? module : 'materials')}>{items.length ? 'Limpiar filtros' : 'Volver a materiales'}</button>
+						<button type="button" class="lift full" onclick={() => selectCategory(items.length ? module : (categories[0]?.slug ?? 'materials'))}>{items.length ? 'Limpiar filtros' : categories[0] && categories[0].slug !== module ? `Ver ${categories[0].name}` : 'Quitar filtros'}</button>
 					</div>
 				{/each}
 			{/if}

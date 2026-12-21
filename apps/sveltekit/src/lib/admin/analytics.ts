@@ -66,7 +66,9 @@ export function friendlySource(key: string): string {
 const deviceLabels: Record<string, string> = { celular: 'Celular', tableta: 'Tableta', computadora: 'Computadora' };
 
 /** Nombre claro de una categoría de la tienda (`korean_paper` → «Papel Coreano»). */
-export function friendlyCategory(key: string): string {
+export function friendlyCategory(key: string, names?: ReadonlyMap<string, string>): string {
+	const named = names?.get(key);
+	if (named !== undefined && named.trim() !== '') return named;
 	return Object.hasOwn(categoryLabels, key) ? categoryLabels[key as keyof typeof categoryLabels] : key.replace(/_/g, ' ');
 }
 
@@ -140,7 +142,8 @@ export function summarize(
 	rows: readonly unknown[],
 	productNames: ReadonlyMap<string, string>,
 	windowDays = analyticsWindowDays,
-	now = new Date()
+	now = new Date(),
+	categoryNames?: ReadonlyMap<string, string>
 ): AnalyticsSummary {
 	const counts = Object.fromEntries(events.map((event) => [event, 0])) as Record<CommerceEvent, number>;
 	const searches = new Map<string, number>();
@@ -188,7 +191,7 @@ export function summarize(
 		if (event === 'visit_source') bump(sources, friendlySource(key), amount);
 		if (event === 'visit_device' && devices.has(key)) devices.set(key, (devices.get(key) ?? 0) + amount);
 		if (event === 'search') bump(allSearches, key, amount);
-		if (event === 'category_view') bump(categories, friendlyCategory(key), amount);
+		if (event === 'category_view') bump(categories, friendlyCategory(key, categoryNames), amount);
 	}
 	return {
 		totalEvents: total,
@@ -216,7 +219,12 @@ export function windowStart(now: Date, windowDays = analyticsWindowDays): string
 export const analyticsPageSize = 1000;
 export const analyticsMaxPages = 10;
 
-export async function loadAnalytics(db: OpsDb, productNames: ReadonlyMap<string, string>, now = new Date()): Promise<AnalyticsSummary> {
+export async function loadAnalytics(
+	db: OpsDb,
+	productNames: ReadonlyMap<string, string>,
+	now = new Date(),
+	categoryNames?: ReadonlyMap<string, string>
+): Promise<AnalyticsSummary> {
 	const all: unknown[] = [];
 	let truncated = false;
 	for (let page = 0; page < analyticsMaxPages; page += 1) {
@@ -235,5 +243,5 @@ export async function loadAnalytics(db: OpsDb, productNames: ReadonlyMap<string,
 		if (rows.length < analyticsPageSize) break;
 		if (page === analyticsMaxPages - 1) truncated = true;
 	}
-	return { ...summarize(all, productNames, analyticsWindowDays, now), truncated };
+	return { ...summarize(all, productNames, analyticsWindowDays, now, categoryNames), truncated };
 }

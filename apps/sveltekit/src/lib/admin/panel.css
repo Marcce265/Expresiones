@@ -2622,3 +2622,83 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 		padding-inline: 26px;
 	}
 }
+
+/* ── Categorías ──────────────────────────────────────────────────────────── */
+.ee .category.many {
+	display: flex;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.ee .category.many::-webkit-scrollbar {
+	display: none;
+}
+.ee .category.many button {
+	flex: 1 0 auto;
+	padding-inline: 14px;
+	white-space: nowrap;
+}
+.ee .category .tag {
+	font-style: normal;
+	font-size: 0.64rem;
+	font-weight: 800;
+	margin-left: 6px;
+	padding: 2px 7px;
+	border-radius: 14px;
+	background: var(--petalo);
+	color: var(--vino);
+	vertical-align: middle;
+}
+.ee .category button[aria-pressed='true'] .tag {
+	background: var(--crema-calido);
+}
+.ee .seg.wrap {
+	flex-wrap: wrap;
+	border-radius: 22px;
+}
+.ee .seg.wrap button {
+	flex: 1 0 auto;
+	padding-inline: 12px;
+}
+.ee .cat-list {
+	margin-top: 4px;
+}
+.ee .cat-row {
+	display: grid;
+	gap: 4px;
+}
+.ee .cat-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+.ee .cat-name {
+	font: 700 1.05rem var(--ee-serif);
+	overflow-wrap: anywhere;
+}
+.ee .cat-row[data-hidden] .cat-name {
+	color: var(--suave);
+}
+.ee .cat-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+.ee .cat-actions .lift {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-height: 38px;
+	padding: 0 12px;
+	font-size: 0.78rem;
+}
+.ee .cat-actions .lift[data-blocked='true'] {
+	opacity: 0.6;
+}
+.ee .cat-actions .lift:disabled {
+	opacity: 0.45;
+}
+.ee .cat-hint {
+	margin-top: 8px;
+}

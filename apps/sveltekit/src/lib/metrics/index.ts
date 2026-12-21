@@ -140,7 +140,7 @@ export class PublicMetrics {
 
 	/** Categoría vista: una vez por sesión y categoría. */
 	recordCategoryView(category: string): void {
-		if (!/^[a-z_]{2,30}$/.test(category) || !this.#firstTime(`category:${category}`)) return;
+		if (!/^[a-z0-9_-]{2,40}$/.test(category) || !this.#firstTime(`category:${category}`)) return;
 		this.#rpc('record_commerce_event', { p_event: 'category_view', p_key: category });
 	}
 

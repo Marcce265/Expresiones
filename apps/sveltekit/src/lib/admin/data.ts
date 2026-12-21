@@ -1,5 +1,6 @@
 import { adaptSnapshot } from '#lib/catalog/adapter.ts';
-import type { StorefrontCatalog, StorefrontSnapshot } from '#lib/catalog/types.ts';
+import type { CatalogProduct, StorefrontCatalog, StorefrontSnapshot } from '#lib/catalog/types.ts';
+import { familyCategorySlug } from './categories.ts';
 import type { AdminRaw } from './types.ts';
 import type { SavePayload } from './form.ts';
 import { humanError, technicalDetail } from './errors.ts';
@@ -29,14 +30,15 @@ async function rows<T>(db: AdminDb, table: string): Promise<T[]> {
 
 /** Lee todo el catálogo (también lo oculto): las políticas RLS dejan leer todo a un administrador. */
 export async function loadAdminRaw(db: AdminDb): Promise<AdminRaw> {
-	const [families, variants, familyPriceTiers, variantPriceTiers, presentations] = await Promise.all([
+	const [categories, families, variants, familyPriceTiers, variantPriceTiers, presentations] = await Promise.all([
+		rows<AdminRaw['categories'][number]>(db, 'categories'),
 		rows<AdminRaw['families'][number]>(db, 'families'),
 		rows<AdminRaw['variants'][number]>(db, 'variants'),
 		rows<AdminRaw['familyPriceTiers'][number]>(db, 'family_price_tiers'),
 		rows<AdminRaw['variantPriceTiers'][number]>(db, 'variant_price_tiers'),
 		rows<AdminRaw['presentations'][number]>(db, 'family_presentations')
 	]);
-	return { families, variants, familyPriceTiers, variantPriceTiers, presentations };
+	return { categories, families, variants, familyPriceTiers, variantPriceTiers, presentations };
 }
 
 /** Catálogo con la misma forma que ve la tienda (para tarjetas y búsqueda), incluidos los ocultos. */
@@ -52,7 +54,16 @@ export function adminCatalog(raw: AdminRaw, supabaseUrl: string): StorefrontCata
 		settings: null,
 		availability: null
 	};
-	return adaptSnapshot(snapshot, { supabaseUrl });
+	const catalog = adaptSnapshot(snapshot, { supabaseUrl });
+	// La categoría de cada producto es la de la tabla `categories` (el adaptador de la tienda solo conoce las de siempre).
+	const slugs = new Map(raw.families.map((family) => [family.slug, familyCategorySlug(family, raw.categories)]));
+	return {
+		...catalog,
+		products: catalog.products.map((product) => ({
+			...product,
+			category: (slugs.get(product.id) ?? product.category) as CatalogProduct['category']
+		}))
+	};
 }
 
 export class AdminSaveError extends Error {

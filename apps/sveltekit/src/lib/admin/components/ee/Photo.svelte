@@ -9,7 +9,7 @@
 		['#e4edf5', '#cbdfee'],
 		['#f9e8e1', '#f3cdbb']
 	];
-	/** Emoji por módulo, como el borrador nuevo del HTML (`['🌷','💌','👑'][cat]`). */
+	/** Emoji por módulo, como el borrador nuevo del HTML (`['🌷','💌','👑'][cat]`); las categorías nuevas usan 🎁. */
 	export const moduleEmoji: Record<string, string> = { materials: '🌷', korean_paper: '💌', crowns: '👑' };
 	/** Emojis del selector del HTML aprobado (el tono es su posición módulo 7). */
 	export const emojiOptions = ['🧶', '🎀', '🌿', '📿', '🪡', '💡', '🌸', '🎁', '💌', '📜', '👑', '💎', '👸', '🌷', '🌻', '💐', '🌹', '✨', '🦋', '✂️'];
@@ -18,7 +18,7 @@
 	export function productLook(product: { id: string; category: string; attributes: Record<string, string> }): { emoji: string; tone: number } {
 		const tone = product.attributes.tone;
 		return {
-			emoji: product.attributes.emoji || (moduleEmoji[product.category] ?? '🌷'),
+			emoji: product.attributes.emoji || (moduleEmoji[product.category] ?? '🎁'),
 			tone: tone !== undefined && tone !== '' && Number.isInteger(Number(tone)) ? Number(tone) % palettes.length : toneFor(product.id)
 		};
 	}

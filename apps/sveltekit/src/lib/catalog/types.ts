@@ -10,6 +10,9 @@ export interface SnapshotCategory {
 	description: string;
 	active: boolean;
 	sort_order: number;
+	/** Foto de portada (ausente en snapshots anteriores a las categorías dinámicas). */
+	cover_path?: string | null;
+	updated_at?: string;
 }
 
 export interface SnapshotFamily {
@@ -133,8 +136,17 @@ export type CatalogProduct = Omit<PricingProduct, 'variants' | 'presentations'> 
 
 export type CatalogTile = { product: CatalogProduct; variant: CatalogVariant | null };
 
+/** Categoría pública de la tienda (activa, en el orden de la dueña). */
+export interface CatalogCategory {
+	readonly slug: string;
+	readonly name: string;
+	readonly sortOrder: number;
+}
+
 export interface StorefrontCatalog {
 	version: number;
+	/** Categorías activas por `sort_order`; pueden estar vacías (ver `visibleCategories`). */
+	categories: readonly CatalogCategory[];
 	products: readonly CatalogProduct[];
 	settings: StorefrontSettings;
 	availability: Record<string, unknown> | null;

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import Icon from './Icon.svelte';
-	import { hrefs, type NavKey } from './nav';
+	import { hrefs, type NavKey, type StaticNavKey } from './nav';
 	import type { IconName } from '#lib/icons/paths.ts';
 
 	interface Props {
@@ -11,7 +11,7 @@
 	}
 	let { active, cartCount = 0 }: Props = $props();
 
-	const items: { key: NavKey; label: string; outline: IconName; filled: IconName }[] = [
+	const items: { key: StaticNavKey; label: string; outline: IconName; filled: IconName }[] = [
 		{ key: 'home', label: 'Inicio', outline: 'home_outlined', filled: 'home_rounded' },
 		{ key: 'catalog', label: 'Catálogo', outline: 'grid_view_outlined', filled: 'grid_view_rounded' },
 		{ key: 'cart', label: 'Carrito', outline: 'shopping_cart_outlined', filled: 'shopping_cart_rounded' },

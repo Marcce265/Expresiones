@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
-	import { categoryLabels } from '#lib/catalog/visual.ts';
+	import { categoryNameOf } from '#lib/catalog/visual.ts';
 	import { defaultProductDescription, descriptionBadges } from '#lib/catalog/view.ts';
 
 	interface Props {
@@ -18,7 +18,7 @@
 	data-testid="description-card"
 >
 	<h2 class="font-display text-headline-sm font-semibold">Descripción del producto</h2>
-	<p class="mt-[6px] text-label-md font-semibold text-muted">Línea {categoryLabels[product.category]} · Expresiones</p>
+	<p class="mt-[6px] text-label-md font-semibold text-muted">Línea {categoryNameOf(product)} · Expresiones</p>
 	<p class="mt-[14px] text-body-md leading-[1.55]">
 		{product.description !== '' ? product.description : defaultProductDescription}
 	</p>

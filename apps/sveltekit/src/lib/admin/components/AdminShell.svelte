@@ -29,7 +29,8 @@
 		audit: 'Auditoría',
 		'cart-advanced': 'Formulario',
 		complaints: 'Reclamos',
-		quotes: 'Cotizaciones'
+		quotes: 'Cotizaciones',
+		categories: 'Categorías'
 	};
 	const slot = $derived(section === 'catalog' ? 0 : section === 'quotes' ? 1 : section === 'cart' ? 2 : 3);
 	const area = $derived(slot === 3 ? (titles[section] ?? 'Menú') : 'Menú');
@@ -192,6 +193,7 @@
 					onclick={() => (open ? hideQuick(true) : (open = true))}><EeIcon name="menu" /><span class="txt">{area}</span>{#if pending > 0}<i class="dot" aria-hidden="true" data-testid="menu-dot"></i>{/if}</button
 				>
 				<div class="quick" id="ee-quick" role="group" aria-label="Más opciones" hidden={!open} data-testid="admin-menu">
+					<button type="button" data-to="categories" onclick={onQuick} aria-current={section === 'categories' ? 'page' : undefined} data-testid="nav-categories"><EeIcon name="sort" />Categorías</button>
 					<button type="button" data-to="cover" onclick={onQuick} aria-current={section === 'cover' ? 'page' : undefined}><EeIcon name="cover" />Portada</button>
 					<button type="button" data-to="analytics" onclick={onQuick} aria-current={section === 'analytics' ? 'page' : undefined}><EeIcon name="activity" />Actividad</button>
 					<button type="button" data-to="complaints" onclick={onQuick} aria-current={section === 'complaints' ? 'page' : undefined}><EeIcon name="book" />Reclamos{#if pending > 0}<b class="count" data-testid="complaints-count">{pending}</b>{/if}</button>

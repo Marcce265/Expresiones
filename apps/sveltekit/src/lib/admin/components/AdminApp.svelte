@@ -8,6 +8,17 @@
 	import { checkAccess, type AccessState } from '../access.ts';
 	import { adminCatalog, loadAdminRaw, reorderFamilies, type AdminDb } from '../data.ts';
 	import { draftFromRaw, emptyDraft } from '../form.ts';
+	import {
+		CategoryError,
+		categoryTabs,
+		createCategory,
+		deleteCategory,
+		moveCategory,
+		productCounts,
+		sortedCategories,
+		updateCategory,
+		type CategoryDb
+	} from '../categories.ts';
 	import { buildEntries, loadAuditPage, mergeAuditRows, type AuditEntry, type AuditRow } from '../audit.ts';
 	import { loadComplaints, saveComplaintResponse, pendingCount, type Complaint } from '../complaints.ts';
 	import { loadAnalytics, type AnalyticsSummary } from '../analytics.ts';
@@ -33,6 +44,7 @@
 	import QuotesSection from './QuotesSection.svelte';
 	import CartSection from './CartSection.svelte';
 	import CatalogSection from './CatalogSection.svelte';
+	import CategoriesSection from './CategoriesSection.svelte';
 	import ChangePasswordDialog from './ChangePasswordDialog.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import ContentSection from './ContentSection.svelte';
@@ -62,13 +74,14 @@
 		audit: 'Auditoría',
 		'cart-advanced': 'Formulario de entrega',
 		complaints: 'Reclamos',
-		quotes: 'Cotizaciones'
+		quotes: 'Cotizaciones',
+		categories: 'Categorías'
 	};
 	/**
 	 * Pantallas técnicas fuera del menú (las usa el desarrollador con un enlace directo):
 	 * `/admin#contenido`, `#auditoria`, `#formulario`, `#contrasena` y `#cerrar-sesion`.
 	 */
-	const hashViews: Record<string, View> = { '#contenido': 'settings', '#auditoria': 'audit', '#formulario': 'cart-advanced', '#reclamos': 'complaints', '#cotizaciones': 'quotes' };
+	const hashViews: Record<string, View> = { '#contenido': 'settings', '#auditoria': 'audit', '#formulario': 'cart-advanced', '#reclamos': 'complaints', '#cotizaciones': 'quotes', '#categorias': 'categories' };
 	const views = Object.keys(sectionTitles) as View[];
 	/** Antigüedad máxima de los datos antes de volver a leerlos al entrar en una sección. */
 	const CATALOG_FRESH_MS = 60_000;
@@ -79,6 +92,7 @@
 	const client: SupabaseClient = adminClient();
 	const db = client as unknown as AdminDb;
 	const ops = client as unknown as OpsDb;
+	const categoryDb = client as unknown as CategoryDb;
 
 	let phase = $state<Phase>('loading');
 	let errorMessage = $state('');
@@ -178,6 +192,11 @@
 	const products = $derived<readonly CatalogProduct[] | null>(
 		catalog === null ? null : catalog.products.filter((product) => !hiddenSlugs.has(product.id))
 	);
+	/** Pestañas del catálogo y opciones del editor: salen de la tabla de categorías. */
+	const tabs = $derived(raw === null ? [] : categoryTabs(raw.categories));
+	/** Categoría que se ve en el catálogo: si la elegida ya no existe (se eliminó), la primera. */
+	const currentModule = $derived(tabs.length === 0 || tabs.some((tab) => tab.slug === module) ? module : tabs[0].slug);
+	const categoryCounts = $derived(raw === null ? new Map<string, number>() : productCounts(raw.families, raw.categories));
 	const visibleCount = $derived(
 		(products ?? []).filter((product) => product.attributes.mergedInto === undefined).length
 	);
@@ -307,7 +326,7 @@
 	async function openEditor(slug: string | null) {
 		if (editing !== null) return;
 		if (slug === null) {
-			editing = emptyDraft(module);
+			editing = emptyDraft(currentModule);
 			return;
 		}
 		// Recién guardado: se espera la lectura real para no abrir una copia vieja (falso conflicto).
@@ -361,6 +380,49 @@
 			notify.error(humanError(caught, 'guardar el orden'));
 		}
 	}
+
+	// ── Categorías ──────────────────────────────────────────────────────────────
+
+	/** Ejecuta un cambio de categorías; devuelve el mensaje de error o `null` si salió bien. */
+	async function categoryAction(action: () => Promise<void>, done: string): Promise<string | null> {
+		try {
+			await action();
+			notify.success(done);
+			return null;
+		} catch (caught) {
+			return caught instanceof CategoryError ? caught.message : humanError(caught, 'guardar la categoría');
+		}
+	}
+	function putCategory(saved: AdminRaw['categories'][number]) {
+		if (raw === null) return;
+		raw = { ...raw, categories: raw.categories.map((item) => (item.id === saved.id ? saved : item)) };
+	}
+	const createNewCategory = (name: string) =>
+		categoryAction(async () => {
+			if (raw === null) return;
+			const created = await createCategory(categoryDb, name, raw.categories);
+			raw = { ...raw, categories: [...raw.categories, created] };
+		}, 'Categoría creada.');
+	const renameCategory = (id: string, name: string) =>
+		categoryAction(async () => {
+			putCategory(await updateCategory(categoryDb, id, { name: name.replace(/\s+/g, ' ').trim() }, 'cambiar el nombre'));
+		}, 'Nombre guardado.');
+	const showCategory = (id: string, active: boolean) =>
+		categoryAction(async () => {
+			putCategory(await updateCategory(categoryDb, id, { active }, active ? 'mostrar la categoría' : 'ocultar la categoría'));
+		}, active ? 'La categoría ya se ve en la tienda.' : 'La categoría quedó oculta.');
+	const moveCategoryBy = (id: string, delta: -1 | 1) =>
+		categoryAction(async () => {
+			if (raw === null) return;
+			const sorted = sortedCategories(raw.categories);
+			for (const change of moveCategory(sorted, sorted.findIndex((item) => item.id === id), delta))
+				putCategory(await updateCategory(categoryDb, change.id, { sort_order: change.sort_order }, 'guardar el orden'));
+		}, 'Orden guardado.');
+	const removeCategory = (id: string) =>
+		categoryAction(async () => {
+			await deleteCategory(categoryDb, id);
+			if (raw !== null) raw = { ...raw, categories: raw.categories.filter((item) => item.id !== id) };
+		}, 'Categoría eliminada.');
 
 	// ── Configuración (portada, entrega, contenido) ─────────────────────────────
 
@@ -542,7 +604,9 @@
 			if (raw === null) await loadCatalog();
 			analytics = await loadAnalytics(
 				ops,
-				new Map((raw?.families ?? []).map((family) => [family.slug, family.name]))
+				new Map((raw?.families ?? []).map((family) => [family.slug, family.name])),
+				new Date(),
+				new Map((raw?.categories ?? []).map((item) => [item.slug, item.name]))
 			);
 			analyticsUpdatedAt = new Date();
 		} catch (caught) {
@@ -576,6 +640,7 @@
 			void loadStats();
 		}
 		else if (next === 'complaints') void loadClaims();
+		else if (next === 'categories') void loadCatalog();
 		else if (next === 'catalog') void loadCatalog();
 	}
 
@@ -767,17 +832,18 @@
 		blocked={editing !== null || relogin !== null}
 		onselect={(section) => void select(section)}
 		onhome={() => {
-			module = 'materials';
-			query = '';
-			catalogReset += 1;
+							module = tabs.find((tab) => tab.slug === 'materials')?.slug ?? tabs[0]?.slug ?? 'materials';
+				query = '';
+				catalogReset += 1;
 		}}
 		onadd={() => void openEditor(null)}
 	>
 		{#if view === 'catalog'}
 			<CatalogSection
 				{products}
+				categories={tabs}
 				error={products === null ? loadError : null}
-				{module}
+				module={currentModule}
 				{query}
 				resetKey={catalogReset}
 				onmodule={(value) => {
@@ -873,7 +939,19 @@
 			<ActivitySection summary={analytics} error={analyticsError} {products} onretry={() => void loadStats(true)} />
 		{:else if view === 'complaints'}
 			<ComplaintsSection {complaints} error={complaintsError} onretry={() => void loadClaims(true)} onsave={saveClaim} />
-		{:else if view === 'quotes'}
+					{:else if view === 'categories'}
+				<CategoriesSection
+					categories={raw?.categories ?? null}
+					counts={categoryCounts}
+					error={raw === null ? loadError : null}
+					onretry={() => void loadCatalog(true)}
+					oncreate={createNewCategory}
+					onrename={renameCategory}
+					onactive={showCategory}
+					onmove={moveCategoryBy}
+					ondelete={removeCategory}
+				/>
+			{:else if view === 'quotes'}
 			<QuotesSection db={ops} {supabaseUrl} />
 		{:else if view === 'audit'}
 			<AuditSection
@@ -896,6 +974,7 @@
 				{db}
 				bucket={client.storage.from('catalog') as never}
 				{supabaseUrl}
+				categories={tabs}
 				reload={reloadEditing}
 				onfinish={finished}
 				onclose={() => (editing = null)}

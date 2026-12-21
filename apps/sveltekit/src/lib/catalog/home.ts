@@ -1,9 +1,9 @@
 import { expandCatalogTiles } from '#lib/domain/search.ts';
 import type { CatalogProduct, CatalogTile } from './types';
 
-/** Familias visibles en la portada: activas, de Materiales o Papel Coreano. */
+/** Familias visibles en la portada: las activas de cualquier categoría pública. */
 export function isHomeProduct(product: CatalogProduct): boolean {
-	return product.isActive && (product.category === 'materials' || product.category === 'korean_paper');
+	return product.isActive;
 }
 
 /** Catálogo de la portada, con destacados primero y luego por orden. */

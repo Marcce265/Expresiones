@@ -146,7 +146,7 @@ test.describe('Menú', () => {
 			await button.click();
 			const quick = page.locator('.quick');
 			await expect(quick).toBeVisible();
-			await expect(quick.getByRole('button')).toHaveText(['Portada', 'Actividad', 'Reclamos', 'Salir']);
+			await expect(quick.getByRole('button')).toHaveText(['Categorías', 'Portada', 'Actividad', 'Reclamos', 'Salir']);
 			await page.mouse.click(10, 300);
 			await expect(quick).toBeHidden();
 			await button.click();

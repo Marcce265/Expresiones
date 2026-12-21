@@ -48,6 +48,35 @@ export interface MockOptions {
 	quoteWriteError?: boolean;
 	/** `true`: la lectura de `quotes` falla. */
 	quoteReadError?: boolean;
+	/** Filas de `categories`; por omisión, las cinco de la tienda real (`defaultCategories`). */
+	categories?: Record<string, unknown>[];
+	/** `true`: crear, cambiar o borrar una categoría falla (RLS lo rechaza). */
+	categoryWriteError?: boolean;
+}
+
+/** Las cinco categorías reales de la tienda (la base de producción ya las tiene tras la migración 202612200007). */
+export function defaultCategories(): Record<string, unknown>[] {
+	const row = (id: string, slug: string, name: string, kind: string, sort_order: number) => ({ id, slug, name, kind, description: '', active: true, sort_order, cover_path: null, updated_at: '2026-12-20T10:00:00.000000+00:00' });
+	return [
+		row('8ee64c1b-17d7-4d46-b968-aa6d36dacdd4', 'materials', 'Materiales', 'material', 10),
+		row('11111111-aaaa-4aaa-8aaa-000000000012', 'korean_paper', 'Papel Coreano', 'material', 12),
+		row('11111111-aaaa-4aaa-8aaa-000000000014', 'crowns', 'Coronas', 'material', 14),
+		row('c60ab204-74b4-451c-ae25-3ee71b86037c', 'bouquets', 'Ramos', 'bouquet', 20),
+		row('346a1143-6367-4aa7-85cc-528a7a37e71f', 'personalized_gifts', 'Regalos personalizados', 'gift', 30)
+	];
+}
+
+/** Familias con su `category_id` según la regla de la migración (módulo Papel Coreano o Coronas; el resto, Materiales). */
+export function withCategoryIds(families: Record<string, unknown>[], categories: Record<string, unknown>[]): Record<string, unknown>[] {
+	const idOf = (slug: string) => categories.find((item) => item['slug'] === slug)?.['id'];
+	return families.map((family) => {
+		const attributes = (family['attributes'] ?? {}) as Record<string, unknown>;
+		const module = String(attributes['module'] ?? attributes['catalogGroup'] ?? '').toLowerCase();
+		const slug = /papel_coreano|korean_paper|^papel coreano$/.test(module) ? 'korean_paper' : /corona|crown/.test(module) ? 'crowns' : null;
+		const current = categories.find((item) => item['id'] === family['category_id']);
+		const next = slug ? idOf(slug) : current ? family['category_id'] : idOf('materials');
+		return { ...family, category_id: next ?? family['category_id'] };
+	});
 }
 
 export interface MockState {
@@ -67,6 +96,8 @@ export interface MockState {
 	complaintWrites: { id: string; body: Record<string, unknown> }[];
 	/** Cuerpos de los PATCH a `quotes` (ninguno llega a la red real). */
 	quoteWrites: { id: string; body: Record<string, unknown> }[];
+	/** Escrituras en `categories` (ninguna llega a la red real): operación, cuerpo y fila afectada. */
+	categoryWrites: { op: 'insert' | 'update' | 'delete'; id: string; body: Record<string, unknown> | null }[];
 	/** Consultas GET a `quotes` (parámetros de la URL), para comprobar filtros y páginas. */
 	quoteReads: string[];
 }
@@ -101,7 +132,7 @@ const json = (route: Route, body: unknown, status = 200) =>
 
 export async function mockSupabase(page: Page, options: MockOptions = {}): Promise<MockState> {
 	const { admin = true, hasFactor = true, startAal2 = false, saveError = null, realImages = false } = options;
-	const state: MockState = { saves: [], deletes: [], reorders: [], uploads: [], logins: [], verified: [], enrolled: 0, signOuts: 0, passwordUpdates: 0, settingsWrites: [], availabilityWrites: [], complaintWrites: [], quoteWrites: [], quoteReads: [] };
+	const state: MockState = { saves: [], deletes: [], reorders: [], uploads: [], logins: [], verified: [], enrolled: 0, signOuts: 0, passwordUpdates: 0, settingsWrites: [], availabilityWrites: [], complaintWrites: [], quoteWrites: [], categoryWrites: [], quoteReads: [] };
 	let aal: 'aal1' | 'aal2' = startAal2 ? 'aal2' : 'aal1';
 	let factorVerified = hasFactor;
 
@@ -166,8 +197,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 		return json(route, { msg: `ruta de Auth sin simular: ${path}` }, 404);
 	});
 
-	const families = (options.families ?? snapshot.families) as { id: string }[];
+	const categories = (options.categories ?? defaultCategories()) as Record<string, unknown>[];
+	const families = withCategoryIds((options.families ?? snapshot.families) as Record<string, unknown>[], categories) as unknown as { id: string }[];
 	const tables: Record<string, unknown[]> = {
+		categories,
 		families,
 		variants: options.variants ?? snapshot.variants,
 		family_price_tiers: options.familyPriceTiers ?? snapshot.familyPriceTiers,
@@ -233,6 +266,31 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 			if (!row) return json(route, []);
 			Object.assign(row, body);
 			return json(route, [row]);
+		}
+		if (table === 'categories' && request.method() !== 'GET') {
+			const id = (url.searchParams.get('id') ?? '').replace(/^eq\./, '');
+			const rows = tables['categories'] as Record<string, unknown>[];
+			const op = request.method() === 'POST' ? 'insert' : request.method() === 'PATCH' ? 'update' : 'delete';
+			const body = op === 'delete' ? null : (request.postDataJSON() as Record<string, unknown>);
+			state.categoryWrites.push({ op, id, body });
+			if (options.categoryWriteError) return json(route, []);
+			if (op === 'insert') {
+				if (rows.some((item) => item['slug'] === body?.['slug'])) return json(route, { code: '23505', message: 'duplicate key value violates unique constraint "categories_slug_key"', details: null, hint: null }, 409);
+				const row = { id: `22222222-bbbb-4bbb-8bbb-${String(rows.length + 100).padStart(12, '0')}`, cover_path: null, updated_at: '2026-12-20T11:00:00.000000+00:00', ...body };
+				rows.push(row);
+				return json(route, [row], 201);
+			}
+			const row = rows.find((item) => item['id'] === id);
+			if (!row) return json(route, []);
+			if (op === 'update') {
+				Object.assign(row, body, { updated_at: '2026-12-20T12:00:00.000000+00:00' });
+				return json(route, [row]);
+			}
+			if ((tables['families'] as Record<string, unknown>[]).some((family) => family['category_id'] === id)) {
+				return json(route, { code: '23503', message: 'update or delete on table "categories" violates foreign key constraint "families_category_id_fkey" on table "families"', details: null, hint: null }, 409);
+			}
+			rows.splice(rows.indexOf(row), 1);
+			return json(route, [{ id }]);
 		}
 		if (table === 'quotes' && request.method() === 'GET') {
 			state.quoteReads.push(url.search);
@@ -347,7 +405,7 @@ function filePart(body: Buffer, contentType: string): { type: string; bytes: Buf
 const hiddenScreens = { 'Entrega y formulario': '#formulario', Auditoría: '#auditoria', 'Contenido de la web': '#contenido' } as const;
 
 /** Abre una opción del menú rápido ☰ (Portada, Actividad, Reclamos o Salir). */
-export async function quickMenu(page: Page, name: 'Portada' | 'Actividad' | 'Reclamos' | 'Salir') {
+export async function quickMenu(page: Page, name: 'Categorías' | 'Portada' | 'Actividad' | 'Reclamos' | 'Salir') {
 	await page.locator('.menu-button').click();
 	await page.getByTestId('admin-menu').getByRole('button', { name: name === 'Reclamos' ? /^Reclamos/ : name, exact: name !== 'Reclamos' }).click();
 }

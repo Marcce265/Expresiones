@@ -6,7 +6,7 @@ import {parseEnv} from 'node:util';
 const {mockSupabase,demoComplaints,demoQuotes}=await import(pathToFileURL(path.resolve('tests/e2e/admin-mock.ts')));
 const endpoint=new URL(parseEnv(fs.readFileSync('.env','utf8')).PUBLIC_SUPABASE_URL);
 const key='sb-'+endpoint.hostname.split('.')[0]+'-auth-token';
-const tables=['families','variants','family_price_tiers','variant_price_tiers','family_presentations','admins','site_settings','availability','admin_audit_logs','commerce_event_counts','complaints','quotes'];
+const tables=['categories','families','variants','family_price_tiers','variant_price_tiers','family_presentations','admins','site_settings','availability','admin_audit_logs','commerce_event_counts','complaints','quotes'];
 async function fake(){
  let session, routes={};
  await mockSupabase({addInitScript(fn,s){session=JSON.parse(s)},route(p,fn){routes[p.split('/')[1]]=fn}},{startAal2:true,complaints:demoComplaints(),quotes:demoQuotes()});
@@ -50,7 +50,7 @@ function demoActivity(families){
 function demo({session,db,key}){
  localStorage.setItem(key,JSON.stringify(session));
  const store='exp-admin-demo-catalogo';
- const saved=['families','variants','family_price_tiers','variant_price_tiers','family_presentations'];
+ const saved=['categories','families','variants','family_price_tiers','variant_price_tiers','family_presentations'];
  const persist=()=>{try{localStorage.setItem(store,JSON.stringify(Object.fromEntries(saved.map(k=>[k,db[k]]))))}catch{}};
  try{const kept=JSON.parse(localStorage.getItem(store)||'null');if(kept)for(const k of saved)if(Array.isArray(kept[k]))db[k]=kept[k];}catch{}
  const native=window.fetch.bind(window);
@@ -83,6 +83,23 @@ function demo({session,db,key}){
       return json([row]);
      }
     }
+    if(name==='categories'&&m!=='GET'){
+     // Categorías de ejemplo: crear, renombrar, ordenar, ocultar y borrar solo en memoria (y en este navegador).
+     const id=(u.searchParams.get('id')||'').replace(/^eq\./,'');
+     if(m==='POST'){
+      const body=await req.json();
+      if(db.categories.some(r=>r.slug===body.slug))return json({code:'23505',message:'duplicate key value violates unique constraint',details:null,hint:null},409);
+      const row={id:crypto.randomUUID(),cover_path:null,updated_at:new Date().toISOString(),...body};
+      db.categories.push(row);persist();return json([row],201);
+     }
+     const row=db.categories.find(r=>r.id===id);
+     if(!row)return json([]);
+     if(m==='PATCH'){Object.assign(row,await req.json(),{updated_at:new Date().toISOString()});persist();return json([row]);}
+     if(m==='DELETE'){
+      if(db.families.some(r=>r.category_id===id))return json({code:'23503',message:'update or delete on table "categories" violates foreign key constraint "families_category_id_fkey" on table "families"',details:null,hint:null},409);
+      db.categories=db.categories.filter(r=>r!==row);persist();return json([{id}]);
+     }
+    }
     if(m==='GET')return json(db[name]);
     if(m==='PATCH'&&name==='complaints'){
      // Hojas de ejemplo (ficticias): la respuesta se guarda solo en memoria, hasta recargar.
@@ -108,6 +125,7 @@ function demo({session,db,key}){
     set(f,'starting_at',x.startingAt);set(f,'price_is_reference',x.priceIsEstimate);set(f,'stock_status',x.stockStatus);
     set(f,'active',x.isActive);set(f,'featured',x.isFeatured);set(f,'sale_unit',x.unitLabel);
     if('imageUrl' in x)f.cover_path=x.imageUrl;if('coverThumbPath' in x)f.cover_thumb_path=x.coverThumbPath;if('coverDetailPath' in x)f.cover_detail_path=x.coverDetailPath;
+    {const c=db.categories.find(r=>r.slug===x.category);if(c)f.category_id=c.id;}
     f.updated_at=now;
     db.family_price_tiers=db.family_price_tiers.filter(t=>t.family_id!==f.id).concat((x.priceTiers??[]).map(t=>({id:uid(),family_id:f.id,min_qty:t.minQuantity,unit_price:t.unitPrice,label:t.label??null})));
     if(Array.isArray(x.presentations))db.family_presentations=db.family_presentations.filter(r=>r.family_id!==f.id).concat(x.presentations.map((r,i)=>({id:uid(),family_id:f.id,key:r.key,label:r.label,content_quantity:r.contentQuantity??null,content_unit:r.contentUnit??null,price:r.price,active:r.isActive??true,sort_order:i})));

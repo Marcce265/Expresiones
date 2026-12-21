@@ -28,7 +28,7 @@ function toneFor(key: string): number {
 export function productLook(product: { id: string; category: string; attributes: Record<string, string> }): ProductLook {
 	const tone = product.attributes.tone;
 	return {
-		emoji: product.attributes.emoji || (moduleEmoji[product.category] ?? '🌷'),
+		emoji: product.attributes.emoji || (moduleEmoji[product.category] ?? '🎁'),
 		tone: tone !== undefined && tone !== '' && Number.isInteger(Number(tone)) ? Number(tone) % palettes.length : toneFor(product.id)
 	};
 }

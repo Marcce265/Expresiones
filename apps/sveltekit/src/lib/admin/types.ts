@@ -18,8 +18,23 @@ export interface RawPresentation extends SnapshotPresentation {
 	sort_order?: number;
 }
 
+/** Fila de `categories`: las secciones de la tienda que la dueña crea y ordena. `slug` es interno y nunca se muestra. */
+export interface RawCategory {
+	id: string;
+	slug: string;
+	name: string;
+	kind?: string;
+	description?: string;
+	active: boolean;
+	sort_order: number;
+	cover_path?: string | null;
+	updated_at?: string | null;
+}
+
 /** Lo que el panel lee de la base: todas las familias (también las ocultas) con sus escalas. */
 export interface AdminRaw {
+	/** Categorías reales, en cualquier orden (se ordenan con `sortedCategories`). */
+	categories: RawCategory[];
 	families: RawFamily[];
 	variants: RawVariant[];
 	familyPriceTiers: SnapshotTier[];
@@ -50,9 +65,11 @@ export const stockLabels: Record<StockKey, string> = {
 	check_availability: 'Consultar'
 };
 
-export type ModuleKey = 'materials' | 'korean_paper' | 'crowns' | 'bouquets' | 'personalized_gifts';
+/** Slug de una categoría: las de siempre y cualquiera que cree la dueña. */
+export type ModuleKey = string;
 
-export const moduleLabels: Record<ModuleKey, string> = {
+/** Nombres de respaldo de las categorías de siempre (por si la tabla no las trae). */
+export const moduleLabels: Record<string, string> = {
 	materials: 'Materiales',
 	korean_paper: 'Papel Coreano',
 	crowns: 'Coronas',
@@ -60,7 +77,7 @@ export const moduleLabels: Record<ModuleKey, string> = {
 	personalized_gifts: 'Regalos personalizados'
 };
 
-/** Módulos que el administrador puede elegir (menú desplegable y pestañas del catálogo). */
+/** Categorías de respaldo si la lista real aún no llegó. */
 export const editableModules: readonly ModuleKey[] = ['materials', 'korean_paper', 'crowns'];
 
 /** Imagen en edición: la foto guardada y la miniatura que se previsualiza. */
@@ -146,8 +163,8 @@ export interface DraftValidation {
 }
 
 /**
- * Pantallas del panel. A la vista: Catálogo, Entregas (`cart`), Portada, Actividad y Reclamos (`complaints`).
+ * Pantallas del panel. A la vista: Catálogo, Categorías, Entregas (`cart`), Portada, Actividad y Reclamos (`complaints`).
  * Técnicas (solo por enlace directo, para el desarrollador): Contenido (`settings`),
  * Auditoría (`audit`) y Formulario de entrega (`cart-advanced`).
  */
-export type SectionKey = 'catalog' | 'cart' | 'cover' | 'analytics' | 'settings' | 'audit' | 'cart-advanced' | 'complaints' | 'quotes';
+export type SectionKey = 'catalog' | 'cart' | 'cover' | 'analytics' | 'settings' | 'audit' | 'cart-advanced' | 'complaints' | 'quotes' | 'categories';

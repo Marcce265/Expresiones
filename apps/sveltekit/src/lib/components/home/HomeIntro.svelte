@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { fallbackHeroImage } from '#lib/catalog/images.ts';
+	import { categoryIcons, defaultCategories } from '#lib/catalog/categories.ts';
+	import type { CatalogCategory } from '#lib/catalog/types.ts';
 
 	interface Props {
 		title: string;
@@ -14,8 +16,10 @@
 		onInput: (value: string) => void;
 		onSubmit: (value: string) => void;
 		onClear: () => void;
+		/** Categorías públicas con productos, en el orden de la dueña. */
+		categories?: readonly CatalogCategory[];
 	}
-	let { title, subtitle, searchHint, heroImage, query, showHero, loading, onInput, onSubmit, onClear }: Props = $props();
+	let { title, subtitle, searchHint, heroImage, query, showHero, loading, onInput, onSubmit, onClear, categories = defaultCategories }: Props = $props();
 
 	// Texto escrito en el campo; el filtrado de la página va con retraso, el envío no.
 	let typed = $state('');
@@ -100,14 +104,12 @@
 			<button type="button" class="chip-soft px-[11px] py-[6px] text-[10.5px] leading-none" onclick={() => onSubmit('Limpiapipas')}>
 				Limpiapipas
 			</button>
-			<a href="/catalogo?categoria=materials" class="chip-soft gap-[5px] px-[11px] py-[6px] text-[10.5px] leading-none">
-				<Icon name="auto_awesome_rounded" size={12.5} />
-				Materiales
-			</a>
-			<a href="/catalogo?categoria=korean_paper" class="chip-soft gap-[5px] px-[11px] py-[6px] text-[10.5px] leading-none">
-				<Icon name="layers_rounded" size={12.5} />
-				Papel Coreano
-			</a>
+			{#each categories as category (category.slug)}
+				<a href={`/catalogo?categoria=${encodeURIComponent(category.slug)}`} class="chip-soft gap-[5px] px-[11px] py-[6px] text-[10.5px] leading-none">
+					<Icon name={categoryIcons(category.slug).filled} size={12.5} />
+					{category.name}
+				</a>
+			{/each}
 		</div>
 	</div>
 

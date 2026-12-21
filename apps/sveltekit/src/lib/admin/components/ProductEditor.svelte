@@ -26,7 +26,8 @@
 		validateDraft
 	} from '../form.ts';
 	import { discardUploads, imageAccept, uploadImageSet, type UploadedImage } from '../images.ts';
-	import { editableModules, type ModuleKey, type PresentationDraft, type ProductDraft, type VariantDraft } from '../types.ts';
+	import type { CategoryTab } from '../categories.ts';
+	import type { PresentationDraft, ProductDraft, VariantDraft } from '../types.ts';
 
 	type Bucket = Parameters<typeof uploadImageSet>[0];
 
@@ -35,12 +36,14 @@
 		db: AdminDb;
 		bucket: Bucket;
 		supabaseUrl: string;
+		/** Categorías reales de la tienda (las ocultas al final). */
+		categories: readonly CategoryTab[];
 		/** Recarga el producto desde la base (tras un conflicto de revisión). */
 		reload: () => Promise<ProductDraft | null>;
 		onfinish: (result: 'created' | 'updated' | 'deleted') => void;
 		onclose: () => void;
 	}
-	let { initial, db, bucket, supabaseUrl, reload, onfinish, onclose }: Props = $props();
+	let { initial, db, bucket, supabaseUrl, categories, reload, onfinish, onclose }: Props = $props();
 
 	/** Tiempo máximo de espera antes de devolver el control a la pantalla. */
 	const SAVE_LIMIT_MS = 45_000;
@@ -48,7 +51,6 @@
 	/** Pasado este tiempo se ofrece «Dejar de esperar». */
 	const SLOW_AFTER_MS = 6_000;
 	const tabs = ['Datos', 'Precios', 'Variantes', 'Visible'] as const;
-	const catLabels: Record<string, string> = { materials: 'Materiales', korean_paper: 'Papel coreano', crowns: 'Coronas' };
 
 	// svelte-ignore state_referenced_locally
 	let draft = $state<ProductDraft>(structuredClone($state.snapshot(initial)) as ProductDraft);
@@ -86,7 +88,13 @@
 	const busy = $derived(saving || uploading || deleting);
 	const activePacks = $derived((draft.presentations ?? []).filter((pack) => pack.isActive).length);
 	const dirty = $derived(draftSnapshot(draft) !== baseline);
-	const emoji = $derived(draft.emoji || (moduleEmoji[draft.category] ?? '🌷'));
+	/** Opciones del selector: las categorías reales; si la del producto ya no existe, se conserva como opción. */
+	const choices = $derived<CategoryTab[]>(
+		categories.some((item) => item.slug === draft.category)
+			? [...categories]
+			: [...categories, { slug: draft.category, name: draft.category.replace(/[_-]/g, ' '), active: false }]
+	);
+	const emoji = $derived(draft.emoji || (moduleEmoji[draft.category] ?? '🎁'));
 	const tone = $derived(draft.tone ?? toneFor(draft.slug || draft.name || 'nuevo'));
 	const hasImage = $derived(draft.image.preview !== '' || draft.image.persisted !== '');
 	/** Con variantes, el producto está disponible si alguna variante visible lo está. */
@@ -457,8 +465,8 @@
 	</div>
 {/snippet}
 
-{#snippet segment(labels: readonly string[], index: number, choose: (index: number) => void, testid?: string)}
-	<div class="seg" data-testid={testid}>
+{#snippet segment(labels: readonly string[], index: number, choose: (index: number) => void, testid?: string, wrap = false)}
+	<div class={['seg', wrap && 'wrap']} data-testid={testid}>
 		{#each labels as label, position (label)}
 			<button type="button" aria-pressed={position === index} onclick={() => choose(position)}>{label}</button>
 		{/each}
@@ -514,12 +522,13 @@
 						/></label
 					>
 					<label>Código<input class="field" maxlength="25" data-field="code" placeholder="Ej. XS" data-testid="product-sku" bind:value={draft.sku} /></label>
-					<div class="label">Módulo</div>
+					<div class="label">Categoría</div>
 					{@render segment(
-						editableModules.map((key) => catLabels[key]),
-						editableModules.indexOf(draft.category),
-						(index) => (draft.category = editableModules[index] as ModuleKey),
-						'product-category'
+						choices.map((item) => (item.active ? item.name : `${item.name} (oculta)`)),
+						choices.findIndex((item) => item.slug === draft.category),
+						(index) => (draft.category = choices[index].slug),
+						'product-category',
+						choices.length > 3
 					)}
 					<label style:margin-top="14px"
 						>Descripción<textarea data-field="description" placeholder="Lo que el cliente debe saber" maxlength="750" data-testid="product-description" bind:value={draft.description}></textarea></label

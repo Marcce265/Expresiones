@@ -1,14 +1,16 @@
 import { sanitizeText } from './validation';
 
-const categoryLabels = {
+/** Nombres de respaldo de las categorías conocidas; el nombre visible sale de la base. */
+export const knownCategoryLabels: Readonly<Record<string, string>> = {
   materials: 'Materiales',
   korean_paper: 'Papel Coreano',
   crowns: 'Coronas',
   bouquets: 'Ramos',
   personalized_gifts: 'Regalos personalizados',
-} as const;
+};
 
-export type SearchCategory = keyof typeof categoryLabels;
+/** Slug de la categoría (la dueña puede crear nuevas desde el panel). */
+export type SearchCategory = string;
 
 export interface SearchVariant {
   readonly id: string;
@@ -22,6 +24,8 @@ export interface SearchProduct {
   readonly id: string;
   readonly name: string;
   readonly category: SearchCategory;
+  /** Nombre visible de la categoría (de la base); si falta se usa el de respaldo. */
+  readonly categoryName?: string;
   readonly description: string;
   readonly sku?: string | null;
   readonly tags: readonly string[];
@@ -184,7 +188,7 @@ function productHaystack(product: SearchProduct): string {
       familyDisplayName(product),
       product.description,
       product.sku ?? '',
-      categoryLabels[product.category],
+      product.categoryName ?? knownCategoryLabels[product.category] ?? '',
       ...product.tags,
       ...Object.values(product.attributes),
     ].join(' '),

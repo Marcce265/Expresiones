@@ -1,11 +1,13 @@
 import { toCents, type PriceTier, type StockStatus } from '#lib/domain/pricing.ts';
-import type { SearchCategory } from '#lib/domain/search.ts';
+import { knownCategoryLabels, type SearchCategory } from '#lib/domain/search.ts';
 import { catalogImageUrl, pickImagePaths } from './images';
 import { parseSettings } from './settings';
 import type {
+	CatalogCategory,
 	CatalogPresentation,
 	CatalogProduct,
 	CatalogVariant,
+	SnapshotCategory,
 	SnapshotFamily,
 	SnapshotTier,
 	SnapshotVariant,
@@ -152,6 +154,7 @@ function adaptFamily(
 	familyTiers: readonly SnapshotTier[] | undefined,
 	variantTiers: ReadonlyMap<string, SnapshotTier[]>,
 	presentations: readonly CatalogPresentation[],
+	category: { slug: string; name: string },
 	options: AdaptOptions,
 ): CatalogProduct {
 	const images = pickImagePaths(row.cover_path, row.cover_thumb_path, row.cover_detail_path);
@@ -172,7 +175,8 @@ function adaptFamily(
 	return {
 		id: row.slug,
 		name: row.name.toUpperCase(),
-		category: resolveCategory(row.kind, row.attributes),
+		category: category.slug,
+		categoryName: category.name,
 		description: row.description.toUpperCase(),
 		sku: row.sku === null ? null : row.sku.toUpperCase(),
 		unitLabel: hasPresentations ? 'PAQUETE' : row.sale_unit.toUpperCase(),
@@ -195,6 +199,35 @@ function adaptFamily(
 	};
 }
 
+const legacyOrder = ['materials', 'korean_paper', 'crowns', 'bouquets', 'personalized_gifts'];
+
+function sortedActiveCategories(rows: readonly SnapshotCategory[] | undefined): SnapshotCategory[] {
+	return (rows ?? [])
+		.filter((row) => row.active !== false)
+		.sort((a, b) => a.sort_order - b.sort_order || compareText(a.name.toLowerCase(), b.name.toLowerCase()));
+}
+
+/**
+ * Categoría de una familia. La fuente de verdad es `category_id` contra las categorías del snapshot.
+ * Snapshot anterior (sin `cover_path` en las categorías o sin categorías) o familia sin `category_id`:
+ * regla antigua por módulo y tipo (`resolveCategory`). Una familia cuya categoría no está entre las
+ * activas queda oculta (`null`): la base tampoco la deja cotizar.
+ */
+function categoryOfFamily(
+	row: SnapshotFamily,
+	byId: ReadonlyMap<string, SnapshotCategory>,
+	legacy: boolean,
+	activeSlugs: ReadonlySet<string>,
+): { slug: string; name: string } | null {
+	const found = row.category_id ? byId.get(row.category_id) : undefined;
+	if (found && !legacy) return { slug: found.slug, name: found.name };
+	if (!legacy && row.category_id) return null;
+	const slug = resolveCategory(row.kind, row.attributes);
+	if (!legacy && !activeSlugs.has(slug)) return null;
+	const named = [...byId.values()].find((category) => category.slug === slug);
+	return { slug, name: named?.name ?? knownCategoryLabels[slug] ?? slug };
+}
+
 /** Convierte el snapshot público de Supabase en el catálogo que consume la tienda. */
 export function adaptSnapshot(snapshot: StorefrontSnapshot, options: AdaptOptions): StorefrontCatalog {
 	const variantsByFamily = groupBy(snapshot.variants ?? [], (row) => row.family_id);
@@ -202,7 +235,16 @@ export function adaptSnapshot(snapshot: StorefrontSnapshot, options: AdaptOption
 	const variantTiers = groupBy(snapshot.variantPriceTiers ?? [], (row) => row.variant_id);
 	const presentationsByFamily = groupBy(snapshot.presentations ?? [], (row) => row.family_id);
 
-	const products = (snapshot.families ?? []).map((family) => {
+	const snapshotCategories = sortedActiveCategories(snapshot.categories);
+	const byId = new Map(snapshotCategories.map((category) => [category.id, category]));
+	const activeSlugs = new Set(snapshotCategories.map((category) => category.slug));
+	const legacy =
+		snapshotCategories.length === 0 || snapshotCategories.some((category) => !('cover_path' in category));
+
+	const products: CatalogProduct[] = [];
+	for (const family of snapshot.families ?? []) {
+		const category = categoryOfFamily(family, byId, legacy, activeSlugs);
+		if (category === null) continue;
 		const presentations: CatalogPresentation[] = (presentationsByFamily.get(family.id) ?? []).map(
 			(row) => ({
 				key: row.key,
@@ -212,21 +254,45 @@ export function adaptSnapshot(snapshot: StorefrontSnapshot, options: AdaptOption
 				priceCents: priceCents(row.price),
 			}),
 		);
-		return adaptFamily(
-			family,
-			variantsByFamily.get(family.id) ?? [],
-			familyTiers.get(family.id),
-			variantTiers,
-			presentations,
-			options,
+		products.push(
+			adaptFamily(
+				family,
+				variantsByFamily.get(family.id) ?? [],
+				familyTiers.get(family.id),
+				variantTiers,
+				presentations,
+				category,
+				options,
+			),
 		);
-	});
+	}
 	products.sort(
 		(a, b) =>
 			a.sortOrder - b.sortOrder || compareText(a.name.toLowerCase(), b.name.toLowerCase()),
 	);
+
+	let categories: CatalogCategory[];
+	if (legacy) {
+		// Sin categorías confiables: las que usan las familias, en el orden de siempre.
+		const used = new Map<string, string>();
+		for (const product of products) used.set(product.category, product.categoryName ?? product.category);
+		categories = [...used.entries()]
+			.sort(([a], [b]) => {
+				const ia = legacyOrder.indexOf(a);
+				const ib = legacyOrder.indexOf(b);
+				return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || compareText(a, b);
+			})
+			.map(([slug, name], index) => ({ slug, name, sortOrder: (index + 1) * 10 }));
+	} else {
+		categories = snapshotCategories.map((category) => ({
+			slug: category.slug,
+			name: category.name,
+			sortOrder: category.sort_order,
+		}));
+	}
 	return {
 		version: snapshot.version,
+		categories,
 		products,
 		settings: parseSettings(snapshot.settings),
 		availability: snapshot.availability ?? null,

@@ -2,14 +2,18 @@
 	import { page } from '$app/state';
 	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import Icon from './Icon.svelte';
-	import { hrefs, type NavKey } from './nav';
+	import { categoryIcons, defaultCategories } from '#lib/catalog/categories.ts';
+	import type { CatalogCategory } from '#lib/catalog/types.ts';
+	import { navHref, type NavKey } from './nav';
 	import type { IconName } from '#lib/icons/paths.ts';
 
 	interface Props {
 		active: NavKey | null;
 		cartCount?: number;
+		/** Categorías públicas con productos, en el orden de la dueña. */
+		categories?: readonly CatalogCategory[];
 	}
-	let { active, cartCount = 0 }: Props = $props();
+	let { active, cartCount = 0, categories = defaultCategories }: Props = $props();
 
 	interface Item {
 		key: NavKey;
@@ -17,21 +21,21 @@
 		outline: IconName;
 		filled: IconName;
 	}
-	/** Elementos que resalta la guía de Jashy (Materiales representa al catálogo). */
+	/** Elementos que resalta la guía de Jashy (la primera categoría representa al catálogo). */
 	const guideKeys: Partial<Record<NavKey, string>> = {
 		home: 'nav-home',
-		materials: 'nav-catalog',
 		cart: 'nav-cart',
 		help: 'nav-help'
 	};
-	const sections: { title: string | null; items: Item[] }[] = [
+	const sections = $derived<{ title: string | null; items: Item[] }[]>([
 		{ title: null, items: [{ key: 'home', label: 'Inicio', outline: 'home_outlined', filled: 'home_rounded' }] },
 		{
 			title: 'PARA EMPRENDER',
-			items: [
-				{ key: 'materials', label: 'Materiales', outline: 'auto_awesome_outlined', filled: 'auto_awesome_rounded' },
-				{ key: 'koreanPaper', label: 'Papel Coreano', outline: 'layers_outlined', filled: 'layers_rounded' }
-			]
+			items: categories.map((category) => ({
+				key: `category:${category.slug}` as NavKey,
+				label: category.name,
+				...categoryIcons(category.slug)
+			}))
 		},
 		{
 			title: 'MI PEDIDO',
@@ -41,7 +45,7 @@
 			title: 'SOPORTE',
 			items: [{ key: 'help', label: 'Ayuda', outline: 'help_outline_rounded', filled: 'help_rounded' }]
 		}
-	];
+	]);
 
 	/** El botón Carrito abre el panel lateral; con Ctrl/Cmd/medio clic (o ya en /carrito) navega como un enlace. */
 	function onCartClick(event: MouseEvent): void {
@@ -76,11 +80,11 @@
 			{:else if index > 0}
 				<div class="h-[6px]"></div>
 			{/if}
-			{#each section.items as item (item.key)}
+			{#each section.items as item, position (item.key)}
 				{@const selected = active === item.key}
 				<a
-					href={hrefs[item.key]}
-					data-guide={guideKeys[item.key]}
+					href={navHref(item.key)}
+					data-guide={guideKeys[item.key] ?? (index === 1 && position === 0 ? 'nav-catalog' : undefined)}
 					data-cart-target={item.key === 'cart' ? '' : undefined}
 					aria-haspopup={item.key === 'cart' ? 'dialog' : undefined}
 					onclick={item.key === 'cart' ? onCartClick : undefined}

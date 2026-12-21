@@ -7,6 +7,7 @@
 	import SearchResults from '#lib/components/home/SearchResults.svelte';
 	import { resolveHeroImage } from '#lib/catalog/images.ts';
 	import { homeFeatured, homeProducts } from '#lib/catalog/home.ts';
+	import { visibleCategories } from '#lib/catalog/categories.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { metrics } from '#lib/metrics/client.ts';
 	import { settingsText, StorefrontText } from '#lib/catalog/settings.ts';
@@ -58,6 +59,7 @@
 		clearTimeout(reportTimer);
 	});
 
+	const categories = $derived(visibleCategories(catalog));
 	const products = $derived(catalog ? homeProducts(catalog.products) : []);
 	const trimmed = $derived(query.trim());
 	const results = $derived<CatalogTile[]>(
@@ -87,6 +89,7 @@
 		{query}
 		showHero={trimmed === ''}
 		{loading}
+		{categories}
 		{onInput}
 		{onSubmit}
 		onClear={() => {

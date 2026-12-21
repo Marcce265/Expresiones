@@ -12,10 +12,11 @@
 	import ModuleChips from '#lib/components/catalog/ModuleChips.svelte';
 	import ProductGrid from '#lib/components/catalog/ProductGrid.svelte';
 	import SearchField from '#lib/components/catalog/SearchField.svelte';
+	import { resolveRequestedCategory, visibleCategories } from '#lib/catalog/categories.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { settingsText, StorefrontText } from '#lib/catalog/settings.ts';
 	import type { CatalogTile } from '#lib/catalog/types.ts';
-	import { categoryLabels } from '#lib/catalog/visual.ts';
+	import { categoryLabels, categoryNameOf } from '#lib/catalog/visual.ts';
 	import {
 		catalogTiles,
 		familyOptionLabel,
@@ -50,11 +51,14 @@
 		const id = params.get('familia');
 		return id && catalog ? (catalog.products.find((p) => p.id === id && p.isActive) ?? null) : null;
 	});
+	const categories = $derived(visibleCategories(catalog));
 	const category = $derived.by((): SearchCategory => {
 		if (requestedFamily) return requestedFamily.category;
-		const raw = params.get('categoria');
-		return raw !== null && Object.hasOwn(categoryLabels, raw) ? (raw as SearchCategory) : 'materials';
+		return resolveRequestedCategory(params.get('categoria'), categories, catalog !== null);
 	});
+	const categoryName = $derived(
+		categories.find((item) => item.slug === category)?.name ?? categoryLabels[category] ?? category
+	);
 	const family = $derived(requestedFamily);
 	const available = $derived(catalog ? productsInCategory(catalog.products, category) : []);
 
@@ -142,10 +146,10 @@
 
 	const crumbs = $derived(
 		family
-			? [{ label: categoryLabels[category], href: categoryHref }, { label: familyDisplayName(family) }]
-			: [{ label: categoryLabels[category] }]
+			? [{ label: categoryNameOf(family), href: categoryHref }, { label: familyDisplayName(family) }]
+			: [{ label: categoryName }]
 	);
-	const pageTitle = $derived(family ? familyDisplayName(family) : categoryLabels[category]);
+	const pageTitle = $derived(family ? familyDisplayName(family) : categoryName);
 	const searchHint = $derived(text(StorefrontText.catalogSearchHint) || 'Buscar por color o modelo');
 </script>
 
@@ -167,7 +171,7 @@
 		</div>
 	{:else}
 		<div class="mt-[10px]">
-			<ModuleChips selected={category} onSelect={selectCategory} />
+			<ModuleChips selected={category} onSelect={selectCategory} {categories} />
 		</div>
 		<div class="mt-3">
 			<SearchField bind:value={input} placeholder={searchHint} {onInput} {onSubmit} {onClear} />
@@ -185,7 +189,7 @@
 	/>
 {:else if tiles.length === 0}
 	{#if applied.trim() === '' && (category === 'korean_paper' || category === 'crowns')}
-		<ConstructionState label={categoryLabels[category]} koreanPaper={category === 'korean_paper'} />
+		<ConstructionState label={categoryName} koreanPaper={category === 'korean_paper'} />
 	{:else}
 		<EmptyState
 			icon="search_off_rounded"

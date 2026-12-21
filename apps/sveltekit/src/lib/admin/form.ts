@@ -1,4 +1,4 @@
-import { resolveCategory } from '#lib/catalog/adapter.ts';
+import { familyCategorySlug } from './categories.ts';
 import type { SnapshotTier } from '#lib/catalog/types.ts';
 import type {
 	AdminRaw,
@@ -295,7 +295,7 @@ export function newPresentation(existing: readonly PresentationDraft[]): Present
 export function draftFromRaw(raw: AdminRaw, slug: string): ProductDraft | null {
 	const family = raw.families.find((row) => row.slug === slug);
 	if (!family) return null;
-	const category = resolveCategory(family.kind, family.attributes) as ModuleKey;
+	const category: ModuleKey = familyCategorySlug(family, raw.categories ?? []);
 	const familyTiers = raw.familyPriceTiers
 		.filter((tier) => tier.family_id === family.id)
 		.sort((a, b) => a.min_qty - b.min_qty);
@@ -495,9 +495,17 @@ export function categoryAttributes(category: ModuleKey): Record<string, string> 
 	};
 }
 
-/** Las secciones Papel Coreano y Coronas se guardan como `materials` con su módulo en `attributes`. */
-export function storedCategory(category: ModuleKey): string {
-	return category === 'korean_paper' || category === 'crowns' ? 'materials' : category;
+/**
+ * Atributos del producto con su categoría: `module` es el identificador de la categoría y, para Papel Coreano
+ * y Coronas, también `catalogGroup`. Si el producto sale de una de esas dos, se quita el grupo viejo para que no
+ * lo siga mostrando la tienda en la categoría anterior.
+ */
+export function withCategory(attributes: Record<string, unknown>, category: ModuleKey): Record<string, unknown> {
+	const next: Record<string, unknown> = { ...attributes, ...categoryAttributes(category) };
+	const group = typeof next['catalogGroup'] === 'string' ? next['catalogGroup'].toLowerCase() : '';
+	if (category !== 'korean_paper' && /papel.?coreano|korean/.test(group)) delete next['catalogGroup'];
+	if (category !== 'crowns' && /corona|crown/.test(group)) delete next['catalogGroup'];
+	return next;
 }
 
 export type SavePayload = Record<string, unknown>;
@@ -566,7 +574,7 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 	const payload: SavePayload = {
 		id: slug,
 		name: upperUnlessUnchanged(draft.name, raw?.name),
-		category: storedCategory(draft.category),
+		category: draft.category,
 		description: upperUnlessUnchanged(draft.description, raw?.description),
 		sku: draft.sku.trim().toUpperCase(),
 		unitLabel: draft.unitLabel.trim() === '' ? 'UNIDAD' : draft.unitLabel.trim(),
@@ -584,7 +592,7 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 		isActive: draft.isActive,
 		isFeatured: draft.isFeatured,
 		tags: raw?.tags ?? [],
-		attributes: withLook(withColor({ ...(raw?.attributes ?? {}), ...categoryAttributes(draft.category) }, draft.color), draft),
+		attributes: withLook(withColor(withCategory(raw?.attributes ?? {}, draft.category), draft.color), draft),
 		isNew: draft.isNew
 	};
 	if (raw) {

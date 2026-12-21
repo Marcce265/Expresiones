@@ -15,6 +15,7 @@
 	import LegalDialog from '#lib/components/legal/LegalDialog.svelte';
 	import { activeNav } from '#lib/components/nav.ts';
 	import { tipsFor } from '#lib/components/tips.ts';
+	import { visibleCategories } from '#lib/catalog/categories.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { startFly } from '#lib/cart/fly.ts';
@@ -60,6 +61,8 @@
 	// El detalle de producto conserva la pestaña de la que se abrió (`currentIndex: _index` en Flutter):
 	// sin pantalla previa (enlace directo) el índice es el inicial, Inicio. Desde el catálogo manda
 	// la categoría del propio producto (`catalogCategory: product.category`).
+	const categories = $derived(visibleCategories(catalogStore.catalog));
+	const categorySlugs = $derived(categories.map((item) => item.slug));
 	const active = $derived.by(() => {
 		const { pathname } = page.url;
 		if (pathname.startsWith('/producto')) {
@@ -67,11 +70,11 @@
 			if (origin.startsWith('/catalogo')) {
 				const slug = decodeURIComponent(pathname.split('/')[2] ?? '');
 				const product = catalogStore.catalog?.products.find((item) => item.id === slug);
-				return activeNav({ pathname: origin, category: product?.category ?? navOrigin.category });
+				return activeNav({ pathname: origin, category: product?.category ?? navOrigin.category, categories: categorySlugs });
 			}
-			return activeNav({ pathname: origin, category: navOrigin.category });
+			return activeNav({ pathname: origin, category: navOrigin.category, categories: categorySlugs });
 		}
-		return activeNav({ pathname, category });
+		return activeNav({ pathname, category, categories: categorySlugs });
 	});
 	const cartCount = $derived(cartStore.count);
 	// El detalle de producto es una pantalla apilada: sin cabecera ni barra inferior bajo 1024 px.
@@ -87,7 +90,7 @@
 
 <div class="store">
 	<div class="min-h-screen lg:flex">
-		{#if !bare}<DesktopNav active={active.sidebar} {cartCount} />{/if}
+		{#if !bare}<DesktopNav active={active.sidebar} {cartCount} {categories} />{/if}
 		<!-- Sin cabecera superior: cada pantalla empieza con su contenido. El espacio de la barra flotante
 		     lo reserva el pie (--dock-space) para que su fondo llegue hasta abajo sin franja vacía. -->
 		<div

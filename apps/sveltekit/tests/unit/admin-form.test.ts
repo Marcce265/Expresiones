@@ -140,15 +140,28 @@ describe('mapeo snapshot → formulario → carga útil', () => {
 		expect(wire && validateDraft(wire).banner).toBeNull();
 	});
 
-	it('Papel Coreano y Coronas se guardan como materiales con su módulo', () => {
-		const paper = draftFromRaw(raw, 'papel-coreano-m-01');
+	it('la categoría del producto es la de su category_id y se guarda con ese identificador', () => {
+		const withCategories: AdminRaw = {
+			...raw,
+			categories: ['materials', 'korean_paper', 'crowns'].map((slug, index) => ({ id: `cat-${slug}`, slug, name: slug, active: true, sort_order: index })),
+			families: raw.families.map((row) => ({ ...row, category_id: /korean_paper/.test(String(row.attributes?.module)) ? 'cat-korean_paper' : 'cat-materials' }))
+		};
+		const paper = draftFromRaw(withCategories, 'papel-coreano-m-01');
 		expect(paper?.category).toBe('korean_paper');
 		if (!paper) return;
 		const payload = buildPayload(paper);
-		expect(payload.category).toBe('materials');
+		expect(payload.category).toBe('korean_paper');
 		expect(payload.attributes).toMatchObject({ module: 'korean_paper', catalogGroup: 'Papel Coreano' });
 		paper.category = 'crowns';
-		expect(buildPayload(paper).attributes).toMatchObject({ module: 'crowns', catalogGroup: 'Coronas' });
+		expect(buildPayload(paper)).toMatchObject({ category: 'crowns', attributes: { module: 'crowns', catalogGroup: 'Coronas' } });
+		paper.category = 'cajas-de-regalo';
+		const custom = buildPayload(paper);
+		expect(custom.category).toBe('cajas-de-regalo');
+		expect(custom.attributes).toMatchObject({ module: 'cajas-de-regalo' });
+		expect(custom.attributes).not.toHaveProperty('catalogGroup');
+		// Sin category_id vale la regla antigua por attributes.module.
+		const legacy = draftFromRaw({ ...withCategories, families: withCategories.families.map((row) => ({ ...row, category_id: '' })) }, 'papel-coreano-m-01');
+		expect(legacy?.category).toBe('korean_paper');
 	});
 
 	it('una foto nueva envía ruta principal y derivadas; solo entonces', () => {

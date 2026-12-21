@@ -1,17 +1,19 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import type { IconName } from '#lib/icons/paths.ts';
+	import { categoryIcons, defaultCategories } from '#lib/catalog/categories.ts';
+	import type { CatalogCategory } from '#lib/catalog/types.ts';
 
 	interface Props {
 		selected: string;
 		onSelect: (category: string) => void;
+		/** Categorías públicas con productos, en el orden de la dueña. */
+		categories?: readonly CatalogCategory[];
 	}
-	let { selected, onSelect }: Props = $props();
+	let { selected, onSelect, categories = defaultCategories }: Props = $props();
 
-	const chips: { key: string; label: string; icon: IconName }[] = [
-		{ key: 'materials', label: 'Materiales', icon: 'auto_awesome_rounded' },
-		{ key: 'korean_paper', label: 'Papel Coreano', icon: 'layers_rounded' }
-	];
+	const chips = $derived(
+		categories.map((category) => ({ key: category.slug, label: category.name, icon: categoryIcons(category.slug).filled }))
+	);
 </script>
 
 <div class="-mx-5 -my-[10px] flex gap-2 overflow-x-auto px-5 py-[10px] [scrollbar-width:none]" role="group" aria-label="Secciones del catálogo">

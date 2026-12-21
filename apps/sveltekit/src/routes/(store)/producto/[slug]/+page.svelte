@@ -18,7 +18,7 @@
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import type { CatalogPresentation } from '#lib/catalog/types.ts';
 	import {
-		categoryLabels,
+		categoryNameOf,
 		formatSoles,
 		productImageCropBottom,
 		productImageFit
@@ -111,7 +111,7 @@
 	);
 	const crumbs = $derived.by(() => {
 		if (!product) return [];
-		const category = { label: categoryLabels[product.category], href: categoryHref };
+		const category = { label: categoryNameOf(product), href: categoryHref };
 		const familyName = familyDisplayName(product);
 		if (!variant) return [category, { label: familyName }];
 		return [
@@ -234,7 +234,7 @@
 				>
 					<div class="flex items-center justify-between">
 						<p class="min-w-0 flex-1 text-label-sm font-semibold tracking-[1.1px] text-muted uppercase">
-							{categoryLabels[product.category]} · {product.name}
+							{categoryNameOf(product)} · {product.name}
 						</p>
 						<button
 							type="button"
