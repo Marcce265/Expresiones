@@ -119,6 +119,10 @@ export interface VariantDraft {
 	sku: string;
 	status: StockKey;
 	active: boolean;
+	/** Unidad propia de la variante: texto de la unidad, o '' = igual que el producto. */
+	unit: string;
+	/** El selector está en «Otra…» (se escribe la unidad a mano). */
+	unitOther: boolean;
 	image: ImageDraft;
 	raw: {
 		variant: RawVariant;

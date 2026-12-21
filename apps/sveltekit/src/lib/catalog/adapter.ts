@@ -135,6 +135,7 @@ function adaptVariant(
 		name: row.name.toUpperCase(),
 		sku: row.sku === null ? null : row.sku.toUpperCase(),
 		priceOverrideCents: row.base_price === null ? null : priceCents(row.base_price),
+		unitLabel: row.sale_unit?.trim() ? row.sale_unit.trim().toUpperCase() : null,
 		productionPoints: row.production_points ?? null,
 		isActive: row.active,
 		stock,
@@ -170,7 +171,7 @@ function adaptFamily(
 		: 0;
 	const adaptedVariants = sortedVariants.map((variant) => {
 		const adapted = adaptVariant(variant, variantTiers.get(variant.id), options);
-		return hasPresentations ? { ...adapted, priceOverrideCents: null, priceTiers: [] } : adapted;
+		return hasPresentations ? { ...adapted, priceOverrideCents: null, priceTiers: [], unitLabel: null } : adapted;
 	});
 	return {
 		id: row.slug,

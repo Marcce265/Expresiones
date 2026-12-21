@@ -87,7 +87,7 @@
 	);
 	const lineVariantId = $derived(pack ? packedVariantId(variantId, pack) : variantId);
 
-	const unitLabel = $derived(pack ? pack.label : (product?.unitLabel ?? ''));
+	const unitLabel = $derived(pack ? pack.label : (variant?.unitLabel || product?.unitLabel || ''));
 	const unitPrice = $derived(product ? unitPriceFor(product, quantity, lineVariantId) : 0);
 	const totalCents = $derived(unitPrice * quantity);
 	const canAdd = $derived(product ? canRequest(product, quantity, lineVariantId) : false);

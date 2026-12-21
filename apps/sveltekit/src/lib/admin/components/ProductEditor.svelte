@@ -25,7 +25,7 @@
 		replaceImage,
 		validateDraft
 	} from '../form.ts';
-	import { OTHER_UNIT, saleUnitChoice, saleUnitOptions, saleUnitPayload, unitWords } from '../units.ts';
+	import { OTHER_UNIT, knownSaleUnit, saleUnitChoice, saleUnitOptions, saleUnitPayload, unitWords } from '../units.ts';
 	import { discardUploads, imageAccept, uploadImageSet, type UploadedImage } from '../images.ts';
 	import type { CategoryTab } from '../categories.ts';
 	import type { PresentationDraft, ProductDraft, VariantDraft } from '../types.ts';
@@ -98,6 +98,31 @@
 		draft.unitLabel = value === OTHER_UNIT ? unitCustom : saleUnitPayload(value, draft.raw?.family.sale_unit);
 	}
 	const words = $derived(unitWords(draft.unitLabel));
+
+	/** Unidad propia de una variante: '' = igual que el producto; «Otra…» abre el texto libre. */
+	function variantUnitChoice(variant: VariantDraft): string {
+		if (variant.unitOther) return OTHER_UNIT;
+		return variant.unit === '' ? '' : (knownSaleUnit(variant.unit)?.value ?? OTHER_UNIT);
+	}
+	function chooseVariantUnit(variant: VariantDraft, value: string) {
+		if (value === '') {
+			variant.unit = '';
+			variant.unitOther = false;
+		} else if (value === OTHER_UNIT) {
+			variant.unitOther = true;
+			variant.unit = knownSaleUnit(variant.unit) ? '' : variant.unit;
+		} else {
+			variant.unitOther = false;
+			variant.unit = value;
+		}
+	}
+	/** Nota si la variante vende por otra unidad: sus precios son los del producto salvo que tenga propios. */
+	function variantUnitNote(variant: VariantDraft): string | null {
+		const own = variant.unit.trim();
+		if (own === '' || own.toUpperCase() === draft.unitLabel.trim().toUpperCase()) return null;
+		if (variant.raw?.variant.base_price != null || (variant.raw?.tiers.length ?? 0) > 0) return null;
+		return `Usa los precios del producto por ${unitWords(own).one}; revisa que sean correctos.`;
+	}
 	/** Texto de los precios: «paquete completo» solo para paquetes. */
 	const isPackUnit = $derived(words.one === 'paquete');
 
@@ -211,6 +236,7 @@
 		if (validation.banner) return [1, validation.banner, '[data-money="-1"]'];
 		for (const [index, variant] of draft.variants.entries()) {
 			if (fields[`variant:${variant.key}:name`]) return [2, 'Indica el color o modelo.', `[data-v="${index}"][data-k=name]`];
+			if (fields[`variant:${variant.key}:unit`]) return [2, fields[`variant:${variant.key}:unit`]!, `[data-v="${index}"][data-k=unit-custom]`];
 		}
 		return null;
 	}
@@ -314,6 +340,8 @@
 				name: variant.name,
 				status: variant.status,
 				active: variant.active,
+				unit: variant.unit,
+				unitOther: variant.unitOther,
 				image: {
 					...variant.image,
 					initial: '',
@@ -585,6 +613,7 @@
 								<option value={OTHER_UNIT}>Otra…</option>
 							</select></label
 						>
+						{#if draft.variants.length > 0}<p class="caption" style:margin-top="6px">Las variantes usan esta unidad salvo que elijas otra en cada una.</p>{/if}
 						{#if unitChoice === OTHER_UNIT}
 							<label
 								>¿Cuál?<input
@@ -665,6 +694,16 @@
 									<input class="field" aria-label="Nombre de variante {index + 1}" placeholder="Color o modelo" data-v={index} data-k="name" maxlength="40" data-testid="variant-name" aria-invalid={fieldErrors[`variant:${variant.key}:name`] ? 'true' : undefined} bind:value={variant.name} />
 									<input class="field" placeholder="Código" aria-label="Código de variante {index + 1}" data-v={index} data-k="code" maxlength="20" data-testid="variant-sku" bind:value={variant.sku} />
 									{@render segment(['Disponible', 'Agotado'], variant.status === 'out_of_stock' ? 1 : 0, (choice) => setVariantStock(variant, choice === 0), 'variant-status')}
+									<select class="field" aria-label="Se vende por (variante {index + 1})" data-testid="variant-unit" value={variantUnitChoice(variant)} onchange={(event) => chooseVariantUnit(variant, event.currentTarget.value)}>
+										<option value="">Igual que el producto ({unitWords(draft.unitLabel).one.replace(/^./, (c) => c.toUpperCase())})</option>
+										{#each saleUnitOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+										<option value={OTHER_UNIT}>Otra…</option>
+									</select>
+									{#if variantUnitChoice(variant) === OTHER_UNIT}
+										<input class="field" maxlength="20" placeholder="Ej. Bolsa" aria-label="¿Cuál? (variante {index + 1})" data-v={index} data-k="unit-custom" data-testid="variant-unit-custom" aria-invalid={fieldErrors[`variant:${variant.key}:unit`] ? 'true' : undefined} bind:value={variant.unit} />
+										{#if fieldErrors[`variant:${variant.key}:unit`]}<span class="error" role="alert">{fieldErrors[`variant:${variant.key}:unit`]}</span>{/if}
+									{/if}
+									{#if variantUnitNote(variant)}<p class="caption" data-testid="variant-unit-note">{variantUnitNote(variant)}</p>{/if}
 								</div>
 								<div class="vbtn">
 									<button type="button" class="tiny" aria-label="{variant.active ? 'Ocultar' : 'Mostrar'} variante {index + 1}" title="{variant.active ? 'Ocultar' : 'Mostrar'} variante {index + 1}" data-testid="variant-visible" onclick={() => (variant.active = !variant.active)}><EeIcon name={variant.active ? 'open' : 'eye'} /></button>

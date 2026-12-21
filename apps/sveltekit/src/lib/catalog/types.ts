@@ -60,6 +60,8 @@ export interface SnapshotVariant {
 	detail_path: string | null;
 	active: boolean;
 	sort_order: number;
+	/** Unidad propia de la variante; ausente o `null` = la del producto. */
+	sale_unit?: string | null;
 }
 
 export interface SnapshotTier {

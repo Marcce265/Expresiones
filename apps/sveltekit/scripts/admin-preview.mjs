@@ -134,6 +134,8 @@ function demo({session,db,key}){
      let r=db.variants.find(r=>r.family_id===f.id&&r.slug===v.id);
      if(!r){r={id:uid(),family_id:f.id,slug:v.id,created_at:now};db.variants.push(r);}
      set(r,'name',v.name);set(r,'sku',v.sku);set(r,'stock_status',v.stockStatus);set(r,'active',v.isActive);r.sort_order=i;
+     // Como la base: «saleUnit» ausente = no tocar; presente (null o texto vacío) = NULL; si no, el texto recortado.
+     if('saleUnit' in v)r.sale_unit=String(v.saleUnit??'').trim()||null;else if(!('sale_unit' in r))r.sale_unit=null;
      if('imageUrl' in v)r.image_path=v.imageUrl;if('thumbPath' in v)r.thumb_path=v.thumbPath;if('detailPath' in v)r.detail_path=v.detailPath;
      db.variant_price_tiers=db.variant_price_tiers.filter(t=>t.variant_id!==r.id).concat((v.priceTiers??[]).map(t=>({id:uid(),variant_id:r.id,min_qty:t.minQuantity,unit_price:t.unitPrice,label:t.label??null})));
      keep.add(r.id);

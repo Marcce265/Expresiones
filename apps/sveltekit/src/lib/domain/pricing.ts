@@ -16,6 +16,8 @@ export interface PricingVariant {
   name: string;
   sku?: string | null;
   priceOverrideCents?: number | null;
+  /** Unidad propia de la variante (mayúsculas); `null` o ausente = la del producto. */
+  unitLabel?: string | null;
   productionPoints?: number | null;
   isActive?: boolean;
   stock?: number | null;
@@ -246,11 +248,19 @@ export function resolveQuoteLines(
       product = withPresentation(product, presentation);
     }
     const variant = findVariant(product, line.variantId);
+    // Unidad propia de la variante (misma regla que app_private.price_quote). Con presentaciones no aplica.
+    const ownUnit = usesPresentations(product) ? '' : (variant?.unitLabel ?? '').trim().toUpperCase();
+    const baseUnit = product.unitLabel.trim().toUpperCase();
+    if (ownUnit !== '' && ownUnit !== product.unitLabel) {
+      product = { ...product, unitLabel: ownUnit };
+    }
     const group = usesPresentations(product)
       ? `${product.id}::${product.unitLabel}`
       : variant !== null && variant.priceTiers.length > 0
         ? `${product.id}::${variant.id}`
-        : product.id;
+        : ownUnit !== '' && ownUnit !== baseUnit
+          ? `${product.id}::u::${ownUnit}`
+          : product.id;
     const quantity = Math.max(1, line.quantity);
     pricingQuantities.set(
       group,

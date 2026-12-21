@@ -126,7 +126,7 @@
 	</div>
 	<div class="info">
 		<div class="details">
-			<span class="unit">{pricePrefix ? `Desde · por ${product.unitLabel}` : `Por ${product.unitLabel}`}</span>
+			<span class="unit">{pricePrefix ? `Desde · por ${variant?.unitLabel || product.unitLabel}` : `Por ${variant?.unitLabel || product.unitLabel}`}</span>
 			{#if showPrice}
 				<span class={['price', priceClass]}><small>S/</small><span class="sp">{' '}</span>{priceNumber}</span>
 			{/if}

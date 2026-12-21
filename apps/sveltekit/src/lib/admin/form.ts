@@ -207,6 +207,7 @@ function tierDraft(row: SnapshotTier): TierDraft {
 }
 
 export function variantDraft(variant: RawVariant, tiers: readonly SnapshotTier[]): VariantDraft {
+	const ownUnit = variantUnitState(variant.sale_unit);
 	return {
 		key: nextKey('variant'),
 		slug: variant.slug,
@@ -214,9 +215,25 @@ export function variantDraft(variant: RawVariant, tiers: readonly SnapshotTier[]
 		sku: variant.sku ?? '',
 		status: stockOf(variant.stock_status, variant.stock_count),
 		active: variant.active,
+		unit: ownUnit.unit,
+		unitOther: ownUnit.other,
 		image: imageDraft(variant.image_path ?? variant.thumb_path, variant.thumb_path),
 		raw: { variant, tiers: [...tiers] }
 	};
+}
+
+/** Unidad propia guardada → estado del selector: '' = igual que el producto; conocida = su valor; otra = «Otra…». */
+export function variantUnitState(stored: string | null | undefined): { unit: string; other: boolean } {
+	const text = (stored ?? '').trim().replace(/\s+/g, ' ');
+	if (text === '') return { unit: '', other: false };
+	const known = knownSaleUnit(text);
+	return known ? { unit: known.value, other: false } : { unit: text, other: true };
+}
+
+/** Unidad propia que se guardaría: mayúsculas o `null` (hereda la del producto). */
+export function variantUnitValue(variant: Pick<VariantDraft, 'unit'>): string | null {
+	const text = variant.unit.trim().replace(/\s+/g, ' ').toUpperCase();
+	return text === '' ? null : text;
 }
 
 /** Variante nueva (`_VariantDraft.create`): id provisional, disponible. */
@@ -228,6 +245,8 @@ export function newVariantDraft(slug = `variante-${Date.now()}${Math.floor(Math.
 		sku: '',
 		status: 'in_stock',
 		active: true,
+		unit: '',
+		unitOther: false,
 		image: imageDraft('', ''),
 		raw: null
 	};
@@ -442,7 +461,15 @@ export function validateDraft(draft: ProductDraft): DraftValidation {
 		if (quantity !== '' && !/^[1-9]\d*$/.test(quantity)) fields[`pack:${pack.key}:quantity`] = 'Ingresa un número entero.';
 		set(`pack:${pack.key}:price`, packPriceField(pack.price));
 	}
-	for (const variant of draft.variants) set(`variant:${variant.key}:name`, required(variant.name));
+	for (const variant of draft.variants) {
+		set(`variant:${variant.key}:name`, required(variant.name));
+		// Como la del producto: solo se revisa si se cambió respecto a lo guardado.
+		const own = variant.unit.trim();
+		const storedOwn = (variant.raw?.variant.sale_unit ?? '').trim();
+		if (variant.unitOther || (own !== '' && knownSaleUnit(own) === null)) {
+			if (own.toUpperCase() !== storedOwn.toUpperCase()) set(`variant:${variant.key}:unit`, customUnitError(own));
+		}
+	}
 	return { fields, banner: pricingError(draft) };
 }
 
@@ -541,6 +568,10 @@ function variantPayload(variant: VariantDraft): SavePayload {
 		isActive: variant.active,
 		priceTiers: (variant.raw?.tiers ?? []).map(rawTierPayload)
 	};
+	// La unidad propia solo viaja si cambió (clave ausente = la base no la toca): valor en mayúsculas o null.
+	const nextUnit = variantUnitValue(variant);
+	const storedUnit = (raw?.sale_unit ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+	if ((nextUnit ?? '') !== storedUnit) payload.saleUnit = nextUnit;
 	// La foto solo viaja si el administrador la cambió: así un guardado de texto o precio
 	// nunca reescribe la ruta canónica ni las derivadas.
 	if (imageChanged(variant.image) && variant.image.persisted !== '') {
@@ -659,6 +690,7 @@ export function draftSnapshot(draft: ProductDraft): string {
 			sku: variant.sku,
 			status: variant.status,
 			active: variant.active,
+			unit: variant.unit,
 			imageChanged: imageChanged(variant.image)
 		}))
 	});
