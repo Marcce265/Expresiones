@@ -169,6 +169,10 @@ function adaptFamily(
 	const cheapestPack = hasPresentations
 		? Math.min(...presentations.map((presentation) => presentation.priceCents))
 		: 0;
+	// Unidad del precio más económico («Desde S/ 8.00 · por paquete»); sin unidad propia, paquete.
+	const cheapestUnit = hasPresentations
+		? (presentations.find((presentation) => presentation.priceCents === cheapestPack)?.saleUnit ?? null)
+		: null;
 	const adaptedVariants = sortedVariants.map((variant) => {
 		const adapted = adaptVariant(variant, variantTiers.get(variant.id), options);
 		return hasPresentations ? { ...adapted, priceOverrideCents: null, priceTiers: [], unitLabel: null } : adapted;
@@ -180,7 +184,7 @@ function adaptFamily(
 		categoryName: category.name,
 		description: row.description.toUpperCase(),
 		sku: row.sku === null ? null : row.sku.toUpperCase(),
-		unitLabel: hasPresentations ? 'PAQUETE' : row.sale_unit.toUpperCase(),
+		unitLabel: hasPresentations ? (cheapestUnit ?? 'PAQUETE') : row.sale_unit.toUpperCase(),
 		basePriceCents: hasPresentations ? cheapestPack : priceCents(row.base_price),
 		startingAt: hasPresentations ? true : row.starting_at,
 		priceIsReference: row.price_is_reference,
@@ -253,6 +257,7 @@ export function adaptSnapshot(snapshot: StorefrontSnapshot, options: AdaptOption
 				contentQuantity: row.content_quantity,
 				contentUnit: row.content_unit,
 				priceCents: priceCents(row.price),
+				...(row.sale_unit?.trim() ? { saleUnit: row.sale_unit.trim().toUpperCase() } : {}),
 			}),
 		);
 		products.push(

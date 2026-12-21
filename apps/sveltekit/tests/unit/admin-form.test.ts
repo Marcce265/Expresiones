@@ -132,7 +132,9 @@ describe('mapeo snapshot → formulario → carga útil', () => {
 					contentQuantity: row.content_quantity,
 					contentUnit: row.content_unit,
 					price: Number(row.price),
-					isActive: true
+					isActive: true,
+					// Siempre viaja la unidad guardada tal cual (null = paquete): sin cambios no se reescribe nada.
+					saleUnit: row.sale_unit ?? null
 				}))
 		);
 		const wire = draftFromRaw(raw, 'alambre-floral');

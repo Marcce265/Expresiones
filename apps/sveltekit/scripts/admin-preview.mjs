@@ -128,7 +128,7 @@ function demo({session,db,key}){
     {const c=db.categories.find(r=>r.slug===x.category);if(c)f.category_id=c.id;}
     f.updated_at=now;
     db.family_price_tiers=db.family_price_tiers.filter(t=>t.family_id!==f.id).concat((x.priceTiers??[]).map(t=>({id:uid(),family_id:f.id,min_qty:t.minQuantity,unit_price:t.unitPrice,label:t.label??null})));
-    if(Array.isArray(x.presentations))db.family_presentations=db.family_presentations.filter(r=>r.family_id!==f.id).concat(x.presentations.map((r,i)=>({id:uid(),family_id:f.id,key:r.key,label:r.label,content_quantity:r.contentQuantity??null,content_unit:r.contentUnit??null,price:r.price,active:r.isActive??true,sort_order:i})));
+    if(Array.isArray(x.presentations))db.family_presentations=db.family_presentations.filter(r=>r.family_id!==f.id).concat(x.presentations.map((r,i)=>({id:uid(),family_id:f.id,key:r.key,label:r.label,content_quantity:r.contentQuantity??null,content_unit:r.contentUnit??null,price:r.price,active:r.isActive??true,sort_order:i,sale_unit:r.saleUnit??null})));
     const keep=new Set();
     (x.variants??[]).forEach((v,i)=>{
      let r=db.variants.find(r=>r.family_id===f.id&&r.slug===v.id);

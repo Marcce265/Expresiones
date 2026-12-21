@@ -35,6 +35,8 @@ export interface PricingPresentation {
   priceCents: number;
   contentQuantity?: number | null;
   contentUnit?: string | null;
+  /** Unidad con la que se vende (kilo, unidad…); ausente = paquete. Solo es texto: no cambia el precio. */
+  saleUnit?: string | null;
 }
 
 export interface PricingProduct {

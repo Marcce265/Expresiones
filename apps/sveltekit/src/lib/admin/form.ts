@@ -282,7 +282,41 @@ export function emptyDraft(category: ModuleKey = 'materials'): ProductDraft {
 	};
 }
 
+const packUnitKey = (text: string | null | undefined): string => {
+	const key = (text ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+	return key === 'PAQUETE' ? '' : key;
+};
+
+/** Unidad guardada de un precio → estado del selector: '' = paquete; conocida = su valor; otra = «Otra…». */
+export function packUnitState(stored: string | null | undefined): { unit: string; other: boolean } {
+	const key = packUnitKey(stored);
+	if (key === '') return { unit: '', other: false };
+	const known = knownSaleUnit(key);
+	return known ? { unit: known.value, other: false } : { unit: (stored ?? '').trim().replace(/\s+/g, ' '), other: true };
+}
+
+/** ¿Cambió la unidad de este precio respecto de lo guardado? (paquete = vacío = null). */
+export function packUnitChanged(pack: Pick<PresentationDraft, 'saleUnit' | 'storedSaleUnit'>): boolean {
+	return packUnitKey(pack.saleUnit) !== packUnitKey(pack.storedSaleUnit);
+}
+
+/** «¿Cuántas trae?» solo aplica a paquetes: si se cambió a otra unidad, esos valores se vacían al guardar. */
+export function contentCleared(pack: Pick<PresentationDraft, 'saleUnit' | 'storedSaleUnit'>): boolean {
+	return packUnitChanged(pack) && packUnitKey(pack.saleUnit) !== '';
+}
+
+/** Lo que viaja en `saleUnit`: lo guardado tal cual si no se tocó; si no, mayúsculas, o `null` para paquete. */
+export function packSaleUnitPayload(pack: Pick<PresentationDraft, 'saleUnit' | 'storedSaleUnit'>): string | null {
+	if (!packUnitChanged(pack)) {
+		const stored = (pack.storedSaleUnit ?? '').trim();
+		return stored === '' ? null : stored;
+	}
+	const key = packUnitKey(pack.saleUnit);
+	return key === '' ? null : key;
+}
+
 export function presentationDraft(row: AdminRaw['presentations'][number]): PresentationDraft {
+	const own = packUnitState(row.sale_unit);
 	return {
 		key: nextKey('pack'),
 		slug: row.key,
@@ -290,7 +324,10 @@ export function presentationDraft(row: AdminRaw['presentations'][number]): Prese
 		contentQuantity: row.content_quantity === null ? '' : String(row.content_quantity),
 		contentUnit: row.content_unit ?? '',
 		price: amount(numeric(row.price)),
-		isActive: row.active ?? true
+		isActive: row.active ?? true,
+		saleUnit: own.unit,
+		saleUnitOther: own.other,
+		storedSaleUnit: row.sale_unit ?? null
 	};
 }
 
@@ -305,8 +342,31 @@ export function newPresentation(existing: readonly PresentationDraft[]): Present
 		contentQuantity: '',
 		contentUnit: '',
 		price: '',
-		isActive: true
+		isActive: true,
+		saleUnit: '',
+		saleUnitOther: false,
+		storedSaleUnit: null
 	};
+}
+
+/**
+ * «Varios precios, cada uno con su unidad» a partir de «un precio con descuento por cantidad»:
+ * una primera fila con el precio base y la unidad actual del producto. Las escalas no pasan a las filas.
+ */
+export function presentationsFromScale(draft: Pick<ProductDraft, 'unitLabel' | 'basePrice'>): PresentationDraft[] {
+	const own = packUnitState(draft.unitLabel);
+	const word = unitWords(draft.unitLabel).one;
+	return [{ ...newPresentation([]), label: `1 ${word}`, price: draft.basePrice, saleUnit: own.unit, saleUnitOther: own.other }];
+}
+
+/**
+ * Vuelta a «un precio con descuento por cantidad» desde los precios con unidad: precio base y unidad
+ * de la primera presentación publicada (o la primera).
+ */
+export function scaleFromPresentations(presentations: readonly PresentationDraft[]): { unitLabel: string; basePrice: string } {
+	const first = presentations.find((pack) => pack.isActive) ?? presentations[0];
+	if (!first) return { unitLabel: 'PAQUETE', basePrice: '' };
+	return { unitLabel: packUnitKey(first.saleUnit) || 'PAQUETE', basePrice: first.price };
 }
 
 /** Formulario de un producto existente a partir de lo que lee el panel. */
@@ -352,6 +412,7 @@ export function draftFromRaw(raw: AdminRaw, slug: string): ProductDraft | null {
 		image: imageDraft(family.cover_path ?? family.cover_thumb_path, family.cover_thumb_path),
 		tiers: hasPresentations ? [] : familyTiers.map(tierDraft),
 		presentations: hasPresentations ? presentationRows.map(presentationDraft) : null,
+		hadPresentations: hasPresentations,
 		variants,
 		raw: { family, tiers: familyTiers, variantSlugs: variants.map((variant) => variant.slug) }
 	};
@@ -460,6 +521,10 @@ export function validateDraft(draft: ProductDraft): DraftValidation {
 		const quantity = pack.contentQuantity.trim();
 		if (quantity !== '' && !/^[1-9]\d*$/.test(quantity)) fields[`pack:${pack.key}:quantity`] = 'Ingresa un número entero.';
 		set(`pack:${pack.key}:price`, packPriceField(pack.price));
+		// Como la del producto: la unidad escrita a mano solo se revisa si se cambió.
+		if ((pack.saleUnitOther || (pack.saleUnit.trim() !== '' && knownSaleUnit(pack.saleUnit) === null)) && packUnitChanged(pack)) {
+			set(`pack:${pack.key}:unit`, customUnitError(pack.saleUnit));
+		}
 	}
 	for (const variant of draft.variants) {
 		set(`variant:${variant.key}:name`, required(variant.name));
@@ -617,8 +682,11 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 		basePrice: hasPresentations ? numeric(raw?.base_price) : (parseDecimal(draft.basePrice) ?? 0),
 		startingAt: raw?.starting_at ?? false,
 		priceIsEstimate: draft.priceIsEstimate,
+		// Los precios por cantidad que se reemplazan por «varios precios» se descartan al guardar.
 		priceTiers: hasPresentations
-			? (draft.raw?.tiers ?? []).map(rawTierPayload)
+			? draft.hadPresentations === false
+				? []
+				: (draft.raw?.tiers ?? []).map(rawTierPayload)
 			: draft.tiers.map(tierPayload),
 		variants: draft.variants.map(variantPayload),
 		stock: raw?.stock_count ?? null,
@@ -639,11 +707,15 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 		payload.presentations = draft.presentations.map((pack) => ({
 			key: pack.slug,
 			label: pack.label.trim(),
-			contentQuantity: pack.contentQuantity.trim() === '' ? null : Number.parseInt(pack.contentQuantity.trim(), 10),
-			contentUnit: pack.contentUnit.trim() === '' ? null : pack.contentUnit.trim(),
+			contentQuantity: contentCleared(pack) || pack.contentQuantity.trim() === '' ? null : Number.parseInt(pack.contentQuantity.trim(), 10),
+			contentUnit: contentCleared(pack) || pack.contentUnit.trim() === '' ? null : pack.contentUnit.trim(),
 			price: parseDecimal(pack.price) ?? 0,
-			isActive: pack.isActive
+			isActive: pack.isActive,
+			saleUnit: packSaleUnitPayload(pack)
 		}));
+	} else if (draft.hadPresentations === true) {
+		// Pasó a «un precio con descuento por cantidad»: las presentaciones guardadas se quitan.
+		payload.presentations = [];
 	}
 	if (imageChanged(draft.image) && draft.image.persisted !== '') {
 		payload.imageUrl = draft.image.persisted;

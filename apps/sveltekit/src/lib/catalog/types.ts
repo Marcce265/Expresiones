@@ -79,6 +79,8 @@ export interface SnapshotPresentation {
 	content_quantity: number | null;
 	content_unit: string | null;
 	price: number | string;
+	/** Unidad con la que se vende este precio; ausente o `null` = paquete. */
+	sale_unit?: string | null;
 }
 
 export interface SnapshotSettings {
@@ -108,6 +110,8 @@ export interface CatalogPresentation {
 	contentQuantity: number | null;
 	contentUnit: string | null;
 	priceCents: number;
+	/** Unidad con la que se vende este precio (`KILO`, `UNIDAD`…); ausente o `null` = paquete. */
+	saleUnit?: string | null;
 }
 
 export type CatalogVariant = PricingVariant &

@@ -9,6 +9,7 @@
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { emptySettings, normalizedWhatsappNumber, settingsText, StorefrontText } from '#lib/catalog/settings.ts';
+	import { lineUnitWord } from '#lib/catalog/sale-unit.ts';
 	import type { CatalogProduct, CatalogVariant } from '#lib/catalog/types.ts';
 	import { productImageCropBottom, productImageFit, formatSoles } from '#lib/catalog/visual.ts';
 	import { draftToDetails } from '#lib/checkout/draft.ts';
@@ -83,7 +84,7 @@
 	});
 
 	function unitPriceText(line: ResolvedQuoteLine): string {
-		const unit = line.product.unitLabel.toLowerCase();
+		const unit = lineUnitWord(productsById.get(line.product.id), line.line.variantId, line.product.unitLabel.toLowerCase());
 		const tier = line.appliedPriceTierLabel?.toLowerCase();
 		const price = `${formatSoles(line.unitPriceCents)} por ${unit}`;
 		return tier ? `${price} · ${tier}` : price;

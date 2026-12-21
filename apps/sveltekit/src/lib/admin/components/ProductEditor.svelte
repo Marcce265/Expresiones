@@ -13,6 +13,8 @@
 	import {
 		addTier,
 		autoPackLabel,
+		presentationsFromScale,
+		scaleFromPresentations,
 		buildPayload,
 		draftSnapshot,
 		hidesVariants,
@@ -28,7 +30,7 @@
 	import { OTHER_UNIT, knownSaleUnit, saleUnitChoice, saleUnitOptions, saleUnitPayload, unitWords } from '../units.ts';
 	import { discardUploads, imageAccept, uploadImageSet, type UploadedImage } from '../images.ts';
 	import type { CategoryTab } from '../categories.ts';
-	import type { PresentationDraft, ProductDraft, VariantDraft } from '../types.ts';
+	import type { PresentationDraft, ProductDraft, TierDraft, VariantDraft } from '../types.ts';
 
 	type Bucket = Parameters<typeof uploadImageSet>[0];
 
@@ -126,9 +128,52 @@
 	/** Texto de los precios: «paquete completo» solo para paquetes. */
 	const isPackUnit = $derived(words.one === 'paquete');
 
+	/** Unidad de un precio (presentación): '' = paquete; «Otra…» abre el texto libre. */
+	function packUnitChoice(pack: PresentationDraft): string {
+		if (pack.saleUnitOther) return OTHER_UNIT;
+		return pack.saleUnit === '' ? 'PAQUETE' : (knownSaleUnit(pack.saleUnit)?.value ?? OTHER_UNIT);
+	}
+	function choosePackUnit(pack: PresentationDraft, value: string) {
+		if (value === 'PAQUETE') {
+			pack.saleUnit = '';
+			pack.saleUnitOther = false;
+		} else if (value === OTHER_UNIT) {
+			pack.saleUnitOther = true;
+			pack.saleUnit = knownSaleUnit(pack.saleUnit) ? '' : pack.saleUnit;
+		} else {
+			pack.saleUnitOther = false;
+			pack.saleUnit = value;
+		}
+	}
+
+	/** Con variantes cada producto elige cómo pone sus precios; sin variantes queda englobado (un solo selector general). */
+	const hasPriceChoice = $derived(draft.variants.length > 0);
+	let scaleStash = $state<{ tiers: TierDraft[]; unitLabel: string; basePrice: string } | null>(null);
+	let packStash = $state<PresentationDraft[] | null>(null);
+	/** Aviso al pasar a «varios precios»: las escalas del producto no se guardan. */
+	function choosePriceMode(multi: boolean) {
+		if (multi === packs) return;
+		if (multi) {
+			scaleStash = { tiers: draft.tiers, unitLabel: draft.unitLabel, basePrice: draft.basePrice };
+			draft.presentations = packStash ?? presentationsFromScale(draft);
+			packStash = null;
+			draft.tiers = [];
+		} else {
+			packStash = draft.presentations;
+			const restored = scaleStash ?? { tiers: [], ...scaleFromPresentations(draft.presentations ?? []) };
+			scaleStash = null;
+			draft.unitLabel = restored.unitLabel;
+			draft.basePrice = restored.basePrice;
+			draft.tiers = restored.tiers;
+			draft.presentations = null;
+			syncUnit();
+		}
+	}
+
 	const validation = $derived(validateDraft(draft));
 	const fieldErrors = $derived(attempted ? validation.fields : {});
 	const packs = $derived(draft.presentations !== null);
+	const replacesScales = $derived(packs && draft.hadPresentations === false && (scaleStash?.tiers.length ?? 0) > 0);
 	const noVariantEditor = $derived(hidesVariants(draft.slug));
 	const busy = $derived(saving || uploading || deleting);
 	const activePacks = $derived((draft.presentations ?? []).filter((pack) => pack.isActive).length);
@@ -232,6 +277,7 @@
 			if (fields[`pack:${pack.key}:label`]) return [1, 'Escribe el nombre de la presentación.', `[data-pack="${index}"][data-k=label]`];
 			if (fields[`pack:${pack.key}:quantity`]) return [1, 'Usa un número entero de unidades.', `[data-pack="${index}"][data-k=quantity]`];
 			if (fields[`pack:${pack.key}:price`]) return [1, 'Revisa este precio.', `[data-pack="${index}"][data-k=price]`];
+			if (fields[`pack:${pack.key}:unit`]) return [1, fields[`pack:${pack.key}:unit`]!, `[data-pack="${index}"][data-k=unit-custom]`];
 		}
 		if (validation.banner) return [1, validation.banner, '[data-money="-1"]'];
 		for (const [index, variant] of draft.variants.entries()) {
@@ -586,16 +632,31 @@
 					>
 					<label>Color<input class="field" maxlength="64" data-field="color" placeholder="Colores disponibles" data-testid="product-color" bind:value={draft.color} /></label>
 				{:else if tab === 1}
+					{#if hasPriceChoice}
+						<div class="label section-title">¿Cómo pones los precios?</div>
+						{@render segment(['Un precio con descuento por cantidad', 'Varios precios, cada uno con su unidad'], packs ? 1 : 0, (index) => choosePriceMode(index === 1), 'price-mode', true)}
+						{#if replacesScales}<p class="caption" style:margin-top="8px" data-testid="scales-replaced">Los precios por cantidad se reemplazarán.</p>{/if}
+					{/if}
 					{#if packs && draft.presentations}
-						<div class="row"><b class="section-title">Presentaciones</b><span class="kicker">Paquete completo</span></div>
+						<div class="row" style:margin-top={hasPriceChoice ? '14px' : undefined}><b class="section-title">Precios</b><span class="kicker">Cada uno con su unidad</span></div>
 						<div data-testid="presentations">
 							{#each draft.presentations as pack, index (pack.key)}
 								<div class="pack" data-testid="presentation-row">
 									<div class="pack-fields">
 										<input class="field wide" aria-label="Nombre de la presentación {index + 1}" placeholder="Nombre" maxlength="60" data-pack={index} data-k="label" aria-invalid={fieldErrors[`pack:${pack.key}:label`] ? 'true' : undefined} bind:value={pack.label} />
-										<input class="field" aria-label="Cantidad de la presentación {index + 1}" placeholder="Cantidad" inputmode="numeric" maxlength="6" data-pack={index} data-k="quantity" aria-invalid={fieldErrors[`pack:${pack.key}:quantity`] ? 'true' : undefined} bind:value={pack.contentQuantity} />
-										<input class="field" aria-label="Unidad de la presentación {index + 1}" placeholder="Unidad" maxlength="30" bind:value={pack.contentUnit} />
-										<div class="money wide"><span>S/</span><input class="field" inputmode="decimal" placeholder="0.00" aria-label="Precio de la presentación {index + 1}" data-pack={index} data-k="price" data-testid="pack-price" aria-invalid={fieldErrors[`pack:${pack.key}:price`] ? 'true' : undefined} bind:value={pack.price} /></div>
+										<select class="field" aria-label="Se vende por (presentación {index + 1})" data-testid="pack-unit" value={packUnitChoice(pack)} onchange={(event) => choosePackUnit(pack, event.currentTarget.value)}>
+											{#each saleUnitOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+											<option value={OTHER_UNIT}>Otra…</option>
+										</select>
+										<div class="money"><span>S/</span><input class="field" inputmode="decimal" placeholder="0.00" aria-label="Precio de la presentación {index + 1}" data-pack={index} data-k="price" data-testid="pack-price" aria-invalid={fieldErrors[`pack:${pack.key}:price`] ? 'true' : undefined} bind:value={pack.price} /></div>
+										{#if packUnitChoice(pack) === OTHER_UNIT}
+											<input class="field wide" maxlength="20" placeholder="Ej. Bolsa" aria-label="¿Cuál? (presentación {index + 1})" data-pack={index} data-k="unit-custom" data-testid="pack-unit-custom" aria-invalid={fieldErrors[`pack:${pack.key}:unit`] ? 'true' : undefined} bind:value={pack.saleUnit} />
+											{#if fieldErrors[`pack:${pack.key}:unit`]}<span class="error wide" role="alert">{fieldErrors[`pack:${pack.key}:unit`]}</span>{/if}
+										{/if}
+										{#if packUnitChoice(pack) === 'PAQUETE'}
+											<input class="field" aria-label="¿Cuántas trae? (presentación {index + 1})" placeholder="¿Cuántas trae?" inputmode="numeric" maxlength="6" data-pack={index} data-k="quantity" data-testid="pack-quantity" aria-invalid={fieldErrors[`pack:${pack.key}:quantity`] ? 'true' : undefined} bind:value={pack.contentQuantity} />
+											<input class="field" aria-label="Unidad de lo que trae (presentación {index + 1})" placeholder="Ej. varillas" maxlength="30" data-testid="pack-content-unit" bind:value={pack.contentUnit} />
+										{/if}
 									</div>
 									<div class="vbtn">
 										<button type="button" class="tiny" aria-label="{pack.isActive ? 'Ocultar' : 'Mostrar'} presentación {index + 1}" title="{pack.isActive ? 'Ocultar' : 'Mostrar'} presentación" disabled={pack.isActive && activePacks <= 1} onclick={() => (pack.isActive = !pack.isActive)}><EeIcon name={pack.isActive ? 'open' : 'eye'} /></button>
@@ -604,8 +665,8 @@
 								</div>
 							{/each}
 						</div>
-						<button type="button" class="quiet" onclick={() => (draft.presentations = [...(draft.presentations ?? []), newPresentation(draft.presentations ?? [])])}><EeIcon name="plus" />Agregar presentación</button>
-						<div class="note">Indica cuántas unidades trae cada paquete y su precio. El paquete se vende completo.</div>
+						<button type="button" class="quiet" onclick={() => (draft.presentations = [...(draft.presentations ?? []), newPresentation(draft.presentations ?? [])])}><EeIcon name="plus" />Agregar precio</button>
+						<div class="note">Cada precio puede venderse por paquete, kilo, unidad u otra medida.</div>
 					{:else}
 						<label
 							>Se vende por<select class="field" data-testid="product-unit" aria-label="Se vende por" value={unitChoice} onchange={(event) => chooseUnit(event.currentTarget.value)}>
@@ -694,6 +755,7 @@
 									<input class="field" aria-label="Nombre de variante {index + 1}" placeholder="Color o modelo" data-v={index} data-k="name" maxlength="40" data-testid="variant-name" aria-invalid={fieldErrors[`variant:${variant.key}:name`] ? 'true' : undefined} bind:value={variant.name} />
 									<input class="field" placeholder="Código" aria-label="Código de variante {index + 1}" data-v={index} data-k="code" maxlength="20" data-testid="variant-sku" bind:value={variant.sku} />
 									{@render segment(['Disponible', 'Agotado'], variant.status === 'out_of_stock' ? 1 : 0, (choice) => setVariantStock(variant, choice === 0), 'variant-status')}
+									{#if !packs}
 									<select class="field" aria-label="Se vende por (variante {index + 1})" data-testid="variant-unit" value={variantUnitChoice(variant)} onchange={(event) => chooseVariantUnit(variant, event.currentTarget.value)}>
 										<option value="">Igual que el producto ({unitWords(draft.unitLabel).one.replace(/^./, (c) => c.toUpperCase())})</option>
 										{#each saleUnitOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
@@ -704,6 +766,7 @@
 										{#if fieldErrors[`variant:${variant.key}:unit`]}<span class="error" role="alert">{fieldErrors[`variant:${variant.key}:unit`]}</span>{/if}
 									{/if}
 									{#if variantUnitNote(variant)}<p class="caption" data-testid="variant-unit-note">{variantUnitNote(variant)}</p>{/if}
+									{/if}
 								</div>
 								<div class="vbtn">
 									<button type="button" class="tiny" aria-label="{variant.active ? 'Ocultar' : 'Mostrar'} variante {index + 1}" title="{variant.active ? 'Ocultar' : 'Mostrar'} variante {index + 1}" data-testid="variant-visible" onclick={() => (variant.active = !variant.active)}><EeIcon name={variant.active ? 'open' : 'eye'} /></button>

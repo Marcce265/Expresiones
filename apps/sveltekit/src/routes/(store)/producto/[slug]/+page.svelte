@@ -17,6 +17,7 @@
 	import { activeTier, nextTier, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import type { CatalogPresentation } from '#lib/catalog/types.ts';
+	import { packUnitWord } from '#lib/catalog/sale-unit.ts';
 	import {
 		categoryNameOf,
 		formatSoles,
@@ -88,6 +89,8 @@
 	const lineVariantId = $derived(pack ? packedVariantId(variantId, pack) : variantId);
 
 	const unitLabel = $derived(pack ? pack.label : (variant?.unitLabel || product?.unitLabel || ''));
+	/** «por kilo», «por paquete»…: la unidad de la presentación elegida (sin unidad propia, paquete). */
+	const perUnit = $derived(pack ? packUnitWord(pack.saleUnit) : unitLabel);
 	const unitPrice = $derived(product ? unitPriceFor(product, quantity, lineVariantId) : 0);
 	const totalCents = $derived(unitPrice * quantity);
 	const canAdd = $derived(product ? canRequest(product, quantity, lineVariantId) : false);
@@ -275,7 +278,7 @@
 							<p class="font-display text-[28px] leading-[1.2] font-semibold" data-testid="unit-price">
 								{!pack && product.startingAt ? 'Desde ' : ''}{formatSoles(unitPrice)}
 							</p>
-							<p class="text-[13px] font-medium text-muted">por {unitLabel}</p>
+							<p class="text-[13px] font-medium text-muted">por {perUnit}</p>
 						</div>
 
 						<div class="mt-3">

@@ -7,6 +7,7 @@
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
 	import { familyHeroAsset, formatSoles } from '#lib/catalog/visual.ts';
 	import { familyMosaicImages, isSquareFamilyCover } from '#lib/catalog/view.ts';
+	import { isOwnPackUnit, packUnitWord } from '#lib/catalog/sale-unit.ts';
 
 	interface Props {
 		product: CatalogProduct;
@@ -20,6 +21,8 @@
 	const name = $derived(familyDisplayName(product));
 	const square = $derived(isSquareFamilyCover(product));
 	const withPresentations = $derived(product.presentations.length > 0);
+	// Si algún precio se vende por otra unidad (kilo, unidad…), cada fila dice por cuál; si todos son paquetes, queda como siempre.
+	const mixedUnits = $derived(product.presentations.some((pack) => isOwnPackUnit(pack.saleUnit)));
 </script>
 
 {#snippet priceRow(label: string, cents: number, suffix: string)}
@@ -72,7 +75,7 @@
 		<div class="flex min-w-0 flex-col gap-3 @min-[720px]:flex-[2_1_0%] @min-[720px]:gap-[14px]">
 			<section class="rounded-[20px] border border-border bg-surface p-[18px]" data-testid="family-prices">
 				{#if withPresentations}
-					<p class="text-label-md tracking-[1.1px] uppercase">Precios por paquete</p>
+					<p class="text-label-md tracking-[1.1px] uppercase">{mixedUnits ? 'Precios' : 'Precios por paquete'}</p>
 					<p class="mt-2 text-body-md">El mismo precio para todos los colores</p>
 					{#each product.presentations as pack (pack.key)}
 						<hr class="my-[8.5px] border-border" />

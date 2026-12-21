@@ -109,6 +109,12 @@ export interface PresentationDraft {
 	contentUnit: string;
 	price: string;
 	isActive: boolean;
+	/** Unidad con la que se vende este precio: '' = paquete; si no, el valor de la unidad (`KILO`) o el texto de «Otra…». */
+	saleUnit: string;
+	/** El selector está en «Otra…» (se escribe la unidad a mano). */
+	saleUnitOther: boolean;
+	/** Unidad guardada en la base (`null` = paquete o fila nueva): sirve para no reescribir lo que no se tocó. */
+	storedSaleUnit: string | null;
 }
 
 export interface VariantDraft {
@@ -152,6 +158,8 @@ export interface ProductDraft {
 	tiers: TierDraft[];
 	/** `null` si la familia no se vende por paquetes. */
 	presentations: PresentationDraft[] | null;
+	/** `true` si el producto ya tenía presentaciones al abrirse; `false` si las trae una conversión de «un precio con descuento». */
+	hadPresentations?: boolean;
 	variants: VariantDraft[];
 	raw: { family: RawFamily; tiers: SnapshotTier[]; variantSlugs?: string[] } | null;
 }
