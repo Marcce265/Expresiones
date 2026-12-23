@@ -54,13 +54,20 @@ export function pluralize(word: string): string {
 	return `${text}s`;
 }
 
+/** Medidas de la ficha viva cuyo plural no sigue la regla simple. */
+const irregular: Record<string, string> = {
+	cajón: 'cajones',
+	'medio cajón': 'medios cajones',
+	'media docena': 'medias docenas'
+};
+
 /** Singular y plural en minúsculas de lo que se guardó (o de lo escrito en «Otra…»). */
 export function unitWords(stored: string | null | undefined): { one: string; many: string } {
 	const known = knownSaleUnit(stored);
 	if (known) return { one: known.one, many: known.many };
 	const text = clean(stored).toLowerCase();
 	if (text === '') return { one: 'unidad', many: 'unidades' };
-	return { one: text, many: pluralize(text) };
+	return { one: text, many: irregular[text] ?? pluralize(text) };
 }
 
 /** Error de la unidad escrita a mano, o `null` si sirve: 1 a 20 caracteres y sin < > { }. */

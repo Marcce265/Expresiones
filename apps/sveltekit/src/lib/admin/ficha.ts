@@ -1,0 +1,280 @@
+/**
+ * Reglas de precios de la «ficha viva».
+ *
+ * Todo se vende por unidades (o rollos, paquetes…). Una medida —docena, medio cajón, cajón— es solo el
+ * nombre de una cantidad con descuento: «1 a S/ 5; cajón de 200, a S/ 4 cada una». La primera fila es el
+ * precio suelto y las demás se guardan como descuentos por cantidad con ese nombre, así que el cliente
+ * sigue comprando unidades y el descuento se aplica solo al llegar a esa cantidad.
+ *
+ * Los pocos productos que ya se venden por presentaciones (precio total de cada paquete) se conservan así.
+ */
+import {
+	amount,
+	hidesVariants,
+	newProductSlug,
+	newPresentation,
+	nextKey,
+	normalizedDocumentId,
+	parseDecimal,
+	priceFormat,
+	stockError
+} from './form.ts';
+import { customUnitError, unitWords } from './units.ts';
+import type { PresentationDraft, ProductDraft, TierDraft } from './types.ts';
+
+/** Medidas que ofrece el selector, en su orden. */
+export const measures = ['Unidad', 'Docena', 'Paquete', 'Medio cajón', 'Cajón', 'Rollo', 'Ciento', 'Kilo', 'Metro', 'Plancha', 'Set'] as const;
+/** Descuento sin nombre: «desde 3». */
+export const bareMeasure = 'Por cantidad';
+/** Nombres que puede llevar una cantidad con descuento. */
+export const packMeasures = ['Media docena', 'Docena', 'Ciento', 'Paquete', 'Medio cajón', 'Cajón', 'Kilo', bareMeasure] as const;
+/** Cantidad que siempre trae esa medida. */
+const fixedContent: Record<string, string> = { docena: '12', ciento: '100', 'media docena': '6' };
+/** Medidas sin «Trae N unidades». */
+const withoutContent = new Set(['unidad', 'kilo', 'metro']);
+const quickMeasures = ['Docena', 'Medio cajón', 'Cajón'] as const;
+
+export interface PriceRow {
+	key: string;
+	/** Medida tal como se lee: «Medio cajón». */
+	measure: string;
+	/** Se escribe a mano («Otra medida…»). */
+	other: boolean;
+	/** Precio de cada una; en `packs`, el total de la presentación. */
+	price: string;
+	/** «Trae N». */
+	contains: string;
+	/** De qué son esas N: '' = unidades. */
+	contentUnit: string;
+	active: boolean;
+	/** Lo guardado, para no reescribir lo que no se tocó. */
+	stored: { measure: string; contains: string; pack?: PresentationDraft; tier?: TierDraft } | null;
+}
+
+/** `units`: precio de cada una, con descuentos. `packs`: productos que ya se vendían por presentaciones. */
+export type PriceMode = 'units' | 'packs';
+
+const clean = (text: string) => text.trim().replace(/\s+/g, ' ');
+const lower = (text: string) => clean(text).toLowerCase();
+const capital = (text: string) => text.replace(/^./, (letter) => letter.toUpperCase());
+
+export const hasContent = (measure: string): boolean => !withoutContent.has(lower(measure));
+
+/** Texto guardado («PAQUETE», «rollo», «MEDIO CAJÓN»…) → medida que se muestra. */
+function measureOf(stored: string | null | undefined): { measure: string; other: boolean } {
+	const { one } = unitWords(stored);
+	const known = measures.find((item) => item.toLowerCase() === one);
+	return known ? { measure: known, other: false } : { measure: capital(one), other: true };
+}
+
+export function newRow(measure = 'Unidad', price = ''): PriceRow {
+	return { key: nextKey('precio'), measure, other: false, price, contains: fixedContent[lower(measure)] ?? '', contentUnit: '', active: true, stored: null };
+}
+
+/** Cambia la medida de una fila; `null` = «Otra medida…». El precio escrito se conserva. */
+export function setMeasure(row: PriceRow, measure: string | null): PriceRow {
+	const contains = measure === bareMeasure ? row.contains : (fixedContent[lower(measure ?? '')] ?? '');
+	return { ...row, measure: measure ?? '', other: measure === null, contains, contentUnit: '' };
+}
+
+/** Nombre guardado de un descuento: «DOCENA» → Docena; «DESDE 3 PAQ.» no es un nombre. */
+function tierMeasure(label: string | null): { measure: string; other: boolean } {
+	const name = lower(label ?? '');
+	if (name === '' || /^desde\b/.test(name)) return { measure: bareMeasure, other: false };
+	const known = packMeasures.find((item) => item.toLowerCase() === name);
+	return known ? { measure: known, other: false } : { measure: capital(name), other: true };
+}
+
+export function rowsFromDraft(draft: ProductDraft): PriceRow[] {
+	if (draft.presentations !== null) {
+		return draft.presentations.map((pack) => {
+			const own = measureOf(pack.saleUnit === '' ? 'PAQUETE' : pack.saleUnit);
+			const contains = pack.contentQuantity.trim();
+			return { ...newRow(own.measure, pack.price), other: own.other, contains, contentUnit: pack.contentUnit, active: pack.isActive, stored: { measure: own.measure, contains, pack } };
+		});
+	}
+	const own = measureOf(draft.unitLabel);
+	return [
+		{ ...newRow(own.measure, draft.basePrice), other: own.other },
+		...draft.tiers.map((tier) => {
+			const { measure, other } = tierMeasure(tier.label);
+			const contains = tier.quantity.trim();
+			return { ...newRow(measure, tier.unitPrice), other, contains, stored: { measure, contains, tier } };
+		})
+	];
+}
+
+export const priceMode = (draft: Pick<ProductDraft, 'presentations'>): PriceMode => (draft.presentations !== null ? 'packs' : 'units');
+
+function labelFor(row: PriceRow): string {
+	const measure = capital(clean(row.measure));
+	const contains = row.contains.trim();
+	const content = clean(row.contentUnit) || 'unidades';
+	if (contains === '' || !hasContent(measure)) return measure;
+	if (content === 'unidades' && contains === fixedContent[lower(measure)]) return measure;
+	// «3 rollos» ya dice cuánto trae.
+	if (lower(measure) === `${contains} ${content}`.toLowerCase()) return measure;
+	return `${measure} (${contains.replace(/\B(?=(\d{3})+(?!\d))/g, '.')} ${content})`;
+}
+
+function packsFromRows(rows: readonly PriceRow[]): PresentationDraft[] {
+	const used = new Set<string>();
+	const keeps = (row: PriceRow) => row.stored?.pack !== undefined && lower(row.stored.measure) === lower(row.measure);
+	for (const row of rows) if (keeps(row)) used.add(row.stored!.pack!.slug);
+	const keyFor = (measure: string) => {
+		const base = normalizedDocumentId(measure) || 'precio';
+		let key = base;
+		for (let index = 2; used.has(key); index += 1) key = `${base}-${index}`;
+		used.add(key);
+		return key;
+	};
+	return rows.map((row) => {
+		if (keeps(row) && row.contains.trim() === row.stored!.contains) return { ...row.stored!.pack!, price: row.price, isActive: row.active };
+		const unit = clean(row.measure).toUpperCase();
+		const contains = hasContent(row.measure) ? row.contains.trim() : '';
+		return {
+			...newPresentation([]),
+			key: row.key,
+			slug: keeps(row) ? row.stored!.pack!.slug : keyFor(row.measure),
+			label: labelFor(row),
+			contentQuantity: contains,
+			contentUnit: contains === '' ? '' : clean(row.contentUnit) || 'unidades',
+			price: row.price,
+			isActive: row.active,
+			saleUnit: unit === 'PAQUETE' ? '' : unit,
+			saleUnitOther: row.other,
+			storedSaleUnit: row.stored?.pack?.storedSaleUnit ?? null,
+			keepsContent: contains !== ''
+		};
+	});
+}
+
+function tierFromRow(row: PriceRow): TierDraft {
+	const { stored } = row;
+	const quantity = row.contains.trim();
+	// Sin tocar el nombre ni la cantidad se conserva el texto guardado («DESDE 3 PAQ.»).
+	if (stored?.tier && stored.measure === row.measure && stored.contains === quantity) return { ...stored.tier, unitPrice: row.price };
+	const label = row.measure === bareMeasure ? null : clean(row.measure).toUpperCase();
+	return { key: row.key, quantity, unitPrice: row.price, label, initialQuantity: Number(quantity) };
+}
+
+/** Pasa las filas de precio al borrador que se guarda. No modifica el que recibe. */
+export function applyRows(draft: ProductDraft, rows: readonly PriceRow[]): ProductDraft {
+	if (priceMode(draft) === 'packs') return { ...draft, presentations: packsFromRows(rows) };
+	const [first, ...rest] = rows;
+	if (!first) return draft;
+	const same = lower(measureOf(draft.unitLabel).measure) === lower(first.measure);
+	const tiers = rest.map(tierFromRow).sort((a, b) => (Number(a.quantity) || 0) - (Number(b.quantity) || 0));
+	return { ...draft, basePrice: first.price, unitLabel: same ? draft.unitLabel : clean(first.measure).toUpperCase(), tiers };
+}
+
+/** Colores con precio o unidad propios: esos precios solo se tocan en «Edición completa». */
+export function hasOwnVariantPrices(draft: ProductDraft): boolean {
+	return draft.presentations === null && draft.variants.some((variant) => variant.unit !== '' || variant.raw?.variant.base_price != null || (variant.raw?.tiers.length ?? 0) > 0);
+}
+
+export interface Missing {
+	/** `photo`, `name`, `measure:<clave>`, `price:<clave>`, `contains:<clave>`, `color:<slug>` o `stock`. */
+	field: string;
+	message: string;
+}
+
+/** Lo primero que falta para publicar, o `null` si está listo. */
+export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[]; hasPhoto: boolean }): Missing | null {
+	const { draft, rows, hasPhoto } = input;
+	// Los productos antiguos sin foto propia se pueden seguir editando.
+	if (draft.isNew && !hasPhoto) return { field: 'photo', message: 'Solo falta la foto' };
+	if (draft.name.trim() === '') return { field: 'name', message: 'Solo falta el nombre' };
+	const packs = priceMode(draft) === 'packs';
+	const zeroAllowed = !packs && (draft.priceIsEstimate || (draft.raw !== null && Number(draft.raw.family.base_price) === 0));
+	const base = parseDecimal(rows[0]?.price ?? '') ?? 0;
+	const { one, many } = unitWords(rows[0]?.measure || 'unidad');
+	const labels = new Set<string>();
+	const quantities = new Set<string>();
+	for (const [index, row] of rows.entries()) {
+		const name = lower(row.measure);
+		const isTier = !packs && index > 0;
+		const contains = row.contains.trim();
+		const bare = row.measure === bareMeasure;
+		if (name === '') return { field: `measure:${row.key}`, message: 'Solo falta escribir la medida' };
+		if (row.other && row.stored === null && (isTier || lower(measureOf(draft.unitLabel).measure) !== name)) {
+			const problem = customUnitError(row.measure);
+			if (problem) return { field: `measure:${row.key}`, message: problem };
+		}
+		if (isTier) {
+			if (contains === '') return { field: `contains:${row.key}`, message: bare ? 'Solo falta desde cuántas baja el precio' : `Solo falta cuántas ${many} trae: ${name}` };
+			if (!/^[1-9]\d{0,5}$/.test(contains) || contains === '1') return { field: `contains:${row.key}`, message: 'Usa un número entero, de 2 o más' };
+			if (quantities.has(contains)) return { field: `contains:${row.key}`, message: `Tienes dos precios desde ${contains}. Quita uno` };
+			quantities.add(contains);
+		} else if (packs && contains !== '' && !/^[1-9]\d{0,7}$/.test(contains)) return { field: `contains:${row.key}`, message: 'Usa un número entero de unidades, o déjalo vacío' };
+		const price = parseDecimal(row.price);
+		const what = isTier ? `cada ${one} en ${bare ? `compras desde ${contains}` : name}` : name;
+		if (row.price.trim() !== '' && !priceFormat.test(row.price.trim())) return { field: `price:${row.key}`, message: `Revisa el precio de ${what}: usa hasta dos decimales, por ejemplo 8.50` };
+		if (price === null || (price === 0 && !zeroAllowed)) return { field: `price:${row.key}`, message: `Solo falta el precio de ${what}` };
+		if (isTier && base > 0 && price > base) return { field: `price:${row.key}`, message: `Pon el precio de cada ${one}, no el total: S/ ${amount(price)} es más que el precio suelto (S/ ${amount(base)})` };
+		const label = bare ? `${name} ${contains}` : packs ? labelFor(row).toLowerCase() : `${isTier} ${name}`;
+		if (row.stored === null && labels.has(label)) return { field: `measure:${row.key}`, message: `Tienes dos precios de ${name}. Quita uno` };
+		labels.add(label);
+	}
+	if (packs && !rows.some((row) => row.active)) return { field: `price:${rows[0]?.key ?? ''}`, message: 'Deja al menos un precio visible' };
+	const nameless = draft.variants.find((variant) => variant.name.trim() === '');
+	if (nameless) return { field: `color:${nameless.slug}`, message: 'Solo falta el nombre de un color' };
+	if (!packs) {
+		const problem = stockError(draft.stock, draft.raw?.family.stock_count);
+		if (problem) return { field: 'stock', message: problem };
+	}
+	return null;
+}
+
+/** «Total S/ 800.00 · 20% menos»: lo que suma esa cantidad y lo que se ahorra frente al precio suelto. */
+export function totalText(row: PriceRow, base: PriceRow | undefined): string | null {
+	const quantity = Number(row.contains.trim());
+	const price = parseDecimal(row.price);
+	if (!Number.isInteger(quantity) || quantity < 2 || !price) return null;
+	const single = parseDecimal(base?.price ?? '') ?? 0;
+	const percent = single > price ? Math.round((1 - price / single) * 100) : 0;
+	return `Total S/ ${amount((Math.round(price * 100) * quantity) / 100)}${percent > 0 ? ` · ${percent}% menos` : ''}`;
+}
+
+/** Presentaciones: «Sale a S/ 3.00 cada una», si se sabe cuántas trae. */
+export function eachText(row: PriceRow): string | null {
+	const contains = Number(row.contains.trim());
+	const price = parseDecimal(row.price);
+	if (!Number.isInteger(contains) || contains < 1 || !price) return null;
+	return `Sale a S/ ${amount(price / contains)} cada una`;
+}
+
+/** Botones rápidos: las medidas habituales que el producto todavía no tiene. */
+export function chipsFor(rows: readonly PriceRow[]): string[] {
+	return quickMeasures.filter((measure) => !rows.some((row) => lower(row.measure) === measure.toLowerCase()));
+}
+
+/** Precio de la tarjeta: el primero y cuántos hay. */
+export function priceSummary(rows: readonly PriceRow[]): { price: string; detail: string } | null {
+	const priced = rows.filter((row) => (parseDecimal(row.price) ?? 0) > 0);
+	const [first] = priced;
+	if (!first) return null;
+	return { price: `S/ ${amount(parseDecimal(first.price)!)}`, detail: `${lower(first.measure)}${priced.length > 1 ? ` · ${priced.length} precios` : ''}` };
+}
+
+/** Identificador libre para un producto nuevo: dos productos pueden llamarse igual. */
+export function uniqueSlug(draft: Pick<ProductDraft, 'name' | 'sku'>, taken: Iterable<string>): string {
+	const base = newProductSlug(draft);
+	const used = new Set(taken);
+	if (base === '' || !used.has(base)) return base;
+	let index = 2;
+	while (used.has(`${base}-${index}`)) index += 1;
+	return `${base}-${index}`;
+}
+
+const usesVariants = (draft: ProductDraft) => draft.variants.length > 0 && !hidesVariants(draft.slug);
+
+/** Con colores, el producto está disponible si algún color visible lo está. */
+export function isAvailable(draft: ProductDraft): boolean {
+	return usesVariants(draft) ? draft.variants.some((variant) => variant.active && variant.status !== 'out_of_stock') : draft.stockStatus !== 'out_of_stock';
+}
+
+export function setAvailable(draft: ProductDraft, value: boolean): ProductDraft {
+	const next = (status: ProductDraft['stockStatus']) => (!value ? 'out_of_stock' : status === 'out_of_stock' ? 'in_stock' : status);
+	return usesVariants(draft) ? { ...draft, variants: draft.variants.map((variant) => ({ ...variant, status: next(variant.status) })) } : { ...draft, stockStatus: next(draft.stockStatus) };
+}

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { mockSupabase, navigateAdmin, openCover, signIn } from './admin-mock';
+import { mockSupabase, navigateAdmin, openCover, signIn, openFullEditor } from './admin-mock';
 
 /**
  * Botón atrás del teléfono o del navegador (NAV-03, EDI-06 y X-*-01 de la auditoría cruzada):
@@ -25,11 +25,11 @@ for (const viewport of [
 			const errors = watchErrors(page);
 			await mockSupabase(page);
 			await signIn(page);
-			await expect(page.locator('.grid article').first()).toBeVisible();
+			await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 			await navigateAdmin(page, 'Entregas');
 			await expect(page.getByTestId('admin-delivery')).toBeVisible();
 			await page.goBack();
-			await expect(page.locator('.grid article').first()).toBeVisible();
+			await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 			expect(errors).toEqual([]);
 		});
 
@@ -47,7 +47,7 @@ for (const viewport of [
 			await expect(title).toHaveValue('Texto sin publicar');
 			await page.goBack();
 			await page.getByRole('alertdialog').getByRole('button', { name: 'Descartar cambios y salir' }).click();
-			await expect(page.locator('.grid article').first()).toBeVisible();
+			await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 			expect(state.settingsWrites).toHaveLength(0);
 			expect(errors).toEqual([]);
 		});
@@ -56,7 +56,7 @@ for (const viewport of [
 			const errors = watchErrors(page);
 			const state = await mockSupabase(page);
 			await signIn(page);
-			await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+			await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 			const name = page.getByTestId('product-name');
 			await name.fill('LIMPIAPIPAS CAMBIADO');
 			await page.goBack();
@@ -68,7 +68,7 @@ for (const viewport of [
 			await expect(dialog).toBeVisible();
 			await dialog.getByRole('button', { name: 'Descartar', exact: true }).click();
 			await expect(name).toBeHidden();
-			await expect(page.locator('.grid article').first()).toBeVisible();
+			await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 			expect(state.saves).toHaveLength(0);
 			expect(errors).toEqual([]);
 		});
@@ -76,7 +76,7 @@ for (const viewport of [
 		test('la ventana se desplaza y cada sección vuelve arriba (diseño aprobado)', async ({ page }) => {
 			await mockSupabase(page);
 			await signIn(page);
-			await expect(page.locator('.grid article').first()).toBeVisible();
+			await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 			await page.evaluate(() => window.scrollTo(0, 300));
 			await navigateAdmin(page, 'Auditoría');
 			await expect(page.getByTestId('admin-audit')).toBeVisible();
@@ -102,7 +102,7 @@ for (const viewport of [
 			await expect(page.getByTestId('admin-cover')).toBeVisible();
 			await page.goBack();
 			await expect(page.getByTestId('admin-cover')).toBeHidden();
-			await expect(page.locator('.grid article').first()).toBeVisible();
+			await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 			expect(errors).toEqual([]);
 		});
 	});

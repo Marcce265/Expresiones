@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures';
-import { mockSupabase, signIn } from './admin-mock';
+import { mockSupabase, signIn, openFullEditor } from './admin-mock';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
 async function openEditor(page: import('@playwright/test').Page, name: string) {
 	await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-	await page.getByRole('button', { name: `Editar ${name}` }).click();
+	await openFullEditor(page, name);
 	await expect(page.getByTestId('product-editor')).toBeVisible();
 }
 

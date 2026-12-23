@@ -1,12 +1,12 @@
 import { deflateSync } from 'node:zlib';
 import { expect, test } from './fixtures';
 import type { Page } from '@playwright/test';
-import { accountAction, mockSupabase, signIn, webpSize } from './admin-mock';
+import { accountAction, mockSupabase, signIn, webpSize, openFullEditor } from './admin-mock';
 
 /** Catálogo desde la barra inferior (es la pantalla inicial; espera a que carguen las tarjetas). */
 async function toCatalog(page: Page) {
 	await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-	await expect(page.locator('.grid article').first()).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible({ timeout: 20_000 });
 }
 /** Pestaña del editor: Datos / Precios / Variantes / Visible. */
 const tab = (page: Page, name: 'Datos' | 'Precios' | 'Variantes' | 'Visible') => page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name }).click();
@@ -66,8 +66,8 @@ for (const viewport of viewports) {
 
 			await toCatalog(page);
 			await expect(page.getByTestId('admin-count')).toHaveText('33 materiales');
-			await expect(page.locator('.grid article')).toHaveCount(33);
-			await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+			await expect(page.locator('[data-testid="admin-product-card"]')).toHaveCount(33);
+			await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 			const editor = page.getByTestId('product-editor');
 			await expect(editor).toBeVisible();
 			await tab(page, 'Variantes');
@@ -109,7 +109,7 @@ for (const viewport of viewports) {
 			await mockSupabase(page);
 			await signIn(page);
 			await toCatalog(page);
-			await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+			await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 			const editor = page.getByTestId('product-editor');
 			await expect(editor.locator('.top')).toContainText('LIMPIAPIPAS PREMIUM');
 			await expect(page.getByTestId('product-name')).toHaveValue('LIMPIAPIPAS PREMIUM');
@@ -138,7 +138,7 @@ for (const viewport of viewports) {
 			const state = await mockSupabase(page);
 			await signIn(page);
 			await toCatalog(page);
-			await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+			await openFullEditor(page, 'CORONA 5CM PLATEADA');
 			const editor = page.getByTestId('product-editor');
 			await tab(page, 'Variantes');
 			await expect(editor.getByText('0 variantes')).toBeVisible();
@@ -168,7 +168,7 @@ for (const viewport of viewports) {
 			await mockSupabase(page, { saveError: { code: '40001', message: 'Otro administrador modificó este producto. Recarga antes de guardar.' } });
 			await signIn(page);
 			await toCatalog(page);
-			await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+			await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 			await page.getByTestId('product-name').fill('limpiapipas nuevo');
 			await page.getByTestId('save-product').click();
 			await expect(page.getByTestId('editor-error')).toContainText('Otro administrador modificó este producto. Recarga antes de guardar.');
@@ -182,7 +182,7 @@ for (const viewport of viewports) {
 			const state = await mockSupabase(page);
 			await signIn(page);
 			await toCatalog(page);
-			await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+			await openFullEditor(page, 'CORONA 5CM PLATEADA');
 			await tab(page, 'Visible');
 			await page.getByTestId('product-delete').click();
 			const dialog = page.getByTestId('confirm-dialog');
@@ -283,11 +283,11 @@ test.describe('editor: cambios, imágenes y orden', () => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await toCatalog(page);
-		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+		await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 		const editor = page.getByTestId('product-editor');
 		await editor.getByRole('button', { name: 'Cerrar' }).click();
 		await expect(editor).toBeHidden();
-		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+		await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 		await page.getByTestId('product-sku').fill('xs2');
 		await editor.getByRole('button', { name: 'Cerrar' }).click();
 		const dialog = page.getByTestId('confirm-dialog');
@@ -304,7 +304,7 @@ test.describe('editor: cambios, imágenes y orden', () => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await toCatalog(page);
-		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+		await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 		await tab(page, 'Variantes');
 		const first = page.getByTestId('variant-tile').first();
 		await first.getByTestId('variant-visible').click();
@@ -328,7 +328,7 @@ test.describe('editor: cambios, imágenes y orden', () => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await toCatalog(page);
-		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+		await openFullEditor(page, 'CORONA 5CM PLATEADA');
 		await page.getByTestId('image-input').setInputFiles({ name: 'Mi Foto.png', mimeType: 'image/png', buffer: solidPng(3000, 2000, [200, 80, 120]) });
 		await expect(page.getByTestId('save-hint')).toHaveText('Cambios sin guardar');
 		await expect.poll(() => state.uploads.length).toBe(2);
@@ -347,7 +347,7 @@ test.describe('editor: cambios, imágenes y orden', () => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await toCatalog(page);
-		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+		await openFullEditor(page, 'CORONA 5CM PLATEADA');
 		await page.getByTestId('image-input').setInputFiles({ name: 'grande.png', mimeType: 'image/png', buffer: Buffer.alloc(30 * 1024 * 1024 + 1) });
 		await expect(page.getByTestId('editor-error')).toContainText('No se pudo subir la imagen: La imagen no puede superar 30 MB.');
 		await page.getByTestId('image-input').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload=alert(1)></svg>') });
@@ -375,13 +375,13 @@ test.describe('editor: cambios, imágenes y orden', () => {
 		await search.fill('verde militar');
 		// El recuento de la cabecera es del módulo; el resultado son las tarjetas. La búsqueda nueva mira nombre, color,
 		// código y variantes (ya no la descripción): quedan 2 (Limpiapipas y Floratape).
-		await expect(page.locator('.grid article')).toHaveCount(2);
+		await expect(page.locator('[data-testid="admin-product-card"]')).toHaveCount(2);
 		await search.fill('zzzz');
-		await expect(page.locator('.grid article')).toHaveCount(0);
+		await expect(page.locator('[data-testid="admin-product-card"]')).toHaveCount(0);
 		await expect(page.getByText(/No hay|Sin resultados|No encontramos/).first()).toBeVisible();
 		await page.getByRole('button', { name: 'Borrar búsqueda' }).click();
-		await page.locator('.category').getByRole('button', { name: 'Papel coreano' }).click();
-		await expect(page.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible();
+		await page.getByTestId('admin-category-tabs').getByRole('button', { name: /Papel coreano/i }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Mis catálogos' })).toBeVisible();
 		await expect(page.getByTestId('admin-count')).toHaveText('16 papeles');
 	});
 });

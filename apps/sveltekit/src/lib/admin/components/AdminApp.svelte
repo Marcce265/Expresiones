@@ -8,6 +8,9 @@
 	import { checkAccess, type AccessState } from '../access.ts';
 	import { adminCatalog, loadAdminRaw, reorderFamilies, type AdminDb } from '../data.ts';
 	import { draftFromRaw, emptyDraft } from '../form.ts';
+	import type { UploadedImage } from '../images.ts';
+	import { dropFicha, fichaOf, loadFichas, newFicha, productFichaId, readPhoto, sortFichas, storeFicha, worthKeeping, type Ficha } from '../fichas-store.ts';
+	import { notices } from '#lib/ui/notice.svelte.ts';
 	import {
 		CategoryError,
 		categoryTabs,
@@ -51,6 +54,7 @@
 	import CoverSection from './CoverSection.svelte';
 	import DeliverySection from './DeliverySection.svelte';
 	import ErrorCard from './ErrorCard.svelte';
+	import FichaEditor from './ficha/Ficha.svelte';
 	import LoadingScreen from './LoadingScreen.svelte';
 	import LoginScreen from './LoginScreen.svelte';
 	import ProductEditor from './ProductEditor.svelte';
@@ -109,7 +113,13 @@
 	let catalogRequest = 0;
 	let module = $state<ModuleKey>('materials');
 	let query = $state('');
-	let editing = $state<ProductDraft | null>(null);
+	/** Edición completa (pestañas): lo guardado, lo escrito en la ficha y las fotos que ya subió. */
+	let editing = $state.raw<{ initial: ProductDraft; start: ProductDraft; uploads: UploadedImage[]; ficha: Ficha } | null>(null);
+	/** Productos nuevos y cambios sin publicar de esta cuenta, guardados en este equipo. */
+	let fichas = $state.raw<Ficha[]>([]);
+	let ficha = $state.raw<{ value: Ficha; greeting: string | null } | null>(null);
+	/** `false` si el navegador no deja guardar borradores (modo privado). */
+	let fichasPersist = $state(true);
 	let changingPassword = $state(false);
 	let settingsRow = $state<SingletonRow | null>(null);
 	let availabilityRow = $state<SingletonRow | null>(null);
@@ -181,6 +191,7 @@
 			if (access.mode === 'allowed') {
 				void loadCatalog(true);
 				void preloadSettings();
+				void recoverFichas(session.user.id);
 			}
 		} catch (caught) {
 			console.error('[admin] no se pudo comprobar el acceso', caught);
@@ -200,6 +211,8 @@
 		raw = null;
 		catalogLoadedAt = 0;
 		editing = null;
+		ficha = null;
+		fichas = [];
 		changingPassword = false;
 		settingsRow = null;
 		availabilityRow = null;
@@ -291,10 +304,83 @@
 		reloadTimer = setTimeout(() => void loadCatalog(true), delay);
 	}
 
-	async function openEditor(slug: string | null) {
-		if (editing !== null) return;
-		if (slug === null) {
-			editing = emptyDraft(currentModule);
+	// ── Fichas: productos nuevos, cambios sin publicar y edición ─────────────────
+
+	const shownProducts = $derived(
+		(products ?? [])
+			.filter((product) => product.attributes.mergedInto === undefined)
+			.sort((a, b) => a.sortOrder - b.sortOrder || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1))
+	);
+
+	async function recoverFichas(user: string) {
+		try {
+			const saved = await loadFichas(user);
+			if (user === userId) fichas = saved;
+		} catch (caught) {
+			console.warn('[admin] este navegador no deja guardar borradores', caught);
+			fichasPersist = false;
+		}
+	}
+	/** Guarda el borrador, o lo quita si ya no tiene nada propio. */
+	async function keepFicha(value: Ficha): Promise<void> {
+		if (value.user !== userId) {
+			// La sesión terminó con la ficha abierta: se guarda para cuando esa cuenta vuelva a entrar.
+			if (worthKeeping(value)) await storeFicha(value).catch(() => {});
+			return;
+		}
+		if (!worthKeeping(value)) {
+			if (fichas.some((item) => item.id === value.id)) forget(value.id);
+			return;
+		}
+		fichas = sortFichas([value, ...fichas.filter((item) => item.id !== value.id)]);
+		await storeFicha(value).catch((caught) => {
+			console.warn('[admin] no se pudo guardar el borrador', caught);
+			if (fichasPersist) notify.error('Este equipo no pudo guardar el borrador. Publícalo antes de cerrar el panel.');
+			fichasPersist = false;
+		});
+	}
+	function forget(id: string) {
+		fichas = fichas.filter((item) => item.id !== id);
+		void dropFicha(id).catch(() => {});
+	}
+
+	function addProduct() {
+		if (userId === null || raw === null) return;
+		const category = ficha?.value.draft.category ?? currentModule;
+		ficha = { value: newFicha(userId, emptyDraft(category)), greeting: null };
+	}
+
+	/** Un borrador por foto, en el catálogo abierto. Devuelve cuántas se pudieron leer. */
+	async function addPhotos(files: File[], open: boolean): Promise<number> {
+		if (userId === null || raw === null) return 0;
+		const user = userId;
+		const category = ficha?.value.draft.category ?? currentModule;
+		if (open) notify.info(files.length === 1 ? 'Leyendo la foto…' : `Leyendo ${files.length} fotos…`);
+		const now = Date.now();
+		const created: Ficha[] = [];
+		const problems: string[] = [];
+		for (const [index, file] of files.entries()) {
+			try {
+				// La primera foto queda arriba.
+				created.push(newFicha(user, emptyDraft(category), await readPhoto(file), now - index));
+			} catch (caught) {
+				problems.push(caught instanceof Error ? caught.message : 'No se pudo leer la imagen seleccionada.');
+			}
+			if (user !== userId) return 0;
+		}
+		for (const value of created) void keepFicha(value);
+		if (problems.length > 0) notify.error(problems.length === 1 ? `Una foto no se pudo usar. ${problems[0]}` : `${problems.length} fotos no se pudieron usar. ${problems[0]}`);
+		else if (open && notices.current) notices.dismiss(notices.current.id);
+		if (open && created[0] && ficha === null) {
+			ficha = { value: created[0], greeting: created.length > 1 ? `${created.length} fotos listas. Ponles nombre y precio` : null };
+		}
+		return created.length;
+	}
+
+	async function openFicha(id: string) {
+		const saved = fichas.find((item) => item.id === id);
+		if (saved) {
+			ficha = { value: saved, greeting: null };
 			return;
 		}
 		// Recién guardado: se espera la lectura real para no abrir una copia vieja (falso conflicto).
@@ -302,21 +388,80 @@
 			clearTimeout(reloadTimer);
 			await loadCatalog(true);
 		}
-		if (raw === null) return;
-		editing = draftFromRaw(raw, slug);
+		if (raw === null || userId === null) return;
+		const draft = raw.families.map((family) => family.slug).filter((slug) => productFichaId(slug) === id).map((slug) => draftFromRaw(raw!, slug))[0];
+		if (draft) ficha = { value: fichaOf(userId, $state.snapshot(draft) as ProductDraft), greeting: null };
 	}
 
-	async function reloadEditing(): Promise<ProductDraft | null> {
-		const slug = editing?.slug;
+	function published(value: Ficha) {
+		const { name, category, isNew } = value.draft;
+		forget(value.id);
+		module = category;
+		query = '';
+		scheduleReload();
+		const next = isNew ? fichas.find((item) => item.draft.isNew && item.draft.category === category) : undefined;
+		if (next) {
+			ficha = { value: next, greeting: `«${name.trim()}» publicado. Sigue con el siguiente` };
+			return;
+		}
+		ficha = null;
+		const visible = value.draft.isActive;
+		notices.show(visible ? `«${name.trim()}» ya está en tu tienda.` : `«${name.trim()}» quedó guardado y oculto.`, {
+			tone: 'success',
+			durationMs: 7000,
+			...(isNew ? { actionLabel: 'Agregar otro', onAction: addProduct } : {})
+		});
+	}
+
+	function discardFicha(value: Ficha) {
+		forget(value.id);
+		ficha = null;
+		if (!worthKeeping(value)) return;
+		notices.show(value.draft.isNew ? `Eliminaste «${value.draft.name.trim() || 'Sin nombre'}».` : 'Descartaste los cambios.', {
+			tone: 'info',
+			durationMs: 7000,
+			actionLabel: 'Deshacer',
+			onAction: () => void keepFicha(value)
+		});
+	}
+
+	async function reloadFicha(value: Ficha) {
 		const fresh = await loadAdminRaw(ops);
 		raw = fresh;
 		catalogLoadedAt = Date.now();
+		reloadPending = false;
+		forget(value.id);
+		const draft = draftFromRaw(fresh, value.draft.slug);
+		if (draft && userId !== null) ficha = { value: fichaOf(userId, $state.snapshot(draft) as ProductDraft), greeting: 'Esto es lo último guardado' };
+		else {
+			ficha = null;
+			notify.error('El producto ya no existe en el catálogo.');
+		}
+	}
+
+	/** Editor de pestañas: precios por color, orden de colores, destacado y demás detalles. */
+	function openFull(value: Ficha, start: ProductDraft, uploads: UploadedImage[]) {
+		const saved = value.draft.isNew || raw === null ? null : draftFromRaw(raw, value.draft.slug);
+		// La revisión es la que se abrió en la ficha: si otra persona cambió el producto, la base lo avisa.
+		editing = { initial: saved ?? emptyDraft(value.draft.category), start, uploads, ficha: value };
+		ficha = null;
+	}
+
+	async function reloadEditing(): Promise<ProductDraft | null> {
+		const slug = editing?.start.slug;
+		const fresh = await loadAdminRaw(ops);
+		raw = fresh;
+		catalogLoadedAt = Date.now();
+		if (editing) forget(editing.ficha.id);
 		return slug ? draftFromRaw(fresh, slug) : null;
 	}
 
 	function finished(result: 'created' | 'updated' | 'deleted') {
-		if (result === 'deleted' && editing !== null)
-			hiddenSlugs = new Set([...hiddenSlugs, editing.slug]);
+		if (editing !== null) {
+			// «Duplicar» dentro del editor crea otro producto: el borrador de este se conserva.
+			if (result !== 'created' || editing.ficha.draft.isNew) forget(editing.ficha.id);
+			if (result === 'deleted') hiddenSlugs = new Set([...hiddenSlugs, editing.start.slug]);
+		}
 		editing = null;
 		notify.success(
 			result === 'created'
@@ -326,6 +471,17 @@
 					: 'Producto actualizado.'
 		);
 		scheduleReload();
+	}
+
+	async function createCatalog(name: string): Promise<string | null> {
+		const known = new Set(raw?.categories.map((item) => item.slug));
+		const problem = await createNewCategory(name);
+		const created = raw?.categories.find((item) => !known.has(item.slug));
+		if (problem === null && created) {
+			module = created.slug;
+			query = '';
+		}
+		return problem;
 	}
 
 	async function reorder(globalSlugs: string[]) {
@@ -802,14 +958,14 @@
 		section={view}
 		{view}
 		pending={pendingComplaints}
-		blocked={editing !== null || relogin !== null}
+		blocked={ficha !== null || editing !== null || relogin !== null}
 		onselect={(section) => void select(section)}
 		onhome={() => {
 							module = tabs.find((tab) => tab.slug === 'materials')?.slug ?? tabs[0]?.slug ?? 'materials';
 				query = '';
 				catalogReset += 1;
 		}}
-		onadd={() => void openEditor(null)}
+		onadd={addProduct}
 	>
 		{#if view === 'catalog'}
 			<CatalogSection
@@ -825,7 +981,13 @@
 				}}
 				onquery={(value) => (query = value)}
 				onretry={() => void loadCatalog(true)}
-				onedit={(slug) => void openEditor(slug)}
+				{fichas}
+				{supabaseUrl}
+				covered={ficha !== null || editing !== null || relogin !== null}
+				onopen={(id) => void openFicha(id)}
+				onadd={addProduct}
+				onphotos={(files) => void addPhotos(files, true)}
+				oncreatecatalog={createCatalog}
 				onreorder={reorder}
 			/>
 		{:else if view === 'cart' || view === 'cover'}
@@ -942,9 +1104,11 @@
 		{/if}
 	</AdminShell>
 	{#if editing}
-		{#key editing.slug + String(editing.isNew)}
+		{#key editing}
 			<ProductEditor
-				initial={editing}
+				initial={editing.initial}
+				start={editing.start}
+				uploads={editing.uploads}
 				{db}
 				bucket={client.storage.from('catalog') as never}
 				{supabaseUrl}
@@ -965,6 +1129,42 @@
 		/>
 	{/if}
 	</div>
+	{#if ficha !== null}
+		{#key ficha}
+			<FichaEditor
+				initial={ficha.value}
+				greeting={ficha.greeting}
+				{db}
+				bucket={client.storage.from('catalog') as never}
+				{supabaseUrl}
+				categories={tabs}
+				products={shownProducts}
+				{fichas}
+				slugs={raw?.families.map((family) => family.slug) ?? []}
+				persistent={fichasPersist}
+				onchange={keepFicha}
+				onclose={() => (ficha = null)}
+				onopen={(id) => void openFicha(id)}
+				onadd={addProduct}
+				oncreate={(value, greeting) => {
+					void keepFicha(value);
+					ficha = { value, greeting };
+				}}
+				onphotos={addPhotos}
+				onpublished={published}
+				ondiscard={discardFicha}
+				ondeleted={(value) => {
+					forget(value.id);
+					ficha = null;
+					hiddenSlugs = new Set([...hiddenSlugs, value.draft.slug]);
+					notify.success('Producto eliminado.');
+					scheduleReload();
+				}}
+				onfull={openFull}
+				onreload={reloadFicha}
+			/>
+		{/key}
+	{/if}
 	{#if relogin !== null}
 		<!-- Sesión terminada con cambios sin guardar: se entra de nuevo sin salir del panel. -->
 		<div

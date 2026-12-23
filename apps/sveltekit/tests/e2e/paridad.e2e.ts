@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { mockSupabase, navigateAdmin, openCover, signIn } from './admin-mock';
+import { mockSupabase, navigateAdmin, openCover, signIn, openFullEditor } from './admin-mock';
 
 const slow = { timeout: 25_000 };
 
@@ -77,7 +77,7 @@ test.describe('paridad · admin', () => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+		await openFullEditor(page, 'CORONA 5CM PLATEADA');
 		await page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name: 'Visible' }).click();
 		await page.getByTestId('product-delete').click();
 		await page.getByTestId('confirm-dialog').locator('.solid').click();
@@ -90,7 +90,7 @@ test.describe('paridad · admin', () => {
 		await mockSupabase(page);
 		await signIn(page);
 		await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+		await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 		await page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name: 'Variantes' }).click();
 		const tiles = page.getByTestId('variant-tile');
 		const chooser = page.waitForEvent('filechooser');
@@ -109,7 +109,7 @@ test.describe('paridad · admin', () => {
 		await mockSupabase(page);
 		await signIn(page);
 		await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+		await openFullEditor(page, 'CORONA 5CM PLATEADA');
 		await expect(page.getByTestId('image-input')).toHaveAttribute('accept', /\.heic,\.heif/);
 	});
 
@@ -117,7 +117,7 @@ test.describe('paridad · admin', () => {
 		const state = await mockSupabase(page);
 		await signIn(page);
 		await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+		await openFullEditor(page, 'CORONA 5CM PLATEADA');
 		const header = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic'), Buffer.alloc(200)]);
 		await page.getByTestId('image-input').setInputFiles({ name: 'IMG_0001.HEIC', mimeType: 'image/heic', buffer: header });
 		await expect(page.getByTestId('editor-error')).toContainText('No se pudo subir la imagen: No se pudo leer la imagen seleccionada.', { timeout: 30_000 });

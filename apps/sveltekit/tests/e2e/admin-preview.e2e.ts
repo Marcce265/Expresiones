@@ -1,3 +1,4 @@
+import { openFullEditor } from './admin-mock.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test } from './fixtures';
 
@@ -31,7 +32,7 @@ test('vista local: quitar una variante y guardar la borra de verdad', async ({ p
 	await page.goto(`${base}/admin`);
 	const openEditor = async () => {
 		await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+		await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 		await page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name: 'Variantes' }).click();
 		await expect(page.getByTestId('variant-tile').first()).toBeVisible();
 	};

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { mockSupabase, signIn } from './admin-mock';
+import { mockSupabase, signIn, openFullEditor } from './admin-mock';
 
 /**
  * Capturas comparativas del panel (fase 1). Solo se ejecutan con ADMIN_CAPTURE=1:
@@ -53,7 +53,7 @@ for (const size of sizes) {
 		}
 		await scroll('admin-main', 0);
 
-		await page.getByRole('button', { name: 'Editar LIMPIAPIPAS PREMIUM' }).click();
+		await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 		await expect(page.getByTestId('product-editor')).toBeVisible();
 		await shot('26-editor-top');
 		const editorHeight = await page.getByTestId('editor-scroll').evaluate((el) => el.clientHeight);
@@ -65,7 +65,7 @@ for (const size of sizes) {
 		await shot('30-editor-final');
 		await page.getByRole('button', { name: 'Cerrar' }).click();
 
-		await page.getByRole('button', { name: 'Editar CORONA 5CM PLATEADA' }).click();
+		await openFullEditor(page, 'CORONA 5CM PLATEADA');
 		await expect(page.getByTestId('product-editor')).toBeVisible();
 		await shot('31-editor-unico-top');
 		await scroll('editor-scroll', 100000);

@@ -566,3 +566,14 @@ export function demoQuotes(now: Date = new Date()): Record<string, unknown>[] {
 		], { status_note: 'El cliente ya no lo necesita (dato de ejemplo).', status_changed_at: hoursAgo(110) })
 	];
 }
+
+/** Desde el catálogo: abre la ficha de un producto (o una nueva) y pasa a «Edición completa», el editor de pestañas. */
+export async function openFullEditor(page: Page, name: string | RegExp | null): Promise<void> {
+	if (name === null) await page.getByTestId('admin-add').first().click();
+	else await page.getByRole('button', { name: typeof name === 'string' ? `Editar ${name}` : name }).first().click();
+	await page.getByTestId('ficha').waitFor();
+	const more = page.getByTestId('ficha-more');
+	if (!(await more.evaluate((node) => (node as HTMLDetailsElement).open))) await more.locator('summary').click();
+	await page.getByTestId('ficha-full').click();
+	await page.getByTestId('product-editor').waitFor();
+}

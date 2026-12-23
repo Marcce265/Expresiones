@@ -320,8 +320,8 @@ export function packUnitChanged(pack: Pick<PresentationDraft, 'saleUnit' | 'stor
 }
 
 /** «¿Cuántas trae?» solo aplica a paquetes: si se cambió a otra unidad, esos valores se vacían al guardar. */
-export function contentCleared(pack: Pick<PresentationDraft, 'saleUnit' | 'storedSaleUnit'>): boolean {
-	return packUnitChanged(pack) && packUnitKey(pack.saleUnit) !== '';
+export function contentCleared(pack: Pick<PresentationDraft, 'saleUnit' | 'storedSaleUnit' | 'keepsContent'>): boolean {
+	return pack.keepsContent !== true && packUnitChanged(pack) && packUnitKey(pack.saleUnit) !== '';
 }
 
 /** Lo que viaja en `saleUnit`: lo guardado tal cual si no se tocó; si no, mayúsculas, o `null` para paquete. */
@@ -761,6 +761,44 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 /** Identificador de un producto nuevo: el código (SKU) o, si falta, el nombre. */
 export function newProductSlug(draft: Pick<ProductDraft, 'sku' | 'name'>): string {
 	return normalizedDocumentId(draft.sku.trim() === '' ? draft.name : draft.sku);
+}
+
+/**
+ * Copia de un producto: borrador nuevo, sin reutilizar identificadores, códigos ni cantidad.
+ * El original no cambia; las fotos se reutilizan por su ruta (no se copian archivos).
+ */
+export function duplicateDraft(source: ProductDraft, options: { suffix: string; active: boolean }): ProductDraft {
+	const copy = structuredClone(source);
+	const family = copy.raw?.family;
+	const stamp = Date.now();
+	const reused = (image: ImageDraft, detail: string | null | undefined, thumb: string | null | undefined): ImageDraft => ({
+		...image,
+		initial: '',
+		replacement: image.replacement ?? (detail || thumb ? { detailPath: detail ?? image.persisted, thumbPath: thumb ?? image.preview } : null)
+	});
+	return {
+		...copy,
+		isNew: true,
+		slug: '',
+		name: `${copy.name}${options.suffix}`.slice(0, 64),
+		sku: '',
+		isActive: options.active,
+		stock: '',
+		raw: null,
+		image: reused(copy.image, family?.cover_detail_path, family?.cover_thumb_path),
+		tiers: copy.tiers.map((tier) => ({ ...tier, key: nextKey('tier') })),
+		presentations: copy.presentations?.map((pack) => ({ ...pack, key: nextKey('pack') })) ?? null,
+		variants: copy.variants.map((variant, index) => ({
+			// Con muchos colores, el identificador al azar podía repetirse.
+			...newVariantDraft(`variante-${stamp}-${index}`),
+			name: variant.name,
+			status: variant.status,
+			active: variant.active,
+			unit: variant.unit,
+			unitOther: variant.unitOther,
+			image: reused(variant.image, variant.raw?.variant.detail_path, variant.raw?.variant.thumb_path)
+		}))
+	};
 }
 
 /** Huella del borrador para detectar cambios sin guardar (`_draftSnapshot`). */

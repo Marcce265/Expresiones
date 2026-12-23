@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures';
-import { mockSupabase, signIn } from './admin-mock';
+import { mockSupabase, signIn, openFullEditor } from './admin-mock';
 
 type Save = { presentations?: Record<string, unknown>[]; priceTiers: unknown[]; basePrice: number; unitLabel: string };
 
 async function openPrices(page: import('@playwright/test').Page, name: string) {
 	await page.locator('.dock-nav button[aria-label="Catálogo"], [data-testid="admin-nav"] button[aria-label="Catálogo"]').first().click();
-	await page.getByRole('button', { name: `Editar ${name}` }).click();
+	await openFullEditor(page, name);
 	await expect(page.getByTestId('product-editor')).toBeVisible();
 	await page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name: 'Precios' }).click();
 }

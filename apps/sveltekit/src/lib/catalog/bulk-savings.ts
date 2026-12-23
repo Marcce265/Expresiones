@@ -82,3 +82,9 @@ export function tierPercent(baseCents: number, tier: PriceTier): number {
 	if (baseCents <= 0) return 0;
 	return Math.max(0, Math.round(((baseCents - tier.unitPriceCents) / baseCents) * 100));
 }
+
+/** Nombre de una cantidad con descuento: «MEDIO CAJÓN» → «Medio cajón». `null` si solo dice la cantidad («DESDE 3»). */
+export function tierName(tier: Pick<PriceTier, 'label'>): string | null {
+	const name = (tier.label ?? '').trim().toLowerCase();
+	return name === '' || /^(desde\b|\d)/.test(name) ? null : name.replace(/^./, (letter) => letter.toUpperCase());
+}

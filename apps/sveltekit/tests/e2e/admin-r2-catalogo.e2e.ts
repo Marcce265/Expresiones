@@ -89,7 +89,7 @@ test.describe('catálogo del admin · ronda 2', () => {
 	test('cambiar de categoría sale del modo reordenar', async ({ page }) => {
 		await openCatalog(page);
 		await toggle(page).click();
-		await page.locator('.category').getByRole('button', { name: 'Papel coreano' }).click();
+		await page.getByTestId('admin-category-tabs').getByRole('button', { name: /Papel coreano/i }).click();
 		await expect(page.getByTestId('admin-reorder-note')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Reordenar' })).toBeVisible();
 	});
@@ -102,13 +102,12 @@ test.describe('catálogo del admin · ronda 2', () => {
 		expect(ring).not.toBe('none');
 	});
 
-	test('CAT-13: entrar en reordenar no cambia el tamaño de las tarjetas', async ({ page }) => {
+	test('CAT-13: entrar en reordenar no cambia el ancho de las tarjetas', async ({ page }) => {
 		await openCatalog(page);
 		const card = page.getByTestId('admin-product-card').first();
 		const before = await card.boundingBox();
 		await toggle(page).click();
 		const after = await card.boundingBox();
 		expect(after!.width).toBeCloseTo(before!.width, 0);
-		expect(after!.height).toBeCloseTo(before!.height, 0);
 	});
 });

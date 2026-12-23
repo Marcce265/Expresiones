@@ -180,9 +180,50 @@ async function openImage(file: File): Promise<{ bitmap: ImageBitmap; opaque: boo
 	return { bitmap: await decodeImage(file, heic), opaque: heic || !keepsAlpha(type) };
 }
 
-/** Detalle (2000 px, q 0,90) y miniatura (480 px, q 0,82) en WebP, con la orientación EXIF aplicada. */
-export async function buildImageSet(file: File): Promise<{ detail: Blob; thumbnail: Blob }> {
+/** Encuadre elegido sobre la foto: acercamiento (1 a 3) y posición en porcentaje, como `object-position`. */
+export interface PhotoFrame {
+	zoom: number;
+	x: number;
+	y: number;
+}
+
+/** ¿Se movió o acercó la foto? Sin tocarla se sube entera. */
+export function isFramed(frame: PhotoFrame): boolean {
+	return frame.zoom !== 1 || frame.x !== 50 || frame.y !== 50;
+}
+
+/** Cuadrado de la foto original que se ve en la ficha con ese encuadre. */
+export function frameRect(width: number, height: number, frame: PhotoFrame): { left: number; top: number; side: number } {
+	const side = Math.max(1, Math.round(Math.min(width, height) / frame.zoom));
+	return { left: Math.round(((width - side) * frame.x) / 100), top: Math.round(((height - side) * frame.y) / 100), side };
+}
+
+export const previewEdge = 1200;
+
+/** Vista previa ligera de una foto recién elegida (sirve también para HEIC, que el navegador no muestra). */
+export async function buildPreview(file: File): Promise<{ preview: Blob; width: number; height: number }> {
 	const { bitmap, opaque } = await openImage(file);
+	try {
+		return { preview: await encodeWebp(bitmap, previewEdge, 0.85, opaque), width: bitmap.width, height: bitmap.height };
+	} finally {
+		bitmap.close();
+	}
+}
+
+/** Detalle (2000 px, q 0,90) y miniatura (480 px, q 0,82) en WebP, con la orientación EXIF aplicada. */
+export async function buildImageSet(file: File, frame?: PhotoFrame): Promise<{ detail: Blob; thumbnail: Blob }> {
+	const opened = await openImage(file);
+	const { opaque } = opened;
+	let { bitmap } = opened;
+	if (frame && isFramed(frame)) {
+		const { left, top, side } = frameRect(bitmap.width, bitmap.height, frame);
+		const whole = bitmap;
+		try {
+			bitmap = await createImageBitmap(whole, left, top, side, side);
+		} finally {
+			whole.close();
+		}
+	}
 	try {
 		return {
 			detail: await encodeWebp(bitmap, detailEdge, webpQuality, opaque),
@@ -218,10 +259,10 @@ export async function discardUploads(bucket: Pick<StorageBucket, 'remove'>, imag
 }
 
 /** Sube detalle y miniatura al bucket `catalog`; si falla la segunda borra la primera. */
-export async function uploadImageSet(bucket: StorageBucket, file: File, folder: string, signal?: AbortSignal): Promise<UploadedImage> {
+export async function uploadImageSet(bucket: StorageBucket, file: File, folder: string, signal?: AbortSignal, frame?: PhotoFrame): Promise<UploadedImage> {
 	const aborted = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
 	if (signal?.aborted) throw aborted();
-	const { detail, thumbnail } = await buildImageSet(file);
+	const { detail, thumbnail } = await buildImageSet(file, frame);
 	if (signal?.aborted) throw aborted();
 	const timestamp = Date.now() * 1000 + Math.floor(Math.random() * 1000);
 	const detailPath = buildImagePath({ folder, fileName: file.name, timestampMicros: timestamp });

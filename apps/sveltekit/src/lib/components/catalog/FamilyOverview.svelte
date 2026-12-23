@@ -6,6 +6,7 @@
 	import { familyDisplayName } from '#lib/domain/search.ts';
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
 	import { familyHeroAsset, formatSoles } from '#lib/catalog/visual.ts';
+	import { tierName } from '#lib/catalog/bulk-savings.ts';
 	import { familyMosaicImages, isSquareFamilyCover } from '#lib/catalog/view.ts';
 	import { isOwnPackUnit, packUnitWord } from '#lib/catalog/sale-unit.ts';
 
@@ -99,7 +100,8 @@
 							{@render priceRow(`Por ${product.unitLabel}`, product.basePriceCents, ' c/u')}
 							{#each product.priceTiers as tier (tier.minQuantity)}
 								<hr class="my-[8.5px] border-border" />
-								{@render priceRow(tier.label ?? `Desde ${tier.minQuantity}`, tier.unitPriceCents, ' c/u')}
+								{@const tierTitle = tierName(tier)}
+								{@render priceRow(tierTitle ? `${tierTitle} (${tier.minQuantity} o más)` : (tier.label ?? `Desde ${tier.minQuantity}`), tier.unitPriceCents, ' c/u')}
 							{/each}
 						{:else}
 							<div class="flex items-start rounded-[16px] bg-canvas p-4">

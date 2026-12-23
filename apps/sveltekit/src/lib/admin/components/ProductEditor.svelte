@@ -17,12 +17,12 @@
 		scaleFromPresentations,
 		buildPayload,
 		draftSnapshot,
+		duplicateDraft,
 		hidesVariants,
 		imageChanged,
 		newPresentation,
 		newProductSlug,
 		newVariantDraft,
-		nextKey,
 		normalizedDocumentId,
 		replaceImage,
 		validateDraft
@@ -36,6 +36,10 @@
 
 	interface Props {
 		initial: ProductDraft;
+		/** Borrador con el que se abre (viene de la ficha viva); `initial` sigue siendo lo guardado. */
+		start?: ProductDraft;
+		/** Fotos que la ficha viva ya subió para este borrador. */
+		uploads?: UploadedImage[];
 		db: AdminDb;
 		bucket: Bucket;
 		supabaseUrl: string;
@@ -46,7 +50,7 @@
 		onfinish: (result: 'created' | 'updated' | 'deleted') => void;
 		onclose: () => void;
 	}
-	let { initial, db, bucket, supabaseUrl, categories, reload, onfinish, onclose }: Props = $props();
+	let { initial, start, uploads = [], db, bucket, supabaseUrl, categories, reload, onfinish, onclose }: Props = $props();
 
 	/** Tiempo máximo de espera antes de devolver el control a la pantalla. */
 	const SAVE_LIMIT_MS = 45_000;
@@ -56,9 +60,9 @@
 	const tabs = ['Datos', 'Precios', 'Variantes', 'Visible'] as const;
 
 	// svelte-ignore state_referenced_locally
-	let draft = $state<ProductDraft>(structuredClone($state.snapshot(initial)) as ProductDraft);
+	let draft = $state<ProductDraft>(structuredClone($state.snapshot(start ?? initial)) as ProductDraft);
 	// svelte-ignore state_referenced_locally
-	let baseline = $state(draftSnapshot(draft));
+	let baseline = $state(draftSnapshot(initial));
 	// svelte-ignore state_referenced_locally
 	let sub = $state(initial.isNew ? 'Catálogo' : 'Editar producto');
 	// svelte-ignore state_referenced_locally
@@ -82,7 +86,8 @@
 	let waiting = $state<AbortController | null>(null);
 	let slowTimer: ReturnType<typeof setTimeout> | undefined;
 	/** Fotos subidas en esta sesión (nunca las que ya estaban guardadas en la base). */
-	let sessionUploads: UploadedImage[] = [];
+	// svelte-ignore state_referenced_locally
+	let sessionUploads: UploadedImage[] = [...uploads];
 
 	/** Unidad de venta: opción del selector («Otra…» abre el texto libre). */
 	// svelte-ignore state_referenced_locally
@@ -362,45 +367,7 @@
 	 * El original no cambia; las fotos se reutilizan por su ruta (no se copian archivos).
 	 */
 	function duplicate() {
-		const copy = structuredClone($state.snapshot(draft)) as ProductDraft;
-		const family = copy.raw?.family;
-		copy.isNew = true;
-		copy.slug = '';
-		copy.name = `${copy.name} · Copia`.slice(0, 64);
-		copy.sku = '';
-		copy.isActive = false;
-		// La cantidad es del producto original: la copia empieza sin límite.
-		copy.stock = '';
-		copy.raw = null;
-		copy.image = {
-			...copy.image,
-			initial: '',
-			replacement:
-				copy.image.replacement ??
-				(family?.cover_detail_path || family?.cover_thumb_path
-					? { detailPath: family.cover_detail_path ?? copy.image.persisted, thumbPath: family.cover_thumb_path ?? copy.image.preview }
-					: null)
-		};
-		copy.tiers = copy.tiers.map((tier) => ({ ...tier, key: nextKey('tier') }));
-		copy.presentations = copy.presentations?.map((pack) => ({ ...pack, key: nextKey('pack') })) ?? null;
-		copy.variants = copy.variants.map((variant) => {
-			const row = variant.raw?.variant;
-			return {
-				...newVariantDraft(),
-				name: variant.name,
-				status: variant.status,
-				active: variant.active,
-				unit: variant.unit,
-				unitOther: variant.unitOther,
-				image: {
-					...variant.image,
-					initial: '',
-					replacement:
-						variant.image.replacement ??
-						(row?.detail_path || row?.thumb_path ? { detailPath: row.detail_path ?? variant.image.persisted, thumbPath: row.thumb_path ?? variant.image.preview } : null)
-				}
-			};
-		});
+		const copy = duplicateDraft($state.snapshot(draft) as ProductDraft, { suffix: ' · Copia', active: false });
 		draft = copy;
 		syncUnit();
 		heading = copy.name;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { mockSupabase, quickMenu, type MockState } from './admin-mock';
+import { mockSupabase, quickMenu, type MockState, openFullEditor } from './admin-mock';
 
 /** Categorías en el admin. Supabase va simulado: nada se escribe en la base real. */
 async function open(page: Page): Promise<MockState> {
@@ -54,7 +54,7 @@ for (const viewport of [
 			await expect(page.getByTestId('admin-count')).toHaveText('0 productos');
 
 			// «Nuevo producto» dentro de la pestaña usa esa categoría.
-			await page.getByTestId('admin-add').click();
+			await openFullEditor(page, null);
 			const editor = page.getByTestId('product-editor');
 			await expect(editor.getByTestId('product-category').getByRole('button', { name: 'Cajas' })).toHaveAttribute('aria-pressed', 'true');
 			await page.getByTestId('product-name').fill('Caja corazón');
@@ -67,7 +67,7 @@ for (const viewport of [
 
 		test('el editor lista las categorías reales y guarda el identificador elegido', async ({ page }) => {
 			const state = await open(page);
-			await page.locator('.grid article').first().locator('.edit').click();
+			await openFullEditor(page, 'LIMPIAPIPAS PREMIUM');
 			const group = page.getByTestId('product-category');
 			await expect(group.getByRole('button')).toHaveText(['Materiales', 'Papel Coreano', 'Coronas', 'Ramos', 'Regalos personalizados']);
 			await expect(group.getByRole('button', { name: 'Materiales' })).toHaveAttribute('aria-pressed', 'true');
@@ -80,8 +80,8 @@ for (const viewport of [
 		test('Papel Coreano sigue con su módulo y su grupo al guardar', async ({ page }) => {
 			const state = await open(page);
 			await page.getByTestId('admin-category-tabs').getByRole('button', { name: 'Papel Coreano' }).click();
-			await expect(page.locator('.grid article').first()).toBeVisible();
-			await page.locator('.grid article').first().locator('.edit').click();
+			await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
+			await openFullEditor(page, /^Editar /);
 			await expect(page.getByTestId('product-category').getByRole('button', { name: 'Papel Coreano' })).toHaveAttribute('aria-pressed', 'true');
 			await page.getByTestId('product-color').fill('Rosa pálido');
 			await page.getByTestId('save-product').click();
@@ -144,7 +144,7 @@ for (const viewport of [
 			await row(page, 'Materiales').getByRole('button', { name: /^Bajar/ }).click();
 			await expect.poll(() => names(page)).toEqual(['Papel Coreano', 'Coronas', 'Materiales', 'Ramos', 'Regalos personalizados']);
 			await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-			await expect(page.getByTestId('admin-category-tabs').locator('button')).toHaveText(['Papel Coreano', 'Coronas', 'Materiales', 'Ramos', 'Regalos personalizados']);
+			await expect(page.getByTestId('admin-category-tabs').locator('button')).toHaveText([/^\s*Papel Coreano/, /^\s*Coronas/, /^\s*Materiales/, /^\s*Ramos/, /^\s*Regalos personalizados/]);
 		});
 
 		test('ocultar avisa cuántos productos dejan de verse y deja la pestaña al final como «Oculta»', async ({ page }) => {
@@ -166,7 +166,7 @@ for (const viewport of [
 
 			await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
 			const tabs = page.getByTestId('admin-category-tabs');
-			await expect(tabs.locator('button')).toHaveText(['Materiales', 'Coronas', 'Regalos personalizados', 'Papel CoreanoOculta', 'RamosOculta']);
+			await expect(tabs.locator('button')).toHaveText([/^\s*Materiales/, /^\s*Coronas/, /^\s*Regalos personalizados/, /^\s*Papel Coreano.*oculto/, /^\s*Ramos.*oculto/]);
 
 			await quickMenu(page, 'Categorías');
 			await row(page, 'Papel Coreano').getByRole('button', { name: /^Mostrar/ }).click();

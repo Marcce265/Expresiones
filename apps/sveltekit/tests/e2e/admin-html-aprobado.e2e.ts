@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { mockSupabase, type MockOptions } from './admin-mock';
+import { mockSupabase, type MockOptions, openFullEditor } from './admin-mock';
 import { demoAvailability, demoCounts, demoFamilies, demoSettings, demoTiers, demoVariants } from './admin-demo-html';
 
 /**
@@ -27,11 +27,11 @@ async function open(page: Page, options: MockOptions = {}, size = { width: 390, 
 		if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
 	});
 	await page.goto('/admin');
-	await expect(page.locator('.grid article').first()).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible({ timeout: 20_000 });
 	return { state, errors };
 }
 /** El panel guarda y muestra los nombres en mayúsculas (como la tienda): se comparan así. */
-const names = async (page: Page) => (await page.locator('.grid article h3').allTextContents()).map((name) => name.trim().toUpperCase());
+const names = async (page: Page) => (await page.locator('[data-testid="admin-product-card"] h3').allTextContents()).map((name) => name.trim().toUpperCase());
 const dock = (page: Page, label: 'Catálogo' | 'Entregas') => page.locator(`.dock-nav button[aria-label="${label}"]`).click();
 async function menuTo(page: Page, name: 'Portada' | 'Actividad' | 'Salir') {
 	await page.locator('.menu-button').click();
@@ -42,13 +42,14 @@ test.describe('Catálogo', () => {
 	test('categorías, búsqueda, estados y lista vacía', async ({ page }) => {
 		const { errors } = await open(page);
 		await expect(page.getByTestId('admin-count')).toHaveText('7 materiales');
+		await page.getByTestId('admin-filters-toggle').click();
 		await expect(page.locator('.filters .chip').first()).toContainText('Todos7');
 
-		await page.locator('.category').getByRole('button', { name: 'Papel coreano' }).click();
+		await page.getByTestId('admin-category-tabs').getByRole('button', { name: /Papel coreano/i }).click();
 		await expect(page.getByTestId('admin-count')).toHaveText('3 papeles');
-		await page.locator('.category').getByRole('button', { name: 'Coronas' }).click();
+		await page.getByTestId('admin-category-tabs').getByRole('button', { name: /Coronas/ }).click();
 		await expect(page.getByTestId('admin-count')).toHaveText('3 coronas');
-		await page.locator('.category').getByRole('button', { name: 'Materiales' }).click();
+		await page.getByTestId('admin-category-tabs').getByRole('button', { name: /Materiales/ }).click();
 
 		const search = page.getByRole('textbox', { name: /Buscar/ });
 		await search.fill('VERDE PASTO');
@@ -57,7 +58,7 @@ test.describe('Catálogo', () => {
 		// «rosa» está en una variante (Limpiapipas), en un color (Cinta organza) y en Flores decorativas.
 		await expect.poll(() => names(page)).toEqual(['LIMPIAPIPAS PREMIUM 8 MM', 'CINTA ORGANZA', 'FLORES DECORATIVAS']);
 		await search.fill('zzz sin resultado');
-		await expect(page.locator('.grid article')).toHaveCount(0);
+		await expect(page.locator('[data-testid="admin-product-card"]')).toHaveCount(0);
 		await expect(page.getByText(/No hay|Sin resultados|No encontramos/).first()).toBeVisible();
 		await search.fill('');
 
@@ -67,7 +68,7 @@ test.describe('Catálogo', () => {
 		await page.locator('.more').click();
 		await page.getByRole('dialog').getByRole('button', { name: /Ocultos/ }).click();
 		await expect.poll(() => names(page)).toEqual(['LUZ DE HADA 2 M']);
-		await expect(page.locator('.grid article .state')).toHaveText('Oculto');
+		await expect(page.locator('[data-testid="admin-product-badges"]')).toHaveText('Oculto');
 		expect(errors).toEqual([]);
 	});
 
@@ -76,14 +77,15 @@ test.describe('Catálogo', () => {
 			index === 0 ? { ...family, name: 'Limpiapipas premium extra largo de colores surtidos para ramos 8 mm', base_price: 12500 } : index === 1 ? { ...family, base_price: 0, price_is_reference: false } : family
 		);
 		await open(page, { families });
-		const first = page.locator('.grid article').first();
-		await expect(first.locator('.price')).toHaveClass(/verylong/);
+		const first = page.locator('[data-testid="admin-product-card"]').first();
+		const cost = await first.getByTestId('admin-product-price').boundingBox();
 		const box = await first.boundingBox();
-		const photo = await first.locator('.photo').boundingBox();
+		const photo = await first.locator('.im').boundingBox();
+		expect((cost?.x ?? 0) + (cost?.width ?? 0)).toBeLessThanOrEqual(390);
 		expect(Math.abs((photo?.width ?? 0) - (photo?.height ?? 1))).toBeLessThan(0.6);
 		expect((photo?.x ?? 0) + (photo?.width ?? 0)).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0) + 0.5);
-		await expect(page.locator('.grid article').nth(1).locator('.price')).toContainText('0.00');
-		await expect(page.locator('.grid article').nth(2).getByTestId('admin-product-price')).toHaveText('Sin precio');
+		await expect(page.locator('[data-testid="admin-product-card"]').nth(1).getByTestId('admin-product-price')).toContainText('0.00');
+		await expect(page.locator('[data-testid="admin-product-card"]').nth(2).getByTestId('admin-product-price')).toHaveText('Sin precio');
 	});
 
 	const enterReorder = (page: Page) => page.getByTestId('module-header').getByRole('button', { name: 'Reordenar' }).click();
@@ -93,7 +95,7 @@ test.describe('Catálogo', () => {
 		await enterReorder(page);
 		await expect(page.getByTestId('admin-reorder-note')).toContainText('El orden se guarda solo');
 		await expect(page.getByRole('button', { name: 'Guardar orden' })).toHaveCount(0);
-		await page.locator('.grid article').first().getByRole('button', { name: /^Bajar / }).click();
+		await page.locator('[data-testid="admin-product-card"]').first().getByRole('button', { name: /^Bajar / }).click();
 		await expect.poll(() => state.reorders.length).toBe(1);
 		const order = await names(page);
 		expect(order.slice(0, 2)).toEqual(['CINTA SATINADA 100 M', 'LIMPIAPIPAS PREMIUM 8 MM']);
@@ -102,8 +104,8 @@ test.describe('Catálogo', () => {
 	test('reordenar arrastrando con el ratón en modo reordenar', async ({ page }) => {
 		const { state } = await open(page);
 		await enterReorder(page);
-		const first = page.locator('.grid article').first();
-		const target = page.locator('.grid article').nth(1);
+		const first = page.locator('[data-testid="admin-product-card"]').first();
+		const target = page.locator('[data-testid="admin-product-card"]').nth(1);
 		const from = await first.locator('.photo').boundingBox();
 		const to = await target.locator('.photo').boundingBox();
 		if (!from || !to) throw new Error('sin cajas');
@@ -124,8 +126,8 @@ test.describe('Catálogo', () => {
 
 	test('fuera del modo reordenar arrastrar no mueve nada', async ({ page }) => {
 		const { state } = await open(page);
-		const from = await page.locator('.grid article').first().locator('.photo').boundingBox();
-		const to = await page.locator('.grid article').nth(1).locator('.photo').boundingBox();
+		const from = await page.locator('[data-testid="admin-product-card"]').first().locator('.im').boundingBox();
+		const to = await page.locator('[data-testid="admin-product-card"]').nth(1).locator('.im').boundingBox();
 		if (!from || !to) throw new Error('sin cajas');
 		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 		await page.mouse.down();
@@ -164,7 +166,7 @@ test.describe('Menú', () => {
 test.describe('Editor', () => {
 	test('crear: Guardar empieza desactivado, valida y guarda un borrador nuevo', async ({ page }) => {
 		const { state } = await open(page);
-		await page.getByTestId('admin-add').click();
+		await openFullEditor(page, null);
 		const editor = page.getByTestId('product-editor');
 		await expect(editor).toBeVisible();
 		await expect(page.getByTestId('save-hint')).toHaveText('Sin cambios');
@@ -184,7 +186,7 @@ test.describe('Editor', () => {
 
 	test('editar las 4 pestañas, guardar, reabrir y descartar', async ({ page }) => {
 		const { state } = await open(page);
-		await page.locator('.grid article').first().locator('.edit').click();
+		await openFullEditor(page, /^Editar LIMPIAPIPAS PREMIUM 8 MM$/i);
 		const editor = page.getByTestId('product-editor');
 		const tab = (name: string) => editor.locator('.tabs').getByRole('button', { name }).click();
 		await page.getByTestId('product-color').fill('Multicolor brillante');
@@ -203,7 +205,7 @@ test.describe('Editor', () => {
 
 		// Reabrir (la base simulada no conserva lo guardado): abre limpio. Luego cambiar y descartar.
 		await expect(editor).toBeHidden();
-		await page.locator('.grid article').first().locator('.edit').click();
+		await openFullEditor(page, /^Editar LIMPIAPIPAS PREMIUM 8 MM$/i);
 		await expect(page.getByTestId('save-hint')).toHaveText('Sin cambios');
 		await page.getByTestId('product-name').fill('Nombre que se descarta');
 		await page.keyboard.press('Escape');
@@ -211,13 +213,13 @@ test.describe('Editor', () => {
 		await expect(confirm).toBeVisible();
 		await confirm.locator('.solid').click();
 		await expect(editor).toBeHidden();
-		await expect(page.locator('.grid')).not.toContainText('NOMBRE QUE SE DESCARTA');
+		await expect(page.locator('.fichas')).not.toContainText('NOMBRE QUE SE DESCARTA');
 		expect(state.saves.length).toBe(1);
 	});
 
 	test('cambiar foto del producto y de una variante', async ({ page }) => {
 		const { state } = await open(page);
-		await page.locator('.grid article').first().locator('.edit').click();
+		await openFullEditor(page, /^Editar LIMPIAPIPAS PREMIUM 8 MM$/i);
 		const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 		const chooser = page.waitForEvent('filechooser');
 		await page.getByTestId('product-editor').getByRole('button', { name: 'Cambiar foto' }).click();
@@ -234,7 +236,7 @@ test.describe('Editor', () => {
 
 	test('duplicar crea una copia oculta sin reutilizar ids y eliminar pide confirmación', async ({ page }) => {
 		const { state } = await open(page);
-		await page.locator('.grid article').first().locator('.edit').click();
+		await openFullEditor(page, /^Editar LIMPIAPIPAS PREMIUM 8 MM$/i);
 		const editor = page.getByTestId('product-editor');
 		await editor.locator('.tabs').getByRole('button', { name: 'Visible' }).click();
 		await page.getByTestId('product-duplicate').click();
@@ -246,7 +248,7 @@ test.describe('Editor', () => {
 		expect(copy).not.toContain('"demo-1"');
 		expect(copy).not.toContain('"XS-1"');
 
-		await page.locator('.grid article').first().locator('.edit').click();
+		await openFullEditor(page, /^Editar LIMPIAPIPAS PREMIUM 8 MM$/i);
 		await editor.locator('.tabs').getByRole('button', { name: 'Visible' }).click();
 		await page.getByTestId('product-delete').click();
 		const confirm = page.getByTestId('confirm-dialog');

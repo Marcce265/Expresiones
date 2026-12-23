@@ -14,7 +14,7 @@
 	import type { IconName } from '#lib/icons/paths.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { openCart } from '#lib/cart/drawer.svelte.ts';
-	import { activeTier, nextTier, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
+	import { activeTier, nextTier, tierName, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import type { CatalogPresentation } from '#lib/catalog/types.ts';
 	import { packUnitWord } from '#lib/catalog/sale-unit.ts';
@@ -299,15 +299,17 @@
 									{#each tiers as tier (tier.minQuantity)}
 										{@const on = currentTier?.minQuantity === tier.minQuantity}
 										{@const percent = tierPercent(baseCents, tier)}
+										{@const name = tierName(tier)}
 										<li>
 											<button
 												type="button"
 												class={['tier flex min-h-[64px] w-full flex-col items-center justify-center rounded-[14px] px-1 py-2', on && 'on']}
 												aria-pressed={on}
-												aria-label={`${tier.minQuantity} o más a ${formatSoles(tier.unitPriceCents)} c/u${percent > 0 ? `, ahorras ${percent}%` : ''}`}
+												aria-label={`${name ? `${name}: ` : ''}${tier.minQuantity} o más a ${formatSoles(tier.unitPriceCents)} c/u${percent > 0 ? `, ahorras ${percent}%` : ''}`}
 												data-testid="tier-row"
 												onclick={() => setQuantity(tier.minQuantity)}
 											>
+												{#if name}<span class="mb-[5px] text-center text-[12px] leading-[1.1] font-extrabold text-rose-deep" data-testid="tier-name">{name}</span>{/if}
 												<span class="text-[12px] leading-none font-bold text-muted">{tier.minQuantity}+</span>
 												<span class="mt-[5px] font-display text-[16px] leading-none font-semibold whitespace-nowrap">{formatSoles(tier.unitPriceCents)}</span>
 												{#if percent > 0}

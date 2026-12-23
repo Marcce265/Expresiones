@@ -53,7 +53,7 @@ test.describe('pantalla Portada', () => {
 		await expect(confirm).toBeVisible();
 		await confirm.getByRole('button', { name: 'Descartar cambios y salir' }).click();
 		await expect(cover).toBeHidden();
-		await expect(page.locator('.grid article').first()).toBeVisible();
+		await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 		expect(state.settingsWrites).toHaveLength(0);
 		expect(state.uploads).toHaveLength(0);
 	});
@@ -70,7 +70,7 @@ test.describe('pantalla Portada', () => {
 		await quickMenu(page, 'Salir');
 		await expect(cover).toBeHidden();
 		await expect(page.getByRole('alertdialog')).toHaveCount(0);
-		await expect(page.locator('.grid article').first()).toBeVisible();
+		await expect(page.locator('[data-testid="admin-product-card"]').first()).toBeVisible();
 		expect(state.settingsWrites).toHaveLength(0);
 	});
 });

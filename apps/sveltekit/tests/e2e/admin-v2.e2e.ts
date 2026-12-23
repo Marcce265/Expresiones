@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { mockSupabase, signIn, navigateAdmin } from './admin-mock';
+import { mockSupabase, signIn, navigateAdmin, openFullEditor } from './admin-mock';
 
 /** Admin v2: comprobaciones de diseño pedidas por la dueña (Supabase simulado). */
 const availability = {
@@ -28,22 +28,23 @@ for (const width of [360, 390]) {
 	});
 }
 
-test('tarjeta del catálogo: nombre arriba, foto cuadrada y precio debajo, estado «Destacado» en los destacados', async ({ page }) => {
+test('tarjeta del catálogo: foto cuadrada arriba, nombre y precio debajo, estado «Destacado» en los destacados', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await mockSupabase(page);
 	await signIn(page);
 	await expect(page.getByTestId('admin-loading')).toHaveCount(0, { timeout: 10_000 });
 	await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
-	const card = page.locator('.grid article').first();
+	const card = page.locator('[data-testid="admin-product-card"]').first();
 	await expect(card).toBeVisible();
-	const photo = (await card.locator('.photo').boundingBox())!;
+	const photo = (await card.locator('.im').boundingBox())!;
 	const name = (await card.locator('h3').boundingBox())!;
 	const price = (await card.getByTestId('admin-product-price').boundingBox())!;
-	// Diseño aprobado: el nombre va sobre la foto; el precio, debajo de ella.
-	expect(photo.y).toBeGreaterThanOrEqual(name.y + name.height);
-	expect(price.y).toBeGreaterThanOrEqual(photo.y + photo.height);
+	// Ficha viva: igual que en la muestra aprobada, foto, nombre y precio.
+	expect(Math.abs(photo.width - photo.height)).toBeLessThan(1);
+	expect(name.y).toBeGreaterThanOrEqual(photo.y + photo.height);
+	expect(price.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
 	// El corazón se reemplazó por el texto del estado sobre la foto.
-	await expect(card.locator('.state')).toHaveText('Destacado');
+	await expect(card.getByTestId('admin-product-badges')).toHaveText('Destacado');
 });
 
 test('disponibilidad de una variante: «Disponible» se envía al guardar y la familia pasa a disponible', async ({ page }) => {
@@ -53,7 +54,7 @@ test('disponibilidad de una variante: «Disponible» se envía al guardar y la f
 	await expect(page.getByTestId('admin-loading')).toHaveCount(0, { timeout: 10_000 });
 	await page.locator('.dock-nav button[aria-label="Catálogo"]').click();
 	// El diseño aprobado solo tiene Disponible/Agotado: se prueba con una variante agotada (CINTA TORNASOL · BLANCO).
-	await page.getByRole('button', { name: /^Editar CINTA TORNASOL/i }).click();
+	await openFullEditor(page, /^Editar CINTA TORNASOL/i);
 	await page.getByTestId('product-editor').locator('.tabs').getByRole('button', { name: 'Variantes' }).click();
 	const tile = page.getByTestId('variant-tile').first();
 	await expect(tile.getByTestId('variant-name')).toHaveValue(/blanco/i);

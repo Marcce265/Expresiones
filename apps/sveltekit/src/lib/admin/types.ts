@@ -115,6 +115,8 @@ export interface PresentationDraft {
 	saleUnitOther: boolean;
 	/** Unidad guardada en la base (`null` = paquete o fila nueva): sirve para no reescribir lo que no se tocó. */
 	storedSaleUnit: string | null;
+	/** «Trae N» se conserva aunque la medida no sea paquete (medio cajón de 50): lo pone la ficha viva. */
+	keepsContent?: boolean;
 }
 
 export interface VariantDraft {
