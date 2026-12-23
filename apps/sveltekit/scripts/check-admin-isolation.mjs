@@ -8,8 +8,8 @@ const manifest = JSON.parse(readFileSync(join(client, '.vite', 'manifest.json'),
 const byFile = new Map(Object.values(manifest).map((entry) => [entry.file, entry]));
 const keyOf = new Map(Object.entries(manifest).map(([key, entry]) => [entry.file, key]));
 
-// Marcas que solo existen en el panel: RPC de escritura, flujo de sesión y MFA, supabase-js y el decodificador HEIC (WASM).
-const markers = ['admin_save_catalog_family', 'admin_delete_catalog_family', 'admin_reorder_families', 'signInWithPassword', 'challengeAndVerify', 'GoTrueClient', 'heif_context_read_from_memory'];
+// Marcas que solo existen en el panel: RPC de escritura, flujo de sesión y MFA, supabase-js el decodificador HEIC y el convertidor a WebP (WASM).
+const markers = ['admin_save_catalog_family', 'admin_delete_catalog_family', 'admin_reorder_families', 'signInWithPassword', 'challengeAndVerify', 'GoTrueClient', 'heif_context_read_from_memory', 'webp_enc'];
 
 const text = (file) => readFileSync(join(client, file), 'utf8');
 function closure(entry) {

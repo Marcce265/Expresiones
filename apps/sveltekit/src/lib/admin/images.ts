@@ -1,3 +1,4 @@
+import { errorKind } from './errors.ts';
 import { normalizedDocumentId } from './form.ts';
 
 export const maximumImageBytes = 30 * 1024 * 1024;
@@ -11,6 +12,7 @@ export const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'imag
 /** Valor del atributo `accept` de los selectores de foto. */
 export const imageAccept = '.jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif';
 
+const cannotConvert = 'Este navegador no pudo preparar la imagen. Cierra otras pestañas y vuelve a intentarlo.';
 const unsupportedType = 'Usa una imagen JPG, PNG, WebP o HEIC.';
 
 export function imageContentType(fileName: string): string {
@@ -105,7 +107,7 @@ function drawn(source: Surface, sourceWidth: number, sourceHeight: number, width
 	canvas.width = width;
 	canvas.height = height;
 	const context = canvas.getContext('2d');
-	if (!context) throw new Error('Este navegador no pudo convertir la imagen a WebP.');
+	if (!context) throw new Error(cannotConvert);
 	context.imageSmoothingEnabled = true;
 	context.imageSmoothingQuality = 'high';
 	if (opaque) {
@@ -116,8 +118,30 @@ function drawn(source: Surface, sourceWidth: number, sourceHeight: number, width
 	return canvas;
 }
 
+/** Foto en el formato pedido, o `null`: el canvas devuelve PNG en silencio si no sabe crear ese formato. */
+async function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+	const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+	return blob && blob.type === type && blob.size > 0 ? blob : null;
+}
+
+let webpSupport: Promise<boolean> | null = null;
+/**
+ * El iPhone y el iPad muestran WebP pero su canvas no sabe crearlo: ahí se convierte con libwebp (WASM),
+ * que solo se descarga en esos equipos.
+ */
+function encodesWebp(): Promise<boolean> {
+	webpSupport ??= toBlob(Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), 'image/webp', 0.8).then((blob) => blob !== null);
+	return webpSupport;
+}
+
+/** El iPhone limita la memoria de los canvas: se sueltan en cuanto dejan de usarse. */
+function release(canvas: HTMLCanvasElement): void {
+	canvas.width = 0;
+	canvas.height = 0;
+}
+
 /** `buildBrowserWebp`: reduce a la mitad paso a paso y termina en el tamaño final (mejor calidad en fotos grandes). */
-async function encodeWebp(bitmap: ImageBitmap, edge: number, quality: number, opaque: boolean): Promise<Blob> {
+async function encodePhoto(bitmap: ImageBitmap, edge: number, quality: number, opaque: boolean): Promise<Blob> {
 	const target = fitWithin(bitmap.width, bitmap.height, edge);
 	let source: Surface = bitmap;
 	let sourceWidth = bitmap.width;
@@ -125,15 +149,28 @@ async function encodeWebp(bitmap: ImageBitmap, edge: number, quality: number, op
 	while (sourceWidth > target.width * 2 && sourceHeight > target.height * 2) {
 		const halfWidth = Math.round(sourceWidth / 2);
 		const halfHeight = Math.round(sourceHeight / 2);
-		source = drawn(source, sourceWidth, sourceHeight, halfWidth, halfHeight, opaque);
+		const half = drawn(source, sourceWidth, sourceHeight, halfWidth, halfHeight, opaque);
+		if (source instanceof HTMLCanvasElement) release(source);
+		source = half;
 		sourceWidth = halfWidth;
 		sourceHeight = halfHeight;
 	}
 	const canvas = drawn(source, sourceWidth, sourceHeight, target.width, target.height, opaque);
-	const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
-	// El canvas devuelve PNG en silencio si falta el codificador WebP.
-	if (!blob || blob.type !== 'image/webp' || blob.size === 0) throw new Error('Este navegador no pudo convertir la imagen a WebP.');
-	return blob;
+	if (source instanceof HTMLCanvasElement) release(source);
+	try {
+		if (await encodesWebp()) {
+			const blob = await toBlob(canvas, 'image/webp', quality);
+			if (blob) return blob;
+		}
+		const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height);
+		if (pixels) {
+			const { default: encode } = await import('@jsquash/webp/encode');
+			return new Blob([await encode(pixels, { quality: Math.round(quality * 100) })], { type: 'image/webp' });
+		}
+		throw new Error(cannotConvert);
+	} finally {
+		release(canvas);
+	}
 }
 
 /**
@@ -204,7 +241,7 @@ export const previewEdge = 1200;
 export async function buildPreview(file: File): Promise<{ preview: Blob; width: number; height: number }> {
 	const { bitmap, opaque } = await openImage(file);
 	try {
-		return { preview: await encodeWebp(bitmap, previewEdge, 0.85, opaque), width: bitmap.width, height: bitmap.height };
+		return { preview: await encodePhoto(bitmap, previewEdge, 0.85, opaque), width: bitmap.width, height: bitmap.height };
 	} finally {
 		bitmap.close();
 	}
@@ -226,8 +263,8 @@ export async function buildImageSet(file: File, frame?: PhotoFrame): Promise<{ d
 	}
 	try {
 		return {
-			detail: await encodeWebp(bitmap, detailEdge, webpQuality, opaque),
-			thumbnail: await encodeWebp(bitmap, thumbnailEdge, thumbnailQuality, opaque)
+			detail: await encodePhoto(bitmap, detailEdge, webpQuality, opaque),
+			thumbnail: await encodePhoto(bitmap, thumbnailEdge, thumbnailQuality, opaque)
 		};
 	} finally {
 		bitmap.close();
@@ -239,8 +276,24 @@ interface StorageBucket {
 		path: string,
 		body: Blob,
 		options: { cacheControl: string; contentType: string; upsert: boolean }
-	): PromiseLike<{ error: { message: string } | null }>;
+	): PromiseLike<{ error: { message: string; status?: number } | null }>;
 	remove(paths: string[]): PromiseLike<unknown>;
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Sube un archivo a una ruta creada solo para él. Con mala señal la foto puede guardarse y perderse la
+ * respuesta: el teléfono (o este bucle) la envía otra vez y la base contesta «ya existe». Como nadie más
+ * usa esa ruta, eso significa que ya está subida.
+ */
+export async function storeFile(bucket: Pick<StorageBucket, 'upload'>, path: string, body: Blob, signal?: AbortSignal, sleep: (ms: number) => Promise<void> = pause): Promise<void> {
+	for (let attempt = 0; ; attempt += 1) {
+		const { error } = await bucket.upload(path, body, { cacheControl: '31536000', contentType: 'image/webp', upsert: false });
+		if (!error || /already exists/i.test(error.message)) return;
+		if (attempt >= 2 || signal?.aborted || !['network', 'server'].includes(errorKind(error))) throw Object.assign(new Error(error.message), { status: error.status });
+		await sleep(700 * (attempt + 1));
+	}
 }
 
 export interface UploadedImage {
@@ -267,21 +320,16 @@ export async function uploadImageSet(bucket: StorageBucket, file: File, folder: 
 	const timestamp = Date.now() * 1000 + Math.floor(Math.random() * 1000);
 	const detailPath = buildImagePath({ folder, fileName: file.name, timestampMicros: timestamp });
 	const thumbPath = buildImagePath({ folder: `${folder}/thumbnails`, fileName: file.name, timestampMicros: timestamp });
-	const options = { cacheControl: '31536000', contentType: 'image/webp', upsert: false };
-	const first = await bucket.upload(detailPath, detail, options);
-	if (first.error) throw new Error(first.error.message);
+	await storeFile(bucket, detailPath, detail, signal);
 	if (signal?.aborted) {
 		await discardUploads(bucket, { detailPath, thumbPath: detailPath });
 		throw aborted();
 	}
-	const second = await bucket.upload(thumbPath, thumbnail, options);
-	if (second.error) {
-		try {
-			await bucket.remove([detailPath]);
-		} catch {
-			// Se conserva el error original de la subida.
-		}
-		throw new Error(second.error.message);
+	try {
+		await storeFile(bucket, thumbPath, thumbnail, signal);
+	} catch (caught) {
+		await discardUploads(bucket, { detailPath, thumbPath });
+		throw caught;
 	}
 	return { detailPath, thumbPath };
 }
@@ -291,14 +339,13 @@ export async function uploadSingleImage(bucket: StorageBucket, file: File, folde
 	const { bitmap, opaque } = await openImage(file);
 	let detail: Blob;
 	try {
-		detail = await encodeWebp(bitmap, detailEdge, webpQuality, opaque);
+		detail = await encodePhoto(bitmap, detailEdge, webpQuality, opaque);
 	} finally {
 		bitmap.close();
 	}
 	const timestamp = Date.now() * 1000 + Math.floor(Math.random() * 1000);
 	const path = buildImagePath({ folder, fileName: file.name, timestampMicros: timestamp });
-	const { error } = await bucket.upload(path, detail, { cacheControl: '31536000', contentType: 'image/webp', upsert: false });
-	if (error) throw new Error(error.message);
+	await storeFile(bucket, path, detail);
 	return path;
 }
 
@@ -315,7 +362,7 @@ export async function uploadCoverImage(bucket: StorageBucket, file: File, folder
 		const cropHeight = Math.min(height, Math.round(cropWidth / ratio));
 		const cropped = await createImageBitmap(bitmap, Math.round((width - cropWidth) / 2), Math.round((height - cropHeight) / 2), cropWidth, cropHeight);
 		try {
-			detail = await encodeWebp(cropped, detailEdge, webpQuality, opaque);
+			detail = await encodePhoto(cropped, detailEdge, webpQuality, opaque);
 		} finally {
 			cropped.close();
 		}
@@ -324,7 +371,6 @@ export async function uploadCoverImage(bucket: StorageBucket, file: File, folder
 	}
 	const timestamp = Date.now() * 1000 + Math.floor(Math.random() * 1000);
 	const path = buildImagePath({ folder, fileName: file.name, timestampMicros: timestamp });
-	const { error } = await bucket.upload(path, detail, { cacheControl: '31536000', contentType: 'image/webp', upsert: false });
-	if (error) throw new Error(error.message);
+	await storeFile(bucket, path, detail);
 	return path;
 }

@@ -185,12 +185,22 @@ function first(data: unknown[] | null, action: string): RawCategory {
 }
 
 /** Crea una categoría: solo hace falta el nombre; el identificador se genera solo. */
+async function findCategory(db: CategoryDb, slug: string, name: string): Promise<RawCategory | null> {
+	try {
+		const { data } = await (db as unknown as { from(table: string): { select(columns: string): { eq(column: string, value: string): Rows } } }).from('categories').select(COLUMNS).eq('slug', slug);
+		return ((data ?? []) as RawCategory[]).find((item) => item.slug === slug && item.name === name) ?? null;
+	} catch {
+		return null;
+	}
+}
+
 export async function createCategory(db: CategoryDb, name: string, existing: readonly RawCategory[]): Promise<RawCategory> {
 	const clean = name.replace(/\s+/g, ' ').trim();
+	const slug = uniqueSlug(clean, existing.map((item) => item.slug));
 	const { data, error } = await db
 		.from('categories')
 		.insert({
-			slug: uniqueSlug(clean, existing.map((item) => item.slug)),
+			slug,
 			name: clean,
 			kind: 'material',
 			description: '',
@@ -198,6 +208,9 @@ export async function createCategory(db: CategoryDb, name: string, existing: rea
 			sort_order: nextSortOrder(existing)
 		})
 		.select(COLUMNS);
+	// Con mala señal el envío puede llegar dos veces: si ya está, con ese nombre, es la que se acaba de crear.
+	const created = error?.code === '23505' ? await findCategory(db, slug, clean) : null;
+	if (created) return created;
 	if (error) fail('crear la categoría', error);
 	return first(data, 'crear la categoría');
 }

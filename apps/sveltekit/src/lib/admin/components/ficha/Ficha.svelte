@@ -80,6 +80,8 @@
 	let before: Step | null = null;
 
 	let busy = $state<null | 'photo' | 'publish' | 'delete' | 'full'>(null);
+	/** Foto que se está subiendo: se cuenta en la barra y, si falla, se dice cuál fue. */
+	let sending = $state<{ label: string; index: number; total: number } | null>(null);
 	/** Lo que falta para publicar; al corregirlo desaparecen la marca y su aviso. */
 	let gap = $state<string | null>(null);
 	let gapText = $state('');
@@ -131,7 +133,7 @@
 	/** Guardados en curso: hasta que terminan no se dice «guardado». */
 	let saving = $state(false);
 	const status = $derived(
-		busy === 'publish' ? 'Publicando…' : busy === 'delete' ? 'Eliminando…' : busy === 'photo' ? 'Leyendo la foto…' : busy === 'full' ? 'Abriendo…'
+		busy === 'publish' ? (sending && sending.total > 1 ? `Subiendo foto ${sending.index} de ${sending.total}…` : 'Publicando…') : busy === 'delete' ? 'Eliminando…' : busy === 'photo' ? 'Leyendo la foto…' : busy === 'full' ? 'Abriendo…'
 		: persistent && changed && saving ? 'Guardando…'
 		: !persistent && changed ? 'Sin publicar. Si cierras el panel, se pierde'
 		: draft.isNew ? (changed ? 'Borrador guardado en este equipo' : 'Producto nuevo')
@@ -420,9 +422,12 @@
 
 	/** Sube las fotos nuevas y devuelve el borrador con sus rutas. */
 	async function withUploads(source: ProductDraft, folderId: string): Promise<ProductDraft> {
-		const send = async (photo: LocalPhoto, folder: string) => {
+		const waiting = [cover, ...source.variants.map((variant) => colors[variant.slug])].filter((photo) => photo && !uploads.has(photo)).length;
+		let index = 0;
+		const send = async (photo: LocalPhoto, folder: string, label: string) => {
 			let result = uploads.get(photo);
 			if (!result) {
+				sending = { label, index: ++index, total: waiting };
 				const control = new AbortController();
 				result = await withTimeout(uploadImageSet(bucket, photo.file, folder, control.signal, photo), UPLOAD_LIMIT_MS).catch((caught) => {
 					control.abort();
@@ -432,12 +437,13 @@
 			}
 			return replaceImage(result.detailPath, result.thumbPath);
 		};
-		const image = cover ? await send(cover, `products/${folderId}`) : source.image;
+		const image = cover ? await send(cover, `products/${folderId}`, 'la foto del producto') : source.image;
 		const variants = [];
 		for (const variant of source.variants) {
 			const photo = colors[variant.slug];
-			variants.push(photo ? { ...variant, image: await send(photo, `products/${folderId}/variants`) } : variant);
+			variants.push(photo ? { ...variant, image: await send(photo, `products/${folderId}/variants`, `la foto de «${variant.name.trim()}»`) } : variant);
 		}
+		sending = null;
 		return { ...source, image, variants };
 	}
 
@@ -495,9 +501,10 @@
 			const rejected = caught instanceof AdminSaveError && !['network', 'timeout', 'server'].includes(errorKind({ message: caught.detail }));
 			if (keepUploads && !rejected) maybeSaved = true;
 			keepUploads = maybeSaved;
-			failure = { message: `No se publicó. ${explain(caught, 'publicar el producto')} Lo que escribiste sigue aquí.`, conflict: caught instanceof AdminSaveError && caught.kind === 'conflict' };
+			failure = { message: `No se publicó. ${explain(caught, sending ? `subir ${sending.label}` : 'publicar el producto')} Lo que escribiste sigue aquí.`, conflict: caught instanceof AdminSaveError && caught.kind === 'conflict' };
 			pending = true;
 			busy = null;
+			sending = null;
 			flush();
 		}
 	}
@@ -513,7 +520,8 @@
 			keepUploads = true;
 			onfull(current(), final, [...uploads.values()]);
 		} catch (caught) {
-			failure = { message: explain(caught, 'subir la foto'), conflict: false };
+			failure = { message: explain(caught, sending ? `subir ${sending.label}` : 'subir la foto'), conflict: false };
+			sending = null;
 			busy = null;
 		}
 	}

@@ -331,7 +331,8 @@ test.describe('ficha viva: casos difíciles', () => {
 		const tried: string[] = [];
 		await page.route('**/rest/v1/rpc/admin_save_catalog_family', async (route) => {
 			if (route.request().method() === 'POST') tried.push((route.request().postDataJSON() as { payload: Save }).payload.id);
-			if (tried.length === 1 && route.request().method() === 'POST') return route.abort('connectionreset');
+			// El panel insiste solo tres veces; sin señal en ninguna, lo dice y conserva todo.
+			if (tried.length <= 3 && route.request().method() === 'POST') return route.abort('connectionreset');
 			return route.fallback();
 		});
 		await page.getByTestId('catalog-add').click();
@@ -343,7 +344,7 @@ test.describe('ficha viva: casos difíciles', () => {
 		const uploaded = state.uploads.length;
 		await page.getByTestId('ficha-publish').click();
 		await expect(page.getByTestId('ficha')).toHaveCount(0);
-		expect(tried).toEqual(['cinta-nueva', 'cinta-nueva']);
+		expect(tried).toEqual(Array(4).fill('cinta-nueva'));
 		expect(state.uploads).toHaveLength(uploaded);
 	});
 
@@ -352,7 +353,7 @@ test.describe('ficha viva: casos difíciles', () => {
 		let tries = 0;
 		const removed: string[] = [];
 		await page.route('**/rest/v1/rpc/admin_save_catalog_family', async (route) => {
-			if (route.request().method() === 'POST' && ++tries === 1) return route.abort('connectionreset');
+			if (route.request().method() === 'POST' && ++tries <= 3) return route.abort('connectionreset');
 			return route.fallback();
 		});
 		await page.route('**/storage/v1/object/catalog', async (route) => {
@@ -365,7 +366,7 @@ test.describe('ficha viva: casos difíciles', () => {
 		await price(page, 'unidad').fill('4');
 		for (const attempt of [1, 2]) {
 			await page.getByTestId('ficha-publish').click();
-			await expect.poll(() => tries).toBe(attempt);
+			await expect.poll(() => tries).toBe(attempt + 2);
 			await expect(page.getByTestId('ficha-error')).toBeVisible();
 			await expect(page.getByTestId('ficha-publish')).toBeEnabled();
 		}
@@ -373,6 +374,100 @@ test.describe('ficha viva: casos difíciles', () => {
 		await expect(page.getByTestId('ficha')).toHaveCount(0);
 		await page.waitForTimeout(500);
 		expect(removed).toEqual([]);
+	});
+
+	test('iPhone: aunque Safari no sabe crear WebP, un JPG y un PNG transparente se convierten solos a WebP', async ({ page }) => {
+		// Como Safari: el canvas no sabe crear WebP y devuelve un PNG sin avisar.
+		await page.addInitScript(() => {
+			const native = HTMLCanvasElement.prototype.toBlob;
+			HTMLCanvasElement.prototype.toBlob = function (done, type, quality) {
+				return native.call(this, done, type === 'image/webp' ? 'image/png' : type, quality);
+			};
+		});
+		const state = await open(page);
+		await page.getByTestId('catalog-add').click();
+		await page.getByTestId('ficha-input').setInputFiles(await photo('IMG_2034.JPG', 3024, 4032)(page));
+		await expect(page.getByTestId('ficha-zoom')).toBeVisible({ timeout: 20_000 });
+		await expect(page.getByTestId('ficha-error')).toHaveCount(0);
+		await page.getByTestId('ficha-name').fill('Cinta de seda');
+		await price(page, 'unidad').fill('4');
+		const chooser = page.waitForEvent('filechooser');
+		await page.getByTestId('ficha-add-photos').click();
+		const png = Buffer.from(await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 60, height: 60 }).toDataURL('image/png').split(',')[1]!), 'base64');
+		await (await chooser).setFiles([{ name: 'transparente.png', mimeType: 'image/png', buffer: png }]);
+		await page.getByTestId('ficha-variant-name').fill('Rojo');
+		await page.getByTestId('ficha-variant-done').click();
+		await page.getByTestId('ficha-publish').click();
+		await expect(page.getByTestId('ficha')).toHaveCount(0, { timeout: 30_000 });
+		expect(state.uploads.map((item) => [item.type, item.path.split('.').pop(), item.bytes.toString('latin1', 0, 4), item.bytes.toString('latin1', 8, 12)])).toEqual(Array(4).fill(['image/webp', 'webp', 'RIFF', 'WEBP']));
+		// La foto sale igual: mismo tamaño que en los demás equipos, colores correctos y transparencia conservada.
+		const look = (index: number) => page.evaluate(async (body) => {
+			const image = await createImageBitmap(new Blob([Uint8Array.from(atob(body), (char) => char.charCodeAt(0))], { type: 'image/webp' }));
+			const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			const at = (y: number) => [...context.getImageData(image.width / 2, Math.floor(image.height * y), 1, 1).data];
+			return { size: [image.width, image.height], top: at(0.1), bottom: at(0.9) };
+		}, state.uploads[index]!.bytes.toString('base64'));
+		const cover = await look(0);
+		expect(cover.size).toEqual([1500, 2000]);
+		expect(cover.top.every((value) => value > 250)).toBe(true);
+		for (const [channel, value] of [0xcc, 0x88, 0x55].entries()) expect(Math.abs(cover.bottom[channel]! - value)).toBeLessThan(6);
+		expect((await look(2)).top[3]).toBe(0);
+	});
+
+	for (const lost of ['el navegador reenvía la foto', 'se corta la señal'] as const) {
+		test(`mala señal al subir seis fotos (${lost}): el producto se publica igual`, async ({ page }) => {
+			const state = await open(page);
+			const sent = new Map<string, number>();
+			const messages: string[] = [];
+			await page.exposeFunction('seen', (text: string) => messages.push(text));
+			// Como Supabase: la foto se guarda aunque su respuesta no llegue, y enviarla otra vez contesta «ya existe».
+			await page.route('**/storage/v1/object/catalog/**', async (route) => {
+				if (route.request().method() !== 'POST') return route.fallback();
+				const path = new URL(route.request().url()).pathname;
+				const times = (sent.get(path) ?? 0) + 1;
+				sent.set(path, times);
+				const unlucky = sent.size % 3 === 0;
+				if (!unlucky) return route.fallback();
+				if (lost === 'se corta la señal' && times === 1) return route.abort('connectionreset');
+				return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ statusCode: '409', error: 'Duplicate', message: 'The resource already exists' }) });
+			});
+			await page.getByTestId('catalog-add').click();
+			await addPhoto(page);
+			await page.getByTestId('ficha-name').fill('Cinta nueva');
+			await price(page, 'unidad').fill('4');
+			const chooser = page.waitForEvent('filechooser');
+			await page.getByTestId('ficha-add-photos').click();
+			await (await chooser).setFiles(await Promise.all(Array.from({ length: 5 }, (_, index) => photo(`v${index}.jpg`, 300 + index, 300)(page))));
+			for (const name of ['Rojo', 'Azul', 'Verde', 'Negro', 'Rosa']) {
+				await page.getByTestId('ficha-variant-name').fill(name);
+				await page.getByTestId(name === 'Rosa' ? 'ficha-variant-done' : 'ficha-variant-next').click();
+			}
+			await page.evaluate(() => {
+				const node = document.querySelector('[data-testid=ficha-status]')!;
+				new MutationObserver(() => (window as unknown as { seen(text: string): void }).seen(node.textContent ?? '')).observe(node, { childList: true, characterData: true, subtree: true });
+			});
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0, { timeout: 20_000 });
+			expect(state.saves).toHaveLength(1);
+			const saved = state.saves[0] as unknown as { imageUrl: string; variants: { name: string; imageUrl: string; thumbPath: string }[] };
+			expect(saved.variants.map((item) => item.name)).toEqual(['ROJO', 'AZUL', 'VERDE', 'NEGRO', 'ROSA']);
+			expect(new Set([saved.imageUrl, ...saved.variants.flatMap((item) => [item.imageUrl, item.thumbPath])]).size).toBe(11);
+			expect(messages.join(' ')).toContain('Subiendo foto 6 de 6');
+		});
+	}
+
+	test('si una foto no se puede subir, se dice cuál y nada se pierde', async ({ page }) => {
+		const state = await open(page);
+		await page.route('**/storage/v1/object/catalog/**', (route) => (route.request().method() === 'POST' ? route.abort('connectionreset') : route.fallback()));
+		await page.getByTestId('catalog-add').click();
+		await addPhoto(page);
+		await page.getByTestId('ficha-name').fill('Cinta nueva');
+		await price(page, 'unidad').fill('4');
+		await page.getByTestId('ficha-publish').click();
+		await expect(page.getByTestId('ficha-error')).toContainText('No se pudo subir la foto del producto: no hay conexión a internet', { timeout: 15_000 });
+		await expect(page.getByTestId('ficha-name')).toHaveValue('Cinta nueva');
+		expect(state.saves).toHaveLength(0);
 	});
 
 	test('a un producto que ya tiene descuentos se le agrega «Cajón» sin perder los demás, y se puede deshacer', async ({ page }) => {
