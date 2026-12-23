@@ -9,6 +9,9 @@
 		basura: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
 		abajo: '<path d="M6 9l6 6 6-6"/>',
 		caja: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',
+		fotos: '<rect x="3" y="7" width="14" height="13" rx="2.5"/><path d="M7 7V4h14v13h-4M3 17l4-4 4 4 2-2 4 4"/>',
+		izq: '<path d="M15 5l-7 7 7 7"/>',
+		der: '<path d="M9 5l7 7-7 7"/>',
 		lista: '<path d="M4 6h16M4 12h16M4 18h10"/>'
 	} as const;
 	export type FichaIconName = keyof typeof paths;

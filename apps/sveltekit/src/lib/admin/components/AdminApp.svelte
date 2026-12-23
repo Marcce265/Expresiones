@@ -113,6 +113,8 @@
 	let catalogRequest = 0;
 	let module = $state<ModuleKey>('materials');
 	let query = $state('');
+	/** El editor de pestañas ya no está a la vista: solo lo abre el desarrollador con `#edicion-completa`. */
+	let fullEditor = $state(false);
 	/** Edición completa (pestañas): lo guardado, lo escrito en la ficha y las fotos que ya subió. */
 	let editing = $state.raw<{ initial: ProductDraft; start: ProductDraft; uploads: UploadedImage[]; ficha: Ficha } | null>(null);
 	/** Productos nuevos y cambios sin publicar de esta cuenta, guardados en este equipo. */
@@ -439,7 +441,7 @@
 		}
 	}
 
-	/** Editor de pestañas: precios por color, orden de colores, destacado y demás detalles. */
+	/** Editor de pestañas, con lo escrito en la ficha. */
 	function openFull(value: Ficha, start: ProductDraft, uploads: UploadedImage[]) {
 		const saved = value.draft.isNew || raw === null ? null : draftFromRaw(raw, value.draft.slug);
 		// La revisión es la que se abrió en la ficha: si otra persona cambió el producto, la base lo avisa.
@@ -781,6 +783,7 @@
 		if (hash === '') return;
 		history.replaceState(history.state, '', location.pathname + location.search);
 		if (hash in hashViews) void select(hashViews[hash]);
+		else if (hash === '#edicion-completa') fullEditor = true;
 		else if (hash === '#contrasena') changingPassword = true;
 		else if (hash === '#cerrar-sesion') void signOut();
 	}
@@ -1160,7 +1163,7 @@
 					notify.success('Producto eliminado.');
 					scheduleReload();
 				}}
-				onfull={openFull}
+				onfull={fullEditor ? openFull : undefined}
 				onreload={reloadFicha}
 			/>
 		{/key}

@@ -151,7 +151,7 @@ describe('ficha viva · qué falta para publicar', () => {
 		expect(withPack(row('Cajón', '', '200'))).toBe('Solo falta el precio de cada unidad en cajón');
 		expect(withPack(row('Docena', '4'), row('Cajón', '3', '12'))).toBe('Tienes dos precios desde 12. Quita uno');
 		expect(withPack(row('Cajón', '4', '200'), row('Cajón', '3', '300'))).toBe('Tienes dos precios de cajón. Quita uno');
-		expect(missing({ ...input, draft: { ...input.draft, variants: [newVariantDraft()] } })?.message).toBe('Solo falta el nombre de un color');
+		expect(missing({ ...input, draft: { ...input.draft, variants: [newVariantDraft()] } })?.message).toBe('Solo falta el nombre de esta variante');
 	});
 	it('si se escribe el total en vez del precio de cada una, lo explica', () => {
 		const input = { ...ready(), rows: [row('Unidad', '5'), row('Cajón', '800', '200')] };

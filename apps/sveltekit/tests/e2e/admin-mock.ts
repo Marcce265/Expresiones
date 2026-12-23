@@ -567,8 +567,10 @@ export function demoQuotes(now: Date = new Date()): Record<string, unknown>[] {
 	];
 }
 
-/** Desde el catálogo: abre la ficha de un producto (o una nueva) y pasa a «Edición completa», el editor de pestañas. */
+/** Editor de pestañas: fuera de la vista, solo se abre con el enlace del desarrollador `#edicion-completa`. */
 export async function openFullEditor(page: Page, name: string | RegExp | null): Promise<void> {
+	await page.evaluate(() => (location.hash = '#edicion-completa'));
+	await page.waitForFunction(() => location.hash === '');
 	if (name === null) await page.getByTestId('admin-add').first().click();
 	else await page.getByRole('button', { name: typeof name === 'string' ? `Editar ${name}` : name }).first().click();
 	await page.getByTestId('ficha').waitFor();

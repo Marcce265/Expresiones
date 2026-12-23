@@ -10,8 +10,9 @@
 	import { buildPayload, duplicateDraft, hidesVariants, newVariantDraft, normalizedDocumentId, replaceImage, validateDraft } from '../../form.ts';
 	import { discardUploads, imageAccept, uploadImageSet, type UploadedImage } from '../../images.ts';
 	import type { CategoryTab } from '../../categories.ts';
-	import type { ProductDraft } from '../../types.ts';
-	import { unitWords } from '../../units.ts';
+	import { touchDrag } from '../../touch-drag.ts';
+	import type { ProductDraft, VariantDraft } from '../../types.ts';
+	import { knownSaleUnit, OTHER_UNIT, saleUnitOptions, unitWords } from '../../units.ts';
 	import { trackUnsaved } from '../../unsaved.svelte.ts';
 	import ConfirmDialog from '../ConfirmDialog.svelte';
 	import { sheet } from '../ee/sheet.ts';
@@ -45,8 +46,8 @@
 		/** Borra el borrador (o los cambios sin publicar). */
 		ondiscard: (ficha: Ficha) => void;
 		ondeleted: (ficha: Ficha) => void;
-		/** Editor de pestañas, con lo escrito hasta aquí. */
-		onfull: (ficha: Ficha, draft: ProductDraft, uploads: UploadedImage[]) => void;
+		/** Editor de pestañas, con lo escrito hasta aquí. Solo para el desarrollador. */
+		onfull?: (ficha: Ficha, draft: ProductDraft, uploads: UploadedImage[]) => void;
 		/** Descarta lo escrito y vuelve a leer el producto. */
 		onreload: (ficha: Ficha) => Promise<void>;
 	}
@@ -55,6 +56,10 @@
 	const SAVE_LIMIT_MS = 45_000;
 	const UPLOAD_LIMIT_MS = 90_000;
 	const OTHER = '+';
+	/** Destino del selector de fotos: cada una será una variante nueva. */
+	const NEW_VARIANTS = '+variantes';
+	/** Más variantes que estas se ven al tocar «Ver todas». */
+	const FEW_VARIANTS = 12;
 
 	// svelte-ignore state_referenced_locally
 	const start = initial;
@@ -78,6 +83,7 @@
 	let busy = $state<null | 'photo' | 'publish' | 'delete' | 'full'>(null);
 	/** Lo que falta para publicar; al corregirlo desaparecen la marca y su aviso. */
 	let gap = $state<string | null>(null);
+	let gapText = $state('');
 	function clearGap() {
 		if (gap !== null) toast = null;
 		gap = null;
@@ -85,6 +91,10 @@
 	let toast = $state<string | null>(null);
 	let failure = $state<{ message: string; conflict: boolean } | null>(null);
 	let confirm = $state<null | 'delete'>(null);
+	/** Variante abierta (su `slug`). */
+	let openVariant = $state<string | null>(null);
+	let allVariants = $state(false);
+	let draggingVariant: string | null = null;
 	let wide = $state(false);
 	let moreOpen = $state(false);
 	let dropping = $state(false);
@@ -104,9 +114,11 @@
 	const hasPhoto = $derived(cover !== null || stored !== null);
 	const mode = $derived(priceMode(draft));
 	const chips = $derived(chipsFor(rows));
-	const lockedPrices = $derived(hasOwnVariantPrices(draft));
+	const ownPrices = $derived(hasOwnVariantPrices(draft));
 	const words = $derived(unitWords(rows[0]?.measure || 'unidad'));
 	const withColors = $derived(!hidesVariants(draft.slug));
+	const shownVariants = $derived(allVariants || draft.variants.length <= FEW_VARIANTS + 1 ? draft.variants : draft.variants.slice(0, FEW_VARIANTS));
+	const variantIndex = $derived(draft.variants.findIndex((variant) => variant.slug === openVariant));
 	const available = $derived(isAvailable(draft));
 	const cards = $derived(cardsOf(draft.category, products, fichas, supabaseUrl));
 	const categoryName = $derived(categories.find((item) => item.slug === draft.category)?.name ?? 'tu catálogo');
@@ -214,6 +226,10 @@
 	async function receive(list: Iterable<File>, color: string | null = null) {
 		const files = [...list].filter(isPhotoFile);
 		if (files.length === 0 || busy) return;
+		if (color === NEW_VARIANTS) {
+			await addVariantPhotos(files);
+			return;
+		}
 		if (color !== null) {
 			await readInto(files[0]!, (photo) => (colors = { ...colors, [color]: photo }));
 			return;
@@ -250,7 +266,7 @@
 	function pick(color: string | null = null) {
 		if (busy || !picker) return;
 		target = color;
-		picker.multiple = color === null && !hasPhoto;
+		picker.multiple = color === NEW_VARIANTS || (color === null && !hasPhoto);
 		picker.value = '';
 		picker.click();
 	}
@@ -312,19 +328,92 @@
 		const changedRow = rows.find((item) => item.key === row.key);
 		if (changedRow) void focusOn(nextField(changedRow));
 	}
-	// ── Colores ─────────────────────────────────────────────────────────────────
-	function addColor() {
+	function toggleRow(row: PriceRow) {
+		step();
+		rows = rows.map((item) => (item.key === row.key ? { ...item, active: !item.active } : item));
+	}
+
+	// ── Variantes (colores o modelos) ───────────────────────────────────────────
+	const variantPhoto = (variant: VariantDraft) => {
+		const photo = colors[variant.slug];
+		return photo ? photoUrl(photo) : catalogImageUrl(variant.image.preview || variant.image.persisted, supabaseUrl);
+	};
+	/** Lo que conviene ver sin abrirla. */
+	const variantState = (variant: VariantDraft) => (!variant.active ? 'Oculta' : variant.status === 'out_of_stock' ? 'Agotada' : mode === 'units' && variant.stock.trim() !== '' ? `Quedan ${variant.stock.trim()}` : null);
+	function showVariant(slug: string) {
+		clearGap();
+		openVariant = slug;
+		if (draft.variants.find((variant) => variant.slug === slug)?.name.trim() === '') void focusOn(`color:${slug}`);
+	}
+	function addVariant() {
+		if (busy) return;
 		step();
 		const variant = newVariantDraft();
 		draft.variants = [...draft.variants, variant];
-		void focusOn(`color:${variant.slug}`);
+		allVariants = true;
+		showVariant(variant.slug);
 	}
-	function removeColor(slug: string) {
+	/** Varias fotos a la vez: una variante por foto, y se abre la primera para ponerle nombre. */
+	async function addVariantPhotos(files: File[]) {
+		busy = 'photo';
+		failure = null;
+		const from = capture();
+		const added: VariantDraft[] = [];
+		const photos: Record<string, LocalPhoto> = {};
+		let problem: unknown = null;
+		const stamp = Date.now();
+		for (const [index, file] of files.entries()) {
+			try {
+				const photo = await readPhoto(file);
+				const variant = newVariantDraft(`variante-${stamp}-${index}`);
+				photos[variant.slug] = photo;
+				added.push(variant);
+			} catch (caught) {
+				problem = caught;
+			}
+		}
+		busy = null;
+		if (problem !== null) failure = { message: `${files.length - added.length === 1 ? 'Una foto no se pudo usar' : `${files.length - added.length} fotos no se pudieron usar`}. ${photoProblem(problem)}`, conflict: false };
+		if (added.length === 0) return;
+		step(from);
+		draft.variants = [...draft.variants, ...added];
+		colors = { ...colors, ...photos };
+		allVariants = true;
+		showVariant(added[0]!.slug);
+	}
+	function removeVariant(variant: VariantDraft) {
 		step();
-		draft.variants = draft.variants.filter((variant) => variant.slug !== slug);
-		const { [slug]: _removed, ...rest } = colors;
+		openVariant = null;
+		draft.variants = draft.variants.filter((item) => item.slug !== variant.slug);
+		const { [variant.slug]: _removed, ...rest } = colors;
 		colors = rest;
+		say(`Quitaste ${variant.name.trim() || 'la variante'}. Con la flecha de arriba la recuperas`);
 	}
+	function moveVariant(from: number, to: number) {
+		if (busy || from < 0 || to < 0 || from === to || to >= draft.variants.length) return;
+		step();
+		const next = [...draft.variants];
+		const [moved] = next.splice(from, 1);
+		next.splice(to, 0, moved!);
+		draft.variants = next;
+	}
+	const indexOfVariant = (slug: string | null) => draft.variants.findIndex((variant) => variant.slug === slug);
+	function dropVariant(slug: string) {
+		moveVariant(indexOfVariant(draggingVariant), indexOfVariant(slug));
+		draggingVariant = null;
+	}
+	function setVariantAvailable(variant: VariantDraft, value: boolean) {
+		step();
+		if (!value) variant.status = 'out_of_stock';
+		else if (variant.status === 'out_of_stock') variant.status = 'in_stock';
+	}
+	const variantUnit = (variant: VariantDraft) => (variant.unitOther ? OTHER_UNIT : variant.unit === '' ? '' : (knownSaleUnit(variant.unit)?.value ?? OTHER_UNIT));
+	function chooseVariantUnit(variant: VariantDraft, value: string) {
+		variant.unitOther = value === OTHER_UNIT;
+		variant.unit = value === OTHER_UNIT ? '' : value;
+		if (variant.unitOther) void focusOn(`vunit:${variant.slug}`);
+	}
+	const nextNameless = $derived(draft.variants.find((variant) => variant.name.trim() === '' && variant.slug !== openVariant)?.slug ?? null);
 
 	// ── Publicar, duplicar, eliminar ────────────────────────────────────────────
 	const explain = (caught: unknown, action: string) =>
@@ -367,6 +456,12 @@
 		const problem = missing(input);
 		if (problem) {
 			gap = problem.field;
+			gapText = problem.message;
+			const [kind, slug] = [problem.field.slice(0, problem.field.indexOf(':')), problem.field.slice(problem.field.indexOf(':') + 1)];
+			if (['color', 'vstock', 'vunit'].includes(kind)) {
+				allVariants = true;
+				openVariant = slug;
+			}
 			if (problem.field === 'stock') moreOpen = true;
 			say(problem.message);
 			await focusOn(problem.field);
@@ -376,7 +471,7 @@
 		const check = validateDraft(ready);
 		const wrong = check.banner ?? Object.values(check.fields)[0];
 		if (wrong) {
-			failure = { message: `${wrong} Si no lo ves aquí, ábrelo en «Edición completa».`, conflict: false };
+			failure = { message: wrong, conflict: false };
 			return;
 		}
 		const slug = chooseSlug(ready);
@@ -409,7 +504,7 @@
 	}
 
 	async function openFull() {
-		if (busy) return;
+		if (busy || !onfull) return;
 		busy = 'full';
 		failure = null;
 		flush();
@@ -479,6 +574,9 @@
 	/** Una miniatura que no carga deja ver el fondo, no el icono de imagen rota. */
 	const hide = (event: Event) => ((event.currentTarget as HTMLElement).style.visibility = 'hidden');
 
+	/** El aviso sale arriba: se lleva la vista hasta él aunque se esté más abajo. */
+	const reveal = (node: HTMLElement) => node.scrollIntoView({ block: 'center' });
+
 	/** El nombre crece con el texto, también donde `field-sizing` no existe. */
 	function grow(node: HTMLTextAreaElement) {
 		$effect(() => {
@@ -493,7 +591,7 @@
 	ondragover={(event) => {
 		if (!carriesFiles(event)) return;
 		event.preventDefault();
-		dropping = confirm === null;
+		dropping = confirm === null && openVariant === null;
 	}}
 	ondragleave={(event) => {
 		if (event.relatedTarget === null) dropping = false;
@@ -502,12 +600,12 @@
 		if (!carriesFiles(event)) return;
 		event.preventDefault();
 		dropping = false;
-		if (confirm === null) void receive(event.dataTransfer!.files);
+		if (confirm === null) void receive(event.dataTransfer!.files, openVariant);
 	}}
 	onpaste={(event) => {
 		if (!event.clipboardData?.files.length || confirm !== null) return;
 		event.preventDefault();
-		void receive(event.clipboardData.files);
+		void receive(event.clipboardData.files, openVariant);
 	}}
 	onkeydown={(event) => {
 		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !(event.target as HTMLElement).matches('input, textarea')) {
@@ -529,10 +627,10 @@
 			<button type="button" class="btn" data-testid="ficha-publish" disabled={busy !== null || (!draft.isNew && !changed)} onclick={() => void publish()}>Publicar</button>
 		</header>
 
-		<div class="cuerpo">
-			<div class="lienzo">
+		<div class="cuerpo" data-drag-scroll>
+			<div class="lienzo" data-drag-scroll>
 				{#if failure}
-					<div class="error" role="alert" data-testid="ficha-error">
+					<div class="error" role="alert" data-testid="ficha-error" use:reveal>
 						{failure.message}
 						{#if failure.conflict}
 							<button type="button" class="link" data-testid="ficha-reload" onclick={() => void reload()}>Descartar mis cambios y ver lo último</button>
@@ -578,7 +676,7 @@
 									<input class={['otra', gap === `measure:${row.key}` && 'falta']} maxlength="20" placeholder="Escribe la medida" aria-label="Medida" data-field="measure:{row.key}" bind:value={row.measure} />
 								{:else}
 									<select class={[gap === `measure:${row.key}` && 'falta']} aria-label="Medida" data-field="measure:{row.key}" value={row.measure} onchange={(event) => chooseMeasure(row, event.currentTarget.value)}>
-										{#each isTier ? packMeasures : measures as measure (measure)}<option value={measure}>{measure}</option>{/each}
+										{#each isTier ? packMeasures : measures as measure (measure)}<option value={measure}>{measure === bareMeasure ? 'Cantidad' : measure}</option>{/each}
 										<option value={OTHER}>Otra medida…</option>
 									</select>
 								{/if}
@@ -586,39 +684,70 @@
 								<input class={['t', 'precio', gap === `price:${row.key}` && 'falta']} inputmode="decimal" maxlength="9" placeholder="0.00" aria-label={isTier ? `Precio de cada ${words.one} en ${name}` : `Precio de ${name}`} data-field="price:{row.key}" bind:value={row.price} />
 								{#if isTier || (mode === 'packs' && rows.length > 1)}<button type="button" class="ico" aria-label="Quitar el precio de {name}" onclick={() => removePrice(row)}><FichaIcon name="x" /></button>{:else if rows.length > 1}<span class="hueco" aria-hidden="true"></span>{/if}
 							</div>
-							{#if !row.active}<p class="nota">Este precio está oculto en la tienda.</p>{/if}
 							{#if isTier}
 								<label class="trae">{bare ? 'Desde' : 'Trae'}<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="¿?" aria-label={bare ? 'Desde cuántas' : `Cuántas trae ${name}`} data-field="contains:{row.key}" bind:value={row.contains} />{words.many}<b>{totalText(row, rows[0]) ?? ''}</b></label>
 							{:else if mode === 'packs' && hasContent(row.measure)}
-								<label class="trae">Trae<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="?" aria-label="Cuántas trae {name}" data-field="contains:{row.key}" bind:value={row.contains} />{row.contentUnit || 'unidades'}<b>{eachText(row) ?? (row.contains.trim() === '' ? '(opcional)' : '')}</b></label>
+								<label class="trae">Trae<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="?" aria-label="Cuántas trae {name}" data-field="contains:{row.key}" bind:value={row.contains} /><input class="t que" maxlength="30" placeholder="unidades" aria-label="Qué trae {name}" bind:value={row.contentUnit} /><b>{eachText(row) ?? (row.contains.trim() === '' ? '(opcional)' : '')}</b></label>
+							{/if}
+							{#if mode === 'packs' && rows.length > 1}
+								<p class="nota ver">{row.active ? '' : 'Oculto en la tienda.'}<button type="button" class="link" disabled={row.active && rows.filter((item) => item.active).length < 2} onclick={() => toggleRow(row)}>{row.active ? 'Ocultar' : 'Mostrar'}<span class="oculto"> el precio de {name}</span></button></p>
 							{/if}
 						</div>
 					{/each}
-					{#if draft.priceIsEstimate}<p class="nota">La tienda muestra «A consultar» en lugar del precio. Se cambia en «Edición completa».</p>{/if}
-
-					{#if withColors && draft.variants.length > 0}
-						<div class="colores" data-testid="ficha-colors">
-							{#each draft.variants as variant, index (variant.key)}
-								{@const photo = colors[variant.slug]}
-								{@const image = photo ? photoUrl(photo) : catalogImageUrl(variant.image.preview || variant.image.persisted, supabaseUrl)}
-								<div class={['color', !variant.active && 'apagado']}>
-									<button type="button" class="im" aria-label="Foto del color {index + 1}" disabled={busy !== null} onclick={() => pick(variant.slug)}>{#if image}<img src={image} alt="" loading="lazy" onerror={hide} />{:else}<FichaIcon name="camara" />{/if}</button>
-									<input class={['t', gap === `color:${variant.slug}` && 'falta']} maxlength="40" placeholder="Color" aria-label="Nombre del color {index + 1}" data-field="color:{variant.slug}" bind:value={variant.name} />
-									<button type="button" class="quitar" aria-label="Quitar {variant.name.trim() || `el color ${index + 1}`}" onclick={() => removeColor(variant.slug)}><FichaIcon name="x" size={15} /></button>
-								</div>
-							{/each}
-						</div>
-					{/if}
-
+					{#if draft.priceIsEstimate}<p class="nota">La tienda muestra «A consultar» en lugar del precio.</p>{/if}
+					{#if ownPrices}<p class="nota">Algunas variantes ya tienen su propio precio; estos valen para las demás.</p>{/if}
 					<div class="mas">
-						{#if lockedPrices}
-							<p class="nota">Algunos colores tienen su propio precio. Se cambian en «Edición completa».</p>
-						{:else}
-							{#each chips as measure (measure)}<button type="button" class="chip" onclick={() => addPrice(measure)}><FichaIcon name="mas" size={17} />{measure}</button>{/each}
-							<button type="button" class="chip" onclick={() => addPrice(null)}><FichaIcon name="mas" size={17} />Otro precio</button>
-						{/if}
-						{#if withColors}<button type="button" class="chip" data-testid="ficha-add-color" onclick={addColor}><FichaIcon name="mas" size={17} />Color</button>{/if}
+						{#each chips as measure (measure)}<button type="button" class="chip" onclick={() => addPrice(measure)}><FichaIcon name="mas" size={17} />{measure}</button>{/each}
+						<button type="button" class="chip" onclick={() => addPrice(null)}><FichaIcon name="mas" size={17} />Otro precio</button>
 					</div>
+
+					{#if withColors}
+						<section class="variantes" aria-label="Variantes" data-testid="ficha-variants">
+							<p class="titulo">Variantes{draft.variants.length > 0 ? ` · ${draft.variants.length}` : ''} <small>colores o modelos</small></p>
+							<div class="mas">
+								<button type="button" class="chip fuerte" data-testid="ficha-add-color" disabled={busy !== null} onclick={addVariant}><FichaIcon name="mas" size={17} />Agregar variante</button>
+								<button type="button" class="chip" data-testid="ficha-add-photos" disabled={busy !== null} onclick={() => pick(NEW_VARIANTS)}><FichaIcon name="fotos" size={18} />Varias fotos</button>
+							</div>
+							{#if draft.variants.length > 0}
+								<div class="colores" data-testid="ficha-colors">
+									{#each shownVariants as variant, index (variant.key)}
+										{@const image = variantPhoto(variant)}
+										{@const state = variantState(variant)}
+										<button
+											type="button"
+											class={['color', !variant.active && 'apagado', [`color:${variant.slug}`, `vstock:${variant.slug}`, `vunit:${variant.slug}`].includes(gap ?? '') && 'falta']}
+											data-testid="ficha-color"
+											data-drop-id={variant.slug}
+											aria-label={`Variante ${variant.name.trim() || `${index + 1}, sin nombre`}${state ? ` (${state.toLowerCase()})` : ''}`}
+											draggable={busy === null && draft.variants.length > 1}
+											use:touchDrag={{ enabled: busy === null && draft.variants.length > 1, delay: 320, onstart: () => (draggingVariant = variant.slug), ondrop: dropVariant }}
+											ondragstart={(event) => {
+												event.dataTransfer?.setData('text/plain', variant.slug);
+												draggingVariant = variant.slug;
+											}}
+											ondragend={() => (draggingVariant = null)}
+											ondragover={(event) => draggingVariant && event.preventDefault()}
+											ondrop={(event) => {
+												if (!draggingVariant) return;
+												event.preventDefault();
+												dropVariant(variant.slug);
+											}}
+											onclick={() => showVariant(variant.slug)}
+										>
+											<span class="im">{#if image}<img src={image} alt="" loading="lazy" onerror={hide} />{:else}<FichaIcon name="camara" />{/if}</span>
+											<span class={['nom', variant.name.trim() === '' && 'sin']}>{variant.name.trim() || 'Sin nombre'}</span>
+											{#if state}<small>{state}</small>{/if}
+										</button>
+									{/each}
+								</div>
+								{#if shownVariants.length < draft.variants.length}
+									<button type="button" class="link todas" data-testid="ficha-all-variants" onclick={() => (allVariants = true)}>Ver las {draft.variants.length} variantes<FichaIcon name="abajo" /></button>
+								{:else if draft.variants.length > 1}
+									<p class="nota">Toca una para cambiarla. Mantén presionada y arrastra para ordenar.</p>
+								{/if}
+							{/if}
+						</section>
+					{/if}
 				</div>
 			</div>
 
@@ -641,12 +770,15 @@
 						<p class="nota">Con varias medidas no se lleva una cuenta de cuántos quedan: usa Disponible o Agotado.</p>
 					{:else}
 						<label>¿Cuántos te quedan?<input class={['f', gap === 'stock' && 'falta']} inputmode="numeric" maxlength="6" placeholder="Sin límite" data-field="stock" data-testid="ficha-stock" bind:value={draft.stock} /></label>
+						<p class="nota">Tus clientes ven esta cantidad y no pueden pedir más. No baja sola: cámbiala cuando vendas.{withColors && draft.variants.length > 0 ? ' La comparten las variantes que no tengan la suya.' : ''}</p>
 					{/if}
 					<label>Código<input class="f" maxlength="25" placeholder="Ej. BR-01" data-testid="ficha-sku" bind:value={draft.sku} /></label>
 					<label class="visible"><input type="checkbox" data-testid="ficha-visible" bind:checked={draft.isActive} />Mostrar en la tienda</label>
+					<label class="visible"><input type="checkbox" data-testid="ficha-featured" bind:checked={draft.isFeatured} />Destacar entre los productos</label>
+					<label class="visible"><input type="checkbox" data-testid="ficha-estimate" bind:checked={draft.priceIsEstimate} /><span>Precio a consultar<small>La tienda no muestra el precio</small></span></label>
 					<div class="acciones">
 						<button type="button" class="link" data-testid="ficha-duplicate" disabled={busy !== null} onclick={duplicate}><FichaIcon name="copia" />Duplicar producto</button>
-						<button type="button" class="link" data-testid="ficha-full" disabled={busy !== null} onclick={() => void openFull()}><FichaIcon name="lista" />Edición completa</button>
+						{#if onfull}<button type="button" class="link" data-testid="ficha-full" disabled={busy !== null} onclick={() => void openFull()}><FichaIcon name="lista" />Edición completa</button>{/if}
 						{#if !draft.isNew && changed}<button type="button" class="link" data-testid="ficha-discard" disabled={busy !== null} onclick={discard}><FichaIcon name="deshacer" />Descartar mis cambios</button>{/if}
 						<button type="button" class="link" data-testid="ficha-delete" disabled={busy !== null} onclick={() => (draft.isNew ? discard() : (confirm = 'delete'))}><FichaIcon name="basura" />Eliminar</button>
 					</div>
@@ -662,6 +794,61 @@
 				</button>
 			{/each}
 		</nav>
+		{#if variantIndex >= 0}
+			{@const variant = draft.variants[variantIndex]!}
+			{@const image = variantPhoto(variant)}
+			{@const name = variant.name.trim() || 'esta variante'}
+			{@const wrong = gap !== null && gap.endsWith(`:${variant.slug}`) ? gapText : null}
+			<!-- Dentro de la ficha para que deshacer y el guardado automático también valgan aquí. -->
+			<dialog class="va" use:sheet={{ onclose: () => (openVariant = null) }} aria-label="Variante {variantIndex + 1} de {draft.variants.length}" data-testid="ficha-variant">
+				<header>
+					<b>Variante {variantIndex + 1} de {draft.variants.length}</b>
+					<button type="button" class="ico" aria-label="Cerrar la variante" onclick={() => (openVariant = null)}><FichaIcon name="x" /></button>
+				</header>
+				<div class="dentro">
+					{#if wrong || failure}<p class="error" role="alert" data-testid="variant-problem">{wrong ?? failure?.message}</p>{/if}
+					<div class="cara">
+						<button type="button" class="im" aria-label="{image ? 'Cambiar' : 'Poner'} la foto de {name}" data-testid="variant-photo" disabled={busy !== null} onclick={() => pick(variant.slug)}>{#if image}<img src={image} alt="" onerror={hide} />{:else}<FichaIcon name="camara" size={30} />{/if}<span>{busy === 'photo' ? 'Leyendo…' : image ? 'Cambiar' : 'Poner foto'}</span></button>
+						<label>Nombre<input class={['f', gap === `color:${variant.slug}` && 'falta']} maxlength="40" placeholder="Ej. Rojo coral" data-field="color:{variant.slug}" data-testid="ficha-variant-name" bind:value={variant.name} /></label>
+					</div>
+					<div class="dos" role="group" aria-label="Disponibilidad de {name}">
+						<button type="button" class="chip" aria-pressed={variant.status !== 'out_of_stock'} onclick={() => setVariantAvailable(variant, true)}>Disponible</button>
+						<button type="button" class="chip" aria-pressed={variant.status === 'out_of_stock'} onclick={() => setVariantAvailable(variant, false)}>Agotada</button>
+					</div>
+					<div class="par">
+						{#if mode === 'units'}<label>¿Cuántas quedan?<input class={['f', gap === `vstock:${variant.slug}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="Opcional" data-field="vstock:{variant.slug}" data-testid="ficha-variant-stock" bind:value={variant.stock} /></label>{/if}
+						<label>Código<input class="f" maxlength="20" placeholder="Opcional" data-testid="ficha-variant-sku" bind:value={variant.sku} /></label>
+					</div>
+					{#if mode === 'units'}
+						<label>Se vende por
+							<select class="f" data-testid="ficha-variant-unit" value={variantUnit(variant)} onchange={(event) => chooseVariantUnit(variant, event.currentTarget.value)}>
+								<option value="">Igual que el producto ({words.one})</option>
+								{#each saleUnitOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+								<option value={OTHER_UNIT}>Otra medida…</option>
+							</select>
+						</label>
+						{#if variantUnit(variant) === OTHER_UNIT}<label>¿Cuál?<input class={['f', gap === `vunit:${variant.slug}` && 'falta']} maxlength="20" placeholder="Ej. Bolsa" data-field="vunit:{variant.slug}" data-testid="ficha-variant-unit-other" bind:value={variant.unit} /></label>{/if}
+						{#if variant.unit.trim() !== '' && unitWords(variant.unit).one !== words.one}<p class="nota">Usa los mismos precios del producto, por {unitWords(variant.unit).one}. Revisa que estén bien.</p>{/if}
+					{/if}
+					<label class="visible"><input type="checkbox" data-testid="ficha-variant-visible" bind:checked={variant.active} />Mostrar en la tienda</label>
+					<div class="acciones">
+						{#if draft.variants.length > 1}
+							<button type="button" class="link" disabled={variantIndex === 0} onclick={() => moveVariant(variantIndex, variantIndex - 1)}><FichaIcon name="izq" />Mover antes</button>
+							<button type="button" class="link" disabled={variantIndex === draft.variants.length - 1} onclick={() => moveVariant(variantIndex, variantIndex + 1)}>Mover después<FichaIcon name="der" /></button>
+						{/if}
+						<button type="button" class="link" data-testid="ficha-variant-remove" onclick={() => removeVariant(variant)}><FichaIcon name="basura" />Quitar variante</button>
+					</div>
+				</div>
+				<footer>
+					<button type="button" class="chip" data-testid="ficha-variant-more" disabled={busy !== null} onclick={addVariant}><FichaIcon name="mas" size={17} />Otra variante</button>
+					{#if nextNameless && variant.name.trim() !== ''}
+						<button type="button" class="btn" data-testid="ficha-variant-next" onclick={() => showVariant(nextNameless!)}>Siguiente</button>
+					{:else}
+						<button type="button" class="btn" data-testid="ficha-variant-done" onclick={() => (openVariant = null)}>Listo</button>
+					{/if}
+				</footer>
+			</dialog>
+		{/if}
 		{#if toast}<div class="aviso" role="status" data-testid="ficha-toast">{toast}</div>{/if}
 		{#if dropping}<div class="suelta" aria-hidden="true">Suelta tus fotos aquí.<br />Cada una será un producto</div>{/if}
 	</div>
@@ -939,7 +1126,7 @@
 		background-color: var(--petalo);
 		color: var(--vino);
 		border-radius: 99px;
-		padding: 0 12px;
+		padding: 0 4px 0 12px;
 		height: 44px;
 		text-overflow: ellipsis;
 	}
@@ -952,7 +1139,7 @@
 		border-color: var(--rosa);
 	}
 	.linea .precio {
-		width: 98px;
+		width: 92px;
 		font-weight: 800;
 		border-color: var(--sep);
 		flex: none;
@@ -963,6 +1150,22 @@
 	.hueco {
 		width: 44px;
 		flex: none;
+	}
+	@media (max-width: 400px) {
+		.linea {
+			gap: 4px;
+			font-size: 20px;
+		}
+		.linea select {
+			font-size: 15px;
+		}
+		.linea .precio {
+			width: 86px;
+		}
+		.linea .ico,
+		.hueco {
+			width: 34px;
+		}
 	}
 	.trae {
 		display: flex;
@@ -982,6 +1185,10 @@
 		color: var(--texto);
 		padding: 4px 8px;
 		min-height: 40px;
+	}
+	.trae .que {
+		width: 104px;
+		font-weight: 600;
 	}
 	.trae b {
 		color: var(--salvia);
@@ -1023,44 +1230,149 @@
 		background: var(--rosa);
 		color: #fff;
 	}
+	.chip.fuerte {
+		background: var(--rosa);
+		color: #fff;
+	}
+	.variantes {
+		margin-top: 10px;
+		border-top: 1px solid var(--sep);
+		padding-top: 6px;
+	}
+	.titulo small {
+		font-size: 14px;
+		font-weight: 600;
+	}
 	.colores {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
-		gap: 14px 4px;
-		padding: 14px 2px 4px;
-		max-height: 330px;
-		overflow-y: auto;
+		grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+		gap: 8px 4px;
+		padding: 10px 2px 6px;
 	}
 	.color {
-		text-align: center;
-		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		padding: 6px 2px;
+		border: 2px solid transparent;
+		border-radius: 16px;
+		-webkit-touch-callout: none;
+		user-select: none;
+	}
+	.color.falta {
+		border-color: var(--error);
+		background: #fff3f1;
 	}
 	.color.apagado {
-		opacity: 0.5;
+		opacity: 0.55;
 	}
 	.color .im {
 		border-radius: 99px;
-		width: 62px;
-		margin: auto;
+		width: 66px;
 	}
-	.color .t {
-		text-align: center;
+	.nom {
+		width: 100%;
 		font-size: 13px;
-		padding: 4px 0;
-		min-height: 36px;
-		text-overflow: ellipsis;
+		font-weight: 700;
+		line-height: 1.2;
+		text-align: center;
+		overflow-wrap: anywhere;
 	}
-	.quitar {
+	.nom.sin {
+		color: var(--error);
+	}
+	.color small {
+		font-size: 12px;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--vino);
+	}
+	.todas {
+		width: 100%;
+		justify-content: center;
+	}
+	.ver {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+	.oculto {
 		position: absolute;
-		right: 0;
-		top: -6px;
-		width: 32px;
-		height: 32px;
-		border-radius: 99px;
-		background: #fff;
-		box-shadow: var(--som);
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.va {
+		position: fixed;
+		inset: auto 0 0;
+		width: 100%;
+		max-width: 460px;
+		max-height: 92dvh;
+		margin: 0 auto;
+		padding: 0;
+		border: 0;
+		border-radius: 26px 26px 0 0;
+		background: var(--crema);
+		color: var(--texto);
+		overflow: hidden;
+	}
+	.va[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	.va::backdrop {
+		background: #3b252966;
+	}
+	.va header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 8px 8px 4px 20px;
+		font-size: 17px;
+	}
+	.dentro {
 		display: grid;
-		place-items: center;
+		gap: 14px;
+		padding: 6px 20px 16px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.dentro .error {
+		margin: 0;
+	}
+	.cara {
+		display: grid;
+		grid-template-columns: 108px 1fr;
+		align-items: center;
+		gap: 14px;
+	}
+	.cara .im span {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 4px 0;
+		background: #fffffff0;
+		color: var(--vino);
+		font-size: 13px;
+		font-weight: 800;
+	}
+	.par {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		gap: 12px;
+	}
+	.va footer {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 10px 20px max(12px, env(safe-area-inset-bottom));
+		box-shadow: 0 -1px 0 var(--sep);
+	}
+	.va footer .btn {
+		flex: 1;
+		max-width: 190px;
 	}
 	.opciones {
 		max-width: 430px;
@@ -1092,9 +1404,11 @@
 		gap: 14px;
 		box-shadow: var(--som);
 	}
+	.va .nota,
 	.caja .nota {
 		padding-left: 0;
 	}
+	.va label,
 	.caja label {
 		font-weight: 800;
 		font-size: 15px;
@@ -1123,13 +1437,21 @@
 		flex-wrap: wrap;
 		gap: 6px 14px;
 	}
+	.va .visible,
 	.caja .visible {
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		min-height: 44px;
 	}
+	.visible small {
+		display: block;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--suave);
+	}
 	.visible input {
+		flex: none;
 		width: 22px;
 		height: 22px;
 		accent-color: var(--rosa);
@@ -1279,6 +1601,12 @@
 		.lienzo {
 			overflow-y: auto;
 			padding: 24px 30px;
+		}
+		.va {
+			inset: 0;
+			height: fit-content;
+			margin: auto;
+			border-radius: 26px;
 		}
 		.hoja {
 			max-width: 384px;

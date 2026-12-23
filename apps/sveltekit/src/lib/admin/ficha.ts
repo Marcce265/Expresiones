@@ -129,7 +129,8 @@ function packsFromRows(rows: readonly PriceRow[]): PresentationDraft[] {
 		return key;
 	};
 	return rows.map((row) => {
-		if (keeps(row) && row.contains.trim() === row.stored!.contains) return { ...row.stored!.pack!, price: row.price, isActive: row.active };
+		const sameContent = (clean(row.contentUnit) || 'unidades') === (clean(row.stored?.pack?.contentUnit ?? '') || 'unidades');
+		if (keeps(row) && sameContent && row.contains.trim() === row.stored!.contains) return { ...row.stored!.pack!, price: row.price, isActive: row.active };
 		const unit = clean(row.measure).toUpperCase();
 		const contains = hasContent(row.measure) ? row.contains.trim() : '';
 		return {
@@ -168,13 +169,13 @@ export function applyRows(draft: ProductDraft, rows: readonly PriceRow[]): Produ
 	return { ...draft, basePrice: first.price, unitLabel: same ? draft.unitLabel : clean(first.measure).toUpperCase(), tiers };
 }
 
-/** Colores con precio o unidad propios: esos precios solo se tocan en «Edición completa». */
+/** Variantes con precio propio: los precios de la ficha valen para las demás. */
 export function hasOwnVariantPrices(draft: ProductDraft): boolean {
-	return draft.presentations === null && draft.variants.some((variant) => variant.unit !== '' || variant.raw?.variant.base_price != null || (variant.raw?.tiers.length ?? 0) > 0);
+	return draft.presentations === null && draft.variants.some((variant) => variant.raw?.variant.base_price != null || (variant.raw?.tiers.length ?? 0) > 0);
 }
 
 export interface Missing {
-	/** `photo`, `name`, `measure:<clave>`, `price:<clave>`, `contains:<clave>`, `color:<slug>` o `stock`. */
+	/** `photo`, `name`, `measure:<clave>`, `price:<clave>`, `contains:<clave>`, `stock` o, de una variante, `color:<slug>` (nombre), `vstock:<slug>` y `vunit:<slug>`. */
 	field: string;
 	message: string;
 }
@@ -218,8 +219,15 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 	}
 	if (packs && !rows.some((row) => row.active)) return { field: `price:${rows[0]?.key ?? ''}`, message: 'Deja al menos un precio visible' };
 	const nameless = draft.variants.find((variant) => variant.name.trim() === '');
-	if (nameless) return { field: `color:${nameless.slug}`, message: 'Solo falta el nombre de un color' };
+	if (nameless) return { field: `color:${nameless.slug}`, message: 'Solo falta el nombre de esta variante' };
 	if (!packs) {
+		for (const variant of draft.variants) {
+			const count = stockError(variant.stock, variant.raw?.variant.stock_count);
+			if (count) return { field: `vstock:${variant.slug}`, message: count };
+			const own = variant.unit.trim();
+			const unit = variant.unitOther && own.toUpperCase() !== (variant.raw?.variant.sale_unit ?? '').trim().toUpperCase() ? customUnitError(own) : null;
+			if (unit) return { field: `vunit:${variant.slug}`, message: unit };
+		}
 		const problem = stockError(draft.stock, draft.raw?.family.stock_count);
 		if (problem) return { field: 'stock', message: problem };
 	}

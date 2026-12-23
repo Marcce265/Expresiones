@@ -44,9 +44,12 @@ export function touchDrag(node: HTMLElement, options: TouchDragOptions) {
 		over = next;
 	};
 	/** Contenedor que se desplaza: el del editor si se arrastra dentro de él, si no el panel principal. */
-	const scroller = (): HTMLElement | null =>
-		node.closest<HTMLElement>('[data-testid="editor-scroll"]') ??
-		document.querySelector<HTMLElement>('[data-testid="admin-main"]');
+	const scroller = (): HTMLElement | null => {
+		for (let box = node.closest<HTMLElement>('[data-drag-scroll]'); box; box = box.parentElement?.closest<HTMLElement>('[data-drag-scroll]') ?? null) {
+			if (box.scrollHeight > box.clientHeight && getComputedStyle(box).overflowY !== 'visible') return box;
+		}
+		return node.closest<HTMLElement>('[data-testid="editor-scroll"]') ?? document.querySelector<HTMLElement>('[data-testid="admin-main"]');
+	};
 	const tick = () => {
 		frame = 0;
 		if (!active) return;

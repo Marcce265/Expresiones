@@ -159,6 +159,98 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			expect(save.presentations ?? []).toEqual([]);
 		});
 
+		test('agregar una variante: foto, nombre, cantidad, código y unidad, sin salir de la ficha', async ({ page }) => {
+			const state = await open(page);
+			await editButton(page, 'LIMPIAPIPAS PREMIUM').click();
+			const total = Number(/\d+/.exec(await page.getByTestId('ficha-variants').locator('.titulo').innerText())![0]);
+			await expect(page.getByTestId('ficha-color')).toHaveCount(12);
+			await page.getByTestId('ficha-all-variants').click();
+			await expect(page.getByTestId('ficha-color')).toHaveCount(total);
+			await page.getByTestId('ficha-add-color').click();
+			const panel = page.getByTestId('ficha-variant');
+			await expect(panel).toContainText(`Variante ${total + 1} de ${total + 1}`);
+			await expect(page.getByTestId('ficha-variant-name')).toBeFocused();
+			await page.getByTestId('ficha-variant-done').click();
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('variant-problem')).toHaveText('Solo falta el nombre de esta variante');
+			await page.getByTestId('ficha-variant-name').fill('Rojo coral');
+			await expect(page.getByTestId('variant-problem')).toHaveCount(0);
+			const chooser = page.waitForEvent('filechooser');
+			await page.getByTestId('variant-photo').click();
+			await (await chooser).setFiles(await photo('coral.jpg')(page));
+			await expect(page.getByTestId('variant-photo').locator('img')).toBeVisible();
+			await page.getByTestId('ficha-variant-stock').fill('0');
+			await page.getByTestId('ficha-variant-sku').fill('lp-99');
+			await page.getByTestId('ficha-variant-unit').selectOption({ label: 'Rollo' });
+			await expect(panel).toContainText('Usa los mismos precios del producto, por rollo');
+			await page.getByRole('button', { name: 'Mover antes' }).click();
+			await expect(panel).toContainText(`Variante ${total} de ${total + 1}`);
+			expect(await panel.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+			await page.screenshot({ path: test.info().outputPath('variante.png') });
+			await page.keyboard.press('Escape');
+			await expect(panel).toHaveCount(0);
+			await expect(page.getByTestId('ficha')).toBeVisible();
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('variant-problem')).toContainText('márcalo como Agotado');
+			await page.getByTestId('ficha-variant-stock').fill('7');
+			await page.getByTestId('ficha-variant-done').click();
+			await expect(page.getByRole('button', { name: 'Variante Rojo coral (quedan 7)' })).toBeVisible();
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0);
+			const variants = (state.saves[0] as unknown as { variants: Record<string, unknown>[] }).variants;
+			expect(variants).toHaveLength(total + 1);
+			expect(variants[total - 1]).toMatchObject({ name: 'ROJO CORAL', sku: 'LP-99', stock: 7, saleUnit: 'ROLLO', isActive: true, stockStatus: 'in_stock' });
+			expect(JSON.stringify(variants[total - 1])).toContain(state.uploads[0]!.path);
+		});
+
+		test('varias fotos crean una variante por foto; se nombran seguidas y se pueden quitar y recuperar', async ({ page }) => {
+			const state = await open(page);
+			await page.getByTestId('catalog-add').click();
+			await addPhoto(page);
+			await page.getByTestId('ficha-name').fill('Cinta nueva');
+			await price(page, 'unidad').fill('6');
+			const chooser = page.waitForEvent('filechooser');
+			await page.getByTestId('ficha-add-photos').click();
+			await (await chooser).setFiles(await Promise.all(['a.jpg', 'b.jpg', 'c.jpg'].map((name) => photo(name)(page))));
+			await expect(page.getByTestId('ficha-variant')).toContainText('Variante 1 de 3');
+			for (const name of ['Rojo', 'Azul']) {
+				await page.getByTestId('ficha-variant-name').fill(name);
+				await page.getByTestId('ficha-variant-next').click();
+			}
+			await page.getByTestId('ficha-variant-name').fill('Verde');
+			await page.getByTestId('ficha-variant-done').click();
+			await expect(page.getByTestId('ficha-color')).toHaveText(['Rojo', 'Azul', 'Verde']);
+			await page.getByRole('button', { name: 'Variante Azul' }).click();
+			await page.getByTestId('ficha-variant-remove').click();
+			await expect(page.getByTestId('ficha-color')).toHaveCount(2);
+			await page.getByTestId('ficha-undo').click();
+			await expect(page.getByTestId('ficha-color')).toHaveText(['Rojo', 'Azul', 'Verde']);
+			await page.getByRole('button', { name: 'Variante Azul' }).click();
+			await page.getByRole('button', { name: 'Agotada' }).click();
+			await page.getByTestId('ficha-variant-done').click();
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0);
+			const variants = (state.saves[0] as unknown as { variants: Record<string, unknown>[] }).variants;
+			expect(variants.map((item) => [item.name, item.stockStatus])).toEqual([['ROJO', 'in_stock'], ['AZUL', 'out_of_stock'], ['VERDE', 'in_stock']]);
+			expect(new Set(variants.map((item) => item.imageUrl)).size).toBe(3);
+			expect(new Set(variants.map((item) => item.id)).size).toBe(3);
+		});
+
+		test('arrastrar una variante cambia el orden', async ({ page }) => {
+			const state = await open(page);
+			await editButton(page, 'CORONA 5CM PLATEADA').click();
+			for (const name of ['Uno', 'Dos', 'Tres']) {
+				await page.getByTestId('ficha-add-color').click();
+				await page.getByTestId('ficha-variant-name').fill(name);
+				await page.getByTestId('ficha-variant-done').click();
+			}
+			await page.getByRole('button', { name: 'Variante Tres' }).dragTo(page.getByRole('button', { name: 'Variante Uno' }));
+			await expect(page.getByTestId('ficha-color')).toHaveText(['Tres', 'Uno', 'Dos']);
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0);
+			expect((state.saves[0] as unknown as Save).variants!.map((item) => item.name)).toEqual(['TRES', 'UNO', 'DOS']);
+		});
+
 		test('Agotado, duplicar y eliminar', async ({ page }) => {
 			const state = await open(page);
 			await editButton(page, 'LIMPIAPIPAS PREMIUM').click();
@@ -274,8 +366,35 @@ test.describe('ficha viva: casos difíciles', () => {
 		expect(save.priceTiers.at(-1)).toEqual({ minQuantity: 500, unitPrice: 3, label: 'CAJÓN' });
 	});
 
+	test('«Edición completa» no está a la vista; destacar y precio a consultar se cambian en la ficha', async ({ page }) => {
+		const state = await open(page);
+		await editButton(page, 'CORONA 5CM PLATEADA').click();
+		await openMore(page);
+		await expect(page.getByText('Edición completa')).toHaveCount(0);
+		const featured = await page.getByTestId('ficha-featured').isChecked();
+		await page.getByTestId('ficha-featured').setChecked(!featured);
+		await page.getByTestId('ficha-estimate').check();
+		await page.getByTestId('ficha-publish').click();
+		await expect(page.getByTestId('ficha')).toHaveCount(0);
+		expect(state.saves[0]).toMatchObject({ isFeatured: !featured, priceIsEstimate: true });
+	});
+
+	test('en un producto por paquetes se puede ocultar un precio y decir qué trae', async ({ page }) => {
+		const state = await open(page);
+		await editButton(page, 'ALAMBRE FLORAL').click();
+		await page.getByRole('button', { name: 'Ocultar el precio de paquete' }).first().click();
+		await expect(page.getByText('Oculto en la tienda.')).toHaveCount(1);
+		await page.getByLabel('Qué trae paquete').nth(1).fill('tallos');
+		await page.getByTestId('ficha-publish').click();
+		await expect(page.getByTestId('ficha')).toHaveCount(0);
+		const packs = (state.saves[0] as unknown as { presentations: { key: string; label: string; contentUnit: string; isActive: boolean }[] }).presentations;
+		expect(packs.map((pack) => [pack.label, pack.isActive])).toEqual([['1 kg', true], ['Paquete (25 varillas)', false], ['Paquete (50 tallos)', true], ['Paquete (100 varillas)', true]]);
+	});
+
 	test('«Edición completa» lleva lo escrito y la foto, y al guardar desaparece el borrador', async ({ page }) => {
 		const state = await open(page);
+		await page.evaluate(() => (location.hash = '#edicion-completa'));
+		await page.waitForFunction(() => location.hash === '');
 		await page.getByTestId('catalog-add').click();
 		await addPhoto(page);
 		await page.getByTestId('ficha-name').fill('Desde la ficha');
