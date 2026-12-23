@@ -159,6 +159,34 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			expect(save.presentations ?? []).toEqual([]);
 		});
 
+		test('arriba se elige lo que se vende suelto y abajo se cuenta con esa palabra', async ({ page }) => {
+			const state = await open(page);
+			await page.getByTestId('catalog-add').click();
+			await addPhoto(page);
+			await page.getByTestId('ficha-name').fill('Cinta');
+			const base = page.getByTestId('ficha-price-row').first().getByLabel('Medida', { exact: true });
+			await expect(base.locator('option')).toHaveText(['Unidad', 'Paquete', 'Rollo', 'Kilo', 'Metro', 'Plancha', 'Set', 'Otra medida…']);
+			await price(page, 'unidad').fill('12');
+			await page.getByRole('button', { name: 'Docena', exact: true }).click();
+			const pack = page.getByTestId('ficha-price-row').nth(1);
+			await expect(pack).toContainText('unidades');
+			await base.selectOption('Rollo');
+			await expect(pack).toContainText('rollos');
+			await expect(page.getByText('Precio de cada rollo, según la cantidad')).toBeVisible();
+			await base.selectOption({ label: 'Otra medida…' });
+			await page.getByTestId('ficha-price-row').first().getByLabel('Medida', { exact: true }).fill('Medio cajón');
+			await expect(pack).toContainText('unidades');
+			await expect(page.getByTestId('ficha-base-note')).toContainText('agrega medio cajón abajo');
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha-toast')).toContainText('Arriba va lo que cuesta una sola');
+			await page.getByTestId('ficha-price-row').first().getByLabel('Medida', { exact: true }).fill('Bolsa');
+			await expect(pack).toContainText('bolsas');
+			await price(page, 'cada bolsa en docena').fill('10');
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0);
+			expect(state.saves[0]).toMatchObject({ basePrice: 12, unitLabel: 'BOLSA', priceTiers: [{ minQuantity: 12, unitPrice: 10, label: 'DOCENA' }] });
+		});
+
 		test('agregar una variante: foto, nombre, cantidad, código y unidad, sin salir de la ficha', async ({ page }) => {
 			const state = await open(page);
 			await editButton(page, 'LIMPIAPIPAS PREMIUM').click();

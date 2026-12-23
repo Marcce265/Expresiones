@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { adaptSnapshot } from '../../src/lib/catalog/adapter.ts';
 import { packedVariantId, resolveQuoteLines } from '../../src/lib/domain/pricing.ts';
 import { buildPayload, draftFromRaw, duplicateDraft, emptyDraft, newVariantDraft, validateDraft } from '../../src/lib/admin/form.ts';
-import { applyRows, chipsFor, eachText, isAvailable, missing, newRow, priceMode, priceSummary, rowsFromDraft, setAvailable, setMeasure, totalText, uniqueSlug } from '../../src/lib/admin/ficha.ts';
+import { applyRows, chipsFor, countWords, eachText, isAvailable, isQuantityName, missing, newRow, packMeasures, priceMode, priceSummary, rowsFromDraft, saleMeasures, setAvailable, setMeasure, totalText, uniqueSlug } from '../../src/lib/admin/ficha.ts';
 import { tierName } from '../../src/lib/catalog/bulk-savings.ts';
 import { fichaOf, newFicha, revive, worthKeeping } from '../../src/lib/admin/fichas-store.ts';
 import { frameRect, isFramed } from '../../src/lib/admin/images.ts';
@@ -99,6 +99,44 @@ describe('ficha viva · cada precio con su medida', () => {
 	});
 });
 
+describe('ficha viva · arriba lo que se vende suelto, abajo las cantidades', () => {
+	const words: Record<string, string> = { Unidad: 'unidades', Paquete: 'paquetes', Rollo: 'rollos', Kilo: 'kilos', Metro: 'metros', Plancha: 'planchas', Set: 'sets' };
+	for (const base of saleMeasures) {
+		for (const pack of packMeasures.filter((item) => item !== base)) {
+			it(`${base} con ${pack}: cuenta ${words[base]} y se guarda y reabre igual`, () => {
+				const rows = [row(base, '5'), row(pack, '4', '24')];
+				expect(countWords(rows).many).toBe(words[base]);
+				const draft = { ...applyRows(emptyDraft(), rows), name: 'X' };
+				expect(missing({ draft, rows, hasPhoto: true })).toBeNull();
+				const payload = buildPayload(draft, 'x');
+				expect(payload).toMatchObject({ basePrice: 5, unitLabel: base.toUpperCase() });
+				expect(payload.priceTiers).toEqual([{ minQuantity: 24, unitPrice: 4, label: pack === 'Por cantidad' ? 'DESDE 24' : pack.toUpperCase() }]);
+				expect(rowsFromDraft(draft).map((item) => [item.measure, item.contains])).toEqual([[base, ''], [pack, '24']]);
+			});
+		}
+	}
+
+	it('la primera fila no ofrece cantidades', () => {
+		expect(saleMeasures.filter(isQuantityName)).toEqual([]);
+		expect(['Docena', 'media docena', 'Ciento', 'Medio cajón', 'cajon', 'Cajón grande'].every(isQuantityName)).toBe(true);
+		expect(['Unidad', 'Rollo', 'Bolsa', 'Cajonera', 'Caja'].some(isQuantityName)).toBe(false);
+	});
+
+	it('un borrador antiguo con «Medio cajón» arriba cuenta unidades y explica cómo arreglarlo', () => {
+		const rows = [row('Medio cajón', '12'), row('Docena', '11'), row('Cajón', '10', '200')];
+		expect(countWords(rows)).toEqual({ one: 'unidad', many: 'unidades' });
+		const draft = { ...emptyDraft(), name: 'X' };
+		expect(missing({ draft, rows, hasPhoto: true })).toEqual({ field: `measure:${rows[0]!.key}`, message: 'Arriba va lo que cuesta una sola. Elige «Unidad» y agrega medio cajón abajo' });
+		rows[0] = setMeasure(rows[0]!, 'Unidad');
+		expect(missing({ draft, rows, hasPhoto: true })).toBeNull();
+	});
+
+	it('la misma medida no va arriba y abajo', () => {
+		const rows = [row('Paquete', '5'), row('Paquete', '4', '10')];
+		expect(missing({ draft: { ...emptyDraft(), name: 'X' }, rows, hasPhoto: true })?.message).toBe('Paquete ya está arriba. Elige otra medida');
+	});
+});
+
 describe('ficha viva · descuentos que ya existen', () => {
 	it('se abren con su nombre y se puede cambiar solo el precio', () => {
 		const draft = open('corona-perlada-plateada');
@@ -146,7 +184,7 @@ describe('ficha viva · qué falta para publicar', () => {
 		expect(missing({ ...input, rows: [row('Unidad', '4.555')] })?.message).toContain('dos decimales');
 		expect(missing({ ...input, rows: [row('Unidad', '0')] })?.message).toBe('Solo falta el precio de unidad');
 		const withPack = (...rest: ReturnType<typeof row>[]) => missing({ ...input, rows: [row('Unidad', '5'), ...rest] })?.message;
-		expect(withPack(row('Cajón', '4'))).toBe('Solo falta cuántas unidades trae: cajón');
+		expect(withPack(row('Cajón', '4'))).toBe('Solo falta la cantidad de unidades por cajón');
 		expect(withPack(row('Cajón', '4', '1'))).toContain('de 2 o más');
 		expect(withPack(row('Cajón', '', '200'))).toBe('Solo falta el precio de cada unidad en cajón');
 		expect(withPack(row('Docena', '4'), row('Cajón', '3', '12'))).toBe('Tienes dos precios desde 12. Quita uno');

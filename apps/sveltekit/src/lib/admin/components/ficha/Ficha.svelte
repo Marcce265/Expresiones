@@ -4,7 +4,7 @@
 	import { catalogImageUrl } from '#lib/catalog/images.ts';
 	import { AdminSaveError, deleteFamily, saveFamily, withTimeout, type AdminDb } from '../../data.ts';
 	import { errorKind, humanError } from '../../errors.ts';
-	import { applyRows, bareMeasure, chipsFor, eachText, hasContent, hasOwnVariantPrices, isAvailable, measures, missing, newRow, packMeasures, priceMode, setAvailable, setMeasure, totalText, uniqueSlug, type PriceRow } from '../../ficha.ts';
+	import { applyRows, bareMeasure, chipsFor, countWords, eachText, hasContent, hasOwnVariantPrices, isAvailable, isQuantityName, measures, missing, newRow, packMeasures, priceMode, saleMeasures, setAvailable, setMeasure, totalText, uniqueSlug, type PriceRow } from '../../ficha.ts';
 	import { cardsOf } from '../../fichas-cards.ts';
 	import { carriesFiles, frameStyle, isPhotoFile, newFicha, photoUrl, readPhoto, worthKeeping, type Ficha, type LocalPhoto } from '../../fichas-store.ts';
 	import { buildPayload, duplicateDraft, hidesVariants, newVariantDraft, normalizedDocumentId, replaceImage, validateDraft } from '../../form.ts';
@@ -12,7 +12,6 @@
 	import type { CategoryTab } from '../../categories.ts';
 	import { touchDrag } from '../../touch-drag.ts';
 	import type { ProductDraft, VariantDraft } from '../../types.ts';
-	import { unitWords } from '../../units.ts';
 	import { trackUnsaved } from '../../unsaved.svelte.ts';
 	import ConfirmDialog from '../ConfirmDialog.svelte';
 	import { sheet } from '../ee/sheet.ts';
@@ -115,7 +114,7 @@
 	const mode = $derived(priceMode(draft));
 	const chips = $derived(chipsFor(rows));
 	const ownPrices = $derived(hasOwnVariantPrices(draft));
-	const words = $derived(unitWords(rows[0]?.measure || 'unidad'));
+	const words = $derived(countWords(rows));
 	const withColors = $derived(!hidesVariants(draft.slug));
 	const shownVariants = $derived(allVariants || draft.variants.length <= FEW_VARIANTS + 1 ? draft.variants : draft.variants.slice(0, FEW_VARIANTS));
 	const variantIndex = $derived(draft.variants.findIndex((variant) => variant.slug === openVariant));
@@ -318,6 +317,12 @@
 		const row = measure === null ? setMeasure(newRow(), null) : newRow(measure);
 		rows = [...rows, row];
 		void focusOn(nextField(row));
+	}
+	/** La primera fila ofrece cómo se vende una sola; las demás, nombres de cantidades. La que ya tiene la fila siempre se ve. */
+	function optionsFor(row: PriceRow, isTier: boolean): string[] {
+		const base = rows[0]?.measure;
+		const list: readonly string[] = mode === 'packs' ? measures : isTier ? packMeasures.filter((measure) => measure !== base || measure === row.measure) : saleMeasures;
+		return list.includes(row.measure) ? [...list] : [row.measure, ...list];
 	}
 	function removePrice(row: PriceRow) {
 		step();
@@ -659,7 +664,7 @@
 
 					<textarea class={['t', 'nombre', gap === 'name' && 'falta']} rows="1" maxlength="64" placeholder="Escribe el nombre" aria-label="Nombre" data-field="name" data-testid="ficha-name" use:grow value={draft.name} oninput={(event) => (draft.name = event.currentTarget.value.replace(/\n/g, ''))} onkeydown={(event) => event.key === 'Enter' && event.preventDefault()}></textarea>
 
-					<p class="titulo">{mode === 'packs' ? 'Precio total de cada medida' : rows.length > 1 ? `Precio de cada ${words.one}, según cuántas lleven` : 'Precio'}</p>
+					<p class="titulo">{mode === 'packs' ? 'Precio total de cada medida' : rows.length > 1 ? `Precio de cada ${words.one}, según la cantidad` : 'Precio'}</p>
 					{#each rows as row, index (row.key)}
 						{@const name = row.measure.trim().toLowerCase() || 'esta medida'}
 						{@const isTier = mode === 'units' && index > 0}
@@ -670,7 +675,7 @@
 									<input class={['otra', gap === `measure:${row.key}` && 'falta']} maxlength="20" placeholder="Escribe la medida" aria-label="Medida" data-field="measure:{row.key}" bind:value={row.measure} />
 								{:else}
 									<select class={[gap === `measure:${row.key}` && 'falta']} aria-label="Medida" data-field="measure:{row.key}" value={row.measure} onchange={(event) => chooseMeasure(row, event.currentTarget.value)}>
-										{#each isTier ? packMeasures : measures as measure (measure)}<option value={measure}>{measure === bareMeasure ? 'Cantidad' : measure}</option>{/each}
+										{#each optionsFor(row, isTier) as measure (measure)}<option value={measure}>{measure === bareMeasure ? 'Cantidad' : measure}</option>{/each}
 										<option value={OTHER}>Otra medida…</option>
 									</select>
 								{/if}
@@ -678,6 +683,7 @@
 								<input class={['t', 'precio', gap === `price:${row.key}` && 'falta']} inputmode="decimal" maxlength="9" placeholder="0.00" aria-label={isTier ? `Precio de cada ${words.one} en ${name}` : `Precio de ${name}`} data-field="price:{row.key}" bind:value={row.price} />
 								{#if isTier || (mode === 'packs' && rows.length > 1)}<button type="button" class="ico" aria-label="Quitar el precio de {name}" onclick={() => removePrice(row)}><FichaIcon name="x" /></button>{:else if rows.length > 1}<span class="hueco" aria-hidden="true"></span>{/if}
 							</div>
+							{#if mode === 'units' && index === 0 && isQuantityName(row.measure)}<p class="nota" data-testid="ficha-base-note">Aquí va lo que cuesta una sola. Elige «Unidad» y agrega {name} abajo, con cuántas trae.</p>{/if}
 							{#if isTier}
 								<label class="trae">{bare ? 'Desde' : 'Trae'}<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="¿?" aria-label={bare ? 'Desde cuántas' : `Cuántas trae ${name}`} data-field="contains:{row.key}" bind:value={row.contains} />{words.many}<b>{totalText(row, rows[0]) ?? ''}</b></label>
 							{:else if mode === 'packs' && hasContent(row.measure)}
@@ -1387,7 +1393,6 @@
 		gap: 14px;
 		box-shadow: var(--som);
 	}
-	.va .nota,
 	.caja .nota {
 		padding-left: 0;
 	}

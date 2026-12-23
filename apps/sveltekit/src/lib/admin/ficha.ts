@@ -22,7 +22,9 @@ import {
 import { customUnitError, unitWords } from './units.ts';
 import type { PresentationDraft, ProductDraft, TierDraft } from './types.ts';
 
-/** Medidas que ofrece el selector, en su orden. */
+/** Cómo se vende una sola: lo único que ofrece la primera fila. Docena o cajón no van aquí: son cantidades. */
+export const saleMeasures = ['Unidad', 'Paquete', 'Rollo', 'Kilo', 'Metro', 'Plancha', 'Set'] as const;
+/** Todas las medidas, para los productos que ya se vendían por presentaciones. */
 export const measures = ['Unidad', 'Docena', 'Paquete', 'Medio cajón', 'Cajón', 'Rollo', 'Ciento', 'Kilo', 'Metro', 'Plancha', 'Set'] as const;
 /** Descuento sin nombre: «desde 3». */
 export const bareMeasure = 'Por cantidad';
@@ -65,6 +67,15 @@ function measureOf(stored: string | null | undefined): { measure: string; other:
 	const { one } = unitWords(stored);
 	const known = measures.find((item) => item.toLowerCase() === one);
 	return known ? { measure: known, other: false } : { measure: capital(one), other: true };
+}
+
+/** «Docena», «medio cajón», «cajón grande»…: nombres de una cantidad, no de lo que se vende suelto. */
+export const isQuantityName = (measure: string): boolean => /^(medi[oa] )?(docena|cajon|ciento|centena)s?\b/.test(lower(measure).normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+
+/** Palabras con las que se cuenta: «unidades», «rollos»… Nunca «medios cajones». */
+export function countWords(rows: readonly PriceRow[]): { one: string; many: string } {
+	const base = rows[0]?.measure ?? '';
+	return unitWords(isQuantityName(base) ? 'unidad' : base);
 }
 
 export function newRow(measure = 'Unidad', price = ''): PriceRow {
@@ -189,7 +200,7 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 	const packs = priceMode(draft) === 'packs';
 	const zeroAllowed = !packs && (draft.priceIsEstimate || (draft.raw !== null && Number(draft.raw.family.base_price) === 0));
 	const base = parseDecimal(rows[0]?.price ?? '') ?? 0;
-	const { one, many } = unitWords(rows[0]?.measure || 'unidad');
+	const { one, many } = countWords(rows);
 	const labels = new Set<string>();
 	const quantities = new Set<string>();
 	for (const [index, row] of rows.entries()) {
@@ -202,8 +213,10 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 			const problem = customUnitError(row.measure);
 			if (problem) return { field: `measure:${row.key}`, message: problem };
 		}
+		if (!packs && index === 0 && rows.length > 1 && isQuantityName(row.measure)) return { field: `measure:${row.key}`, message: `Arriba va lo que cuesta una sola. Elige «Unidad» y agrega ${name} abajo` };
+		if (isTier && row.stored === null && name === lower(rows[0]!.measure)) return { field: `measure:${row.key}`, message: `${capital(name)} ya está arriba. Elige otra medida` };
 		if (isTier) {
-			if (contains === '') return { field: `contains:${row.key}`, message: bare ? 'Solo falta desde cuántas baja el precio' : `Solo falta cuántas ${many} trae: ${name}` };
+			if (contains === '') return { field: `contains:${row.key}`, message: bare ? 'Solo falta desde cuántas baja el precio' : `Solo falta la cantidad de ${many} por ${name}` };
 			if (!/^[1-9]\d{0,5}$/.test(contains) || contains === '1') return { field: `contains:${row.key}`, message: 'Usa un número entero, de 2 o más' };
 			if (quantities.has(contains)) return { field: `contains:${row.key}`, message: `Tienes dos precios desde ${contains}. Quita uno` };
 			quantities.add(contains);
