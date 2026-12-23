@@ -181,8 +181,7 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			await expect(page.getByTestId('variant-photo').locator('img')).toBeVisible();
 			await page.getByTestId('ficha-variant-stock').fill('0');
 			await page.getByTestId('ficha-variant-sku').fill('lp-99');
-			await page.getByTestId('ficha-variant-unit').selectOption({ label: 'Rollo' });
-			await expect(panel).toContainText('Usa los mismos precios del producto, por rollo');
+			await expect(panel.getByText('Se vende por')).toHaveCount(0);
 			await page.getByRole('button', { name: 'Mover antes' }).click();
 			await expect(panel).toContainText(`Variante ${total} de ${total + 1}`);
 			expect(await panel.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
@@ -199,7 +198,8 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			await expect(page.getByTestId('ficha')).toHaveCount(0);
 			const variants = (state.saves[0] as unknown as { variants: Record<string, unknown>[] }).variants;
 			expect(variants).toHaveLength(total + 1);
-			expect(variants[total - 1]).toMatchObject({ name: 'ROJO CORAL', sku: 'LP-99', stock: 7, saleUnit: 'ROLLO', isActive: true, stockStatus: 'in_stock' });
+			expect(variants[total - 1]).toMatchObject({ name: 'ROJO CORAL', sku: 'LP-99', stock: 7, isActive: true, stockStatus: 'in_stock' });
+			expect(variants[total - 1]).not.toHaveProperty('saleUnit');
 			expect(JSON.stringify(variants[total - 1])).toContain(state.uploads[0]!.path);
 		});
 

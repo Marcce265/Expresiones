@@ -3,7 +3,7 @@
  * este equipo (IndexedDB). Nada de esto llega a la tienda hasta pulsar «Publicar».
  */
 import { applyRows, newRow, rowsFromDraft, type PriceRow } from './ficha.ts';
-import { buildPayload, emptyDraft, nextKey } from './form.ts';
+import { buildPayload, emptyDraft, nextKey, variantUnitState } from './form.ts';
 import { buildPreview, type PhotoFrame } from './images.ts';
 import type { ProductDraft } from './types.ts';
 
@@ -63,7 +63,11 @@ export function revive(ficha: Ficha): Ficha {
 		draft: {
 			...draft,
 			tiers: draft.tiers.map((tier) => ({ ...tier, key: nextKey('tier') })),
-			variants: draft.variants.map((variant) => ({ ...variant, key: nextKey('variant') }))
+			// La medida se elige una sola vez, en los precios: una elegida antes en la variante vuelve a la guardada.
+			variants: draft.variants.map((variant) => {
+				const { unit, other } = variantUnitState(variant.raw?.variant.sale_unit);
+				return { ...variant, unit, unitOther: other, key: nextKey('variant') };
+			})
 		}
 	};
 }

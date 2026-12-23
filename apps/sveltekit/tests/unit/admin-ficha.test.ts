@@ -220,6 +220,11 @@ describe('ficha viva · borradores', () => {
 		expect(again.rows.map((item) => item.measure)).toEqual(['Unidad', 'Docena']);
 		expect(again.rows.some((item) => saved.rows.some((old) => old.key === item.key))).toBe(false);
 	});
+	it('una medida elegida antes en una variante vuelve a la del producto', () => {
+		const draft = { ...emptyDraft(), name: 'X', variants: [{ ...newVariantDraft(), name: 'Rojo', unit: '', unitOther: true }, { ...newVariantDraft(), name: 'Azul', unit: 'ROLLO' }] };
+		const again = revive(newFicha('u', draft));
+		expect(again.draft.variants.map((item) => [item.name, item.unit, item.unitOther])).toEqual([['Rojo', '', false], ['Azul', '', false]]);
+	});
 	it('disponible y agotado: con colores se aplica a todos', () => {
 		const draft = open('floratape');
 		expect(isAvailable(draft)).toBe(true);

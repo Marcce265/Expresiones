@@ -175,7 +175,7 @@ export function hasOwnVariantPrices(draft: ProductDraft): boolean {
 }
 
 export interface Missing {
-	/** `photo`, `name`, `measure:<clave>`, `price:<clave>`, `contains:<clave>`, `stock` o, de una variante, `color:<slug>` (nombre), `vstock:<slug>` y `vunit:<slug>`. */
+	/** `photo`, `name`, `measure:<clave>`, `price:<clave>`, `contains:<clave>`, `stock` o, de una variante, `color:<slug>` (nombre) y `vstock:<slug>`. */
 	field: string;
 	message: string;
 }
@@ -224,9 +224,6 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 		for (const variant of draft.variants) {
 			const count = stockError(variant.stock, variant.raw?.variant.stock_count);
 			if (count) return { field: `vstock:${variant.slug}`, message: count };
-			const own = variant.unit.trim();
-			const unit = variant.unitOther && own.toUpperCase() !== (variant.raw?.variant.sale_unit ?? '').trim().toUpperCase() ? customUnitError(own) : null;
-			if (unit) return { field: `vunit:${variant.slug}`, message: unit };
 		}
 		const problem = stockError(draft.stock, draft.raw?.family.stock_count);
 		if (problem) return { field: 'stock', message: problem };

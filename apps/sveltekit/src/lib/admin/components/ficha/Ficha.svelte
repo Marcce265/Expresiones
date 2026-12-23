@@ -12,7 +12,7 @@
 	import type { CategoryTab } from '../../categories.ts';
 	import { touchDrag } from '../../touch-drag.ts';
 	import type { ProductDraft, VariantDraft } from '../../types.ts';
-	import { knownSaleUnit, OTHER_UNIT, saleUnitOptions, unitWords } from '../../units.ts';
+	import { unitWords } from '../../units.ts';
 	import { trackUnsaved } from '../../unsaved.svelte.ts';
 	import ConfirmDialog from '../ConfirmDialog.svelte';
 	import { sheet } from '../ee/sheet.ts';
@@ -407,12 +407,6 @@
 		if (!value) variant.status = 'out_of_stock';
 		else if (variant.status === 'out_of_stock') variant.status = 'in_stock';
 	}
-	const variantUnit = (variant: VariantDraft) => (variant.unitOther ? OTHER_UNIT : variant.unit === '' ? '' : (knownSaleUnit(variant.unit)?.value ?? OTHER_UNIT));
-	function chooseVariantUnit(variant: VariantDraft, value: string) {
-		variant.unitOther = value === OTHER_UNIT;
-		variant.unit = value === OTHER_UNIT ? '' : value;
-		if (variant.unitOther) void focusOn(`vunit:${variant.slug}`);
-	}
 	const nextNameless = $derived(draft.variants.find((variant) => variant.name.trim() === '' && variant.slug !== openVariant)?.slug ?? null);
 
 	// ── Publicar, duplicar, eliminar ────────────────────────────────────────────
@@ -458,7 +452,7 @@
 			gap = problem.field;
 			gapText = problem.message;
 			const [kind, slug] = [problem.field.slice(0, problem.field.indexOf(':')), problem.field.slice(problem.field.indexOf(':') + 1)];
-			if (['color', 'vstock', 'vunit'].includes(kind)) {
+			if (['color', 'vstock'].includes(kind)) {
 				allVariants = true;
 				openVariant = slug;
 			}
@@ -715,7 +709,7 @@
 										{@const state = variantState(variant)}
 										<button
 											type="button"
-											class={['color', !variant.active && 'apagado', [`color:${variant.slug}`, `vstock:${variant.slug}`, `vunit:${variant.slug}`].includes(gap ?? '') && 'falta']}
+											class={['color', !variant.active && 'apagado', [`color:${variant.slug}`, `vstock:${variant.slug}`].includes(gap ?? '') && 'falta']}
 											data-testid="ficha-color"
 											data-drop-id={variant.slug}
 											aria-label={`Variante ${variant.name.trim() || `${index + 1}, sin nombre`}${state ? ` (${state.toLowerCase()})` : ''}`}
@@ -819,17 +813,6 @@
 						{#if mode === 'units'}<label>¿Cuántas quedan?<input class={['f', gap === `vstock:${variant.slug}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="Opcional" data-field="vstock:{variant.slug}" data-testid="ficha-variant-stock" bind:value={variant.stock} /></label>{/if}
 						<label>Código<input class="f" maxlength="20" placeholder="Opcional" data-testid="ficha-variant-sku" bind:value={variant.sku} /></label>
 					</div>
-					{#if mode === 'units'}
-						<label>Se vende por
-							<select class="f" data-testid="ficha-variant-unit" value={variantUnit(variant)} onchange={(event) => chooseVariantUnit(variant, event.currentTarget.value)}>
-								<option value="">Igual que el producto ({words.one})</option>
-								{#each saleUnitOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
-								<option value={OTHER_UNIT}>Otra medida…</option>
-							</select>
-						</label>
-						{#if variantUnit(variant) === OTHER_UNIT}<label>¿Cuál?<input class={['f', gap === `vunit:${variant.slug}` && 'falta']} maxlength="20" placeholder="Ej. Bolsa" data-field="vunit:{variant.slug}" data-testid="ficha-variant-unit-other" bind:value={variant.unit} /></label>{/if}
-						{#if variant.unit.trim() !== '' && unitWords(variant.unit).one !== words.one}<p class="nota">Usa los mismos precios del producto, por {unitWords(variant.unit).one}. Revisa que estén bien.</p>{/if}
-					{/if}
 					<label class="visible"><input type="checkbox" data-testid="ficha-variant-visible" bind:checked={variant.active} />Mostrar en la tienda</label>
 					<div class="acciones">
 						{#if draft.variants.length > 1}
