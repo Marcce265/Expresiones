@@ -282,8 +282,10 @@
 		if (validation.banner) return [1, validation.banner, '[data-money="-1"]'];
 		for (const [index, variant] of draft.variants.entries()) {
 			if (fields[`variant:${variant.key}:name`]) return [2, 'Indica el color o modelo.', `[data-v="${index}"][data-k=name]`];
+			if (fields[`variant:${variant.key}:stock`]) return [2, fields[`variant:${variant.key}:stock`]!, `[data-v="${index}"][data-k=stock]`];
 			if (fields[`variant:${variant.key}:unit`]) return [2, fields[`variant:${variant.key}:unit`]!, `[data-v="${index}"][data-k=unit-custom]`];
 		}
+		if (fields.stock) return [3, fields.stock, '[data-testid="product-stock"]'];
 		return null;
 	}
 
@@ -367,6 +369,8 @@
 		copy.name = `${copy.name} · Copia`.slice(0, 64);
 		copy.sku = '';
 		copy.isActive = false;
+		// La cantidad es del producto original: la copia empieza sin límite.
+		copy.stock = '';
 		copy.raw = null;
 		copy.image = {
 			...copy.image,
@@ -756,6 +760,8 @@
 									<input class="field" placeholder="Código" aria-label="Código de variante {index + 1}" data-v={index} data-k="code" maxlength="20" data-testid="variant-sku" bind:value={variant.sku} />
 									{@render segment(['Disponible', 'Agotado'], variant.status === 'out_of_stock' ? 1 : 0, (choice) => setVariantStock(variant, choice === 0), 'variant-status')}
 									{#if !packs}
+									<input class="field" inputmode="numeric" maxlength="6" placeholder="Cantidad (opcional)" aria-label="Cantidad disponible de variante {index + 1} (opcional)" data-v={index} data-k="stock" data-testid="variant-stock" aria-invalid={fieldErrors[`variant:${variant.key}:stock`] ? 'true' : undefined} bind:value={variant.stock} />
+									{#if fieldErrors[`variant:${variant.key}:stock`]}<span class="error" role="alert">{fieldErrors[`variant:${variant.key}:stock`]}</span>{/if}
 									<select class="field" aria-label="Se vende por (variante {index + 1})" data-testid="variant-unit" value={variantUnitChoice(variant)} onchange={(event) => chooseVariantUnit(variant, event.currentTarget.value)}>
 										<option value="">Igual que el producto ({unitWords(draft.unitLabel).one.replace(/^./, (c) => c.toUpperCase())})</option>
 										{#each saleUnitOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
@@ -781,6 +787,12 @@
 					<div class="label section-title">Disponibilidad</div>
 					<p class="caption" style:margin="5px 0 12px">Un producto agotado se muestra, pero no se puede pedir.</p>
 					{@render segment(['Disponible', 'Agotado'], available ? 0 : 1, (choice) => setAvailable(choice === 0), 'product-status')}
+					{#if !packs}
+						<label for="product-stock" style:margin-top="16px">Cantidad disponible (opcional)</label>
+						<input id="product-stock" class="field" inputmode="numeric" maxlength="6" placeholder="Sin límite" data-testid="product-stock" aria-invalid={fieldErrors.stock ? 'true' : undefined} bind:value={draft.stock} />
+						{#if fieldErrors.stock}<span class="error" role="alert">{fieldErrors.stock}</span>{/if}
+						<p class="caption" style:margin-top="6px">Tus clientes verán esta cantidad y no podrán pedir más. No baja sola: actualízala cuando vendas.{draft.variants.length > 0 && !noVariantEditor ? ' La comparten las variantes que no tengan su propia cantidad.' : ''}</p>
+					{/if}
 					{@render toggle('Destacar producto', 'Resáltalo entre los productos disponibles.', draft.isFeatured, (value) => (draft.isFeatured = value), 'product-featured')}
 					{#if !draft.isNew}
 						<button type="button" class="lift full" data-testid="product-duplicate" disabled={busy} onclick={duplicate}><EeIcon name="copy" />Duplicar producto</button>

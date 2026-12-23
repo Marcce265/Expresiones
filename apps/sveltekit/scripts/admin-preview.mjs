@@ -122,7 +122,7 @@ function demo({session,db,key}){
     let f=db.families.find(r=>r.slug===x.id);
     if(!f){f={id:uid(),slug:x.id,sort_order:Math.max(0,...db.families.map(r=>r.sort_order??0))+10,created_at:now};db.families.push(f);}
     set(f,'name',x.name);set(f,'description',x.description);set(f,'sku',x.sku);set(f,'base_price',x.basePrice);
-    set(f,'starting_at',x.startingAt);set(f,'price_is_reference',x.priceIsEstimate);set(f,'stock_status',x.stockStatus);
+    set(f,'starting_at',x.startingAt);set(f,'price_is_reference',x.priceIsEstimate);set(f,'stock_status',x.stockStatus);set(f,'stock_count',x.stock);
     set(f,'active',x.isActive);set(f,'featured',x.isFeatured);set(f,'sale_unit',x.unitLabel);
     if('imageUrl' in x)f.cover_path=x.imageUrl;if('coverThumbPath' in x)f.cover_thumb_path=x.coverThumbPath;if('coverDetailPath' in x)f.cover_detail_path=x.coverDetailPath;
     {const c=db.categories.find(r=>r.slug===x.category);if(c)f.category_id=c.id;}
@@ -133,7 +133,7 @@ function demo({session,db,key}){
     (x.variants??[]).forEach((v,i)=>{
      let r=db.variants.find(r=>r.family_id===f.id&&r.slug===v.id);
      if(!r){r={id:uid(),family_id:f.id,slug:v.id,created_at:now};db.variants.push(r);}
-     set(r,'name',v.name);set(r,'sku',v.sku);set(r,'stock_status',v.stockStatus);set(r,'active',v.isActive);r.sort_order=i;
+     set(r,'name',v.name);set(r,'sku',v.sku);set(r,'stock_status',v.stockStatus);set(r,'stock_count',v.stock);set(r,'active',v.isActive);r.sort_order=i;
      // Como la base: «saleUnit» ausente = no tocar; presente (null o texto vacío) = NULL; si no, el texto recortado.
      if('saleUnit' in v)r.sale_unit=String(v.saleUnit??'').trim()||null;else if(!('sale_unit' in r))r.sale_unit=null;
      if('imageUrl' in v)r.image_path=v.imageUrl;if('thumbPath' in v)r.thumb_path=v.thumbPath;if('detailPath' in v)r.detail_path=v.detailPath;

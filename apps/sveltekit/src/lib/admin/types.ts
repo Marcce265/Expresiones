@@ -124,6 +124,8 @@ export interface VariantDraft {
 	name: string;
 	sku: string;
 	status: StockKey;
+	/** Cantidad disponible, opcional: '' = sin límite. */
+	stock: string;
 	active: boolean;
 	/** Unidad propia de la variante: texto de la unidad, o '' = igual que el producto. */
 	unit: string;
@@ -154,6 +156,8 @@ export interface ProductDraft {
 	isFeatured: boolean;
 	priceIsEstimate: boolean;
 	stockStatus: StockKey;
+	/** Cantidad disponible, opcional: '' = sin límite. La comparten las variantes sin cantidad propia. */
+	stock: string;
 	image: ImageDraft;
 	tiers: TierDraft[];
 	/** `null` si la familia no se vende por paquetes. */

@@ -195,6 +195,22 @@ function stockOf(value: unknown, stock: number | null): StockKey {
 	return 'check_availability';
 }
 
+/** Cantidad guardada → texto del campo (`''` = sin límite). */
+const stockText = (stock: number | null | undefined): string => (stock === null || stock === undefined ? '' : String(stock));
+
+/** Cantidad escrita → valor que se guarda (`null` = sin límite). */
+export function stockValue(text: string): number | null {
+	const trimmed = text.trim();
+	return trimmed === '' ? null : Number.parseInt(trimmed, 10);
+}
+
+/** La cantidad es opcional; si se escribe, es un entero de 1 a 999999. Lo que ya estaba guardado no bloquea. */
+export function stockError(text: string, stored: number | null | undefined): string | null {
+	const trimmed = text.trim();
+	if (trimmed === stockText(stored) || /^[1-9]\d{0,5}$/.test(trimmed) || trimmed === '') return null;
+	return /^0+$/.test(trimmed) ? 'Si no te queda ninguna, márcalo como Agotado.' : 'Usa un número entero, o deja el campo vacío.';
+}
+
 function tierDraft(row: SnapshotTier): TierDraft {
 	const quantity = Math.max(1, Math.trunc(row.min_qty));
 	return {
@@ -214,6 +230,7 @@ export function variantDraft(variant: RawVariant, tiers: readonly SnapshotTier[]
 		name: variant.name,
 		sku: variant.sku ?? '',
 		status: stockOf(variant.stock_status, variant.stock_count),
+		stock: stockText(variant.stock_count),
 		active: variant.active,
 		unit: ownUnit.unit,
 		unitOther: ownUnit.other,
@@ -244,6 +261,7 @@ export function newVariantDraft(slug = `variante-${Date.now()}${Math.floor(Math.
 		name: '',
 		sku: '',
 		status: 'in_stock',
+		stock: '',
 		active: true,
 		unit: '',
 		unitOther: false,
@@ -274,6 +292,7 @@ export function emptyDraft(category: ModuleKey = 'materials'): ProductDraft {
 		isFeatured: false,
 		priceIsEstimate: false,
 		stockStatus: 'in_stock',
+		stock: '',
 		image: imageDraft('', ''),
 		tiers: [],
 		presentations: null,
@@ -409,6 +428,7 @@ export function draftFromRaw(raw: AdminRaw, slug: string): ProductDraft | null {
 		isFeatured: family.featured,
 		priceIsEstimate: family.price_is_reference,
 		stockStatus: stockOf(family.stock_status, family.stock_count),
+		stock: stockText(family.stock_count),
 		image: imageDraft(family.cover_path ?? family.cover_thumb_path, family.cover_thumb_path),
 		tiers: hasPresentations ? [] : familyTiers.map(tierDraft),
 		presentations: hasPresentations ? presentationRows.map(presentationDraft) : null,
@@ -526,8 +546,10 @@ export function validateDraft(draft: ProductDraft): DraftValidation {
 			set(`pack:${pack.key}:unit`, customUnitError(pack.saleUnit));
 		}
 	}
+	if (draft.presentations === null) set('stock', stockError(draft.stock, draft.raw?.family.stock_count));
 	for (const variant of draft.variants) {
 		set(`variant:${variant.key}:name`, required(variant.name));
+		if (draft.presentations === null) set(`variant:${variant.key}:stock`, stockError(variant.stock, variant.raw?.variant.stock_count));
 		// Como la del producto: solo se revisa si se cambió respecto a lo guardado.
 		const own = variant.unit.trim();
 		const storedOwn = (variant.raw?.variant.sale_unit ?? '').trim();
@@ -616,7 +638,16 @@ function upperUnlessUnchanged(typed: string, stored: string | null | undefined):
 	return stored !== null && stored !== undefined && stored.trim().toUpperCase() === next ? stored.trim() : next;
 }
 
-function variantPayload(variant: VariantDraft): SavePayload {
+/**
+ * Cantidad que se guarda. Con varias presentaciones (100 unidades, 1 kilo…) no hay una unidad común que contar:
+ * se conserva lo guardado, y si el producto acaba de pasar a presentaciones, se quita el límite.
+ */
+function stockPayload(draft: Pick<ProductDraft, 'presentations' | 'hadPresentations'>, text: string, stored: number | null | undefined): number | null {
+	if (draft.presentations === null) return stockValue(text);
+	return draft.hadPresentations === false ? null : (stored ?? null);
+}
+
+function variantPayload(variant: VariantDraft, draft: ProductDraft): SavePayload {
 	const raw = variant.raw?.variant ?? null;
 	const payload: SavePayload = {
 		id: variant.slug,
@@ -625,7 +656,7 @@ function variantPayload(variant: VariantDraft): SavePayload {
 		colorHex: raw?.color_hex ?? null,
 		priceOverride: raw?.base_price === null || raw?.base_price === undefined ? null : numeric(raw.base_price),
 		priceIsEstimate: raw?.price_is_reference ?? false,
-		stock: raw?.stock_count ?? null,
+		stock: stockPayload(draft, variant.stock, raw?.stock_count),
 		stockStatus: variant.status,
 		leadDays: raw?.prep_days ?? null,
 		productionPoints: raw?.production_points ?? null,
@@ -688,8 +719,8 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 				? []
 				: (draft.raw?.tiers ?? []).map(rawTierPayload)
 			: draft.tiers.map(tierPayload),
-		variants: draft.variants.map(variantPayload),
-		stock: raw?.stock_count ?? null,
+		variants: draft.variants.map((variant) => variantPayload(variant, draft)),
+		stock: stockPayload(draft, draft.stock, raw?.stock_count),
 		stockStatus: familyStockStatus(draft),
 		leadDays: raw?.prep_days ?? 0,
 		productionPoints: raw?.production_points ?? 0,
@@ -748,6 +779,7 @@ export function draftSnapshot(draft: ProductDraft): string {
 		isFeatured: draft.isFeatured,
 		priceIsEstimate: draft.priceIsEstimate,
 		stockStatus: draft.stockStatus,
+		stock: draft.stock.trim(),
 		imageChanged: imageChanged(draft.image),
 		tiers: draft.tiers.map((tier) => ({
 			quantity: tier.quantity,
@@ -761,6 +793,7 @@ export function draftSnapshot(draft: ProductDraft): string {
 			name: variant.name,
 			sku: variant.sku,
 			status: variant.status,
+			stock: variant.stock.trim(),
 			active: variant.active,
 			unit: variant.unit,
 			imageChanged: imageChanged(variant.image)
