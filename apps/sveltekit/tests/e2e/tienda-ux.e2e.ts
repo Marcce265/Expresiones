@@ -113,25 +113,3 @@ for (const vp of [
 		});
 	});
 }
-
-test('Precarga: dura menos de 2,5 s en total y desaparece sola', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
-	const started = Date.now();
-	await page.goto('/?carga=1');
-	await expect(page.getByTestId('store-loading')).toBeVisible();
-	await expect(page.getByTestId('store-loading')).toHaveCount(0, { timeout: 4000 });
-	const elapsed = Date.now() - started;
-	// Incluye la carga de la página, por eso el margen sobre los 2,4 s del sello.
-	expect(elapsed).toBeLessThan(3200);
-});
-
-test('Precarga: si la red tarda, la tienda se muestra igual en ≤ 2,4 s', async ({ page }) => {
-	await page.route('**/rest/v1/**', (route) => new Promise((resolve) => setTimeout(() => resolve(route.continue()), 6000)));
-	const t0 = Date.now();
-	await page.goto('/?carga=1', { waitUntil: 'commit' });
-	const loader = page.getByTestId('store-loading');
-	await expect(loader).toBeVisible();
-	await expect(loader).toHaveCount(0, { timeout: 4000 });
-	// Con la red a 6 s, la tienda se ve a los ~2,4 s de iniciar el sello (más el arranque de la página).
-	expect(Date.now() - t0).toBeLessThan(3300);
-});

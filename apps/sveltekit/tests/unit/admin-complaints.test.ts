@@ -125,7 +125,7 @@ describe('base de datos', () => {
 		const calls: { values?: Record<string, unknown>; eq?: [string, unknown]; table?: string } = {};
 		const query = {
 			order: () => query,
-			limit: () => Promise.resolve(result),
+			range: () => Promise.resolve(result),
 			eq: (...args: [string, unknown]) => {
 				calls.eq = args;
 				return query;

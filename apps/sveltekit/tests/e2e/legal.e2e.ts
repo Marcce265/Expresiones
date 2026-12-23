@@ -193,3 +193,40 @@ test.describe('aviso de cookies', () => {
 		await expect(page.getByTestId('cookie-notice')).toHaveCount(0);
 	});
 });
+
+test('Privacidad: borra las constancias, la cotización y los datos de compra sin tocar preferencias', async ({ page }) => {
+	await page.goto('/privacidad');
+	await page.evaluate(() => {
+		localStorage.setItem('expresiones.legal_consent_log.v1', JSON.stringify([{ context: 'checkout_coordination', customerName: 'Demo', customerPhone: '000000000', acceptedAtUtc: new Date().toISOString() }]));
+		localStorage.setItem('expresiones.coordination.v1', JSON.stringify({ name: 'Demo' }));
+		sessionStorage.setItem('expresiones.quote.sent.v1', JSON.stringify({ signature: 'Demo' }));
+		localStorage.setItem('expresiones.guide.assistant_muted.v1', 'true');
+	});
+	await page.reload();
+	await expect(page.getByTestId('consent-records')).toBeVisible();
+	await page.getByRole('button', { name: /Borrar mis datos/ }).click();
+	await page.getByRole('button', { name: 'Borrar', exact: true }).click();
+	await expect(page.getByTestId('consent-records')).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByRole('button', { name: /Borrar mis datos/ })).toBeVisible();
+	await expect(page.getByTestId('consent-records')).toHaveCount(0);
+	expect(await page.evaluate(() => [
+		localStorage.getItem('expresiones.legal_consent_log.v1'),
+		localStorage.getItem('expresiones.coordination.v1'),
+		sessionStorage.getItem('expresiones.quote.sent.v1'),
+		localStorage.getItem('expresiones.guide.assistant_muted.v1')
+	])).toEqual([null, null, null, 'true']);
+});
+
+test('Privacidad desde el pie de página conduce al borrado con confirmación', async ({ page }) => {
+	await page.goto('/');
+	await page.getByTestId('store-footer').getByRole('link', { name: 'Política de privacidad' }).click();
+	const dialog = page.getByTestId('legal-dialog');
+	await dialog.getByRole('link', { name: 'Gestionar mis datos locales' }).click();
+	await expect(page).toHaveURL(/\/privacidad$/);
+	await expect(dialog).toHaveCount(0);
+	await page.getByRole('button', { name: /Borrar mis datos/ }).click();
+	await expect(page.getByRole('alertdialog')).toBeVisible();
+	await page.getByRole('button', { name: 'Cancelar' }).click();
+	await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});

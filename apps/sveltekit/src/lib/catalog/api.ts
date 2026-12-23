@@ -64,8 +64,8 @@ export async function fetchSnapshot(
 }
 
 /**
- * Carga el catálogo con caché por versión: consulta `catalog_metadata` y solo
- * descarga el snapshot cuando la versión cambió o no hay copia. Sin red usa la
+ * La primera visita pide directamente el catálogo. Con copia local se consulta
+ * `catalog_metadata` y solo se descarga si cambió la versión. Sin red usa la
  * copia previa para que la tienda siga funcionando.
  */
 export async function loadSnapshot({
@@ -74,10 +74,8 @@ export async function loadSnapshot({
 	fetch: fetcher,
 }: LoadCatalogOptions): Promise<LoadedSnapshot> {
 	const cached = readCachedSnapshot(storage);
-	let remoteVersion: number | null = null;
 	try {
-		remoteVersion = await fetchCatalogVersion(config, fetcher);
-		if (cached !== null && remoteVersion !== null && cached.version === remoteVersion) {
+		if (cached !== null && cached.version === await fetchCatalogVersion(config, fetcher)) {
 			return { snapshot: cached, source: 'cache' };
 		}
 		const snapshot = await fetchSnapshot(config, fetcher);

@@ -1,3 +1,4 @@
+import { fetchAll, type OpsDb } from './ops.ts';
 import { adaptSnapshot } from '#lib/catalog/adapter.ts';
 import type { CatalogProduct, StorefrontCatalog, StorefrontSnapshot } from '#lib/catalog/types.ts';
 import { familyCategorySlug } from './categories.ts';
@@ -22,14 +23,12 @@ export interface AdminDb {
 	rpc(name: string, args: Record<string, unknown>): PromiseLike<DbResult<unknown>>;
 }
 
-async function rows<T>(db: AdminDb, table: string): Promise<T[]> {
-	const { data, error } = await db.from(table).select('*');
-	if (error) throw new Error(`${table}: ${error.message}`);
-	return (data ?? []) as T[];
+async function rows<T>(db: OpsDb, table: string): Promise<T[]> {
+	return (await fetchAll(() => db.from(table).select('*').order('id'))) as T[];
 }
 
 /** Lee todo el catálogo (también lo oculto): las políticas RLS dejan leer todo a un administrador. */
-export async function loadAdminRaw(db: AdminDb): Promise<AdminRaw> {
+export async function loadAdminRaw(db: OpsDb): Promise<AdminRaw> {
 	const [categories, families, variants, familyPriceTiers, variantPriceTiers, presentations] = await Promise.all([
 		rows<AdminRaw['categories'][number]>(db, 'categories'),
 		rows<AdminRaw['families'][number]>(db, 'families'),

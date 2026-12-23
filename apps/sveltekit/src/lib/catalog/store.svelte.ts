@@ -1,7 +1,7 @@
 import { supabaseCheck, supabasePublishableKey, supabaseUrl } from '#lib/config/public.ts';
 import { adaptSnapshot } from './adapter';
 import { fetchAvailability, fetchPopularSlugs, loadSnapshot, type SupabaseConfig } from './api';
-import { readCachedSnapshot } from './cache';
+import { readCacheEntry } from './cache';
 import type { StorefrontCatalog } from './types';
 
 export type CatalogStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -20,6 +20,7 @@ class CatalogStore {
 	popularSlugs = $state.raw<readonly string[]>([]);
 	#started = false;
 	#availabilityCheckedAt: number | null = null;
+	#availabilityRevision = 0;
 	#availabilityRefresh: Promise<void> | null = null;
 
 	/** Un solo catálogo por visita: copia en caché al instante y verificación de versión. */
@@ -27,14 +28,14 @@ class CatalogStore {
 		if (this.#started || typeof window === 'undefined') return;
 		this.#started = true;
 		const storage = safeStorage();
-		const cached = readCachedSnapshot(storage);
+		const cached = readCacheEntry(storage);
 		if (cached) {
-			this.catalog = adaptSnapshot(cached, { supabaseUrl: config.url });
+			this.catalog = adaptSnapshot(cached.snapshot, { supabaseUrl: config.url });
+			this.#availabilityCheckedAt = cached.savedAt;
 			this.status = 'ready';
 		} else {
 			this.status = 'loading';
 		}
-		this.#availabilityCheckedAt = Date.now();
 		// Clave privada o configuración incompleta: no se hace ninguna llamada (solo la copia local).
 		if (!supabaseCheck.ok) {
 			if (this.catalog === null) this.status = 'error';
@@ -53,13 +54,14 @@ class CatalogStore {
 	refreshAvailabilityIfNeeded(now: number = Date.now()): Promise<void> {
 		if (this.#availabilityRefresh !== null) return this.#availabilityRefresh;
 		const checkedAt = this.#availabilityCheckedAt;
-		if (checkedAt !== null && now - checkedAt < AVAILABILITY_MAX_AGE_MS) return Promise.resolve();
+		if (checkedAt !== null && now >= checkedAt && now - checkedAt < AVAILABILITY_MAX_AGE_MS) return Promise.resolve();
 		if (typeof window === 'undefined' || !supabaseCheck.ok) return Promise.resolve();
-		this.#availabilityCheckedAt = now;
 		const refresh = fetchAvailability(config, fetch)
 			.then((availability) => {
 				if (this.catalog !== null && availability !== null) {
 					this.catalog = { ...this.catalog, availability };
+					this.#availabilityCheckedAt = now;
+					this.#availabilityRevision++;
 				}
 			})
 			.catch(() => undefined)
@@ -79,9 +81,17 @@ class CatalogStore {
 
 	async #refresh(storage: Storage | null): Promise<void> {
 		try {
+			const revision = this.#availabilityRevision;
 			const { snapshot, source } = await loadSnapshot({ config, storage, fetch });
 			if (this.catalog === null || this.catalog.version !== snapshot.version || source === 'network') {
-				this.catalog = adaptSnapshot(snapshot, { supabaseUrl: config.url });
+				const next = adaptSnapshot(snapshot, { supabaseUrl: config.url });
+				// Una lectura de disponibilidad completada en paralelo tiene prioridad.
+				if (revision !== this.#availabilityRevision && this.catalog !== null) {
+					next.availability = this.catalog.availability;
+				} else if (source === 'network' && next.availability !== null) {
+					this.#availabilityCheckedAt = Date.now();
+				}
+				this.catalog = next;
 			}
 			this.status = 'ready';
 		} catch {

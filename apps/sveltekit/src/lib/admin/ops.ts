@@ -7,6 +7,7 @@ import { humanError } from './errors.ts';
  */
 export interface OpsQuery extends PromiseLike<DbResult<unknown[]>> {
 	eq(column: string, value: unknown): OpsQuery;
+	lt(column: string, value: unknown): OpsQuery;
 	gte(column: string, value: unknown): OpsQuery;
 	order(column: string, options?: { ascending?: boolean }): OpsQuery;
 	limit(count: number): OpsQuery;
@@ -92,12 +93,20 @@ export async function patchSingleton(
 }
 
 /** Lee todas las páginas de una consulta (PostgREST devuelve como máximo ~1000 filas por llamada). */
-export async function fetchAll(build: () => OpsQuery, pageSize = 1000, maxPages = 10): Promise<unknown[]> {
+export async function fetchAll(build: () => OpsQuery, pageSize = 500): Promise<unknown[]> {
+	if (!Number.isInteger(pageSize) || pageSize < 1) throw new RangeError('Tamaño de página inválido');
 	const all: unknown[] = [];
-	for (let page = 0; page < maxPages; page += 1) {
+	let previousFirstId: unknown;
+	for (let page = 0; ; page += 1) {
 		const { data, error } = await build().range(page * pageSize, page * pageSize + pageSize - 1);
-		if (error) throw new OpsError(error.message, 'other');
+		if (error) throw new OpsError(error.message, error.code === '42501' ? 'forbidden' : 'other', error.code);
 		const rows = data ?? [];
+		// Si el servicio ignora el rango, no repetir indefinidamente la misma página.
+		const firstId = record(rows[0])['id'];
+		if (page > 0 && rows.length && firstId === previousFirstId) {
+			throw new OpsError('No se pudo continuar la lectura. Vuelve a intentarlo.', 'other');
+		}
+		previousFirstId = firstId;
 		all.push(...rows);
 		if (rows.length < pageSize) break;
 	}

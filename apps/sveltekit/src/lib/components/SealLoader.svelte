@@ -1,20 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	/**
-	 * Precarga de la tienda con el sello de Expresiones Eternas (misma animación que el admin:
-	 * D:\ExpresionesBo\Prototipos\carga). Va en el HTML prerenderizado, así que se ve desde el primer
-	 * instante. El anillo de letras gira al menos una vuelta completa; cuando además el catálogo está
-	 * listo, las letras se van, el ramo se acerca desvaneciéndose y aparece la tienda.
-	 * Copia propia (la tienda no importa código del panel).
-	 */
-	interface Props {
-		/** El catálogo ya llegó (o falló): se puede salir en cuanto termine la vuelta mínima. */
-		ready: boolean;
-	}
-	let { ready }: Props = $props();
-
-	import { SEAL_EXIT_MS as EXIT_MS, SEAL_EXIT_REDUCED_MS as EXIT_REDUCED_MS, SEAL_MAX_MS as MAX_MS, SEAL_MIN_MS as MIN_MS } from './seal-timing.ts';
+	import { STORE_INTRO_MS, watchSeal } from './seal-timing.ts';
 
 	function ring(text: string, from: number, to: number, side: 'arriba' | 'abajo', start: number) {
 		const chars = [...text];
@@ -22,53 +9,29 @@
 	}
 	const letters = [...ring('EXPRESIONES', -66, 66, 'arriba', 0), ...ring('ETERNAS', 52, -52, 'abajo', 11)];
 
-	let minDone = $state(false);
-	let forced = $state(false);
-	let leaving = $state<'' | 'fin' | 'fin-corto'>('');
 	let gone = $state(false);
-	let status = $state('Cargando la tienda de Expresiones Eternas…');
-
-	const SEEN_KEY = 'exp-tienda-carga-vista';
+	let seal = $state<HTMLDivElement>();
 
 	onMount(() => {
 		const force = new URLSearchParams(location.search).has('carga');
-		let seen = false;
 		try {
-			seen = sessionStorage.getItem(SEEN_KEY) !== null;
-			sessionStorage.setItem(SEEN_KEY, '1');
+			const key = 'exp-tienda-carga-vista';
+			if (!force && sessionStorage.getItem(key) !== null) {
+				gone = true;
+				return;
+			}
+			sessionStorage.setItem(key, '1');
 		} catch {
-			// Sin almacenamiento se muestra como primera visita.
-		}
-		// Ya se vio en esta sesión (recarga o navegación): no se muestra.
-		if (seen && !force) {
-			gone = true;
-			return;
+			// Sin almacenamiento se muestra el sello completo.
 		}
 		document.documentElement.classList.remove('sin-carga');
-		// Pruebas automáticas: sin espera (salvo ?carga=1 para revisarla).
-		const automated = navigator.webdriver && !new URLSearchParams(location.search).has('carga');
-		const min = setTimeout(() => (minDone = true), automated ? 0 : MIN_MS);
-		const max = setTimeout(() => (forced = true), MAX_MS);
-		return () => {
-			clearTimeout(min);
-			clearTimeout(max);
-		};
-	});
-
-	$effect(() => {
-		if (leaving || !((minDone && ready) || forced)) return;
-		// Solo las pruebas automáticas usan el fundido corto; con «reducir movimiento» se ve el sello entero.
-		const short = navigator.webdriver && !new URLSearchParams(location.search).has('carga');
-		leaving = short ? 'fin-corto' : 'fin';
-		status = 'Tienda lista';
-		// Sin limpieza: cambiar `leaving` vuelve a ejecutar este efecto y no debe cancelar la retirada.
-		setTimeout(() => (gone = true), short ? EXIT_REDUCED_MS : EXIT_MS);
+		if (seal) return watchSeal(seal, () => (gone = true));
 	});
 </script>
 
 {#if !gone}
-	<div class={['carga', leaving]} role="status" data-testid="store-loading">
-		<span class="oculto-lector">{status}</span>
+	<div bind:this={seal} class="carga" style:--intro="{STORE_INTRO_MS}ms" role="status" data-testid="store-loading">
+		<span class="oculto-lector">Cargando la tienda de Expresiones Eternas…</span>
 		<div class="sello" aria-hidden="true">
 			<img class="ramo" src="/images/brand/ramo.webp" alt="" width="300" height="327" fetchpriority="high" />
 			<div class="anillo">
@@ -94,16 +57,7 @@
 		background: #fefaf4;
 		display: grid;
 		place-items: center;
-		/* Sin JavaScript nunca se queda tapando la tienda. */
-		animation: fondo 300ms ease 3s forwards;
-	}
-	.carga.fin {
-		pointer-events: none;
-		animation: fondo 220ms ease 600ms forwards;
-	}
-	.carga.fin-corto {
-		pointer-events: none;
-		animation: fondo 200ms ease 0ms forwards;
+		animation: fondo 220ms ease calc(var(--intro) + 600ms) forwards;
 	}
 	.sello {
 		position: relative;
@@ -120,8 +74,8 @@
 		translate: -50% -50%;
 		will-change: transform, opacity;
 	}
-	.fin .ramo {
-		animation: acercarse 520ms cubic-bezier(0.55, 0, 0.25, 1) 250ms forwards;
+	.carga .ramo {
+		animation: acercarse 520ms cubic-bezier(0.55, 0, 0.25, 1) calc(var(--intro) + 250ms) forwards;
 	}
 	.l {
 		position: absolute;
@@ -157,11 +111,11 @@
 		animation: girar 1500ms linear infinite;
 		will-change: transform;
 	}
-	.fin .l span {
-		animation: irse 260ms cubic-bezier(0.4, 0, 1, 1) calc(var(--i) * 14ms) forwards;
+	.carga .l span {
+		animation: irse 260ms cubic-bezier(0.4, 0, 1, 1) calc(var(--intro) + var(--i) * 14ms) forwards;
 	}
-	.fin .punto {
-		animation: irse-punto 220ms ease forwards;
+	.carga .punto {
+		animation: irse-punto 220ms ease var(--intro) forwards;
 	}
 	.punto {
 		position: absolute;
@@ -227,10 +181,10 @@
 		.anillo {
 			animation-duration: 1500ms;
 		}
-		.fin .l span {
+		.carga .l span {
 			animation-name: irse-suave;
 		}
-		.fin .ramo {
+		.carga .ramo {
 			animation-name: acercarse-suave;
 		}
 	}

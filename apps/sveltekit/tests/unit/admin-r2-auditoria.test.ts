@@ -83,6 +83,7 @@ function fakeDb(pages: unknown[][], calls: { lt: unknown[]; orders: string[]; ra
 	let page = 0;
 	const query: any = {
 		select: () => query,
+		eq: () => query,
 		lt: (c: string, v: unknown) => (calls.lt.push([c, v]), query),
 		gte: () => query,
 		order: (c: string) => (calls.orders.push(c), query),
@@ -105,6 +106,28 @@ describe('AUD-07 paginación', () => {
 		expect(calls.orders).toEqual(['occurred_at', 'id']);
 		await loadAuditPage(fakeDb([[]], calls), { before: page.before, limit: 4 });
 		expect(calls.lt).toEqual([['occurred_at', '2026-12-16T02:00:00Z']]);
+	});
+	it.each([299, 300, 301, 601])('recupera %i filas simultáneas sin perder la operación anterior', async (count) => {
+		const calls = { lt: [] as unknown[], orders: [] as string[], ranges: [] as unknown[] };
+		const at = '2026-12-22T10:00:00Z';
+		const group = Array.from({ length: count }, (_, index) => raw(count - index, at));
+		const previous = raw(0, '2026-12-21T10:00:00Z');
+		// Al llegar a 300 filas se vuelve a consultar el mismo instante por id.
+		const pages = [group.slice(0, 300)];
+		for (let offset = 300; offset <= count; offset += 300) pages.push(group.slice(offset, offset + 300));
+		const db = fakeDb([...pages, [previous]], calls);
+		const page = await loadAuditPage(db);
+		expect(page.rows.map((r) => r.id)).toEqual(group.map((r) => r.id));
+		expect(page.before).toBe(at);
+		expect(page.hasMore).toBe(count >= 300);
+		if (page.hasMore) {
+			const next = await loadAuditPage(db, { before: page.before });
+			expect(next.rows.map((r) => r.id)).toEqual([0]);
+			expect(calls.lt).toEqual([
+				...group.filter((_, i) => (i + 1) % 300 === 0).map((row) => ['id', row.id]),
+				['occurred_at', at]
+			]);
+		}
 	});
 	it('página no llena: no hay más', async () => {
 		const page = await loadAuditPage(fakeDb([[raw(1, '2026-12-16T03:00:00Z')]], { lt: [], orders: [], ranges: [] }), { limit: 4 });

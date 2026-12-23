@@ -29,7 +29,7 @@
 		/** Flecha de la cabecera: cierra el diálogo o vuelve atrás. */
 		onBack: () => void;
 		/** `onClearLocalData`: ausente en el diálogo (ahí no borra nada, como en Flutter). */
-		onClear?: () => void;
+		onClear?: () => boolean;
 		/** `onAdminLogin`: solo en la pantalla completa de privacidad. */
 		showAdminLogin?: boolean;
 	}
@@ -57,9 +57,15 @@
 	function confirmClear(): void {
 		confirming = false;
 		clearing = true;
-		onClear?.();
+		const complete = onClear?.();
+		try {
+			records = loadConsentHistory(window.localStorage);
+		} catch {
+			records = [];
+		}
 		clearing = false;
-		notices.show('Los datos locales fueron eliminados.', {});
+		if (complete) notices.show('Los datos locales fueron eliminados.');
+		else notices.show('No se pudo borrar todo. Revisa los datos del sitio en tu navegador.', { tone: 'error' });
 	}
 </script>
 
@@ -104,15 +110,22 @@
 			<div class="mt-2 rounded-[18px] bg-pink-soft p-[18px]">
 				<p class="text-title-md">{text(StorefrontText.privacyControlTitle)}</p>
 				<p class="mt-[6px] text-body-md">{text(StorefrontText.privacyControlBody)}</p>
-				<button
-					type="button"
-					class="mt-[14px] inline-flex min-h-12 items-center gap-2 rounded-full border-[1.2px] border-border px-[22px] py-3 text-[13.5px] font-semibold disabled:opacity-60"
-					disabled={clearing}
-					onclick={() => (confirming = true)}
-				>
-					<Icon name="delete_outline_rounded" size={20} />
-					{text(StorefrontText.privacyClearButton)}
-				</button>
+				{#if onClear}
+					<button
+						type="button"
+						class="mt-[14px] inline-flex min-h-12 items-center gap-2 rounded-full border-[1.2px] border-border px-[22px] py-3 text-[13.5px] font-semibold disabled:opacity-60"
+						disabled={clearing}
+						onclick={() => (confirming = true)}
+					>
+						<Icon name="delete_outline_rounded" size={20} />
+						{text(StorefrontText.privacyClearButton)}
+					</button>
+				{:else}
+					<a href="/privacidad" onclick={onBack} class="mt-[14px] inline-flex min-h-12 items-center gap-2 rounded-full border-[1.2px] border-border px-[22px] py-3 text-[13.5px] font-semibold">
+						<Icon name="delete_outline_rounded" size={20} />
+						Gestionar mis datos locales
+					</a>
+				{/if}
 			</div>
 		{:else if section === 'claims'}
 			{@render block(claimsIntro)}
@@ -136,7 +149,7 @@
 		<div class="w-full max-w-[400px] rounded-[28px] bg-surface p-6" role="alertdialog" aria-modal="true" aria-labelledby="confirm-clear-title">
 			<h2 id="confirm-clear-title" class="text-headline-sm font-display">Borrar datos de este dispositivo</h2>
 			<p class="mt-4 text-body-md">
-				Se eliminarán el carrito, los datos de coordinación y los eventos anónimos que todavía no se hayan enviado. Esta acción no puede deshacerse.
+				Se borrarán de este navegador el carrito, los datos de coordinación, las constancias locales y la cotización guardada en esta pestaña. Los registros ya enviados se conservarán. Esta acción no puede deshacerse.
 			</p>
 			<div class="mt-6 flex justify-end gap-2">
 				<button type="button" class="min-h-11 rounded-full px-4 text-[13.5px] font-semibold text-rose-deep" onclick={() => (confirming = false)}>Cancelar</button>

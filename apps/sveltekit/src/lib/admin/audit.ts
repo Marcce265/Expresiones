@@ -1,6 +1,6 @@
 import { contentSections } from './settings.ts';
 import { weekdayNames } from './schedule.ts';
-import { OpsError, type OpsDb, type OpsQuery } from './ops.ts';
+import { OpsError, type OpsDb } from './ops.ts';
 
 /** Fila de `admin_audit_logs` (un disparador por fila modificada). */
 export interface AuditRow {
@@ -66,7 +66,7 @@ export interface AuditPage {
 	before: string | null;
 }
 
-type QueryWithLt = OpsQuery & { lt?: (column: string, value: unknown) => OpsQuery };
+const auditColumns = 'id, occurred_at, actor_id, table_name, row_id, action, before_data, after_data';
 
 /**
  * Una página de `admin_audit_logs`, de la más reciente a la más antigua (orden por fecha y por `id`,
@@ -76,10 +76,8 @@ type QueryWithLt = OpsQuery & { lt?: (column: string, value: unknown) => OpsQuer
  */
 export async function loadAuditPage(db: OpsDb, options: { before?: string | null; limit?: number } = {}): Promise<AuditPage> {
 	const limit = options.limit ?? auditRowLimit;
-	let query = db
-		.from('admin_audit_logs')
-		.select('id, occurred_at, actor_id, table_name, row_id, action, before_data, after_data') as QueryWithLt;
-	if (options.before) query = (query.lt ? query.lt('occurred_at', options.before) : query) as QueryWithLt;
+	let query = db.from('admin_audit_logs').select(auditColumns);
+	if (options.before) query = query.lt('occurred_at', options.before);
 	const { data, error } = await query.order('occurred_at', { ascending: false }).order('id', { ascending: false }).limit(limit);
 	if (error) throw new OpsError(error.message, 'other');
 	const raw = parseAuditRows(data ?? []);
@@ -88,7 +86,24 @@ export async function loadAuditPage(db: OpsDb, options: { before?: string | null
 	if (full && raw.length > 0) {
 		const oldest = raw[raw.length - 1].occurredAt;
 		const trimmed = raw.filter((row) => row.occurredAt !== oldest);
-		if (trimmed.length > 0) rows = trimmed;
+		if (trimmed.length > 0) {
+			rows = trimmed;
+		} else {
+			// Todo el lote pertenece al mismo instante. Completarlo por id antes
+			// de avanzar la fecha para no perder ni dividir una operación grande.
+			let lastId = raw[raw.length - 1].id;
+			while (true) {
+				const sameTime = db.from('admin_audit_logs').select(auditColumns).eq('occurred_at', oldest);
+				const extra = await sameTime.lt('id', lastId).order('id', { ascending: false }).limit(limit);
+				if (extra.error) throw new OpsError(extra.error.message, 'other');
+				const next = parseAuditRows(extra.data ?? []);
+				if (next.length === 0) break;
+				if (next[0].id >= lastId) throw new OpsError('No se pudo continuar el historial.', 'other');
+				rows.push(...next);
+				if (next.length < limit) break;
+				lastId = next[next.length - 1].id;
+			}
+		}
 	}
 	return { rows, hasMore: full, before: rows.length > 0 ? rows[rows.length - 1].occurredAt : null };
 }

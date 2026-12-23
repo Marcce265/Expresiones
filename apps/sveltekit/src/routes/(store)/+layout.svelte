@@ -17,6 +17,8 @@
 	import { tipsFor } from '#lib/components/tips.ts';
 	import { visibleCategories } from '#lib/catalog/categories.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
+	import { supabaseUrl } from '#lib/config/public.ts';
+	import { canonicalUrl, isPersonalPath, siteUrl } from '#lib/config/site.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { startFly } from '#lib/cart/fly.ts';
 	import { checkoutStore } from '#lib/checkout/store.svelte.ts';
@@ -84,8 +86,29 @@
 </script>
 
 <svelte:head>
+	{#if supabaseUrl}
+		<!-- El catálogo y las fotos vienen de Supabase: se abre la conexión mientras baja el código. -->
+		<link rel="preconnect" href={new URL(supabaseUrl).origin} crossorigin="anonymous" />
+		<link rel="preconnect" href={new URL(supabaseUrl).origin} />
+	{/if}
 	<link rel="icon" type="image/png" href="/favicon.png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	{#if isPersonalPath(page.url.pathname)}
+		<meta name="robots" content="noindex" />
+	{:else}
+		<link rel="canonical" href={canonicalUrl(page.url.pathname)} />
+	{/if}
+	<!-- Vista previa al compartir el enlace (WhatsApp, Facebook). -->
+	<meta property="og:site_name" content="Expresiones" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="es_PE" />
+	<meta property="og:title" content="Expresiones · Materiales para crear y expresar más" />
+	<meta property="og:description" content="Materiales para manualidades y flores eternas. Cotiza sin registro." />
+	<meta property="og:url" content={canonicalUrl(page.url.pathname)} />
+	<meta property="og:image" content={`${siteUrl}/images/compartir.jpg`} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
 <div class="store">
@@ -107,6 +130,5 @@
 	<LegalDialog />
 	<JashyTour />
 	<CookieNotice />
-	<!-- Precarga con el sello: la tienda aparece cuando termina la animación y el catálogo está listo. -->
-	<SealLoader ready={catalogStore.status === 'ready' || catalogStore.status === 'error'} />
+	<SealLoader />
 </div>

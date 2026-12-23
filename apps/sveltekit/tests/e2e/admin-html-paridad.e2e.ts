@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Browser, Page } from '@playwright/test';
@@ -9,11 +10,13 @@ import { demoAvailability, demoCounts, demoFamilies, demoSettings, demoTiers, de
 /**
  * Comparación reproducible con el HTML aprobado (mismo motor, ventana, zoom 100 % y datos).
  * Solo con ADMIN_HTML_COMPARE=1; el HTML se lee de ADMIN_REF_HTML (por omisión, Descargas):
- *   ADMIN_HTML_COMPARE=1 ADMIN_HTML_OUT=D:/ExpresionesBo/Capturas/Comparaciones/admin-html-aprobado \
+ *   ADMIN_HTML_COMPARE=1 ADMIN_HTML_OUT=test-results/admin-html-aprobado \
  *   pnpm exec playwright test admin-html-paridad
  * Mide con getBoundingClientRect/getComputedStyle y guarda capturas lado a lado (referencia | panel).
  */
-const reference = process.env.ADMIN_REF_HTML ?? 'C:/Users/Marcial/Downloads/Catalogo-Expresiones-Eternas.html';
+const reference = process.env.ADMIN_REF_HTML ?? ['Descargas', 'Downloads']
+	.map((dir) => path.join(homedir(), dir, 'Catalogo-Expresiones-Eternas.html'))
+	.find((file) => fs.existsSync(file)) ?? '';
 const out = process.env.ADMIN_HTML_OUT ?? 'test-results/admin-html-paridad';
 
 type Pair = [name: string, ref: string, app: string];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseExit, exitDuration, INTRO_MIN_MS, LOADING_MAX_TOTAL_MS, LOADING_SEEN_KEY } from '../../src/lib/admin/loading.ts';
+import { chooseExit, EXIT_FULL_MS, EXIT_SHORT_MS, INTRO_MIN_MS, LOADING_SEEN_KEY } from '../../src/lib/admin/loading.ts';
 
 function memory(initial: Record<string, string> = {}) {
 	const data = { ...initial };
@@ -15,30 +15,28 @@ describe('salida de la pantalla de carga del admin', () => {
 		const s = memory();
 		expect(chooseExit(s, false)).toBe('full');
 		expect(s.data[LOADING_SEEN_KEY]).toBe('1');
-		expect(exitDuration('full')).toBe(1020);
+		expect(EXIT_FULL_MS).toBe(1020);
 	});
 	it('al recargar en la misma sesión es un fundido corto', () => {
 		const s = memory({ [LOADING_SEEN_KEY]: '1' });
 		expect(chooseExit(s, false)).toBe('short');
-		expect(exitDuration('short')).toBe(200);
+		expect(EXIT_SHORT_MS).toBe(200);
 	});
-	it('con movimiento reducido también se ve el sello completo (salida suave por CSS)', () => {
-		const s = memory();
+	it('permite volver a ver el sello completo con el parámetro de carga', () => {
+		const s = memory({ [LOADING_SEEN_KEY]: '1' });
 		expect(chooseExit(s, true)).toBe('full');
-		expect(exitDuration('reduced')).toBe(200);
 	});
-	it('sin sessionStorage utilizable cae al fundido corto', () => {
+	it('sin sessionStorage utilizable mantiene la duración completa', () => {
 		const roto = {
 			getItem: () => null,
 			setItem: () => {
 				throw new Error('x');
 			}
 		};
-		expect(chooseExit(roto, false)).toBe('short');
+		expect(chooseExit(roto, false)).toBe('full');
 		expect(chooseExit(null, false)).toBe('full');
 	});
-	it('la precarga completa (anillo + salida) dura menos de 2,5 s', () => {
-		expect(INTRO_MIN_MS + exitDuration('full')).toBeLessThanOrEqual(LOADING_MAX_TOTAL_MS);
-		expect(LOADING_MAX_TOTAL_MS).toBeLessThan(2500);
+	it('la precarga completa (anillo + salida) dura 2,5 s', () => {
+		expect(INTRO_MIN_MS + EXIT_FULL_MS).toBe(2500);
 	});
 });

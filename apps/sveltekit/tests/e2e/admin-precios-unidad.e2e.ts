@@ -26,7 +26,7 @@ test.describe('cada precio con su unidad', () => {
 		await expect(page.getByText('Paquete completo')).toHaveCount(0);
 		// Alambre no tiene variantes: queda englobado, sin la elección de cómo poner los precios.
 		await expect(page.getByTestId('price-mode')).toHaveCount(0);
-		await page.screenshot({ path: 'D:/ExpresionesBo/Capturas/Nueva/admin-2026-12-20/precios-unidad-390.png' });
+		await page.screenshot({ path: test.info().outputPath('precios-unidad-390.png') });
 	});
 
 	test('cambiar una fila a Unidad envía saleUnit y vacía lo que traía; las demás no se tocan', async ({ page }) => {
@@ -89,7 +89,7 @@ test.describe('cómo pones los precios (productos con variantes)', () => {
 		await expect(page.getByTestId('pack-unit')).toHaveValue('PAQUETE');
 		await expect(page.getByTestId('scales-replaced')).toHaveText('Los precios por cantidad se reemplazarán.');
 		await expect(page.getByTestId('tier-row')).toHaveCount(0);
-		await page.screenshot({ path: 'D:/ExpresionesBo/Capturas/Nueva/admin-2026-12-20/precios-varios-390.png' });
+		await page.screenshot({ path: test.info().outputPath('precios-varios-390.png') });
 		// Volver antes de guardar restaura todo.
 		await mode.getByRole('button', { name: 'Un precio con descuento por cantidad' }).click();
 		await expect(page.getByTestId('tier-row')).toHaveCount(tiers);

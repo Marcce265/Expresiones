@@ -1,3 +1,5 @@
-# allow crawling everything by default
+# La tienda se puede mostrar en buscadores. El panel se oculta con su propia cabecera noindex.
 User-agent: *
 Disallow:
+
+Sitemap: https://expresiones-eternas.pages.dev/sitemap.xml

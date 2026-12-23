@@ -173,6 +173,17 @@ for (const viewport of [
 			await expect(row(page, 'Papel Coreano').getByTestId('category-state')).toHaveText('Visible');
 		});
 
+		test('una categoría vacía no sustituye a la última con productos activos', async ({ page }) => {
+			const state = await open(page);
+			await quickMenu(page, 'Categorías');
+			await row(page, 'Papel Coreano').getByRole('button', { name: /^Ocultar/ }).click();
+			await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Sí, ocultar' }).click();
+			await expect(row(page, 'Papel Coreano').getByTestId('category-state')).toHaveText('Oculta');
+			await row(page, 'Materiales').getByRole('button', { name: /^Ocultar/ }).click();
+			await expect(row(page, 'Materiales').getByTestId('category-hint')).toBeVisible();
+			expect(state.categoryWrites).toHaveLength(1);
+		});
+
 		test('no se puede ocultar ni eliminar la última categoría visible', async ({ page }) => {
 			const state = await open(page);
 			await quickMenu(page, 'Categorías');

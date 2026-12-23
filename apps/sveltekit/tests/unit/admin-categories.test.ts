@@ -110,10 +110,14 @@ describe('orden de las categorías', () => {
 
 describe('ocultar y eliminar', () => {
 	it('no deja la tienda sin ninguna categoría visible', () => {
-		expect(canHide(base, 'id-materials')).toBe(true);
+		const counts = new Map([['materials', 1], ['korean_paper', 1]]);
+		expect(canHide(base, 'id-materials', counts)).toBe(true);
+		counts.delete('korean_paper');
+		expect(canHide(base, 'id-materials', counts)).toBe(false);
+		expect(canHide(base, 'id-crowns', counts)).toBe(true);
 		const one = [cat('a', 'A', 1), cat('b', 'B', 2, false)];
-		expect(canHide(one, 'id-a')).toBe(false);
-		expect(canHide(one, 'id-b')).toBe(true);
+		expect(canHide(one, 'id-a', counts)).toBe(false);
+		expect(canHide(one, 'id-b', counts)).toBe(true);
 	});
 	it('avisa cuántos productos dejarán de verse', () => {
 		expect(hideWarning(0)).toBeNull();

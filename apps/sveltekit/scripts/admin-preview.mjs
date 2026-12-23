@@ -180,6 +180,6 @@ async function handler(req,res){
 }
 // ADMIN_PREVIEW_PORT permite a las pruebas levantar otra copia sin chocar con la de la dueña.
 const port=Number(process.env.ADMIN_PREVIEW_PORT??5173);
-const hosts=process.env.ADMIN_PREVIEW_PORT?['127.0.0.1']:['127.0.0.1','192.168.0.108'];
-for(const host of hosts)createServer(handler).listen(port,host,()=>console.log(host+':'+port));
+const host='127.0.0.1';
+createServer(handler).listen(port,host,()=>console.log(host+':'+port));
 

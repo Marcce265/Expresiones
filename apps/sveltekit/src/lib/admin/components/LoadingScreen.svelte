@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ramo from '../assets/ramo.webp';
-	import { chooseExit, exitDuration } from '../loading.ts';
+	import { onMount } from 'svelte';
+	import { watchSeal } from '../../components/seal-timing.ts';
+	import { chooseExit, INTRO_MIN_MS, EXIT_SHORT_MS } from '../loading.ts';
 
 	// Letras del sello: arriba «EXPRESIONES» de −66° a 66°; abajo «ETERNAS» de 52° a −52°.
 	function ring(text: string, from: number, to: number, side: 'arriba' | 'abajo', start: number) {
@@ -14,25 +16,32 @@
 	}
 	const letters = [...ring('EXPRESIONES', -66, 66, 'arriba', 0), ...ring('ETERNAS', 52, -52, 'abajo', 11)];
 
-	let status = $state('Comprobando tu acceso…');
+	let { ondone }: { ondone: () => void } = $props();
+	let seal: HTMLDivElement;
 
-	/** Transición de salida propia: aplica la clase de salida y dura lo que la animación. */
-	function exit(node: HTMLElement) {
-		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const kind = chooseExit(window.sessionStorage, reduced);
-		node.classList.add(kind === 'full' ? 'fin' : 'fin-corto');
-		status = 'Panel listo';
-		return { duration: exitDuration(kind) };
+	// El panel se monta solo en el navegador. Leer la sesión una vez por montaje.
+	function shortExit() {
+		try {
+			return chooseExit(window.sessionStorage, new URLSearchParams(location.search).has('carga')) === 'short';
+		} catch {
+			return false;
+		}
 	}
+	const short = shortExit();
+	onMount(() => watchSeal(seal, ondone));
 </script>
 
 <div
+	bind:this={seal}
 	class="carga"
+	class:fin={!short}
+	class:fin-corto={short}
+	style:--intro="{INTRO_MIN_MS}ms"
+	style:--short="{EXIT_SHORT_MS}ms"
 	data-testid="admin-loading"
 	role="status"
-	out:exit|global
 >
-	<span class="oculto-lector">{status}</span>
+	<span class="oculto-lector">Comprobando tu acceso…</span>
 	<div class="sello" aria-hidden="true">
 		<img class="ramo" src={ramo} alt="" width="300" height="327" fetchpriority="high" />
 		<div class="anillo">
@@ -54,15 +63,11 @@
 		display: grid;
 		place-items: center;
 	}
-	:global(.carga.fin),
-	:global(.carga.fin-corto) {
-		pointer-events: none;
+	.carga.fin {
+		animation: fondo 260ms ease calc(var(--intro) + 760ms) forwards;
 	}
-	.carga:global(.fin) {
-		animation: fondo 260ms ease 760ms forwards;
-	}
-	.carga:global(.fin-corto) {
-		animation: fondo 200ms ease 0ms forwards;
+	.carga.fin-corto {
+		animation: fondo var(--short) ease 0ms forwards;
 	}
 	.sello {
 		position: relative;
@@ -79,8 +84,8 @@
 		translate: -50% -50%;
 		will-change: transform, opacity;
 	}
-	:global(.fin) .ramo {
-		animation: acercarse 640ms cubic-bezier(0.55, 0, 0.25, 1) 400ms forwards;
+	.fin .ramo {
+		animation: acercarse 640ms cubic-bezier(0.55, 0, 0.25, 1) calc(var(--intro) + 400ms) forwards;
 	}
 	.l {
 		position: absolute;
@@ -117,11 +122,11 @@
 		animation: girar 2000ms linear infinite;
 		will-change: transform;
 	}
-	:global(.fin) .l span {
-		animation: irse 340ms cubic-bezier(0.4, 0, 1, 1) calc(var(--i) * 22ms) forwards;
+	.fin .l span {
+		animation: irse 340ms cubic-bezier(0.4, 0, 1, 1) calc(var(--intro) + var(--i) * 22ms) forwards;
 	}
-	:global(.fin) .punto {
-		animation: irse-punto 260ms ease forwards;
+	.fin .punto {
+		animation: irse-punto 260ms ease var(--intro) forwards;
 	}
 	.punto {
 		position: absolute;
@@ -187,10 +192,10 @@
 		.anillo {
 			animation-duration: 3600ms;
 		}
-		.carga:global(.fin) .l span {
+		.carga.fin .l span {
 			animation-name: irse-suave;
 		}
-		.carga:global(.fin) .ramo {
+		.carga.fin .ramo {
 			animation-name: acercarse-suave;
 		}
 	}

@@ -1,9 +1,21 @@
-/** Tiempos de la precarga con el sello. Total máximo: 2,4 s desde que aparece hasta ver la tienda. */
-export const SEAL_TOTAL_LIMIT_MS = 2400;
-/** Una vuelta completa del anillo de letras. */
-export const SEAL_MIN_MS = 1500;
-/** Si el catálogo no llegó, la tienda se muestra igual a partir de aquí. */
-export const SEAL_MAX_MS = 1560;
-/** Salida: letras (260 ms en cascada de 14 ms), ramo (520 ms desde 250 ms) y fondo (220 ms desde 600 ms). */
-export const SEAL_EXIT_MS = 820;
-export const SEAL_EXIT_REDUCED_MS = 200;
+/** Desde que aparece el sello hasta el final del fundido, incluida la salida. */
+export const SEAL_TOTAL_MS = 2500;
+export const STORE_INTRO_MS = SEAL_TOTAL_MS - 820;
+
+/**
+ * El CSS empieza con el primer render, incluso antes de la hidratación.
+ * Observar la animación del fondo evita iniciar otro plazo al montar Svelte.
+ */
+export function watchSeal(node: HTMLElement, done: () => void) {
+	const fade = node.getAnimations()[0];
+	if (!fade) {
+		done();
+		return;
+	}
+	let mounted = true;
+	const finish = () => {
+		if (mounted) done();
+	};
+	void fade.finished.then(finish, finish);
+	return () => { mounted = false; };
+}

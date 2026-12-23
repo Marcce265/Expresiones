@@ -25,12 +25,24 @@ const BLANK_TILE = Uint8Array.from(
  * - marca la guía de Jashy como vista (salvo `showTour: true`) para que no tape la pantalla;
  * - `sent` lista las escrituras interceptadas, para comprobar su contenido.
  */
-export const test = base.extend<{ showTour: boolean; sent: SentWrite[] }>({
+export const test = base.extend<{ firstVisit: boolean; showTour: boolean; sent: SentWrite[] }>({
+	firstVisit: [false, { option: true }],
 	showTour: [false, { option: true }],
 	sent: async ({}, use) => {
 		await use([]);
 	},
-	page: async ({ page, showTour, sent }, use) => {
+	page: async ({ page, firstVisit, showTour, sent }, use) => {
+		// Las pruebas funcionales simulan una visita recurrente salvo que pidan la primera.
+		if (!firstVisit) {
+			await page.addInitScript(() => {
+				try {
+					sessionStorage.setItem('exp-tienda-carga-vista', '1');
+					sessionStorage.setItem('exp-carga-vista', '1');
+				} catch {
+					// Navegación sin almacenamiento.
+				}
+			});
+		}
 		const routed = new Set<Request>();
 		const writes: Request[] = [];
 

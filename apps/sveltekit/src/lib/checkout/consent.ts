@@ -134,7 +134,7 @@ export async function recordConsent(options: RecordConsentOptions): Promise<Cons
 	return record;
 }
 
-/** Solo para pruebas: olvida lo ya enviado en la sesión. */
+/** Olvida los datos usados para deduplicar los consentimientos de esta sesión. */
 export function resetConsentSession(): void {
 	sentThisSession.clear();
 }

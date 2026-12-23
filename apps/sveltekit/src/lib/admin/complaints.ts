@@ -1,4 +1,4 @@
-import { OpsError, type OpsDb } from './ops.ts';
+import { fetchAll, OpsError, type OpsDb } from './ops.ts';
 import { humanError } from './errors.ts';
 import type { DbError } from './data.ts';
 import { businessDaysBetween, complaintDueKey, COMPLAINT_SOON_DAYS, formatDay, formatLimaDay, limaKey } from './complaint-days.ts';
@@ -165,9 +165,10 @@ function fail(action: string, error: DbError): never {
 }
 
 export async function loadComplaints(db: OpsDb): Promise<Complaint[]> {
-	const { data, error } = await db.from('complaints').select(columns).order('created_at', { ascending: false }).limit(500);
-	if (error) fail('leer los reclamos', error);
-	return parseComplaints(data ?? []);
+	const data = await fetchAll(() =>
+		db.from('complaints').select(columns).order('created_at', { ascending: false }).order('id', { ascending: false })
+	);
+	return parseComplaints(data);
 }
 
 /** Guarda la respuesta y marca la hoja como respondida. */

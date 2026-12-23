@@ -84,6 +84,6 @@ test.describe('unidad de venta por variante', () => {
 		await signIn(page);
 		await openEditor(page, 'LIMPIAPIPAS PREMIUM', 'Variantes');
 		await page.getByTestId('variant-unit').first().selectOption('KILO');
-		await page.screenshot({ path: 'D:/ExpresionesBo/Capturas/Nueva/admin-2026-12-20/variante-unidad-390.png' });
+		await page.screenshot({ path: test.info().outputPath('variante-unidad-390.png') });
 	});
 });

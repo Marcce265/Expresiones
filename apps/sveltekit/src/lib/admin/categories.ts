@@ -102,10 +102,15 @@ export const lastVisibleMessage = 'Debe quedar al menos una categoría visible e
 export const hasProductsMessage = 'Mueve o elimina sus productos primero.';
 
 /** `true` si se puede ocultar (o eliminar) esta categoría sin dejar la tienda sin ninguna visible. */
-export function canHide(categories: readonly RawCategory[], id: string): boolean {
+export function canHide(categories: readonly RawCategory[], id: string, activeCounts: ReadonlyMap<string, number>): boolean {
 	const target = categories.find((item) => item.id === id);
 	if (!target || !target.active) return true;
-	return categories.some((item) => item.id !== id && item.active);
+	// Una categoría vacía no genera pestaña en la tienda. Si el catálogo ya está
+	// vacío, permitir ordenar las categorías sin quitar la última activa.
+	const hasProducts = (item: RawCategory) => (activeCounts.get(item.slug) ?? 0) > 0;
+	return categories.some((item) =>
+		item.id !== id && item.active && (!hasProducts(target) || hasProducts(item))
+	);
 }
 
 /** Aviso antes de ocultar una categoría con productos, o `null` si no tiene. */

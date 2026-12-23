@@ -43,6 +43,7 @@ describe('caché del catálogo por versión', () => {
 		const result = await loadSnapshot({ config, storage, fetch: fetcher });
 		expect(result.source).toBe('network');
 		expect(storage.data.has(catalogCacheKey)).toBe(true);
+		expect(fetcher).toHaveBeenCalledTimes(1);
 		const rpc = fetcher.mock.calls.find(([u]) => String(u).includes('get_storefront_snapshot'));
 		expect(rpc).toBeDefined();
 		expect((rpc![1] as RequestInit).method).toBe('POST');

@@ -52,7 +52,6 @@
 	import DeliverySection from './DeliverySection.svelte';
 	import ErrorCard from './ErrorCard.svelte';
 	import LoadingScreen from './LoadingScreen.svelte';
-	import { INTRO_MIN_MS, LOADING_SEEN_KEY } from '../loading.ts';
 	import LoginScreen from './LoginScreen.svelte';
 	import ProductEditor from './ProductEditor.svelte';
 	import SectionIntro from './SectionIntro.svelte';
@@ -150,47 +149,7 @@
 	let leaveResolve = $state<((ok: boolean) => void) | null>(null);
 
 	const allowed = $derived(phase === 'access' && access.mode === 'allowed');
-	/**
-	 * La carga (sello) sigue mientras se comprueba el acceso y hasta que llega el catálogo por primera
-	 * vez, para no mostrar un Catálogo vacío. Si el catálogo falla o tarda más de 6 s, se retira igual.
-	 */
-	let loaderTimedOut = $state(false);
-	$effect(() => {
-		if (!allowed || raw !== null || loadError !== null) return;
-		loaderTimedOut = false;
-		const timer = setTimeout(() => (loaderTimedOut = true), 6000);
-		return () => clearTimeout(timer);
-	});
-	/**
-	 * Precarga: la primera vez de la sesión el sello se ve INTRO_MIN_MS (1,3 s) antes de salir, aunque todo
-	 * cargue antes; y es también el tope: si la sesión tarda más, se muestra la pantalla igual (total < 2,5 s). En pruebas automáticas (navigator.webdriver) no se espera, salvo con ?carga=1.
-	 */
-	let introDone = $state(false);
-	$effect(() => {
-		const force = new URLSearchParams(location.search).has('carga');
-		const automated = navigator.webdriver && !force;
-		// Solo la primera vez de la sesión se espera la vuelta completa; al recargar, solo lo que tarde en cargar.
-		let seen = false;
-		try {
-			seen = window.sessionStorage.getItem(LOADING_SEEN_KEY) !== null;
-		} catch {
-			seen = false;
-		}
-		const timer = setTimeout(() => (introDone = true), automated || (seen && !force) ? 0 : INTRO_MIN_MS);
-		return () => clearTimeout(timer);
-	});
-	let loaderCapped = $state(false);
-	$effect(() => {
-		const timer = setTimeout(() => (loaderCapped = true), INTRO_MIN_MS);
-		return () => clearTimeout(timer);
-	});
-	const showLoader = $derived(
-		!loaderCapped &&
-			(!introDone ||
-				phase === 'loading' ||
-				phase === 'checking' ||
-				(allowed && raw === null && loadError === null && !loaderTimedOut))
-	);
+	let showLoader = $state(true);
 	const pageTitle = $derived(
 		allowed ? `${sectionTitles[view]} · Expresiones Eternas` : 'Expresiones · Administración'
 	);
@@ -203,6 +162,9 @@
 	/** Categoría que se ve en el catálogo: si la elegida ya no existe (se eliminó), la primera. */
 	const currentModule = $derived(tabs.length === 0 || tabs.some((tab) => tab.slug === module) ? module : tabs[0].slug);
 	const categoryCounts = $derived(raw === null ? new Map<string, number>() : productCounts(raw.families, raw.categories));
+	const activeCounts = $derived(
+		raw === null ? new Map<string, number>() : productCounts(raw.families.filter((family) => family.active), raw.categories)
+	);
 	const visibleCount = $derived(
 		(products ?? []).filter((product) => product.attributes.mergedInto === undefined).length
 	);
@@ -304,7 +266,7 @@
 		const request = ++catalogRequest;
 		loadError = null;
 		try {
-			const fresh = await loadAdminRaw(db);
+			const fresh = await loadAdminRaw(ops);
 			// Una respuesta vieja que llega tarde no pisa a una más nueva.
 			if (request !== catalogRequest) return;
 			raw = fresh;
@@ -346,7 +308,7 @@
 
 	async function reloadEditing(): Promise<ProductDraft | null> {
 		const slug = editing?.slug;
-		const fresh = await loadAdminRaw(db);
+		const fresh = await loadAdminRaw(ops);
 		raw = fresh;
 		catalogLoadedAt = Date.now();
 		return slug ? draftFromRaw(fresh, slug) : null;
@@ -803,7 +765,7 @@
 <svelte:head><title>{pageTitle}</title></svelte:head>
 
 {#if showLoader}
-	<LoadingScreen />
+	<LoadingScreen ondone={() => (showLoader = false)} />
 {/if}
 {#if phase === 'loading' || phase === 'checking'}
 	<!-- La carga se muestra arriba, encima de todo; si tarda más que el tope, queda un indicador simple. -->
@@ -954,6 +916,7 @@
 				<CategoriesSection
 					categories={raw?.categories ?? null}
 					counts={categoryCounts}
+					{activeCounts}
 					error={raw === null ? loadError : null}
 					onretry={() => void loadCatalog(true)}
 					oncreate={createNewCategory}

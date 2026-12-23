@@ -18,6 +18,7 @@
 		categories: readonly RawCategory[] | null;
 		/** Productos de cada categoría (por su identificador interno). */
 		counts: ReadonlyMap<string, number>;
+		activeCounts: ReadonlyMap<string, number>;
 		error: string | null;
 		onretry: () => void;
 		/** Cada acción devuelve el mensaje de error, o `null` si quedó guardada. */
@@ -27,7 +28,7 @@
 		onmove: (id: string, delta: -1 | 1) => Promise<string | null>;
 		ondelete: (id: string) => Promise<string | null>;
 	}
-	let { categories, counts, error, onretry, oncreate, onrename, onactive, onmove, ondelete }: Props = $props();
+	let { categories, counts, activeCounts, error, onretry, oncreate, onrename, onactive, onmove, ondelete }: Props = $props();
 
 	const list = $derived(sortedCategories(categories ?? []));
 	/** Nombre en edición: `{ id: null }` es una categoría nueva. */
@@ -75,7 +76,7 @@
 	function toggle(item: RawCategory) {
 		hint = null;
 		if (item.active) {
-			if (!canHide(list, item.id)) {
+			if (!canHide(list, item.id, activeCounts)) {
 				hint = { id: item.id, text: lastVisibleMessage };
 				return;
 			}
@@ -94,7 +95,7 @@
 			hint = { id: item.id, text: hasProductsMessage };
 			return;
 		}
-		if (item.active && !canHide(list, item.id)) {
+		if (item.active && !canHide(list, item.id, activeCounts)) {
 			hint = { id: item.id, text: lastVisibleMessage };
 			return;
 		}
@@ -104,6 +105,10 @@
 		const current = asking;
 		asking = null;
 		if (!current) return;
+		if (!canHide(list, current.item.id, activeCounts)) {
+			hint = { id: current.item.id, text: lastVisibleMessage };
+			return;
+		}
 		if (current.kind === 'hide') void run(() => onactive(current.item.id, false), current.item.id);
 		else void run(() => ondelete(current.item.id), current.item.id);
 	}

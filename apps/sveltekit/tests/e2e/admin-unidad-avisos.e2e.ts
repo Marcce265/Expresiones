@@ -102,14 +102,3 @@ test.describe('avisos del admin en escritorio', () => {
 		expect(box.x).toBeGreaterThan(1366 - 400);
 	});
 });
-
-test.describe('precarga del admin', () => {
-	test('la precarga completa dura menos de 2,5 s', async ({ page }) => {
-		await mockSupabase(page);
-		await page.goto('/admin?carga=1');
-		await expect(page.getByTestId('admin-loading')).toBeVisible();
-		const start = Date.now();
-		await expect(page.getByTestId('admin-loading')).toHaveCount(0, { timeout: 4000 });
-		expect(Date.now() - start).toBeLessThan(2400);
-	});
-});

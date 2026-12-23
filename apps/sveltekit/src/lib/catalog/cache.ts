@@ -28,6 +28,10 @@ function isSnapshot(value: unknown): value is StorefrontSnapshot {
 
 /** Copia guardada del catálogo; null si no existe o está dañada. */
 export function readCachedSnapshot(storage: CacheStorage | null): StorefrontSnapshot | null {
+	return readCacheEntry(storage)?.snapshot ?? null;
+}
+
+export function readCacheEntry(storage: CacheStorage | null): CacheEnvelope | null {
 	if (!storage) return null;
 	try {
 		const raw = storage.getItem(catalogCacheKey);
@@ -37,7 +41,11 @@ export function readCachedSnapshot(storage: CacheStorage | null): StorefrontSnap
 			storage.removeItem(catalogCacheKey);
 			return null;
 		}
-		return envelope.snapshot;
+		return {
+			version: envelope.snapshot.version,
+			savedAt: typeof envelope.savedAt === 'number' && Number.isFinite(envelope.savedAt) ? envelope.savedAt : 0,
+			snapshot: envelope.snapshot
+		};
 	} catch {
 		try {
 			storage.removeItem(catalogCacheKey);

@@ -1,4 +1,4 @@
-import { OpsError, type OpsDb } from './ops.ts';
+import { fetchAll, OpsError, type OpsDb } from './ops.ts';
 import { humanError } from './errors.ts';
 import type { DbError } from './data.ts';
 import { limaKey, formatDay } from './complaint-days.ts';
@@ -325,16 +325,15 @@ function fail(action: string, error: DbError): never {
 export async function loadQuotes(db: OpsDb, filter: QuoteFilter, offset = 0): Promise<{ quotes: Quote[]; hasMore: boolean }> {
 	let query = db.from('quotes').select(columns);
 	if (filter !== 'todas') query = query.eq('status', filter);
-	const { data, error } = await query.order('created_at', { ascending: false }).range(offset, offset + PAGE_SIZE - 1);
+	const { data, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + PAGE_SIZE - 1);
 	if (error) fail('leer las cotizaciones', error);
 	return { quotes: parseQuotes(data ?? []), hasMore: (data ?? []).length >= PAGE_SIZE };
 }
 
-/** Cuántas hay en cada estado (lectura liviana: solo el estado). */
+/** Cuántas hay en cada estado (se leen el id y el estado por páginas). */
 export async function loadQuoteCounts(db: OpsDb): Promise<Record<QuoteFilter, number>> {
-	const { data, error } = await db.from('quotes').select('status').order('created_at', { ascending: false }).limit(5000);
-	if (error) fail('contar las cotizaciones', error);
-	return countByStatus((data ?? []).map((row) => str(obj(row)['status'])));
+	const data = await fetchAll(() => db.from('quotes').select('id,status').order('id'));
+	return countByStatus(data.map((row) => str(obj(row)['status'])));
 }
 
 /** Busca por código exacto (ya normalizado). `null` si no existe. */
