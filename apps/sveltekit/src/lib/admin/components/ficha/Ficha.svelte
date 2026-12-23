@@ -8,7 +8,7 @@
 	import { cardsOf } from '../../fichas-cards.ts';
 	import { carriesFiles, frameStyle, isPhotoFile, newFicha, photoUrl, readPhoto, worthKeeping, type Ficha, type LocalPhoto } from '../../fichas-store.ts';
 	import { buildPayload, duplicateDraft, hidesVariants, newVariantDraft, normalizedDocumentId, replaceImage, validateDraft } from '../../form.ts';
-	import { discardUploads, imageAccept, uploadImageSet, type UploadedImage } from '../../images.ts';
+	import { discardUploads, imageAccept, uploadImageSet, type PhotoFrame, type UploadedImage } from '../../images.ts';
 	import type { CategoryTab } from '../../categories.ts';
 	import { touchDrag } from '../../touch-drag.ts';
 	import type { ProductDraft, VariantDraft } from '../../types.ts';
@@ -16,6 +16,7 @@
 	import ConfirmDialog from '../ConfirmDialog.svelte';
 	import { sheet } from '../ee/sheet.ts';
 	import FichaIcon from './FichaIcon.svelte';
+	import PhotoMover from './PhotoMover.svelte';
 
 	type Bucket = Parameters<typeof uploadImageSet>[0];
 	interface Props {
@@ -95,12 +96,16 @@
 	/** Variante abierta (su `slug`). */
 	let openVariant = $state<string | null>(null);
 	let allVariants = $state(false);
+	/**
+	 * Foto que se está moviendo: la del producto (`slug` nulo) o la de una variante. Guarda la foto porque una ya
+	 * publicada se baja para moverla y no cuenta como cambio hasta que se mueve de verdad.
+	 */
+	let moving = $state.raw<{ slug: string | null; photo: LocalPhoto; stored: boolean } | null>(null);
 	let draggingVariant: string | null = null;
 	let wide = $state(false);
 	let moreOpen = $state(false);
 	let dropping = $state(false);
 	let sheetNode: HTMLElement | undefined = $state();
-	let photoBox: HTMLElement | undefined = $state();
 	let picker: HTMLInputElement | undefined = $state();
 	/** Color que espera foto; `null` = la foto del producto. */
 	let target: string | null = null;
@@ -207,6 +212,7 @@
 		({ cover, colors } = last);
 		draft = last.draft;
 		rows = last.rows;
+		if (!movingPhoto) moving = null;
 		clearGap();
 	}
 	const onFocus = (event: FocusEvent) => {
@@ -253,6 +259,7 @@
 		failure = null;
 		try {
 			const photo = await readPhoto(file);
+			moving = null;
 			step();
 			put(photo);
 			clearGap();
@@ -271,44 +278,40 @@
 		picker.value = '';
 		picker.click();
 	}
-	/** La foto ya publicada se baja para poder acercarla; al publicar se sube la versión encuadrada. */
-	async function adjustStored() {
-		if (stored === null || busy) return;
+	/** Abre el modo de mover. La foto ya publicada se baja; al publicar se sube la versión encuadrada. */
+	async function startMoving(slug: string | null) {
+		if (busy) return;
+		const own = slug === null ? cover : colors[slug];
+		if (own) {
+			moving = { slug, photo: own, stored: false };
+			return;
+		}
+		const image = slug === null ? draft.image : draft.variants.find((variant) => variant.slug === slug)?.image;
+		const url = image ? catalogImageUrl(image.persisted || image.preview, supabaseUrl) : null;
+		if (url === null) return;
 		busy = 'photo';
+		failure = null;
 		try {
-			const response = await fetch(stored);
+			const response = await fetch(url);
 			if (!response.ok) throw new Error('No se pudo abrir la foto guardada.');
 			const blob = await response.blob();
-			busy = null;
-			await readInto(new File([blob], `${normalizedDocumentId(draft.name) || 'foto'}.webp`, { type: blob.type || 'image/webp' }), (photo) => (cover = photo));
-			void focusOn('zoom');
+			const photo = await readPhoto(new File([blob], `${normalizedDocumentId(draft.name) || 'foto'}.webp`, { type: blob.type || 'image/webp' }));
+			if (slug === openVariant) moving = { slug, photo, stored: true };
 		} catch (caught) {
 			failure = { message: humanError(caught, 'abrir la foto guardada'), conflict: false };
 		} finally {
 			busy = null;
 		}
 	}
-
-	let drag: { x: number; y: number; from: LocalPhoto; spanX: number; spanY: number } | null = null;
-	function dragStart(event: PointerEvent) {
-		if (!cover || busy || !photoBox) return;
-		const box = photoBox.clientWidth;
-		const scale = (box / Math.min(cover.width, cover.height)) * cover.zoom;
-		drag = { x: event.clientX, y: event.clientY, from: cover, spanX: cover.width * scale - box, spanY: cover.height * scale - box };
-		if (drag.spanX < 1 && drag.spanY < 1) drag = null;
-		else {
-			photoBox.setPointerCapture(event.pointerId);
-			step();
-		}
-	}
-	function dragMove(event: PointerEvent) {
-		if (!drag) return;
-		const at = (value: number, moved: number, span: number) => (span < 1 ? value : Math.max(0, Math.min(100, value - (moved / span) * 100)));
-		cover = { ...drag.from, x: at(drag.from.x, event.clientX - drag.x, drag.spanX), y: at(drag.from.y, event.clientY - drag.y, drag.spanY) };
-	}
-	function dragEnd() {
-		if (drag && cover && cover.x === drag.from.x && cover.y === drag.from.y) history = history.slice(0, -1);
-		drag = null;
+	/** La foto que se mueve: la de la ficha si ya cambió (o se deshizo) y, si no, la que se bajó. */
+	const movingPhoto = $derived(moving && ((moving.slug === null ? cover : colors[moving.slug]) ?? (moving.stored ? moving.photo : null)));
+	function setFrame(frame: PhotoFrame, fresh: boolean) {
+		if (!moving || !movingPhoto) return;
+		if (fresh) step();
+		const next = { ...movingPhoto, zoom: frame.zoom, x: frame.x, y: frame.y };
+		if (moving.slug === null) cover = next;
+		else colors = { ...colors, [moving.slug]: next };
+		failure = null;
 	}
 
 	// ── Precios ─────────────────────────────────────────────────────────────────
@@ -349,8 +352,13 @@
 	const variantState = (variant: VariantDraft) => (!variant.active ? 'Oculta' : variant.status === 'out_of_stock' ? 'Agotada' : mode === 'units' && variant.stock.trim() !== '' ? `Quedan ${variant.stock.trim()}` : null);
 	function showVariant(slug: string) {
 		clearGap();
+		moving = null;
 		openVariant = slug;
 		if (draft.variants.find((variant) => variant.slug === slug)?.name.trim() === '') void focusOn(`color:${slug}`);
+	}
+	function closeVariant() {
+		moving = null;
+		openVariant = null;
 	}
 	function addVariant() {
 		if (busy) return;
@@ -390,7 +398,7 @@
 	}
 	function removeVariant(variant: VariantDraft) {
 		step();
-		openVariant = null;
+		closeVariant();
 		draft.variants = draft.variants.filter((item) => item.slug !== variant.slug);
 		const { [variant.slug]: _removed, ...rest } = colors;
 		colors = rest;
@@ -624,13 +632,17 @@
 />
 <svelte:document onvisibilitychange={flush} />
 
-<dialog class="fv" use:sheet={{ onclose: close }} aria-label={draft.isNew ? 'Producto nuevo' : `Editar ${draft.name}`} data-testid="ficha" bind:offsetWidth={null, (width) => (wide = (width ?? 0) >= 760)}>
+{#snippet howTo()}
+	<p class="nota como"><span class="solo-dedo">Arrastra para mover. Dos dedos o las esquinas para acercar.</span><span class="solo-raton">Arrastra para mover. La rueda o las esquinas para acercar.</span></p>
+{/snippet}
+
+<dialog class="fv" use:sheet={{ onclose: () => (moving ? (moving = null) : close()) }} aria-label={draft.isNew ? 'Producto nuevo' : `Editar ${draft.name}`} data-testid="ficha" bind:offsetWidth={null, (width) => (wide = (width ?? 0) >= 760)}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="ed" bind:this={sheetNode} tabindex="-1" data-autofocus onfocusin={onFocus} oninput={onInput} onchange={onChange}>
 		<header class="top">
 			<button type="button" class="ico" aria-label="Volver al catálogo" data-testid="ficha-close" onclick={close}><FichaIcon name="atras" /></button>
 			<span class="estado" role="status" data-testid="ficha-status">{status}</span>
-			<button type="button" class="ico" aria-label="Deshacer" title="Deshacer" data-testid="ficha-undo" disabled={history.length === 0 || busy !== null} onclick={undo}><FichaIcon name="deshacer" /></button>
+			<button type="button" class="ico" aria-label="Deshacer" title="Deshacer" data-keep-moving data-testid="ficha-undo" disabled={history.length === 0 || busy !== null} onclick={undo}><FichaIcon name="deshacer" /></button>
 			<button type="button" class="btn" data-testid="ficha-publish" disabled={busy !== null || (!draft.isNew && !changed)} onclick={() => void publish()}>Publicar</button>
 		</header>
 
@@ -645,30 +657,29 @@
 					</div>
 				{/if}
 				<div class="hoja">
-					<!-- svelte-ignore a11y_no_static_element_interactions -->
-					<div class={['im', 'foto', cover && 'movible', cover && cover.zoom > 1 && 'cerca']} bind:this={photoBox} data-testid="ficha-photo" onpointerdown={dragStart} onpointermove={dragMove} onpointerup={dragEnd} onpointercancel={dragEnd}>
-						{#if cover}
-							<img src={photoUrl(cover)} alt="Foto del producto" draggable="false" style={frameStyle(cover)} />
+					<div class="im" data-testid="ficha-photo">
+						{#if cover ?? (moving?.slug === null && movingPhoto)}
+							<PhotoMover photo={(cover ?? movingPhoto)!} active={moving?.slug === null} disabled={busy !== null} label="la foto del producto" onopen={() => void startMoving(null)} onframe={setFrame} ondone={() => (moving = null)} />
 						{:else if stored}
 							<img src={stored} alt="Foto del producto" draggable="false" />
+							<button type="button" class="tocar" aria-label="Mover la foto del producto" data-testid="photo-move" disabled={busy !== null} onclick={() => void startMoving(null)}></button>
 						{:else}
 							<button type="button" class={['vacia', gap === 'photo' && 'falta']} data-field="photo" disabled={busy !== null} onclick={() => pick()}>
 								<FichaIcon name="camara" size={44} />Pon la foto<small class="solo-ancho">Arrástrala, pégala con Ctrl+V o haz clic</small><small class="solo-cel">Tómala o elígela de tu galería</small>
 							</button>
 						{/if}
+						{#if hasPhoto && moving?.slug !== null}<span class="pista" aria-hidden="true"><FichaIcon name="mover" size={16} />Toca para mover</span>{/if}
 					</div>
 					{#if hasPhoto}
 						<div class="herramientas">
-							{#if cover}
-								<label>Acercar<input type="range" min="1" max="3" step="0.05" value={cover.zoom} data-field="zoom" data-testid="ficha-zoom" oninput={(event) => cover && (cover = { ...cover, zoom: Number(event.currentTarget.value) })} /></label>
+							{#if moving?.slug === null}
+								{@render howTo()}
+								<button type="button" class="chip fuerte" data-testid="photo-done" onclick={() => (moving = null)}>Listo</button>
 							{:else}
-								<button type="button" class="link" data-testid="ficha-adjust" disabled={busy !== null} onclick={() => void adjustStored()}>Acercar o mover</button>
+								<button type="button" class="link" data-testid="ficha-change-photo" disabled={busy !== null} onclick={() => pick()}><FichaIcon name="camara" />Cambiar</button>
 							{/if}
-							<button type="button" class="link" data-testid="ficha-change-photo" disabled={busy !== null} onclick={() => pick()}><FichaIcon name="camara" />Cambiar</button>
 						</div>
 					{/if}
-
-					{#if cover && cover.zoom === 1 && cover.height > cover.width * 1.02}<p class="nota solo-cel">Para moverla con el dedo, acércala un poco.</p>{/if}
 
 					<textarea class={['t', 'nombre', gap === 'name' && 'falta']} rows="1" maxlength="64" placeholder="Escribe el nombre" aria-label="Nombre" data-field="name" data-testid="ficha-name" use:grow value={draft.name} oninput={(event) => (draft.name = event.currentTarget.value.replace(/\n/g, ''))} onkeydown={(event) => event.key === 'Enter' && event.preventDefault()}></textarea>
 
@@ -742,7 +753,7 @@
 											}}
 											onclick={() => showVariant(variant.slug)}
 										>
-											<span class="im">{#if image}<img src={image} alt="" loading="lazy" onerror={hide} />{:else}<FichaIcon name="camara" />{/if}</span>
+											<span class="im">{#if image}<img src={image} alt="" loading="lazy" style={colors[variant.slug] && frameStyle(colors[variant.slug]!)} onerror={hide} />{:else}<FichaIcon name="camara" />{/if}</span>
 											<span class={['nom', variant.name.trim() === '' && 'sin']}>{variant.name.trim() || 'Sin nombre'}</span>
 											{#if state}<small>{state}</small>{/if}
 										</button>
@@ -808,15 +819,22 @@
 			{@const name = variant.name.trim() || 'esta variante'}
 			{@const wrong = gap !== null && gap.endsWith(`:${variant.slug}`) ? gapText : null}
 			<!-- Dentro de la ficha para que deshacer y el guardado automático también valgan aquí. -->
-			<dialog class="va" use:sheet={{ onclose: () => (openVariant = null) }} aria-label="Variante {variantIndex + 1} de {draft.variants.length}" data-testid="ficha-variant">
+			<dialog class="va" use:sheet={{ onclose: () => (moving ? (moving = null) : closeVariant()) }} aria-label="Variante {variantIndex + 1} de {draft.variants.length}" data-testid="ficha-variant">
 				<header>
 					<b>Variante {variantIndex + 1} de {draft.variants.length}</b>
-					<button type="button" class="ico" aria-label="Cerrar la variante" onclick={() => (openVariant = null)}><FichaIcon name="x" /></button>
+					<button type="button" class="ico" aria-label="Cerrar la variante" onclick={closeVariant}><FichaIcon name="x" /></button>
 				</header>
 				<div class="dentro">
 					{#if wrong || failure}<p class="error" role="alert" data-testid="variant-problem">{wrong ?? failure?.message}</p>{/if}
+					{#if moving?.slug === variant.slug && movingPhoto}
+						<div class="im grande"><PhotoMover photo={movingPhoto} active label="la foto de {name}" onopen={() => {}} onframe={setFrame} ondone={() => (moving = null)} /></div>
+						{@render howTo()}
+					{:else}
 					<div class="cara">
-						<button type="button" class="im" aria-label="{image ? 'Cambiar' : 'Poner'} la foto de {name}" data-testid="variant-photo" disabled={busy !== null} onclick={() => pick(variant.slug)}>{#if image}<img src={image} alt="" onerror={hide} />{:else}<FichaIcon name="camara" size={30} />{/if}<span>{busy === 'photo' ? 'Leyendo…' : image ? 'Cambiar' : 'Poner foto'}</span></button>
+						<div class="retrato">
+							<button type="button" class="im" aria-label="{image ? 'Mover' : 'Poner'} la foto de {name}" data-testid="variant-photo" disabled={busy !== null} onclick={() => (image ? void startMoving(variant.slug) : pick(variant.slug))}>{#if image}<img src={image} alt="" style={colors[variant.slug] && frameStyle(colors[variant.slug]!)} onerror={hide} />{:else}<FichaIcon name="camara" size={30} />{/if}<span>{busy === 'photo' ? 'Leyendo…' : image ? 'Mover' : 'Poner foto'}</span></button>
+							{#if image}<button type="button" class="link" data-testid="variant-change-photo" disabled={busy !== null} onclick={() => pick(variant.slug)}><FichaIcon name="camara" size={17} />Cambiar</button>{/if}
+						</div>
 						<label>Nombre<input class={['f', gap === `color:${variant.slug}` && 'falta']} maxlength="40" placeholder="Ej. Rojo coral" data-field="color:{variant.slug}" data-testid="ficha-variant-name" bind:value={variant.name} /></label>
 					</div>
 					<div class="dos" role="group" aria-label="Disponibilidad de {name}">
@@ -835,13 +853,18 @@
 						{/if}
 						<button type="button" class="link" data-testid="ficha-variant-remove" onclick={() => removeVariant(variant)}><FichaIcon name="basura" />Quitar variante</button>
 					</div>
+					{/if}
 				</div>
 				<footer>
-					<button type="button" class="chip" data-testid="ficha-variant-more" disabled={busy !== null} onclick={addVariant}><FichaIcon name="mas" size={17} />Otra variante</button>
-					{#if nextNameless && variant.name.trim() !== ''}
-						<button type="button" class="btn" data-testid="ficha-variant-next" onclick={() => showVariant(nextNameless!)}>Siguiente</button>
+					{#if moving}
+						<button type="button" class="btn" data-testid="photo-done" onclick={() => (moving = null)}>Listo</button>
 					{:else}
-						<button type="button" class="btn" data-testid="ficha-variant-done" onclick={() => (openVariant = null)}>Listo</button>
+						<button type="button" class="chip" data-testid="ficha-variant-more" disabled={busy !== null} onclick={addVariant}><FichaIcon name="mas" size={17} />Otra variante</button>
+						{#if nextNameless && variant.name.trim() !== ''}
+							<button type="button" class="btn" data-testid="ficha-variant-next" onclick={() => showVariant(nextNameless!)}>Siguiente</button>
+						{:else}
+							<button type="button" class="btn" data-testid="ficha-variant-done" onclick={closeVariant}>Listo</button>
+						{/if}
 					{/if}
 				</footer>
 			</dialog>
@@ -1008,17 +1031,48 @@
 		pointer-events: none;
 		user-select: none;
 	}
-	.foto {
-		touch-action: pan-y;
-	}
-	.foto.cerca {
-		touch-action: none;
-	}
-	.foto.movible {
+	.tocar {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		border-radius: inherit;
 		cursor: grab;
 	}
-	.foto.movible:active {
-		cursor: grabbing;
+	.pista {
+		position: absolute;
+		left: 50%;
+		bottom: 12px;
+		transform: translateX(-50%);
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 12px;
+		border-radius: 99px;
+		background: #fffffff0;
+		color: var(--vino);
+		font-size: 13px;
+		font-weight: 800;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	.solo-raton {
+		display: none;
+	}
+	.como {
+		flex: 1;
+		margin: 0;
+	}
+	.retrato {
+		display: grid;
+		justify-items: center;
+	}
+	.retrato .im {
+		width: 108px;
+	}
+	.grande {
+		width: 100%;
+		max-width: 384px;
+		margin: 0 auto;
 	}
 	.vacia {
 		position: absolute;
@@ -1045,24 +1099,10 @@
 	.herramientas {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: flex-end;
+		min-height: 44px;
 		gap: 12px;
 		margin-top: 10px;
-	}
-	.herramientas label {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		font-size: 14px;
-		font-weight: 700;
-		color: var(--suave);
-	}
-	input[type='range'] {
-		flex: 1;
-		accent-color: var(--rosa);
-		height: 44px;
-		width: 60px;
 	}
 	.link {
 		color: var(--vino);
@@ -1369,6 +1409,7 @@
 	}
 	.va footer .btn {
 		flex: 1;
+		margin-left: auto;
 		max-width: 190px;
 	}
 	.opciones {
@@ -1524,6 +1565,14 @@
 	}
 	.solo-ancho {
 		display: none;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.solo-dedo {
+			display: none;
+		}
+		.solo-raton {
+			display: inline;
+		}
 	}
 	@media (hover: hover) {
 		.ico:hover:not(:disabled) {

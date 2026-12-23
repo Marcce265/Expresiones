@@ -74,10 +74,11 @@
 		if (paramsReady && catalog !== null && family === null && params.get('familia') === null) metrics.recordCategoryView(category);
 	});
 
-	// Cambiar de sección o de familia limpia la búsqueda.
+	// Cambiar de sección o de familia limpia la búsqueda; que llegue un catálogo más nuevo, no.
+	const familyId = $derived(family?.id ?? null);
 	$effect(() => {
 		void category;
-		void family?.id;
+		void familyId;
 		clearTimeout(filterTimer);
 		clearTimeout(reportTimer);
 		clearTimeout(searchTimer);

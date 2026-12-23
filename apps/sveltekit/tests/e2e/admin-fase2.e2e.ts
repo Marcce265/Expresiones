@@ -309,14 +309,16 @@ for (const viewport of viewports) {
 		});
 
 		test('actividad: datos reales de commerce_event_counts', async ({ page }) => {
+			// Fechas relativas: el panel muestra los últimos 7 días.
+			const dayAgo = (days: number) => new Date(Date.now() - 5 * 3600_000 - days * 86_400_000).toISOString().slice(0, 10);
 			await mockSupabase(page, {
 				counts: [
-					{ day: '2026-12-15', event: 'product_view', item_key: 'limpiapipas-premium-8mm', count: 5 },
-					{ day: '2026-12-16', event: 'product_view', item_key: 'limpiapipas-premium-8mm', count: 2 },
-					{ day: '2026-12-16', event: 'product_added', item_key: 'cinta-satinada-100m', count: 3 },
-					{ day: '2026-12-16', event: 'zero_result_search', item_key: 'cinta roja', count: 4 },
-					{ day: '2026-12-16', event: 'quote_sent', item_key: '', count: 1 },
-					{ day: '2026-12-16', event: 'quote_abandoned', item_key: '', count: 3 }
+					{ day: dayAgo(3), event: 'product_view', item_key: 'limpiapipas-premium-8mm', count: 5 },
+					{ day: dayAgo(2), event: 'product_view', item_key: 'limpiapipas-premium-8mm', count: 2 },
+					{ day: dayAgo(2), event: 'product_added', item_key: 'cinta-satinada-100m', count: 3 },
+					{ day: dayAgo(2), event: 'zero_result_search', item_key: 'cinta roja', count: 4 },
+					{ day: dayAgo(2), event: 'quote_sent', item_key: '', count: 1 },
+					{ day: dayAgo(2), event: 'quote_abandoned', item_key: '', count: 3 }
 				]
 			});
 			await signIn(page);

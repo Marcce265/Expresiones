@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import AvailabilityPill from '#lib/components/AvailabilityPill.svelte';
@@ -71,11 +72,13 @@
 	}
 
 	// Cada producto u opción empieza en una unidad y en su primer paquete.
+	const productId = $derived(product?.id ?? null);
 	$effect(() => {
-		void product?.id;
+		void productId;
 		void variantId;
 		quantity = 1;
-		packKey = product?.presentations[0]?.key ?? null;
+		// Un catálogo más nuevo del mismo producto no cambia lo que el cliente ya eligió.
+		packKey = untrack(() => product?.presentations[0]?.key ?? null);
 	});
 
 	// Vista del producto (silenciosa y una vez por visita).

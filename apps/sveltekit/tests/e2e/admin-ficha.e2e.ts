@@ -23,6 +23,19 @@ const photo = (name: string, width = 600, height = 900) => async (page: Page) =>
 	)
 });
 const price = (page: Page, measure: string) => page.getByRole('textbox', { name: `Precio de ${measure}`, exact: true });
+const mover = (page: Page) => page.getByTestId('photo-mover');
+/** Arrastra desde el centro de la foto (o de una esquina del marco) con el ratón. */
+async function dragPhoto(page: Page, dx: number, dy: number, corner?: string) {
+	const target = corner ? mover(page).locator(`[data-corner=${corner}]`) : mover(page);
+	const box = (await target.boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 3 });
+	await page.mouse.move(x + dx, y + dy, { steps: 3 });
+	await page.mouse.up();
+}
+const zoomOf = async (page: Page) => Number(await mover(page).getAttribute('data-zoom'));
 const editButton = (page: Page, name: string) => page.getByRole('button', { name: `Editar ${name}`, exact: true });
 
 async function open(page: Page, options: MockOptions = {}): Promise<MockState> {
@@ -37,7 +50,7 @@ async function openMore(page: Page) {
 }
 async function addPhoto(page: Page, name = 'foto.jpg') {
 	await page.getByTestId('ficha-input').setInputFiles(await photo(name)(page));
-	await expect(page.getByTestId('ficha-zoom')).toBeVisible();
+	await expect(mover(page)).toBeVisible();
 }
 /** Suelta fotos sobre la pantalla, como al arrastrarlas desde la carpeta de descargas. */
 async function drop(page: Page, count: number) {
@@ -87,30 +100,116 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			await expect(page.getByTestId('ficha-badge')).toHaveCount(0);
 		});
 
-		test('acercar y mover la foto cambia lo que se sube; deshacer vuelve atrás', async ({ page }) => {
+		test('la foto se toca y se mueve sin acercarla; deshacer vuelve atrás y se sube lo que se ve', async ({ page }) => {
 			const state = await open(page);
 			await page.getByTestId('catalog-add').click();
 			await addPhoto(page);
-			const image = page.getByTestId('ficha-photo').locator('img');
-			await page.getByTestId('ficha-zoom').fill('2');
-			await expect(image).toHaveAttribute('style', /scale\(2\)/);
-			await page.getByTestId('ficha-photo').scrollIntoViewIfNeeded();
-			const box = (await page.getByTestId('ficha-photo').boundingBox())!;
-			await page.mouse.move(box.x + 150, box.y + 120);
-			await page.mouse.down();
-			await page.mouse.move(box.x + 190, box.y + 160, { steps: 3 });
-			await page.mouse.up();
-			await expect(image).not.toHaveAttribute('style', /object-position:\s*50% 50%/);
+			await expect(page.locator('.ed input[type=range]')).toHaveCount(0);
+			await page.getByTestId('photo-move').click();
+			await expect(page.getByTestId('photo-done')).toBeVisible();
+			await page.screenshot({ path: test.info().outputPath('mover.png') });
+			// Hacia abajo: se ve la franja blanca de arriba. Sin acercar.
+			await dragPhoto(page, 0, 300);
+			await expect(mover(page)).toHaveAttribute('data-y', '0');
+			await expect(mover(page)).toHaveAttribute('data-zoom', '1');
 			await page.getByTestId('ficha-undo').click();
-			await expect(image).toHaveAttribute('style', /object-position:\s*50% 50%/);
-			await page.getByTestId('ficha-name').fill('Con zoom');
+			await expect(mover(page)).toHaveAttribute('data-y', '50');
+			await expect(page.getByTestId('photo-done')).toBeVisible();
+			await dragPhoto(page, 0, 300);
+			await page.getByTestId('photo-done').click();
+			await expect(page.getByTestId('photo-done')).toHaveCount(0);
+			await page.getByTestId('ficha-name').fill('Movida');
 			await price(page, 'unidad').fill('2');
 			await page.getByTestId('ficha-publish').click();
 			await expect(page.getByTestId('ficha')).toHaveCount(0);
-			for (const upload of state.uploads) {
-				const size = webpSize(upload.bytes);
-				expect(size.width).toBe(size.height);
-			}
+			for (const upload of state.uploads) expect(webpSize(upload.bytes)).toMatchObject({ width: webpSize(upload.bytes).height });
+			// 600×900 con el recorte arriba: la franja blanca (225 px) ocupa el 37 % del cuadrado.
+			const rows = await page.evaluate(async (body) => {
+				const image = await createImageBitmap(new Blob([Uint8Array.from(atob(body), (char) => char.charCodeAt(0))], { type: 'image/webp' }));
+				const paint = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
+				paint.drawImage(image, 0, 0);
+				return [0.33, 0.42].map((y) => paint.getImageData(image.width / 2, Math.round(image.height * y), 1, 1).data[2]!);
+			}, state.uploads[0]!.bytes.toString('base64'));
+			expect(rows[0]).toBeGreaterThan(240);
+			expect(rows[1]).toBeLessThan(120);
+		});
+
+		test('se acerca sobre la misma foto: rueda, esquinas y teclado', async ({ page }) => {
+			await open(page);
+			await page.getByTestId('catalog-add').click();
+			await addPhoto(page);
+			await page.getByTestId('photo-move').click();
+			await dragPhoto(page, 40, 40, 'se');
+			const corner = await zoomOf(page);
+			expect(corner).toBeGreaterThan(1.1);
+			await dragPhoto(page, -60, -60, 'se');
+			expect(await zoomOf(page)).toBeLessThan(corner);
+			await mover(page).hover();
+			const before = await zoomOf(page);
+			await page.mouse.wheel(0, -300);
+			await expect.poll(() => zoomOf(page)).toBeGreaterThan(before + 0.2);
+			await page.keyboard.press('Enter');
+			await expect(page.getByTestId('photo-done')).toHaveCount(0);
+			// Tocar otra cosa también termina, y Escape sale del modo sin cerrar la ficha.
+			await page.getByTestId('photo-move').click();
+			await page.getByTestId('ficha-name').click();
+			await expect(page.getByTestId('photo-done')).toHaveCount(0);
+			await page.getByTestId('photo-move').click();
+			await page.keyboard.press('Escape');
+			await expect(page.getByTestId('photo-done')).toHaveCount(0);
+			await expect(page.getByTestId('ficha')).toBeVisible();
+		});
+
+		test('una foto ya publicada se toca sin que cuente como cambio, y se mueve; una cuadrada se acerca sola', async ({ page }) => {
+			const state = await open(page);
+			const square = await photo('publicada.jpg', 700, 700)(page);
+			await page.route('**/storage/v1/object/public/**', (route) => route.fulfill({ contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: square.buffer }));
+			await editButton(page, 'LIMPIAPIPAS PREMIUM').click();
+			await page.getByTestId('photo-move').click();
+			await expect(page.getByTestId('photo-done')).toBeVisible();
+			await page.getByTestId('photo-done').click();
+			await expect(page.getByTestId('ficha-publish')).toBeDisabled();
+			await page.getByTestId('photo-move').click();
+			await expect(page.getByTestId('photo-done')).toBeVisible();
+			await dragPhoto(page, 30, 0);
+			const zoom = await zoomOf(page);
+			expect(zoom).toBeGreaterThan(1.1);
+			expect(zoom).toBeLessThan(1.4);
+			await page.getByTestId('photo-done').click();
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0);
+			expect(state.uploads).toHaveLength(2);
+		});
+
+		test('la foto de una variante se mueve igual y se ve movida en la lista', async ({ page }) => {
+			const state = await open(page);
+			await page.getByTestId('catalog-add').click();
+			await addPhoto(page);
+			await page.getByTestId('ficha-name').fill('Con variante');
+			await price(page, 'unidad').fill('3');
+			const chooser = page.waitForEvent('filechooser');
+			await page.getByTestId('ficha-add-photos').click();
+			await (await chooser).setFiles([await photo('v.jpg')(page)]);
+			const panel = page.getByTestId('ficha-variant');
+			await page.getByTestId('ficha-variant-name').fill('Rojo');
+			await page.getByTestId('variant-photo').click();
+			const stage = panel.getByTestId('photo-mover');
+			await expect(stage).toBeVisible();
+			await page.screenshot({ path: test.info().outputPath('mover-variante.png') });
+			const box = (await stage.boundingBox())!;
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 200, { steps: 5 });
+			await page.mouse.up();
+			await expect(stage).toHaveAttribute('data-y', '0');
+			await page.keyboard.press('Escape');
+			await expect(panel).toBeVisible();
+			await expect(page.getByTestId('variant-photo').locator('img')).toHaveAttribute('style', /50% 0%/);
+			await page.getByTestId('ficha-variant-done').click();
+			await expect(page.getByTestId('ficha-color').locator('img')).toHaveAttribute('style', /50% 0%/);
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0);
+			for (const upload of state.uploads.filter((item) => item.path.includes('/variants/'))) expect(webpSize(upload.bytes)).toMatchObject({ width: webpSize(upload.bytes).height });
 		});
 
 		test('el borrador sobrevive a cerrar la página y solo se ve en el panel', async ({ page }) => {
@@ -376,6 +475,40 @@ test.describe('ficha viva: casos difíciles', () => {
 		expect(removed).toEqual([]);
 	});
 
+	test('con los dedos: uno mueve la foto sin bajar la página, dos la acercan', async ({ browser, page: _unused }, info) => {
+		const context = await browser.newContext({ baseURL: info.project.use.baseURL, storageState: info.project.use.storageState, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+		const page = await context.newPage();
+		await open(page);
+		await page.getByTestId('catalog-add').click();
+		await addPhoto(page);
+		const client = await context.newCDPSession(page);
+		const box = (await mover(page).boundingBox())!;
+		const [x, y] = [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+		const touch = (type: string, points: [number, number][]) => client.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: points.map(([px, py], id) => ({ x: px, y: py, id })) });
+		const swipe = async (from: [number, number][], to: [number, number][]) => {
+			await touch('touchStart', from);
+			for (let index = 1; index <= 8; index++) await touch('touchMove', from.map(([fx, fy], id) => [fx + ((to[id]![0] - fx) * index) / 8, fy + ((to[id]![1] - fy) * index) / 8]));
+			await touch('touchEnd', []);
+		};
+		const scrolled = () => page.locator('.cuerpo').evaluate((node) => node.scrollTop);
+		// Sin tocarla antes, el dedo sobre la foto baja la página, como siempre.
+		await swipe([[x, y]], [[x, y - 120]]);
+		await expect.poll(scrolled).toBeGreaterThan(20);
+		await expect(mover(page)).toHaveAttribute('data-y', '50');
+		await page.locator('.cuerpo').evaluate((node) => (node.scrollTop = 0));
+		await page.getByTestId('photo-move').tap();
+		await expect(page.getByTestId('photo-done')).toBeVisible();
+		await swipe([[x, y]], [[x, y - 200]]);
+		await expect(mover(page)).toHaveAttribute('data-y', '100');
+		await expect(mover(page)).toHaveAttribute('data-zoom', '1');
+		expect(await scrolled()).toBe(0);
+		await swipe([[x - 40, y], [x + 40, y]], [[x - 80, y], [x + 80, y]]);
+		await expect.poll(() => zoomOf(page)).toBeCloseTo(2, 1);
+		expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+		await page.screenshot({ path: info.outputPath('mover-dedos.png') });
+		await context.close();
+	});
+
 	test('iPhone: aunque Safari no sabe crear WebP, un JPG y un PNG transparente se convierten solos a WebP', async ({ page }) => {
 		// Como Safari: el canvas no sabe crear WebP y devuelve un PNG sin avisar.
 		await page.addInitScript(() => {
@@ -387,7 +520,7 @@ test.describe('ficha viva: casos difíciles', () => {
 		const state = await open(page);
 		await page.getByTestId('catalog-add').click();
 		await page.getByTestId('ficha-input').setInputFiles(await photo('IMG_2034.JPG', 3024, 4032)(page));
-		await expect(page.getByTestId('ficha-zoom')).toBeVisible({ timeout: 20_000 });
+		await expect(mover(page)).toBeVisible({ timeout: 20_000 });
 		await expect(page.getByTestId('ficha-error')).toHaveCount(0);
 		await page.getByTestId('ficha-name').fill('Cinta de seda');
 		await price(page, 'unidad').fill('4');

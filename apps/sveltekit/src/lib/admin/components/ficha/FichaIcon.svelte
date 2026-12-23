@@ -10,6 +10,7 @@
 		abajo: '<path d="M6 9l6 6 6-6"/>',
 		caja: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',
 		fotos: '<rect x="3" y="7" width="14" height="13" rx="2.5"/><path d="M7 7V4h14v13h-4M3 17l4-4 4 4 2-2 4 4"/>',
+		mover: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 		izq: '<path d="M15 5l-7 7 7 7"/>',
 		der: '<path d="M9 5l7 7-7 7"/>',
 		lista: '<path d="M4 6h16M4 12h16M4 18h10"/>'
