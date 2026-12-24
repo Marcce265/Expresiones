@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import Trazo from '#lib/components/Trazo.svelte';
 
 	/**
-	 * Desplegable de la tienda con el estilo del HTML aprobado (crema con relieve), en lugar de la
+	 * Desplegable de la tienda con el estilo de la tienda, en lugar de la
 	 * lista nativa del sistema. Patrón «select-only combobox» de WAI-ARIA: botón + lista de opciones,
 	 * con teclado (flechas, Inicio/Fin, Enter/Espacio, Escape y búsqueda por letras).
 	 */
@@ -12,9 +12,11 @@
 		value: string | null;
 		options: readonly string[];
 		placeholder?: string;
+		/** Cómo se muestra cada opción (el valor no cambia). */
+		format?: (value: string) => string;
 		onchange: (value: string | null) => void;
 	}
-	let { label, value, options, placeholder = 'Elegir', onchange }: Props = $props();
+	let { label, value, options, placeholder = 'Elegir', format = (value) => value, onchange }: Props = $props();
 
 	const uid = $props.id();
 	let open = $state(false);
@@ -98,12 +100,12 @@
 />
 
 <div class="nice relative min-w-0" bind:this={root}>
-	<span class="block text-[13.5px] font-bold text-ink" id="{uid}-label">{label}</span>
+	<span class="etiqueta" id="{uid}-label">{label}</span>
 	<button
 		bind:this={button}
 		type="button"
 		role="combobox"
-		class={['field mt-[6px]', !enabled && 'off', open && 'open']}
+		class={['field', !enabled && 'off', open && 'open']}
 		aria-labelledby="{uid}-label"
 		aria-haspopup="listbox"
 		aria-expanded={open}
@@ -114,8 +116,8 @@
 		onclick={() => (open ? hide() : void show())}
 		{onkeydown}
 	>
-		<span class={['truncate', current === null && 'text-muted']}>{current ?? placeholder}</span>
-		<span class="chev" aria-hidden="true"><Icon name="keyboard_arrow_down_rounded" size={22} /></span>
+		<span class={['truncate', current === null && 'text-muted']}>{current === null ? placeholder : format(current)}</span>
+		<span class="chev" aria-hidden="true"><Trazo name="abajo" size={18} /></span>
 	</button>
 	{#if open}
 		<ul bind:this={list} id="{uid}-list" role="listbox" aria-labelledby="{uid}-label" class="menu" tabindex="-1">
@@ -132,8 +134,8 @@
 					onpointermove={() => (active = index)}
 					onclick={() => choose(index)}
 				>
-					<span class="truncate">{option}</span>
-					{#if selected}<Icon name="check_rounded" size={18} />{/if}
+					<span class="truncate">{format(option)}</span>
+					{#if selected}<Trazo name="ok" size={18} />{/if}
 				</li>
 			{/each}
 		</ul>
@@ -141,37 +143,41 @@
 </div>
 
 <style>
+	.etiqueta {
+		display: block;
+		margin-bottom: 6px;
+	}
 	.field {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
 		width: 100%;
-		height: 46px;
-		padding: 0 10px 0 14px;
-		border-radius: 14px;
-		background: linear-gradient(155deg, #f8f2ea, #fcf8f2);
-		box-shadow: var(--bajo);
-		font-size: 14px;
+		height: 50px;
+		padding: 0 12px 0 14px;
+		border: 1px solid var(--borde);
+		background: #fff;
 		text-align: left;
-		color: var(--color-ink);
-		transition: box-shadow 160ms ease-out;
+		transition:
+			border-color 160ms,
+			box-shadow 160ms;
 	}
 	.field:focus-visible,
 	.field.open {
-		outline: 2px solid var(--color-rose);
-		outline-offset: 1px;
+		border-color: var(--vino);
+		outline: 0;
+		box-shadow: 0 0 0 1px var(--vino);
 	}
 	.field.off {
-		background: #f1e9e1;
-		opacity: 0.7;
+		background: none;
+		border-color: var(--linea);
 		cursor: default;
 	}
 	.chev {
 		display: grid;
 		place-items: center;
-		color: var(--color-rose);
-		transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+		color: var(--vino);
+		transition: transform 180ms var(--sale);
 	}
 	.open .chev {
 		transform: rotate(180deg);
@@ -179,44 +185,37 @@
 	.menu {
 		position: absolute;
 		z-index: 40;
-		left: 0;
-		right: 0;
 		top: calc(100% + 6px);
+		left: 0;
+		min-width: 100%;
+		width: max-content;
+		max-width: min(320px, 82vw);
 		max-height: min(300px, 46vh);
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: 6px;
-		border-radius: 18px;
-		background: linear-gradient(145deg, #fffbf4, #fcf8f2 47%, #faf4ec);
-		box-shadow:
-			0 12px 32px #6b322426,
-			0 2px 6px #6b32241a,
-			inset 0 1px 1px #fffcf6;
+		border: 1px solid var(--linea);
+		background: #fff;
+		box-shadow: 0 16px 36px #3a0a1c26;
 		transform-origin: top center;
-		animation: abrir 170ms cubic-bezier(0.2, 0, 0, 1);
+		animation: abrir 170ms var(--sale);
 		scrollbar-width: thin;
-		scrollbar-color: #e3c9c7 transparent;
+		scrollbar-color: var(--oro) transparent;
 	}
 	.menu li {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
-		min-height: 42px;
-		padding: 0 12px;
-		border-radius: 12px;
-		font-size: 14px;
-		color: var(--color-ink);
+		min-height: 44px;
+		padding: 0 14px;
 		cursor: pointer;
-		scroll-margin: 6px;
 	}
 	.menu li.active {
-		background: #f7e4e599;
+		background: var(--piel);
 	}
 	.menu li.selected {
-		background: var(--color-pink-soft);
-		color: var(--color-rose-deep);
-		font-weight: 700;
+		color: var(--vino);
+		font-weight: 500;
 	}
 	@keyframes abrir {
 		from {

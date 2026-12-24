@@ -1,76 +1,44 @@
 <script lang="ts">
 	import ProductCard from '#lib/components/ProductCard.svelte';
-	import type { CatalogTile } from '#lib/catalog/types.ts';
-	import { tileAddTarget, tileHref } from '#lib/catalog/view.ts';
+	import type { CatalogProduct } from '#lib/catalog/types.ts';
+	import { acomoda, asoma } from '#lib/ui/motion.ts';
 
 	interface Props {
-		tiles: readonly CatalogTile[];
-		category: string;
-		insideFamily: boolean;
-		/** Precio compartido por toda la familia: las tarjetas no lo repiten. */
-		sharedPricing: boolean;
-		showCategory: boolean;
-		onAdd: (tile: CatalogTile, target: { variantId: string | null }) => void;
+		products: readonly CatalogProduct[];
+		/** Vitrina corta: a tres columnas se muestran solo filas completas. */
+		filas?: boolean;
+		eager?: number;
+		testid?: string;
 	}
-	let { tiles, category, insideFamily, sharedPricing, showCategory, onAdd }: Props = $props();
-
-	// Como el panel: 2 columnas en celular y tableta chica; 3, 4 y 5 al ganar ancho (ver estilos).
-	let viewport = $state(0);
-	const compact = $derived(viewport < 640);
+	let { products, filas = false, eager = 0, testid = 'catalog-grid' }: Props = $props();
 </script>
 
-<div class="grid-box" bind:clientWidth={viewport}>
-	<ul class="cards mx-auto max-w-storefront px-5 pb-[14px]" data-testid="catalog-grid">
-		{#each tiles as tile, index (`${tile.product.id}::${tile.variant?.id ?? ''}`)}
-			{@const target = tileAddTarget(tile)}
-			<li class="cell">
-				<ProductCard
-					product={tile.product}
-					variant={tile.variant}
-					href={tileHref(tile, category, insideFamily)}
-					{compact}
-					showCategory={showCategory && tile.product.category === 'materials'}
-					showPrice={!sharedPricing}
-					onAdd={target ? () => onAdd(tile, target) : null}
-					addVariantId={target?.variantId ?? null}
-					eager={index < 4}
-				/>
-			</li>
-		{/each}
-	</ul>
-</div>
+<ul class={['rejilla', filas && 'filas']} data-testid={testid}>
+	{#each products as product, index (product.id)}
+		<li animate:acomoda in:asoma><ProductCard {product} eager={index < eager} /></li>
+	{/each}
+</ul>
 
 <style>
-	.grid-box {
-		container-type: inline-size;
-	}
-	.cards {
+	.rejilla {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		column-gap: 18px;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 40px 18px;
 	}
-	@container (min-width: 900px) {
-		.cards {
+	@media (min-width: 761px) and (max-width: 1080px) {
+		.rejilla {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
-			column-gap: 27px;
+		}
+		.filas li:last-child:nth-child(3n + 1),
+		.filas li:last-child:nth-child(3n + 2),
+		.filas li:nth-last-child(2):nth-child(3n + 1) {
+			display: none;
 		}
 	}
-	@container (min-width: 1100px) {
-		.cards {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			column-gap: 28px;
+	@media (max-width: 760px) {
+		.rejilla {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 28px 12px;
 		}
-	}
-	@container (min-width: 1340px) {
-		.cards {
-			grid-template-columns: repeat(5, minmax(0, 1fr));
-		}
-	}
-	/* Cada tarjeta ocupa 3 filas (nombre, foto, precio) alineadas con sus vecinas: el nombre puede usar más líneas. */
-	.cell {
-		min-width: 0;
-		display: grid;
-		grid-row: span 3;
-		grid-template-rows: subgrid;
 	}
 </style>

@@ -30,7 +30,7 @@ test.describe('un producto de la ficha viva en la tienda', () => {
 		await page.goto('/producto/limpiapipas-metalico');
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 5.00', { timeout: 25_000 });
 		await expect(page.getByTestId('tier-name')).toHaveText(['Docena', 'Medio cajón', 'Cajón']);
-		await expect(page.getByTestId('tier-row').nth(2)).toContainText(/200\+\s*S\/ 4\.00\s*−20%/);
+		await expect(page.getByTestId('tier-row').nth(3)).toContainText(/Cajón\s*200 unidades\s*S\/ 4\.00\s*−20%/);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 		await page.getByTestId('tiers').scrollIntoViewIfNeeded();
 		await page.screenshot({ path: test.info().outputPath('tienda.png') });

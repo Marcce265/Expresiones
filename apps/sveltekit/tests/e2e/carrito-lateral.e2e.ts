@@ -2,10 +2,10 @@ import { expect, test, type Page } from './fixtures';
 
 const slow = { timeout: 25_000 };
 const viewports = [
-	{ name: 'móvil', width: 390, height: 844, maxPanel: 420 },
-	{ name: 'escritorio', width: 1366, height: 768, maxPanel: 440 }
+	{ name: 'móvil', width: 390, height: 844, maxPanel: 460 },
+	{ name: 'escritorio', width: 1366, height: 768, maxPanel: 480 }
 ];
-const ADD = 'Añadir CORONITA 3CM DORADA al carrito';
+const ADD = 'Añadir Coronita 3 cm dorada al carrito';
 
 async function openCatalog(page: Page): Promise<void> {
 	await page.goto('/catalogo?categoria=materials');
@@ -70,7 +70,7 @@ for (const vp of viewports) {
 			await page.getByRole('button', { name: ADD }).click();
 			await cartButton(page).click();
 			const line = drawer(page).getByTestId('cart-line');
-			await expect(line.getByTestId('bulk-hint')).toHaveText(/^Agrega \d+ más y paga S\/ \d+\.\d{2} c\/u \(ahorras S\/ \d+\.\d{2}\)$/);
+			await expect(line.getByTestId('bulk-hint')).toHaveText(/^Te faltan \d+ unidades para pagar S\/ \d+\.\d{2} cada una\.$/);
 
 			await line.getByRole('button', { name: 'Aumentar cantidad' }).click();
 			await expect(drawer(page).getByTestId('cart-subtotal')).toHaveText('S/ 8.00');
@@ -91,11 +91,11 @@ for (const vp of viewports) {
 			await page.getByRole('button', { name: ADD }).click();
 			await cartButton(page).click();
 			await drawer(page).getByRole('button', { name: /^Quitar/ }).click();
-			await expect(drawer(page).getByTestId('empty-state')).toContainText('vacía');
+			await expect(drawer(page).getByTestId('empty-state')).toContainText(/vac[ií][ao]/);
 			await expect(drawer(page).getByTestId('drawer-coordinar')).toHaveCount(0);
 
 			await page.goto('/carrito');
-			await expect(page.getByTestId('empty-state')).toContainText('vacía', slow);
+			await expect(page.getByTestId('empty-state')).toContainText(/vac[ií][ao]/, slow);
 		});
 
 		test('la página /carrito comparte las líneas y el aviso por mayor', async ({ page }) => {
@@ -107,26 +107,45 @@ for (const vp of viewports) {
 			await expect(page.getByTestId('cart-subtotal')).toHaveText('S/ 4.00');
 		});
 
-		for (const reduced of [false, true]) {
-			test(`la foto vuela al carrito y se elimina${reduced ? ' (animaciones reducidas)' : ''}`, async ({ page }) => {
-				await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
-				await openCatalog(page);
-				await page.getByRole('button', { name: ADD }).click();
-				const flyer = page.getByTestId('cart-flyer');
-				await expect(flyer).toBeAttached({ timeout: 1500 });
-				// Nunca bloquea clics.
-				await expect(flyer).toHaveCSS('pointer-events', 'none');
-				await expect(flyer).toHaveCount(0, { timeout: 3000 });
-				await expect(page.locator('[data-testid="cart-badge"]:visible')).toHaveText('1');
+		test('la foto vuela al carrito y se elimina', async ({ page }) => {
+			await openCatalog(page);
+			await page.getByRole('button', { name: ADD }).click();
+			const flyer = page.getByTestId('cart-flyer');
+			await expect(flyer).toBeAttached({ timeout: 1500 });
+			// Nunca bloquea clics.
+			await expect(flyer).toHaveCSS('pointer-events', 'none');
+			await expect(flyer).toHaveCount(0, { timeout: 3000 });
+			await expect(page.locator('[data-testid="cart-badge"]:visible')).toHaveText('1');
+		});
 
-				// El «+» del selector no vuela.
-				await page.getByRole('button', { name: 'Agregar uno de CORONITA 3CM DORADA' }).click();
-				await page.waitForTimeout(150);
-				await expect(flyer).toHaveCount(0);
+		test('con animaciones reducidas la foto no vuela y el número cambia enseguida', async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: 'reduce' });
+			await openCatalog(page);
+			await page.evaluate(() => {
+				const seen = window as unknown as { flew: boolean };
+				seen.flew = false;
+				new MutationObserver(() => {
+					if (document.querySelector('[data-testid="cart-flyer"]')) seen.flew = true;
+				}).observe(document.body, { childList: true });
 			});
-		}
+			await page.getByRole('button', { name: ADD }).click();
+			await expect(page.locator('[data-testid="cart-badge"]:visible')).toHaveText('1');
+			expect(await page.evaluate(() => (window as unknown as { flew: boolean }).flew)).toBe(false);
+		});
 	});
 }
+
+test('con más de 99 unidades el número no tapa la palabra «Carrito»', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto('/producto/coronitas-decorativas');
+	await page.getByTestId('tier-row').last().click({ timeout: 25_000 });
+	await page.getByTestId('add-to-cart').click();
+	const badge = page.locator('[data-testid="cart-badge"]:visible');
+	await expect(badge).toHaveText('100');
+	const [number, word] = await Promise.all([badge.boundingBox(), cartButton(page).getByText('Carrito', { exact: true }).boundingBox()]);
+	expect(number!.x).toBeGreaterThanOrEqual(word!.x + word!.width - 6);
+	expect(number!.x + number!.width).toBeLessThanOrEqual(1366);
+});
 
 test.describe('carrito lateral · táctil', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

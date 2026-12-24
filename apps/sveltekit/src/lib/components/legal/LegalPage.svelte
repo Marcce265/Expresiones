@@ -16,9 +16,6 @@
 	<title>{legalLabels[section]} · Expresiones</title>
 </svelte:head>
 
-<LegalDocument
-	{section}
-	onBack={() => goBack(full ? '/ayuda' : '/')}
-	onClear={full ? () => checkoutStore.clearLocalData() : undefined}
-	showAdminLogin={full}
-/>
+<div class="pagina">
+	<LegalDocument {section} onBack={() => goBack(full ? '/ayuda' : '/')} onClear={full ? () => checkoutStore.clearLocalData() : undefined} showAdminLogin={full} />
+</div>

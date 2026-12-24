@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from './Icon.svelte';
 	import type { StockStatus } from '#lib/domain/pricing.ts';
 	import { availabilityLabel } from '#lib/catalog/view.ts';
 
@@ -9,17 +8,29 @@
 		unitLabel: string;
 	}
 	let { status, stock, unitLabel }: Props = $props();
-
-	const label = $derived(availabilityLabel(status, stock, unitLabel));
 </script>
 
-<span
-	class={[
-		'inline-flex max-w-full items-center rounded-full border border-border px-3 py-[6px]',
-		status === 'low_stock' ? 'bg-pink-soft' : 'bg-canvas'
-	]}
-	data-testid="availability"
->
-	<Icon name={status === 'out_of_stock' ? 'block_rounded' : 'check_circle_outline_rounded'} size={15} />
-	<span class="ml-[6px] truncate text-[12px] leading-[1.22] font-semibold tracking-[0.45px]">{label}</span>
-</span>
+<span class={['stock', status]} data-testid="availability">{availabilityLabel(status, stock, unitLabel)}</span>
+
+<style>
+	.stock {
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+	}
+	.stock::before {
+		content: '';
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: #4c7a4a;
+	}
+	.low_stock::before,
+	.made_to_order::before,
+	.check_availability::before {
+		background: var(--oro);
+	}
+	.out_of_stock::before {
+		background: var(--color-error);
+	}
+</style>

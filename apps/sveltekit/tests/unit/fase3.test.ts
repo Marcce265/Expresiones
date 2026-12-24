@@ -10,14 +10,8 @@ import {
 	takeAbandonedQuote
 } from '#lib/metrics/quote-activity.ts';
 import {
-	ASSISTANT_MUTED_KEY,
-	ONBOARDING_SEEN_KEY,
 	cardPlacement,
 	fullTourSteps,
-	isAssistantMuted,
-	markOnboardingSeen,
-	setAssistantMuted,
-	shouldShowOnboarding,
 	spotlightRect
 } from '#lib/ui/guide.ts';
 import { legalRoutes } from '#lib/legal/docs.ts';
@@ -122,21 +116,8 @@ describe('límite de envíos y actividad de cotización', () => {
 });
 
 describe('guía de Jashy', () => {
-	it('tiene 6 pasos y recuerda que ya se vio', () => {
+	it('tiene 6 pasos', () => {
 		expect(fullTourSteps()).toHaveLength(6);
-		const storage = new MemoryStorage();
-		expect(shouldShowOnboarding(storage)).toBe(true);
-		markOnboardingSeen(storage);
-		expect(storage.getItem(ONBOARDING_SEEN_KEY)).toBe('true');
-		expect(shouldShowOnboarding(storage)).toBe(false);
-	});
-	it('No molestar se guarda y se puede revertir', () => {
-		const storage = new MemoryStorage();
-		setAssistantMuted(storage, true);
-		expect(storage.getItem(ASSISTANT_MUTED_KEY)).toBe('true');
-		expect(isAssistantMuted(storage)).toBe(true);
-		setAssistantMuted(storage, false);
-		expect(isAssistantMuted(storage)).toBe(false);
 	});
 	it('el foco se infla 8 px y se recorta a la pantalla', () => {
 		const screen = { width: 400, height: 800 };

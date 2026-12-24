@@ -22,7 +22,8 @@ test('métricas nuevas: categoría y búsqueda se cuentan una sola vez por sesi�
 	await expect.poll(() => events.filter((e) => e.event === 'category_view').map((e) => e.key)).toEqual(['korean_paper', 'materials']);
 
 	// Búsqueda: al escribir cuenta solo tras la pausa, y una vez aunque se envíe después.
-	const box = page.getByRole('searchbox', { name: 'Buscar en el catálogo' });
+	await page.getByTestId('open-search').click();
+	const box = page.getByRole('searchbox', { name: 'Buscar productos' });
 	await expect(box).toBeVisible(slow);
 	await box.pressSequentially('cinta', { delay: 40 });
 	expect(events.filter((e) => e.event === 'search')).toEqual([]);

@@ -19,16 +19,18 @@ test.describe('unidad de cada precio en la tienda', () => {
 		await page.goto('/producto/alambre-floral');
 		const packs = page.getByTestId('presentations');
 		await expect(packs).toBeVisible({ timeout: 25_000 });
-		await expect(page.getByText('por kilo', { exact: true })).toBeVisible();
+		await packs.getByRole('radio', { name: /1 kg/ }).click();
+		await expect(page.getByTestId('buy-box').getByText('por kilo', { exact: true })).toBeVisible();
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 35.00');
 		await packs.getByRole('radio', { name: /25 varillas/ }).click();
-		await expect(page.getByText('por paquete', { exact: true })).toBeVisible();
+		await expect(page.getByTestId('buy-box').getByText('por paquete', { exact: true })).toBeVisible();
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 8.00');
 	});
 
 	test('el carrito dice «por kilo» y el total no cambia', async ({ page }) => {
 		await page.goto('/producto/alambre-floral');
 		await expect(page.getByTestId('presentations')).toBeVisible({ timeout: 25_000 });
+		await page.getByRole('radio', { name: /1 kg/ }).click();
 		await page.getByTestId('add-to-cart').click();
 		await page.goto('/carrito');
 		await expect(page.getByTestId('cart-line')).toHaveCount(1, { timeout: 25_000 });

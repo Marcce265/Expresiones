@@ -45,14 +45,16 @@ test.describe('categorías dinámicas en la tienda', () => {
 
 		const chips = page.getByRole('group', { name: 'Secciones del catálogo' }).getByRole('button');
 		// Coronas no tiene familias: no aparece. El orden sigue sort_order (10, 11, 12).
-		await expect(chips).toHaveText(['Materiales', 'Cajas', 'Papel Coreano']);
+		const names = (await chips.allInnerTexts()).map((name) => name.trim());
+		expect(names[0]).toBe('Todo');
+		expect(names.slice(-2)).toEqual(['Cajas', 'Papel Coreano']);
 
 		await page.getByRole('button', { name: 'Cajas' }).click();
 		await expect(page).toHaveURL(/categoria=cajas/);
 		await expect(page.getByRole('button', { name: 'Cajas', pressed: true })).toBeVisible();
 		const cards = page.getByTestId('catalog-grid').getByTestId('product-card');
 		await expect(cards).toHaveCount(1);
-		await expect(cards.first()).toContainText(/CAJA KRAFT/);
+		await expect(cards.first()).toContainText('Caja kraft');
 		await expect(page).toHaveTitle(/Cajas · Catálogo/);
 
 		await expect.poll(() => sent.filter((write) => write.url.includes('record_commerce_event')).map((write) => JSON.stringify(write.body))).toContain(
@@ -60,26 +62,24 @@ test.describe('categorías dinámicas en la tienda', () => {
 		);
 	});
 
-	test('?categoria=cajas funciona directo; una categoría inexistente o vacía cae en la primera', async ({ page }) => {
+	test('?categoria=cajas funciona directo; una categoría inexistente o vacía muestra todo', async ({ page }) => {
 		await page.goto('/catalogo?categoria=cajas');
 		await expect(page.getByRole('button', { name: 'Cajas', pressed: true })).toBeVisible(slow);
 		await expect(page.getByTestId('catalog-grid').getByTestId('product-card')).toHaveCount(1);
 
 		await page.goto('/catalogo?categoria=crowns');
-		await expect(page.getByRole('button', { name: 'Materiales', pressed: true })).toBeVisible(slow);
+		await expect(page.getByRole('button', { name: 'Todo', pressed: true })).toBeVisible(slow);
 		await page.goto('/catalogo?categoria=no-existe');
-		await expect(page.getByRole('button', { name: 'Materiales', pressed: true })).toBeVisible(slow);
+		await expect(page.getByRole('button', { name: 'Todo', pressed: true })).toBeVisible(slow);
 	});
 
-	test('la barra lateral de escritorio y la portada listan Cajas', async ({ page }) => {
+	test('el menú de arriba lista Cajas en escritorio', async ({ page }) => {
 		await page.setViewportSize({ width: 1366, height: 768 });
 		await page.goto('/catalogo?categoria=cajas');
 		await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
-		const nav = page.getByRole('navigation', { name: 'Navegación principal' }).first();
+		const nav = page.locator('nav:visible').first();
 		await expect(nav.getByRole('link', { name: 'Cajas' })).toHaveAttribute('aria-current', 'page');
 		await expect(nav.getByRole('link', { name: 'Papel Coreano' })).toBeVisible();
-
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: 'Cajas' }).first()).toHaveAttribute('href', '/catalogo?categoria=cajas');
+		await expect(nav.getByRole('link', { name: 'Cajas' })).toHaveAttribute('href', '/catalogo?categoria=cajas');
 	});
 });

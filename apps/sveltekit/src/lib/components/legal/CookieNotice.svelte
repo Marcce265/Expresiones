@@ -85,54 +85,68 @@
 </script>
 
 {#if visible && !touring && !inAdmin}
-	<div
-		class="cookie-notice fixed right-3 left-3 z-[45] mx-auto max-w-[420px] lg:right-[120px] lg:left-auto lg:mx-0"
-		role="region"
-		aria-label="Aviso de almacenamiento y cookies"
-		data-testid="cookie-notice"
-	>
-		<div class="surface-relief rounded-[20px] p-4">
+	<div class="cookies" role="region" aria-label="Aviso de almacenamiento y cookies" data-testid="cookie-notice">
+		{#if consentMode}
+			<p>
+				Usamos almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. Si aceptas, también usamos Microsoft Clarity (cookies de analítica) para ver de forma anónima cómo se usa la tienda y mejorarla; no recibe lo que escribes en los formularios. No usamos cookies publicitarias. Puedes cambiar tu elección cuando quieras en la política de cookies.
+			</p>
+		{:else}
+			<p>
+				Usamos solo almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. No usamos cookies publicitarias ni de rastreo.
+			</p>
+		{/if}
+		<div class="botones">
 			{#if consentMode}
-				<p class="text-body-sm">
-					Usamos almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. Si aceptas, también usamos Microsoft Clarity (cookies de analítica) para ver de forma anónima cómo se usa la tienda y mejorarla; no recibe lo que escribes en los formularios. No usamos cookies publicitarias. Puedes cambiar tu elección cuando quieras en la política de cookies.
-				</p>
+				<button type="button" class="boton" onclick={() => choose('necessary')}>Solo lo necesario</button>
+				<button type="button" class="boton" onclick={() => choose('accepted')}>Aceptar</button>
 			{:else}
-				<p class="text-body-sm">
-					Usamos solo almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. No usamos cookies publicitarias ni de rastreo.
-				</p>
-			{/if}
-			<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-				<a
-					href="/cookies"
-					class="inline-flex min-h-11 items-center rounded-full px-2 text-[13.5px] font-semibold text-rose-deep underline underline-offset-2"
-					>Política de cookies</a
-				>
-				{#if !consentMode}
-					<button type="button" class="btn-filled min-h-11 px-6 py-2 text-[13.5px]" onclick={accept}>Entendido</button>
-				{/if}
-			</div>
-			{#if consentMode}
-				<div class="mt-3 grid grid-cols-2 gap-2">
-					<button type="button" class="btn-filled min-h-11 px-3 py-2 text-[13.5px]" onclick={() => choose('necessary')}>Solo lo necesario</button>
-					<button type="button" class="btn-filled min-h-11 px-3 py-2 text-[13.5px]" onclick={() => choose('accepted')}>Aceptar</button>
-				</div>
+				<button type="button" class="boton" onclick={accept}>Entendido</button>
 			{/if}
 		</div>
+		<a href="/cookies" class="enl">Política de cookies</a>
 	</div>
 {/if}
 
 <style>
-	/* Encima de Jashy y del menú flotante del celular; en escritorio, junto a Jashy. */
-	.cookie-notice {
-		bottom: calc(env(safe-area-inset-bottom, 0px) + 176px);
+	/* Abajo a la derecha; en el celular, encima de la barra de compra de la ficha. */
+	.cookies {
+		position: fixed;
+		z-index: 45;
+		right: 18px;
+		bottom: calc(18px + env(safe-area-inset-bottom));
+		max-width: 420px;
+		padding: 20px 22px 8px;
+		background: var(--marfil);
+		box-shadow:
+			0 0 0 1px var(--linea),
+			0 20px 50px #3a0a1c2e;
+		font-size: 15px;
+		line-height: 1.5;
+		animation: store-sube 0.3s var(--sale);
 	}
-	@media (min-width: 1024px) {
-		.cookie-notice {
-			bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+	.botones {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 10px;
+		margin: 14px 0 2px;
+	}
+	.boton {
+		min-height: 46px;
+		padding: 0 10px;
+		font-size: 16px;
+	}
+	@media (max-width: 760px) {
+		.cookies {
+			right: 12px;
+			bottom: calc(12px + var(--piso, 0px) + env(safe-area-inset-bottom));
+			left: 12px;
+			max-width: none;
 		}
 	}
-	.cookie-notice :is(a, button):focus-visible {
-		outline: 2px solid var(--color-rose);
-		outline-offset: 2px;
+	@media (prefers-reduced-motion: reduce) {
+		.cookies {
+			animation-name: store-aparece;
+		}
 	}
 </style>

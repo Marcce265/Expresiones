@@ -2,11 +2,10 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { metrics } from '#lib/metrics/client.ts';
 	import { goto } from '$app/navigation';
-	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import StoreFooter from '#lib/components/StoreFooter.svelte';
+	import CheckoutHead from '#lib/components/checkout/CheckoutHead.svelte';
 	import ConsentBox from '#lib/components/checkout/ConsentBox.svelte';
 	import DeliveryCalendar from '#lib/components/checkout/DeliveryCalendar.svelte';
+	import OrderSummary from '#lib/components/checkout/OrderSummary.svelte';
 	import PickupSection from '#lib/components/checkout/PickupSection.svelte';
 	import SectionCard from '#lib/components/checkout/SectionCard.svelte';
 	import ShalomPicker from '#lib/components/checkout/ShalomPicker.svelte';
@@ -24,7 +23,6 @@
 	} from '#lib/checkout/draft.ts';
 	import {
 		customFields as activeCustomFields,
-		fieldIcon,
 		filterInput,
 		orderedFields,
 		standardKind,
@@ -42,13 +40,15 @@
 	import { displayName, localityLabel, type ShalomAgency } from '#lib/checkout/shalom.ts';
 	import { checkoutStore } from '#lib/checkout/store.svelte.ts';
 	import type { CivilDate } from '#lib/domain/capacity.ts';
-	import { goBack } from '#lib/ui/history.svelte.ts';
+	import { resolveQuoteLines } from '#lib/domain/pricing.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 	import { scrollToFirstError } from '#lib/ui/scroll.ts';
 
 	const catalog = $derived(catalogStore.catalog);
 	const settings = $derived(catalog?.settings ?? emptySettings);
 	const text = (key: string): string => settingsText(settings, key);
+	const productsById = $derived(new Map((catalog?.products ?? []).map((product) => [product.id, product])));
+	const lines = $derived(resolveQuoteLines(cartStore.lines, productsById));
 
 	// --- Estado del formulario (se completa con el último envío guardado) -----------------
 	let ready = $state(false);
@@ -134,7 +134,7 @@
 	$effect(() => {
 		if (!ready || !cartStore.ready) return;
 		if (cartStore.lines.length === 0 && (catalog !== null || catalogStore.status === 'error')) {
-			void goto('/carrito', { replaceState: true });
+			void goto('/carrito', { replace: true });
 		}
 	});
 
@@ -304,14 +304,9 @@
 	}
 
 	let form = $state<HTMLFormElement | undefined>(undefined);
-	let cardWidth = $state(0);
-	let pageWidth = $state(0);
-
-	const inputBase =
-		'field-input min-w-0 flex-1 self-stretch bg-transparent pr-4 pl-[3px] text-body-md outline-none placeholder:text-muted';
 	const options = $derived([
-		{ key: 'pickup' as const, title: text(StorefrontText.coordinationPickupTitle), body: text(StorefrontText.coordinationPickupBody), icon: 'storefront_outlined' as const },
-		{ key: 'shalom' as const, title: text(StorefrontText.coordinationShalomTitle), body: text(StorefrontText.coordinationShalomBody), icon: 'local_shipping_outlined' as const }
+		{ key: 'pickup' as const, title: text(StorefrontText.coordinationPickupTitle), body: text(StorefrontText.coordinationPickupBody) },
+		{ key: 'shalom' as const, title: text(StorefrontText.coordinationShalomTitle), body: text(StorefrontText.coordinationShalomBody) }
 	]);
 </script>
 
@@ -333,86 +328,69 @@
 					: kind === 'dni'
 						? field.hint !== '' && !field.hint.includes('8 dígitos') ? field.hint : '8 dígitos'
 						: field.hint === '' ? 'Obligatorio' : field.hint}
-	{@const icon = fieldIcon(field.icon !== '' ? field.icon : kind === 'name' || kind === 'lastName' ? 'person' : kind === 'phone' ? 'phone' : kind === 'dni' ? 'badge' : 'edit')}
 	{@const multiline = kind === 'custom' && field.multiline}
-	<div class={multiline ? 'col-span-full' : ''}>
-		<label for={`field-${field.id}`} class="block text-[13.5px] font-bold text-ink">{label}</label>
-		<div
-			data-invalid={error ? '' : undefined}
-			class={[
-				'surface-sunken mt-[6px] flex rounded-[14px] focus-within:outline-2 focus-within:outline-rose',
-				error ? 'outline-2 outline-error' : '',
-				multiline ? 'min-h-[88px] items-start' : 'h-[50px] items-center'
-			]}
-		>
-			<span class={['flex w-11 shrink-0 items-center justify-center text-rose/70', multiline ? 'h-12 pt-1' : 'h-12']}><Icon name={icon} size={20} /></span>
-			{#if multiline}
-				<textarea
-					id={`field-${field.id}`}
-					class={[inputBase, 'resize-none py-[14px]']}
-					rows="2"
-					maxlength="300"
-					placeholder={hint}
-					value={valueOf(kind, field)}
-					oninput={(event) => setValue(kind, field, event.currentTarget.value)}
-					aria-invalid={error ? 'true' : undefined}
-				></textarea>
-			{:else}
-				<input
-					id={`field-${field.id}`}
-					class={inputBase}
-					type={kind === 'phone' ? 'tel' : 'text'}
-					inputmode={kind === 'phone' ? 'tel' : kind === 'dni' || (kind === 'custom' && field.inputType === 'numbersOnly') ? 'numeric' : 'text'}
-					autocomplete={kind === 'name' ? 'given-name' : kind === 'lastName' ? 'family-name' : kind === 'phone' ? 'tel' : 'off'}
-					autocapitalize={kind === 'name' || kind === 'lastName' || (kind === 'custom' && field.inputType === 'lettersOnly') ? 'words' : 'sentences'}
-					maxlength={kind === 'phone' ? 18 : kind === 'dni' ? 8 : 80}
-					placeholder={hint}
-					value={valueOf(kind, field)}
-					oninput={(event) => {
-						const input = event.currentTarget;
-						setValue(kind, field, input.value);
-						input.value = valueOf(kind, field);
-					}}
-					aria-invalid={error ? 'true' : undefined}
-				/>
-			{/if}
-		</div>
-		{#if error}<p class="mt-[6px] px-1 text-[13px] text-error" role="alert">{error}</p>{/if}
+	<div class={['campo', multiline && 'todo']} data-invalid={error ? '' : undefined}>
+		<label for={`field-${field.id}`}>{label}</label>
+		{#if multiline}
+			<textarea
+				id={`field-${field.id}`}
+				class="caja"
+				rows="2"
+				maxlength="300"
+				placeholder={hint}
+				value={valueOf(kind, field)}
+				oninput={(event) => setValue(kind, field, event.currentTarget.value)}
+				aria-invalid={error ? 'true' : undefined}
+				aria-describedby={error ? `error-${field.id}` : undefined}
+			></textarea>
+		{:else}
+			<input
+				id={`field-${field.id}`}
+				class="caja"
+				type={kind === 'phone' ? 'tel' : 'text'}
+				inputmode={kind === 'phone' ? 'tel' : kind === 'dni' || (kind === 'custom' && field.inputType === 'numbersOnly') ? 'numeric' : 'text'}
+				autocomplete={kind === 'name' ? 'given-name' : kind === 'lastName' ? 'family-name' : kind === 'phone' ? 'tel' : 'off'}
+				autocapitalize={kind === 'name' || kind === 'lastName' || (kind === 'custom' && field.inputType === 'lettersOnly') ? 'words' : 'sentences'}
+				maxlength={kind === 'phone' ? 18 : kind === 'dni' ? 8 : 80}
+				placeholder={hint}
+				value={valueOf(kind, field)}
+				oninput={(event) => {
+					const input = event.currentTarget;
+					setValue(kind, field, input.value);
+					input.value = valueOf(kind, field);
+				}}
+				aria-invalid={error ? 'true' : undefined}
+				aria-describedby={error ? `error-${field.id}` : undefined}
+			/>
+		{/if}
+		{#if error}<p class="mal" id={`error-${field.id}`} role="alert">{error}</p>{/if}
 	</div>
 {/snippet}
 
-{#if ready && cartStore.lines.length > 0 && catalog}
-	<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-10" data-testid="coordination" data-clarity-mask="true">
-		<Breadcrumb items={[{ label: 'Carrito', href: '/carrito' }, { label: 'Datos' }]} onBack={() => goBack('/carrito')} />
-		<form bind:this={form} class="mt-[18px] flex flex-col gap-[18px]" novalidate onsubmit={(event) => event.preventDefault()}>
-			<SectionCard
-				number="1"
-				icon="local_shipping_outlined"
-				title={text(StorefrontText.coordinationDeliveryTitle)}
-				description={text(StorefrontText.coordinationDeliveryBody)}
-				testid="section-delivery"
-			>
-				<div bind:clientWidth={cardWidth} class="flex flex-col">
-					<div class={['grid gap-1 rounded-[30px] bg-[#f5e8e5] p-1', cardWidth >= 620 ? 'grid-cols-2' : 'grid-cols-1']} role="radiogroup" aria-label="Forma de entrega">
+<div class="pagina">
+	<CheckoutHead step={2} title="Tus datos de entrega" fallback="/carrito" />
+	{#if ready && cartStore.lines.length > 0 && catalog}
+		<div class="cols" data-testid="coordination" data-clarity-mask="true">
+			<form bind:this={form} novalidate onsubmit={(event) => event.preventDefault()}>
+				<SectionCard
+					number="1"
+					title={text(StorefrontText.coordinationDeliveryTitle)}
+					description={text(StorefrontText.coordinationDeliveryBody)}
+					testid="section-delivery"
+				>
+					<div class="elige" role="radiogroup" aria-label="Forma de entrega">
 						{#each options as option (option.key)}
 							{@const selected = method === option.key}
 							<button
 								type="button"
 								role="radio"
 								aria-checked={selected}
-								class={[
-									'flex min-h-[96px] w-full items-center rounded-[26px] p-4 text-left transition-colors duration-[160ms]',
-									selected ? 'bg-rose shadow-(--flotante)' : 'bg-transparent hover:bg-[#f0dfdb]'
-								]}
+								class={['elegible', selected && 'si']}
 								data-testid={`delivery-${option.key}`}
 								onclick={() => chooseMethod(option.key)}
 							>
-								<Icon name={option.icon} size={24} class={selected ? 'text-[#fefaf4]' : 'text-rose'} />
-								<span class="mx-3 min-w-0 flex-1">
-									<span class={['block text-label-lg', selected ? 'text-[#fefaf4]' : 'text-ink']}>{option.title}</span>
-									<span class={['mt-1 block text-body-sm', selected ? 'text-[#fefaf4]' : 'text-muted']}>{option.body}</span>
-								</span>
-								{#if selected}<Icon name="check_circle_rounded" size={24} class="text-[#fefaf4]" />{/if}
+								<b>{option.title}</b>
+								<small>{option.body}</small>
 							</button>
 						{/each}
 					</div>
@@ -426,159 +404,193 @@
 							longitude={settings.pickupLocation.longitude}
 						/>
 					{/if}
-				</div>
-			</SectionCard>
+				</SectionCard>
 
-			<SectionCard
-				number="2"
-				icon="person_outline_rounded"
-				title={text(StorefrontText.coordinationContactTitle)}
-				description="Usaremos estos datos solo para coordinar tu cotización."
-				testid="section-contact"
-			>
-				<div class="@container">
-					<div class="grid grid-cols-1 gap-[18px] @min-[650px]:grid-cols-2" data-testid="contact-fields">
+				<SectionCard
+					number="2"
+					title={text(StorefrontText.coordinationContactTitle)}
+					description="Usaremos estos datos solo para coordinar tu pedido."
+					testid="section-contact"
+				>
+					<div class="campos" data-testid="contact-fields">
 						{#each shown as field (field.id)}
 							{@render contactField(field)}
 						{/each}
 					</div>
-				</div>
-			</SectionCard>
+				</SectionCard>
 
-			<div bind:clientWidth={pageWidth} class={['flex gap-[18px]', pageWidth >= 900 ? 'flex-row items-start' : 'flex-col']}>
-				<div class={pageWidth >= 900 ? 'min-w-0 flex-[5_1_0%]' : ''}>
-					<SectionCard
-						number="3"
-						icon="calendar_month_outlined"
-						title={method === 'pickup' ? 'Fecha de recojo' : 'Fecha de envío'}
-						description={dateDescription}
-						testid="section-date"
-					>
+				<SectionCard
+					number="3"
+					title={method === 'pickup' ? 'Día y hora de recojo' : 'Día de envío'}
+					description={dateDescription}
+					testid="section-date"
+				>
+					<div class="cuando">
 						<div data-invalid={dateError ? '' : undefined}>
-						{#key method}
-							<DeliveryCalendar
-								first={schedule.today}
-								last={schedule.lastDate}
-								initial={desiredDate ?? firstSelectable ?? schedule.today}
-								selected={desiredDate}
-								today={schedule.today}
-								isSelectable={(date) => schedule.isSelectable(method, date)}
-								onSelect={selectDate}
-							/>
-						{/key}
-						{#if dateError}<p class="mt-2 text-error" role="alert">Selecciona una fecha.</p>{/if}
+							{#key method}
+								<DeliveryCalendar
+									first={schedule.today}
+									last={schedule.lastDate}
+									initial={desiredDate ?? firstSelectable ?? schedule.today}
+									selected={desiredDate}
+									today={schedule.today}
+									isSelectable={(date) => schedule.isSelectable(method, date)}
+									onSelect={selectDate}
+								/>
+							{/key}
+							{#if dateError}<p class="mal" role="alert">Selecciona una fecha.</p>{/if}
+							{#if firstSelectable === null}<p class="apunte">No hay fechas disponibles para esta forma de entrega.</p>{/if}
 						</div>
-						{#if firstSelectable === null}<p class="mt-2">No hay fechas disponibles para esta forma de entrega.</p>{/if}
-						<div class="mt-[18px]">
+						<div>
 							{#if method === 'pickup'}
-								<p class="text-[13.5px] font-bold text-ink">Horario de recojo</p>
-								{#if desiredDate === null}
-									<div class="surface-sunken mt-[10px] rounded-[14px] p-3 text-muted">Elige primero el día de recojo.</div>
-								{/if}
-								<div class="mt-[10px] flex flex-col gap-[10px]" role="radiogroup" aria-label="Horario de recojo" data-invalid={slotError ? '' : undefined}>
+								<p class="etiqueta">Horario de recojo</p>
+								{#if desiredDate === null}<p class="apunte">Elige primero el día de recojo.</p>{/if}
+								<div class="horas" role="radiogroup" aria-label="Horario de recojo" data-invalid={slotError ? '' : undefined}>
 									{#each slots as option (option)}
-										{@const selected = slot === option}
 										<button
 											type="button"
 											role="radio"
-											aria-checked={selected}
-											class={[
-												'flex min-h-[56px] w-full items-center rounded-[18px] px-4 py-[14px] text-left transition-colors duration-[140ms]',
-												selected ? 'bg-rose shadow-(--flotante)' : 'surface-relief'
-											]}
+											aria-checked={slot === option}
+											class={['elegible num', slot === option && 'si']}
 											onclick={() => {
 												slot = option;
 												slotError = false;
 											}}
 										>
-											<span class={['flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.6px]', selected ? 'border-[#fefaf4]' : 'border-muted']}>
-												{#if selected}<span class="h-[10px] w-[10px] rounded-full bg-[#fefaf4]"></span>{/if}
-											</span>
-											<span class="ml-[14px]">
-												<span class={['block text-title-sm font-bold', selected ? 'text-[#fefaf4]' : 'text-ink']}>{option}</span>
-												<span class={['mt-[2px] block text-body-sm', selected ? 'text-[#fefaf4]' : 'text-muted']}>Gratis</span>
-											</span>
+											{option}
 										</button>
 									{/each}
 								</div>
-								{#if slotError}<p class="mt-2 text-body-sm text-error" role="alert">Selecciona un horario de recojo.</p>{/if}
+								{#if slotError}<p class="mal" role="alert">Selecciona un horario de recojo.</p>{/if}
 							{:else}
-								<p class="text-[13.5px] font-bold text-ink">Horario de envío</p>
-								<div class="mt-2 flex items-start">
-									<Icon name="schedule_outlined" size={20} />
-									<p class="ml-[10px] min-w-0 flex-1 text-body-sm">
-										Los envíos se llevan a la agencia Shalom los días habilitados {shalomDeliveryHours.label}; no necesitas elegir un horario.
-									</p>
-								</div>
+								<p class="etiqueta">Horario de envío</p>
+								<p class="apunte">Los envíos se llevan a la agencia Shalom los días habilitados {shalomDeliveryHours.label}; no necesitas elegir un horario.</p>
 							{/if}
 						</div>
-					</SectionCard>
-				</div>
-				<div class={pageWidth >= 900 ? 'min-w-0 flex-[6_1_0%]' : ''}>
-					<SectionCard
-						number="4"
-						icon="notes_rounded"
-						title={text(StorefrontText.coordinationDetailsTitle)}
-						description={text(StorefrontText.coordinationDetailsBody)}
-						testid="section-note"
-					>
-						<div class="relative">
-							<textarea
-								class="surface-sunken min-h-[124px] w-full resize-none rounded-[14px] px-4 py-4 text-body-md outline-none placeholder:text-muted focus:outline-2 focus:outline-rose"
-								rows="4"
-								maxlength="500"
-								aria-label="Detalles finales"
-								placeholder={text(StorefrontText.coordinationDetailsHint)}
-								bind:value={note}
-							></textarea>
-							<p class="mt-[2px] mr-4 text-right text-body-sm text-muted">{note.length}/500</p>
-						</div>
-						<div class="mt-4">
-							<ConsentBox
-								{termsAccepted}
-								{privacyAccepted}
-								showError={consentError}
-								onTerms={(checked) => {
-									termsAccepted = checked;
-									if (termsAccepted && privacyAccepted) consentError = false;
-								}}
-								onPrivacy={(checked) => {
-									privacyAccepted = checked;
-									if (termsAccepted && privacyAccepted) consentError = false;
-								}}
-							/>
-						</div>
-						<div class="@container mt-[18px]">
-							<div class="flex flex-col items-stretch gap-[10px] @min-[620px]:flex-row @min-[620px]:items-center @min-[620px]:gap-5">
-								<button type="button" class="btn-filled w-full @min-[620px]:order-2 @min-[620px]:w-[280px]" onclick={submit} data-testid="submit-coordination">
-									<Icon name="arrow_forward_rounded" size={19} />Revisar mi cotización
-								</button>
-								<p class="text-center text-body-sm @min-[620px]:order-1 @min-[620px]:flex-1 @min-[620px]:text-left">
-									Revisa tus datos antes de continuar al resumen.
-								</p>
-							</div>
-						</div>
-					</SectionCard>
-				</div>
-			</div>
-		</form>
-	</div>
-{:else}
-	<div class="mx-auto w-full max-w-storefront px-5 pt-3 pb-10">
-		<div class="h-[180px] animate-pulse rounded-card surface-sunken" aria-hidden="true"></div>
-	</div>
-{/if}
+					</div>
+				</SectionCard>
 
-<div class="h-6"></div>
-<StoreFooter />
+				<SectionCard
+					number="4"
+					title={text(StorefrontText.coordinationDetailsTitle)}
+					description={text(StorefrontText.coordinationDetailsBody)}
+					testid="section-note"
+				>
+					<textarea class="caja" rows="4" maxlength="500" aria-label="Detalles finales" placeholder={text(StorefrontText.coordinationDetailsHint)} bind:value={note}></textarea>
+					<p class="cuenta num">{note.length}/500</p>
+					<ConsentBox
+						{termsAccepted}
+						{privacyAccepted}
+						showError={consentError}
+						onTerms={(checked) => {
+							termsAccepted = checked;
+							if (termsAccepted && privacyAccepted) consentError = false;
+						}}
+						onPrivacy={(checked) => {
+							privacyAccepted = checked;
+							if (termsAccepted && privacyAccepted) consentError = false;
+						}}
+					/>
+				</SectionCard>
+
+				<div class="fin">
+					<button type="button" class="boton" onclick={submit} data-testid="submit-coordination">Revisar mi pedido</button>
+					<p class="apunte">Todavía no se envía nada: primero verás el resumen.</p>
+				</div>
+			</form>
+			{#if lines.length > 0}<OrderSummary {lines} {productsById} {method} />{/if}
+		</div>
+	{:else}
+		<div class="espera cargando" aria-hidden="true"></div>
+	{/if}
+</div>
 
 <style>
-	/* El autorrelleno del navegador pinta el input: se tapa con el tono hundido del contenedor. */
-	.field-input:-webkit-autofill,
-	.field-input:-webkit-autofill:focus {
-		-webkit-text-fill-color: #3b2529;
-		box-shadow: 0 0 0 60px #f8f2ea inset;
-		caret-color: #3b2529;
-		border-radius: 14px;
+	.cols {
+		display: grid;
+		grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+		align-items: start;
+		gap: 56px 5vw;
+		margin-top: 40px;
+	}
+	form {
+		display: grid;
+		gap: 52px;
+		min-width: 0;
+	}
+	.elige,
+	.campos {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+		gap: 10px;
+	}
+	.campos {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 18px 14px;
+	}
+	.campos > :global(.todo) {
+		grid-column: 1 / -1;
+	}
+	.elige button {
+		padding: 15px 18px;
+		text-align: left;
+	}
+	.elige b {
+		font-size: 18px;
+		font-weight: 500;
+	}
+	small {
+		display: block;
+		font-size: 15px;
+		line-height: 1.45;
+		color: var(--suave);
+	}
+	.cuando {
+		display: grid;
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		gap: 24px 30px;
+	}
+	.etiqueta {
+		margin-bottom: 8px;
+	}
+	.horas {
+		display: grid;
+		gap: 8px;
+	}
+	.horas button {
+		min-height: 50px;
+		padding: 0 16px;
+		text-align: left;
+	}
+	.cuenta {
+		margin: 4px 0 20px;
+		font-size: 14px;
+		text-align: right;
+		color: var(--suave);
+	}
+	.fin {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 24px;
+	}
+	.cargando {
+		height: 320px;
+		margin-top: 40px;
+	}
+	@media (max-width: 900px) {
+		.cols {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: 26px;
+		}
+	}
+	@media (max-width: 640px) {
+		.cuando,
+		.campos {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.fin .boton {
+			width: 100%;
+		}
 	}
 </style>

@@ -1,370 +1,193 @@
 <script lang="ts">
-	import Icon from './Icon.svelte';
+	import { onDestroy } from 'svelte';
+	import { openCart } from '#lib/cart/drawer.svelte.ts';
+	import { cartStore } from '#lib/cart/store.svelte.ts';
+	import { bestPack, bulkSavings } from '#lib/catalog/bulk-savings.ts';
+	import { nombre, unidades } from '#lib/catalog/texto.ts';
+	import type { CatalogProduct } from '#lib/catalog/types.ts';
+	import { cardPrice, isSoldOut, tileAddTarget, tileHref } from '#lib/catalog/view.ts';
+	import { familyCoverImage, formatSoles, productImageFit } from '#lib/catalog/visual.ts';
+	import { rememberPhoto } from '#lib/ui/motion.ts';
+	import { notices } from '#lib/ui/notice.svelte.ts';
 	import ProductVisual from './ProductVisual.svelte';
 	import { productLook } from './productLook.ts';
-	import { unitPriceFor } from '#lib/domain/pricing.ts';
-	import { cartStore } from '#lib/cart/store.svelte.ts';
-	import { variantDisplayName } from '#lib/domain/search.ts';
-	import { bulkSavings } from '#lib/catalog/bulk-savings.ts';
-	import type { CatalogProduct, CatalogVariant } from '#lib/catalog/types.ts';
-	import {
-		formatSoles,
-		productImageCropBottom,
-		productImageFit,
-		tileImage
-	} from '#lib/catalog/visual.ts';
+	import Trazo from './Trazo.svelte';
 
 	interface Props {
 		product: CatalogProduct;
-		variant: CatalogVariant | null;
-		href: string;
-		compact?: boolean;
-		showCategory?: boolean;
-		/** Dentro de una familia con precio compartido el precio va en el panel, no en la tarjeta. */
-		showPrice?: boolean;
-		/** Botón «Añadir al carrito» de la tarjeta; sin él se muestra la flecha. */
-		onAdd?: (() => void) | null;
-		/** Variante que agrega el botón del carrito: con ella la tarjeta muestra el selector − cantidad +. */
-		addVariantId?: string | null;
+		/** Primera pantalla: la foto no espera. */
 		eager?: boolean;
 	}
-	let {
-		product,
-		variant,
-		href,
-		compact = false,
-		showCategory = false,
-		showPrice = true,
-		onAdd = null,
-		addVariantId = null,
-		eager = false
-	}: Props = $props();
+	let { product, eager = false }: Props = $props();
 
-	const status = $derived(variant?.stockStatus ?? product.stockStatus);
-	const unavailable = $derived(!product.isActive || status === 'out_of_stock');
-	const title = $derived(variant === null ? product.name : variantDisplayName(variant));
-	const price = $derived(unitPriceFor(product, 1, variant?.id ?? null));
-	const pricePrefix = $derived(product.startingAt ? 'Desde ' : '');
-	const priceNumber = $derived(formatSoles(price).replace(/^S\/\s*/, ''));
-	const look = $derived(productLook(product));
-	const savings = $derived(unavailable ? null : bulkSavings(product, variant));
-	/** Línea del carrito de este producto (sin personalización): si existe, se ve el selector de cantidad. */
-	const inCart = $derived(
-		onAdd
-			? (cartStore.lines.find(
-					(line) => line.productId === product.id && line.variantId === addVariantId && line.customization.trim() === ''
-				) ?? null)
-			: null
-	);
-	function step(delta: number): void {
-		if (!inCart) return;
-		cartStore.setQuantity(inCart, product, inCart.quantity + delta);
+	const title = $derived(nombre(product.name));
+	const href = $derived(tileHref({ product, variant: null }));
+	const price = $derived(cardPrice(product));
+	/** Descuento mayor: por cantidad o, si se vende en paquetes, por llevar el más conveniente. */
+	const deal = $derived.by(() => {
+		const tier = bulkSavings(product);
+		if (tier) return { percent: tier.percent, text: `${formatSoles(tier.bestCents)} desde ${tier.bestMinQuantity} ${unidades(price.unit, tier.bestMinQuantity)}` };
+		const best = bestPack(product.presentations);
+		return best && { percent: best.deal.percent, text: `${best.deal.content} ${unidades(best.deal.piece, best.deal.content)} a ${formatSoles(best.pack.priceCents)}` };
+	});
+	const soldOut = $derived(isSoldOut(product));
+	/** Sin nada que elegir se agrega aquí mismo; con colores o presentaciones, la flecha lleva a la ficha. */
+	const target = $derived(soldOut ? null : tileAddTarget({ product, variant: null }));
+
+	let photo = $state<HTMLElement | null>(null);
+	let done = $state(false);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(timer));
+
+	function add(): void {
+		if (!target) return;
+		if (!cartStore.add(product, { variantId: target.variantId })) {
+			notices.show('Revisa la disponibilidad o el límite del carrito.', { tone: 'info' });
+			return;
+		}
+		done = true;
+		clearTimeout(timer);
+		timer = setTimeout(() => (done = false), 1500);
+		notices.show(`${title} en tu carrito`, { actionLabel: 'Ver carrito', onAction: () => openCart() });
 	}
-	/** Igual que el panel: el precio se achica un poco cuando tiene más cifras, nunca se corta. */
-	const priceClass = $derived(priceNumber.length > 7 ? 'verylong' : priceNumber.length > 5 ? 'long' : '');
+	const remember = (): void => rememberPhoto(product.id, photo);
 </script>
 
-{#snippet action()}
-	{#if unavailable}
-		<span class="block h-[38px] w-[38px] shrink-0" aria-hidden="true"></span>
-	{:else if onAdd && inCart}
-		<div class="stepper relative z-10" role="group" aria-label={`Cantidad de ${title} en el carrito`} data-testid="card-stepper">
-			<button type="button" aria-label={`Quitar uno de ${title}`} onclick={() => step(-1)}>
-				<Icon name="remove_rounded" size={16} />
-			</button>
-			<span class="qty" aria-live="polite" data-testid="card-qty">{inCart.quantity}</span>
-			<button type="button" class="plus" aria-label={`Agregar uno de ${title}`} onclick={() => step(1)}>
-				<Icon name="add_rounded" size={16} />
-			</button>
-		</div>
-	{:else if onAdd}
-		<button
-			type="button"
-			class="add relative z-10 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full"
-			aria-label={`Añadir ${title} al carrito`}
-			title={`Añadir ${title} al carrito`}
-			onclick={onAdd}
-		>
-			<Icon name="add_shopping_cart_rounded" size={17} />
-		</button>
-	{:else}
-		<span class="go flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full" aria-hidden="true">
-			<Icon name="arrow_forward_rounded" size={17} />
+<article class="prod" data-testid="product-card">
+	<a class="abre" {href} onclick={remember}>
+		<span class="zoom" bind:this={photo} data-photo={product.id} data-fly-source>
+			<ProductVisual
+				src={familyCoverImage(product)}
+				label=""
+				fit={productImageFit(product, null)}
+				category={product.category}
+				look={productLook(product)}
+				{eager}
+			/>
+			{#if soldOut}<span class="agotado">Agotado</span>{:else if deal}<span class="rebaja num" data-testid="card-deal">Hasta −{deal.percent}%</span>{/if}
 		</span>
+		<h3>{title}</h3>
+		<p><b class="num">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b> <small>Por {price.unit}</small></p>
+		{#if deal && !soldOut}
+			<p class="mayor num">{deal.text}</p>
+		{/if}
+	</a>
+	{#if target}
+		<button type="button" class={['mas', done && 'ok']} aria-label={`Añadir ${title} al carrito`} onclick={add}>
+			<span class="no"><Trazo name="mas" /></span><span class="si"><Trazo name="ok" /></span>
+		</button>
+	{:else if !soldOut}
+		<a class="mas op" {href} aria-label={`Elegir opciones de ${title}`} tabindex="-1" onclick={remember}><Trazo name="der" /></a>
 	{/if}
-{/snippet}
-
-<!-- Tarjeta del HTML aprobado (como la del panel): nombre arriba, foto cuadrada con tono, unidad y precio. -->
-<article class={['card', compact && 'compact', unavailable && 'off']} data-testid="product-card">
-	<h3>
-		{#if unavailable}
-			<span>{title}</span>
-		{:else}
-			<!-- Enlace extendido: toda la tarjeta navega; el botón del carrito queda por encima. -->
-			<a {href}>{title}</a>
-		{/if}
-	</h3>
-	<div class="photo" data-fly-source>
-		<ProductVisual
-			src={tileImage(product, variant)}
-			label={title}
-			fit={productImageFit(product, variant)}
-			cropBottom={productImageCropBottom(product, variant)}
-			colorHex={variant?.colorHex ?? null}
-			category={product.category}
-			{eager}
-			{look}
-		/>
-		{#if unavailable}
-			<div class="sold"><span>Agotado</span></div>
-		{/if}
-		{#if savings}
-			<span class="bulk" data-testid="bulk-badge" title={`Desde ${formatSoles(savings.bestCents)} c/u comprando ${savings.bestMinQuantity} o más`}>
-				Por mayor −{savings.percent}%
-			</span>
-		{/if}
-	</div>
-	<div class="info">
-		<div class="details">
-			<span class="unit">{pricePrefix ? `Desde · por ${variant?.unitLabel || product.unitLabel}` : `Por ${variant?.unitLabel || product.unitLabel}`}</span>
-			{#if showPrice}
-				<span class={['price', priceClass]}><small>S/</small><span class="sp">{' '}</span>{priceNumber}</span>
-			{/if}
-		</div>
-		{@render action()}
-	</div>
 </article>
 
 <style>
-	.card {
+	.prod {
 		position: relative;
-		min-width: 0;
-		height: 100%;
-		display: grid;
-		grid-template-rows: subgrid;
-		grid-row: span 3;
-		grid-template-columns: minmax(0, 1fr);
-		padding: 0 0 22px;
+		container-type: inline-size;
+	}
+	.abre {
+		display: block;
+	}
+	.zoom {
+		aspect-ratio: 1;
 	}
 	h3 {
-		margin: 0 0 9px;
-		padding: 0 1px;
-		align-self: end;
-		font-family: var(--font-body);
-		font-size: 0.84rem;
-		font-weight: 400;
-		line-height: 1.26;
-		letter-spacing: 0.023em;
-		text-transform: uppercase;
-		color: var(--color-ink);
+		margin-top: 14px;
+		padding-right: 8px;
+		font-size: 18px;
+		line-height: 1.3;
 		overflow-wrap: anywhere;
-		text-wrap: pretty;
 	}
-	.compact h3 {
-		font-size: 0.8rem;
+	p {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 10px;
 	}
-	h3 a::after {
-		content: '';
+	b {
+		font-weight: 500;
+	}
+	small {
+		font-size: 15px;
+		color: var(--suave);
+	}
+	.agotado {
 		position: absolute;
-		inset: 0;
-		z-index: 0;
+		left: 0;
+		bottom: 0;
+		padding: 6px 12px;
+		background: var(--marfil);
+		font-size: 15px;
 	}
-	h3 a:focus-visible {
-		outline: none;
+	.rebaja {
+		position: absolute;
+		top: 0;
+		left: 0;
+		padding: 4px 11px;
+		background: var(--vino);
+		color: #fff;
+		font-size: 15px;
 	}
-	.card:has(h3 a:focus-visible) .photo {
-		outline: 3px solid var(--color-rose);
-		outline-offset: 3px;
+	.mayor {
+		font-size: 15px;
+		color: var(--rebaja);
 	}
-	.photo {
-		position: relative;
-		width: 100%;
-		aspect-ratio: 1 / 1;
-		overflow: hidden;
-		border-radius: 18px;
-		isolation: isolate;
-		/* La foto deja pasar el toque al enlace extendido del nombre: tocarla abre la ficha. */
-		pointer-events: none;
-		transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+	.mas {
+		position: absolute;
+		top: calc(100cqi - 54px);
+		right: 10px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		background: var(--vino);
+		color: #fff;
+		transition:
+			background-color 0.2s,
+			color 0.2s,
+			transform 0.16s var(--sale);
+	}
+	.mas:active {
+		transform: scale(0.95);
+	}
+	.mas span {
+		grid-area: 1 / 1;
+		transition:
+			opacity 0.16s,
+			transform 0.2s var(--sale);
+	}
+	.si,
+	.ok .no {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+	.ok .si {
+		opacity: 1;
+		transform: none;
+	}
+	.op {
+		background: var(--marfil);
+		color: var(--vino);
 	}
 	@media (hover: hover) {
-		.card:not(.off):hover .photo {
-			transform: translateY(-2px);
+		.mas:hover {
+			background: var(--hondo);
+			color: #fff;
+		}
+	}
+	@media (max-width: 760px) {
+		h3 {
+			font-size: 17px;
+		}
+		p {
+			flex-direction: column;
+			gap: 0;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.photo {
-			transition: none;
+		.mas span {
+			transform: none;
 		}
-	}
-	/* Etiqueta de ahorro: rosa pétalo con vino, sobre la esquina de la foto; nunca toca el botón del carrito. */
-	.bulk {
-		position: absolute;
-		top: 8px;
-		left: 8px;
-		z-index: 1;
-		max-width: calc(100% - 16px);
-		padding: 4px 9px 4px 8px;
-		border-radius: 999px;
-		background: var(--color-rose-light);
-		color: var(--color-rose-deep);
-		font-size: 0.68rem;
-		font-weight: 800;
-		line-height: 1.2;
-		letter-spacing: 0.01em;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		box-shadow: 0 1px 3px #8a294533, inset 0 1px 0 #ffffff66;
-	}
-	.sold {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		background: #fcf8f2c4;
-	}
-	.sold span {
-		padding: 6px 12px;
-		border-radius: 999px;
-		background: var(--color-surface);
-		font-size: 0.8rem;
-		font-weight: 800;
-		color: var(--color-ink);
-	}
-	.info {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 6px;
-		padding: 10px 1px 0;
-	}
-	.details {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		min-width: 0;
-	}
-	.unit {
-		font-size: 0.655rem;
-		font-weight: 800;
-		line-height: 14px;
-		letter-spacing: 0.045em;
-		text-transform: uppercase;
-		color: var(--color-muted);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	/* Idéntico al precio del panel: Fraunces 700, tamaños por longitud y por ancho de pantalla. */
-	.price {
-		font-family: 'EE Fraunces', 'Fraunces Variable', Georgia, serif;
-		font-size: 1.32rem;
-		font-weight: 700;
-		line-height: 1.1;
-		letter-spacing: -0.026em;
-		color: var(--color-ink);
-		white-space: nowrap;
-	}
-	.price small {
-		font-size: 0.67em;
-		font-weight: 700;
-		margin-right: 0.23em;
-		letter-spacing: -0.015em;
-		vertical-align: 0.06em;
-	}
-	/* Espacio real para el texto accesible ("S/ 5.00"); visualmente lo marca el margen de <small>. */
-	.price .sp {
-		font-size: 0;
-	}
-	.price.long {
-		font-size: 1.14rem;
-	}
-	.price.verylong {
-		font-size: 1rem;
-	}
-	@media (min-width: 610px) {
-		.price {
-			font-size: 1.5rem;
-		}
-		.price.long {
-			font-size: 1.35rem;
-		}
-		.price.verylong {
-			font-size: 1.15rem;
-		}
-	}
-	@media (max-width: 366px) {
-		.price {
-			font-size: 1.19rem;
-		}
-		.price.long {
-			font-size: 1.14rem;
-		}
-		.price.verylong {
-			font-size: 0.91rem;
-		}
-	}
-	.add {
-		background: var(--color-rose);
-		color: #fefaf4;
-		box-shadow: 0 2px 5px #96244420, inset 0 1px 1px #fcc2ce32;
-	}
-	.add::after {
-		content: '';
-		position: absolute;
-		inset: -5px;
-	}
-	/* Selector − cantidad +: mismo frambuesa que el botón del carrito, para que se distinga. */
-	.stepper {
-		display: flex;
-		align-items: center;
-		flex: none;
-		height: 38px;
-		padding: 0 2px;
-		border-radius: 999px;
-		background: var(--color-rose);
-		color: #fefaf4;
-		box-shadow: 0 2px 5px #96244430, inset 0 1px 1px #fcc2ce40;
-	}
-	.stepper button {
-		position: relative;
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border-radius: 50%;
-		color: #fefaf4;
-		transition: transform 120ms ease-out, background-color 120ms ease-out;
-	}
-	.stepper button::after {
-		content: '';
-		position: absolute;
-		inset: -5px -2px;
-	}
-	.stepper button:active {
-		transform: scale(0.9);
-		background: #ffffff2e;
-	}
-	@media (hover: hover) {
-		.stepper button:hover {
-			background: #ffffff24;
-		}
-	}
-	.stepper button:focus-visible {
-		outline: 2px solid #fefaf4;
-		outline-offset: -2px;
-	}
-	.qty {
-		min-width: 16px;
-		text-align: center;
-		font-size: 0.9rem;
-		font-weight: 800;
-		font-variant-numeric: tabular-nums;
-		color: #fefaf4;
-	}
-	.go {
-		background: var(--color-pink-soft);
-		color: var(--color-rose-deep);
 	}
 </style>

@@ -17,7 +17,7 @@ Líder: Opus (planifica y revisa calidad). `implementer` (Sonnet) escribe códig
 
 ## Reglas
 - Solo web y responsive. Sin cuentas de compradores, pagos simulados, QR, PDF, Android ni iOS.
-- Fidelidad visual del 100 % con la web original; sin rediseños. Excepción: en el admin la referencia es el v2 actual (nota 31). Capturas reales, nunca reconstruidas.
+- Diseño de la tienda: **Satín**, aprobado por el dueño el 24/12/2026 (nota 72 de la bóveda y `src/routes/(store)/tienda.css`). Ya no se copia la web de Flutter. En el admin la referencia sigue siendo el v2 actual (nota 31). Capturas reales, nunca reconstruidas.
 - No desplegar ni activar CI de despliegue sin aprobación del propietario. No tocar producción, el Cloudflare actual ni la base de producción.
 - Nunca escribir contraseñas, tokens ni claves en Git ni en Obsidian. Los secretos van en `.env` ignorado por Git.
 - Una tarea no está terminada porque compile: debe tener pruebas y evidencia. No inventes cifras.
@@ -28,9 +28,9 @@ Actualiza la bóveda: qué hiciste, qué falta, archivos tocados, decisiones, er
 ## Comandos (en `apps/sveltekit`)
 ```
 pnpm install
-pnpm exec vitest run     # pruebas unitarias (607 al 2026-12-20)
+pnpm exec vitest run     # pruebas unitarias (921 al 2026-12-24)
 pnpm dev                 # localhost
 node scripts/admin-preview.mjs # tras pnpm build: admin con datos simulados en 127.0.0.1:5173 (no escribe en bases)
-pnpm check               # svelte-check (0 errores, 417 archivos, al 2026-12-19)
-pnpm exec playwright test # E2E (210 pasan y 21 omitidas al 2026-12-20; nunca escriben en la base real)
+pnpm check               # svelte-check (0 errores, 468 archivos, al 2026-12-24)
+pnpm exec playwright test # E2E (386 pasan y 21 omitidas al 2026-12-24; nunca escriben en la base real)
 ```

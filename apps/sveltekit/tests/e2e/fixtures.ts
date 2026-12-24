@@ -22,16 +22,14 @@ const BLANK_TILE = Uint8Array.from(
  *   propia ruta después; Playwright aplica primero la última registrada;
  * - falla si alguna escritura (no GET; las lecturas `rpc/get_*` son POST pero de solo lectura) a `/rest/v1/`, `/auth/v1/` o `/storage/v1/` salió sin pasar por una ruta interceptada;
  * - sirve teselas vacías de OpenStreetMap;
- * - marca la guía de Jashy como vista (salvo `showTour: true`) para que no tape la pantalla;
  * - `sent` lista las escrituras interceptadas, para comprobar su contenido.
  */
-export const test = base.extend<{ firstVisit: boolean; showTour: boolean; sent: SentWrite[] }>({
+export const test = base.extend<{ firstVisit: boolean; sent: SentWrite[] }>({
 	firstVisit: [false, { option: true }],
-	showTour: [false, { option: true }],
 	sent: async ({}, use) => {
 		await use([]);
 	},
-	page: async ({ page, firstVisit, showTour, sent }, use) => {
+	page: async ({ page, firstVisit, sent }, use) => {
 		// Las pruebas funcionales simulan una visita recurrente salvo que pidan la primera.
 		if (!firstVisit) {
 			await page.addInitScript(() => {
@@ -87,16 +85,6 @@ export const test = base.extend<{ firstVisit: boolean; showTour: boolean; sent: 
 		await page.context().route('https://wa.me/**', (route) =>
 			route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>WhatsApp</title>' })
 		);
-		if (!showTour) {
-			await page.addInitScript(() => {
-				try {
-					window.localStorage.setItem('expresiones.guide.onboarding_seen.v2', 'true');
-				} catch {
-					// Sin almacenamiento.
-				}
-			});
-		}
-
 		await use(page);
 
 		expect(

@@ -1,46 +1,73 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 
-// Reestilo de la tienda: celular y tableta usan la barra inferior flotante en cápsula; ya no hay cabecera superior con logo.
 const viewports = [
-	{ name: 'móvil', width: 390, height: 844, header: false, bar: true, sidebar: false },
-	{ name: 'tableta', width: 768, height: 1024, header: false, bar: true, sidebar: false },
-	{ name: 'escritorio', width: 1366, height: 768, header: false, bar: false, sidebar: true }
+	{ name: 'móvil', width: 390, height: 844 },
+	{ name: 'tableta', width: 768, height: 1024 },
+	{ name: 'escritorio', width: 1366, height: 768 }
 ];
+const slow = { timeout: 20_000 };
 
 async function openHome(page: Page): Promise<void> {
 	await page.goto('/');
-	await expect(page.getByTestId('featured-grid')).toBeVisible({ timeout: 20_000 });
+	await expect(page.getByTestId('home-grid')).toBeVisible(slow);
 }
 
 for (const vp of viewports) {
-	test(`inicio ${vp.width}x${vp.height}: navegación, título, buscador y tarjetas`, async ({ page }) => {
+	test(`inicio ${vp.width}x${vp.height}: menú arriba, portada, vitrina y productos`, async ({ page }) => {
 		await page.setViewportSize({ width: vp.width, height: vp.height });
 		await openHome(page);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Todo para crear flores eternas');
+		await expect(page.locator('nav:visible').getByRole('link', { name: 'Productos' })).toBeVisible();
+		await expect(page.getByTestId('open-search')).toBeVisible();
+		await expect(page.locator('[data-cart-target]:visible')).toHaveCount(1);
+		expect(await page.getByTestId('home-materials').getByRole('link').count()).toBeGreaterThanOrEqual(2);
 
-		await expect(page.getByRole('heading', { level: 1 })).toContainText(/Encuentra lo que/);
-		await expect(page.getByRole('searchbox', { name: 'Buscar productos' })).toBeVisible();
-
-		await expect(page.locator('header').first()).toBeVisible({ visible: vp.header });
-		await expect(page.getByRole('navigation', { name: 'Navegación principal' }).first()).toBeVisible({
-			visible: vp.bar || vp.sidebar
-		});
-		if (vp.sidebar) await expect(page.locator('aside')).toBeVisible();
-		else await expect(page.locator('aside')).toBeHidden();
-		if (vp.bar) await expect(page.locator('nav.fixed')).toBeVisible();
-		else await expect(page.locator('nav.fixed')).toBeHidden();
-
-		const cards = page.getByTestId('featured-grid').getByTestId('product-card');
+		const cards = page.getByTestId('home-grid').getByTestId('product-card');
 		expect(await cards.count()).toBeGreaterThanOrEqual(2);
 		await expect(cards.first()).toContainText(/S\/ \d+\.\d{2}/);
 		await expect(page.getByTestId('store-footer')).toBeAttached();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 	});
 }
 
-test('el buscador filtra con el dominio y muestra precios', async ({ page }) => {
+test('el buscador se abre desde la portada, muestra precios y devuelve el foco al cerrar', async ({ page }) => {
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await openHome(page);
-	await page.getByRole('searchbox', { name: 'Buscar productos' }).fill('floratape');
-	await page.getByRole('button', { name: 'Buscar', exact: true }).click();
-	await expect(page.getByTestId('search-results')).toBeVisible();
-	await expect(page.getByTestId('search-results').getByTestId('product-card').first()).toContainText(/S\/ \d+\.\d{2}/);
+	await page.getByTestId('home-search').click();
+	const box = page.getByRole('searchbox', { name: 'Buscar productos' });
+	await expect(box).toBeFocused();
+	await box.fill('floratape');
+	const results = page.getByTestId('search-results');
+	await expect(results.getByRole('link').first()).toContainText(/floratape/i);
+	await expect(results.getByRole('link').first()).toContainText(/S\/ \d+\.\d{2}/);
+	await page.keyboard.press('Escape');
+	await expect(results).toHaveCount(0);
+	await expect(page.getByTestId('home-search')).toBeFocused();
+	await page.getByTestId('open-search').click();
+	await box.fill('floratape');
+	await results.getByRole('link').first().click();
+	await expect(page).toHaveURL(/\/producto\//);
+	await expect(results).toHaveCount(0);
+});
+
+test('lo que la dueña cambia en «Portada» se ve en el inicio', async ({ page }) => {
+	// La política de seguridad solo admite fotos del propio almacén.
+	const photo = 'https://lxbylxsdiydmtnjwyjqt.supabase.co/storage/v1/object/public/catalog/site/home/mama.webp';
+	const snapshot = JSON.parse(readFileSync('tests/fixtures/snapshot-real.json', 'utf8'));
+	snapshot.version = 987670;
+	snapshot.settings.texts = { ...snapshot.settings.texts, 'home.title': 'Regalos para mamá', 'home.subtitle': 'Todo listo para mayo.', 'home.heroImage': photo };
+	const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+	await page.route('**/rest/v1/catalog_metadata*', (route) => route.fulfill(json([{ version: snapshot.version }])));
+	await page.route('**/rest/v1/rpc/get_storefront_snapshot', (route) => route.fulfill(json(snapshot)));
+	await page.route(photo, (route) => route.fulfill({ path: 'static/images/tienda/papel.webp', contentType: 'image/webp' }));
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openHome(page);
+	const hero = page.getByTestId('home-hero');
+	await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Regalos para mamá');
+	await expect(hero).toContainText('Todo listo para mayo.');
+	await expect(hero.locator('img.fondo')).toHaveAttribute('src', photo);
+	await page.screenshot({ path: test.info().outputPath('portada-propia.png') });
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.screenshot({ path: test.info().outputPath('portada-propia-pc.png') });
 });

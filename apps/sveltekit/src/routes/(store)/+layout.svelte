@@ -1,33 +1,35 @@
 <script lang="ts">
-	import '@fontsource-variable/fraunces';
+	// Nunito solo dibuja las letras del sello de carga; el resto de la tienda usa Italiana y Jost.
 	import '@fontsource-variable/nunito';
+	import './tienda.css';
 	import { onMount, untrack } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppNotice from '#lib/components/AppNotice.svelte';
 	import CartDrawer from '#lib/components/cart/CartDrawer.svelte';
-	import BottomNav from '#lib/components/BottomNav.svelte';
-	import DesktopNav from '#lib/components/DesktopNav.svelte';
-	import JashyButton from '#lib/components/JashyButton.svelte';
 	import JashyTour from '#lib/components/JashyTour.svelte';
+	import PetaloFormas from '#lib/components/PetaloFormas.svelte';
 	import SealLoader from '#lib/components/SealLoader.svelte';
+	import SearchSheet from '#lib/components/SearchSheet.svelte';
+	import StoreFooter from '#lib/components/StoreFooter.svelte';
+	import StoreHeader from '#lib/components/StoreHeader.svelte';
 	import CookieNotice from '#lib/components/legal/CookieNotice.svelte';
 	import VisitTracker from '#lib/metrics/VisitTracker.svelte';
 	import LegalDialog from '#lib/components/legal/LegalDialog.svelte';
 	import { activeNav } from '#lib/components/nav.ts';
-	import { tipsFor } from '#lib/components/tips.ts';
 	import { visibleCategories } from '#lib/catalog/categories.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { supabaseUrl } from '#lib/config/public.ts';
 	import { canonicalUrl, isPersonalPath, siteUrl } from '#lib/config/site.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
-	import { startFly } from '#lib/cart/fly.ts';
+	import { flight, startFly } from '#lib/cart/fly.svelte.ts';
 	import { checkoutStore } from '#lib/checkout/store.svelte.ts';
-	import { tour } from '#lib/ui/tour.svelte.ts';
-	import { navOrigin, trackNavigationDepth } from '#lib/ui/history.svelte.ts';
+	import { trackNavigationDepth } from '#lib/ui/history.svelte.ts';
+	import { growPhoto } from '#lib/ui/motion.ts';
+	import { notices } from '#lib/ui/notice.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-	const legalPaths = new Set(['/terminos', '/privacidad', '/entrega-devolucion', '/cookies', '/libro-de-reclamaciones']);
 
 	trackNavigationDepth();
 	onMount(() => {
@@ -35,15 +37,19 @@
 		cartStore.start();
 		startFly();
 		checkoutStore.start();
-		tour.loadPreferences();
 	});
 
-	// Primera visita: la guía de Jashy sale en el inicio cuando el catálogo ya cargó.
-	$effect(() => {
-		if (page.url.pathname !== '/') return;
-		if (catalogStore.status !== 'ready' && catalogStore.status !== 'error') return;
-		const frame = requestAnimationFrame(() => requestAnimationFrame(() => tour.maybeStartOnboarding()));
-		return () => cancelAnimationFrame(frame);
+	// Al volver de una ficha, la foto grande regresa a su tarjeta (el desplazamiento ya se restauró).
+	afterNavigate(({ from, to, type }) => {
+		const slug = from?.params?.slug;
+		if (type === 'enter' || !slug || from?.url.pathname === to?.url.pathname) return;
+		for (const photo of document.querySelectorAll<HTMLElement>(`[data-photo="${CSS.escape(slug)}"]`)) {
+			const { top, bottom, width } = photo.getBoundingClientRect();
+			if (width > 0 && bottom > 0 && top < innerHeight) {
+				growPhoto(slug, photo);
+				return;
+			}
+		}
 	});
 
 	// El catálogo llegó (o cambió): el carrito deja solo lo que sigue existiendo.
@@ -60,29 +66,26 @@
 		void page.url.href;
 		category = new URLSearchParams(window.location.search).get('categoria');
 	});
-	// El detalle de producto conserva la pestaña de la que se abrió (`currentIndex: _index` en Flutter):
-	// sin pantalla previa (enlace directo) el índice es el inicial, Inicio. Desde el catálogo manda
-	// la categoría del propio producto (`catalogCategory: product.category`).
 	const categories = $derived(visibleCategories(catalogStore.catalog));
-	const categorySlugs = $derived(categories.map((item) => item.slug));
 	const active = $derived.by(() => {
 		const { pathname } = page.url;
-		if (pathname.startsWith('/producto')) {
-			const origin = navOrigin.pathname ?? '/';
-			if (origin.startsWith('/catalogo')) {
-				const slug = decodeURIComponent(pathname.split('/')[2] ?? '');
-				const product = catalogStore.catalog?.products.find((item) => item.id === slug);
-				return activeNav({ pathname: origin, category: product?.category ?? navOrigin.category, categories: categorySlugs });
-			}
-			return activeNav({ pathname: origin, category: navOrigin.category, categories: categorySlugs });
-		}
-		return activeNav({ pathname, category, categories: categorySlugs });
+		// En la ficha queda marcada la categoría del propio producto.
+		const product = pathname.startsWith('/producto')
+			? catalogStore.catalog?.products.find((item) => item.id === page.params.slug)
+			: undefined;
+		return activeNav({ pathname, category: product?.category ?? category, categories: categories.map((item) => item.slug) });
 	});
-	const cartCount = $derived(cartStore.count);
-	// El detalle de producto es una pantalla apilada: sin cabecera ni barra inferior bajo 1024 px.
-	const stacked = $derived(page.url.pathname.startsWith('/producto'));
-	// Los documentos legales son pantallas sueltas (sin navegación ni asistente), como en Flutter.
-	const bare = $derived(legalPaths.has(page.url.pathname.replace(/\/$/, '')));
+	const cartCount = $derived(Math.max(0, cartStore.count - flight.pending));
+
+	// La ficha del celular tiene su barra de compra abajo: los avisos salen encima.
+	const buying = $derived(page.url.pathname.startsWith('/producto'));
+	let path = '';
+	$effect(() => {
+		const next = page.url.pathname;
+		// Un aviso «en tu carrito» ya no dice nada en la pantalla siguiente; los errores sí se quedan.
+		if (path !== '' && path !== next) untrack(() => notices.current?.actionLabel && notices.dismiss(notices.current.id));
+		path = next;
+	});
 </script>
 
 <svelte:head>
@@ -91,6 +94,8 @@
 		<link rel="preconnect" href={new URL(supabaseUrl).origin} crossorigin="anonymous" />
 		<link rel="preconnect" href={new URL(supabaseUrl).origin} />
 	{/if}
+	<link rel="preload" as="font" type="font/woff2" href="/fonts/italiana.woff2" crossorigin="anonymous" />
+	<link rel="preload" as="font" type="font/woff2" href="/fonts/jost.woff2" crossorigin="anonymous" />
 	<link rel="icon" type="image/png" href="/favicon.png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	{#if isPersonalPath(page.url.pathname)}
@@ -111,20 +116,13 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<div class="store">
-	<div class="min-h-screen lg:flex">
-		{#if !bare}<DesktopNav active={active.sidebar} {cartCount} {categories} />{/if}
-		<!-- Sin cabecera superior: cada pantalla empieza con su contenido. El espacio de la barra flotante
-		     lo reserva el pie (--dock-space) para que su fondo llegue hasta abajo sin franja vacía. -->
-		<div
-			class={['min-w-0 flex-1 pt-[env(safe-area-inset-top)] lg:pt-0', !stacked && !bare && '[--dock-space:44px] lg:[--dock-space:0px]']}
-		>
-			<main>{@render children()}</main>
-		</div>
-		{#if !stacked && !bare}<BottomNav active={active.bar} {cartCount} />{/if}
-		{#if !bare}<JashyButton tips={tipsFor(page.url.pathname)} raised={!stacked} />{/if}
-	</div>
-	{#if !bare}<CartDrawer />{/if}
+<div class={['store', buying && 'comprando']}>
+	<PetaloFormas />
+	<StoreHeader {active} {cartCount} {categories} />
+	<main>{@render children()}</main>
+	<StoreFooter />
+	<CartDrawer />
+	<SearchSheet />
 	<AppNotice />
 	<VisitTracker />
 	<LegalDialog />
@@ -132,3 +130,15 @@
 	<CookieNotice />
 	<SealLoader />
 </div>
+
+<style>
+	main {
+		min-height: 62svh;
+		overflow-x: clip;
+	}
+	@media (max-width: 760px) {
+		.comprando {
+			--piso: 76px;
+		}
+	}
+</style>

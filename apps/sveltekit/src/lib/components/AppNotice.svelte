@@ -1,104 +1,106 @@
 <script lang="ts">
-	import Icon from './Icon.svelte';
+	import Trazo from './Trazo.svelte';
 	import { notices } from '#lib/ui/notice.svelte.ts';
-	import type { IconName } from '#lib/icons/paths.ts';
 
 	const notice = $derived(notices.current);
-	const icon = $derived<IconName>(
-		notice?.tone === 'error' ? 'error_outline_rounded' : notice?.tone === 'info' ? 'info_outline_rounded' : 'check_rounded'
-	);
-	const accent = $derived(
-		notice?.tone === 'error' ? 'bg-error' : notice?.tone === 'info' ? 'bg-pink-strong' : 'bg-whatsapp'
-	);
 </script>
 
-<!-- Único lugar de los avisos: arriba a todo el ancho en celular, esquina superior derecha en escritorio. -->
+<!-- Único lugar de los avisos: abajo al centro; en la ficha del celular, sobre la barra de compra. -->
 {#if notice}
 	{#key notice.id}
 		<div
-			class={[
-				'pointer-events-none fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-[60] sm:right-4 sm:left-auto sm:w-[380px] lg:top-4',
-				notice.leaving ? 'notice-out' : 'notice-in'
-			]}
+			class={['aviso oscuro', notice.tone === 'error' && 'error', notice.leaving && 'sale']}
 			role={notice.tone === 'error' ? 'alert' : 'status'}
 			aria-live={notice.tone === 'error' ? 'assertive' : 'polite'}
 			data-testid="notice"
 			data-tone={notice.tone}
+			onmouseenter={() => notices.pause()}
+			onmouseleave={() => notices.resume()}
+			onfocusin={() => notices.pause()}
+			onfocusout={() => notices.resume()}
 		>
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<div
-				class="pointer-events-auto flex items-center rounded-[16px] bg-ink py-[10px] pr-2 pl-3 shadow-[0_10px_24px_#3b252938]"
-				onmouseenter={() => notices.pause()}
-				onmouseleave={() => notices.resume()}
-				onfocusin={() => notices.pause()}
-				onfocusout={() => notices.resume()}
-			>
-				<span class={['flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-white', accent]}>
-					<Icon name={icon} size={19} />
-				</span>
-				<p class="ml-[11px] line-clamp-3 min-w-0 flex-1 text-[13px] leading-[1.3] font-bold text-white">{notice.message}</p>
-				{#if notice.actionLabel && notice.onAction}
-					<button
-						type="button"
-						class="ml-2 min-h-9 shrink-0 rounded-full px-3 text-label-lg text-white underline-offset-2 hover:bg-white/10"
-						onclick={() => {
-							notice.onAction?.();
-							notices.dismiss(notice.id);
-						}}
-					>
-						{notice.actionLabel}
-					</button>
-				{/if}
+			<p>{notice.message}</p>
+			{#if notice.actionLabel && notice.onAction}
 				<button
 					type="button"
-					class="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
-					aria-label="Cerrar aviso"
-					data-testid="notice-close"
-					onclick={() => notices.dismiss(notice.id)}
+					class="accion"
+					onclick={() => {
+						notice.onAction?.();
+						notices.dismiss(notice.id);
+					}}>{notice.actionLabel}</button
 				>
-					<Icon name="close_rounded" size={18} />
-				</button>
-			</div>
+			{/if}
+			<button type="button" class="equis" aria-label="Cerrar aviso" data-testid="notice-close" onclick={() => notices.dismiss(notice.id)}>
+				<Trazo name="x" size={20} />
+			</button>
 		</div>
 	{/key}
 {/if}
 
 <style>
-	.notice-in {
-		animation: notice-in 220ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+	.aviso {
+		position: fixed;
+		z-index: 70;
+		left: 50%;
+		bottom: calc(var(--piso, 0px) + max(20px, env(safe-area-inset-bottom)));
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: max-content;
+		max-width: min(calc(100vw - 32px), 560px);
+		min-height: 56px;
+		padding: 7px 7px 7px 18px;
+		background: var(--hondo);
+		color: #fff;
+		transform: translate(-50%, 0);
+		transition:
+			transform 0.36s var(--sale),
+			opacity 0.18s;
 	}
-	.notice-out {
-		animation: notice-out 180ms ease-in both;
-	}
-	@keyframes notice-in {
-		from {
-			opacity: 0;
-			transform: translateY(-10px);
-		}
-		to {
-			opacity: 1;
-			transform: none;
+	@starting-style {
+		.aviso {
+			transform: translate(-50%, calc(100% + 40px));
 		}
 	}
-	@keyframes notice-out {
-		from {
-			opacity: 1;
-		}
-		to {
-			opacity: 0;
-		}
+	.error {
+		background: var(--color-error);
+	}
+	.sale {
+		opacity: 0;
+		transform: translate(-50%, 16px);
+		transition-duration: 0.18s;
+	}
+	p {
+		flex: 1;
+		min-width: 0;
+		padding: 6px 6px 6px 0;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+	.accion {
+		min-height: 42px;
+		padding: 0 14px;
+		background: #fff;
+		color: var(--hondo);
+		white-space: nowrap;
+	}
+	.equis {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 42px;
+		height: 42px;
+		color: #ffffffc9;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.notice-in {
-			animation-name: notice-out-reverse;
-		}
-		@keyframes notice-out-reverse {
-			from {
+		@starting-style {
+			.aviso {
 				opacity: 0;
+				transform: translate(-50%, 0);
 			}
-			to {
-				opacity: 1;
-			}
+		}
+		.sale {
+			transform: translate(-50%, 0);
 		}
 	}
 </style>

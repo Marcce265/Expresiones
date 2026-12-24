@@ -1,20 +1,23 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import Contar from '#lib/components/Contar.svelte';
+	import Meta from '#lib/components/Meta.svelte';
 	import ProductVisual from '#lib/components/ProductVisual.svelte';
+	import { productLook } from '#lib/components/productLook.ts';
 	import QuantityInput from '#lib/components/QuantityInput.svelte';
-	import type { CatalogProduct, CatalogVariant } from '#lib/catalog/types.ts';
-	import { bulkHint } from '#lib/cart/bulk.ts';
-	import { lineUnitWord } from '#lib/catalog/sale-unit.ts';
+	import Trazo from '#lib/components/Trazo.svelte';
+	import { bulkGoal, bulkGroup } from '#lib/cart/bulk.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
-	import { productImageCropBottom, productImageFit, formatSoles } from '#lib/catalog/visual.ts';
-	import { MAX_LINE_QUANTITY } from '#lib/domain/cart.ts';
-	import {
-		canRequest,
-		groupQuoteLines,
-		quoteAmounts,
-		sharesQuoteUnitPrice,
-		type ResolvedQuoteLine
-	} from '#lib/domain/pricing.ts';
+	import { fullPriceCents } from '#lib/catalog/bulk-savings.ts';
+	import { lineUnitWord } from '#lib/catalog/sale-unit.ts';
+	import { nombre } from '#lib/catalog/texto.ts';
+	import type { CatalogProduct } from '#lib/catalog/types.ts';
+	import { tileHref } from '#lib/catalog/view.ts';
+	import { familyCoverImage, formatSoles, productImageCropBottom, productImageFit } from '#lib/catalog/visual.ts';
+	import { cartLineKey, MAX_LINE_QUANTITY } from '#lib/domain/cart.ts';
+	import { canRequest, groupQuoteLines, usesPresentations, type ResolvedQuoteLine } from '#lib/domain/pricing.ts';
+	import { variantDisplayName } from '#lib/domain/search.ts';
+	import { acomoda, calmado } from '#lib/ui/motion.ts';
+	import { notices } from '#lib/ui/notice.svelte.ts';
 
 	interface Props {
 		resolved: readonly ResolvedQuoteLine[];
@@ -22,121 +25,172 @@
 	}
 	let { resolved, productsById }: Props = $props();
 
-	const families = $derived(groupQuoteLines([...resolved]));
-	const amounts = $derived(quoteAmounts([...resolved]));
+	// Los colores de un mismo producto van juntos: comparten precio y meta de descuento.
+	const lines = $derived(groupQuoteLines(resolved).flat());
+	const rows = $derived(
+		lines.map((line, index) => {
+			const product = productsById.get(line.product.id)!;
+			const variant = product.variants.find((item) => item.id === line.variant?.id) ?? null;
+			const packed = usesPresentations(product);
+			const group = bulkGroup(line);
+			const lastOfGroup = !lines.slice(index + 1).some((item) => bulkGroup(item) === group);
+			return {
+				key: cartLineKey(line.line),
+				line,
+				product,
+				variant,
+				title: nombre(line.product.name),
+				option: [variant ? nombre(variantDisplayName(variant)) : '', packed ? nombre(line.product.unitLabel) : ''].filter(Boolean).join(', '),
+				unit: lineUnitWord(product, line.line.variantId, packed ? 'paquete' : line.product.unitLabel.toLowerCase()),
+				baseCents: fullPriceCents(product, line.line.variantId),
+				goal: lastOfGroup ? bulkGoal(line) : null
+			};
+		})
+	);
 
-	/** `_unitPriceText`: `S/ 5.00 por paquete · docena`. */
-	function unitPriceText(line: ResolvedQuoteLine): string {
-		const unit = lineUnitWord(productsById.get(line.product.id), line.line.variantId, line.product.unitLabel.toLowerCase());
-		const tier = line.appliedPriceTierLabel?.toLowerCase();
-		const price = `${formatSoles(line.unitPriceCents)} por ${unit}`;
-		return tier ? `${price} · ${tier}` : price;
+	function change(line: ResolvedQuoteLine, quantity: number): void {
+		const next = Math.min(MAX_LINE_QUANTITY, quantity);
+		if (next > line.line.quantity && !canRequest(line.product, next, line.line.variantId)) {
+			notices.show('No hay tantas unidades disponibles.', { tone: 'info' });
+			return;
+		}
+		cartStore.setQuantity(line.line, line.product, next);
 	}
-	/** Producto y variante del catálogo público (con fotos) de una línea resuelta. */
-	function visualOf(line: ResolvedQuoteLine): { product: CatalogProduct | null; variant: CatalogVariant | null } {
-		const product = productsById.get(line.product.id) ?? null;
-		const variant = product?.variants.find((item) => item.id === line.variant?.id) ?? null;
-		return { product, variant };
+	function leave(_: Element) {
+		return calmado()
+			? { duration: 100, css: (t: number) => `opacity:${t}` }
+			: { duration: 170, css: (t: number, u: number) => `opacity:${t};transform:translateX(${u * 30}px)` };
 	}
-	function image(line: ResolvedQuoteLine): string | null {
-		const { product, variant } = visualOf(line);
-		return variant?.thumbUrl ?? variant?.detailUrl ?? product?.thumbUrl ?? product?.detailUrl ?? null;
-	}
-	function changeQuantity(line: ResolvedQuoteLine, quantity: number): void {
-		cartStore.setQuantity(line.line, line.product, Math.min(MAX_LINE_QUANTITY, quantity));
-	}
-	function setEntered(line: ResolvedQuoteLine, quantity: number): void {
-		if (canRequest(line.product, quantity, line.line.variantId)) changeQuantity(line, quantity);
+
+	/** Cuando el precio unitario baja, se ilumina un momento. */
+	function drops(node: HTMLElement, cents: number) {
+		let before = cents;
+		return {
+			update(now: number) {
+				if (now < before) {
+					node.animate([{ backgroundColor: 'transparent' }, { backgroundColor: '#f6dfae', offset: 0.15 }, { backgroundColor: '#f6dfae', offset: 0.55 }, { backgroundColor: 'transparent' }], {
+						duration: 1100,
+						easing: 'ease'
+					});
+				}
+				before = now;
+			}
+		};
 	}
 </script>
 
-{#snippet hint(line: ResolvedQuoteLine)}
-	{@const bulk = bulkHint(line)}
-	{#if bulk}
-		<p
-			class="mt-[5px] inline-block rounded-[10px] bg-pink-soft px-[9px] py-[5px] text-[12px] leading-[1.3] font-bold text-rose-deep"
-			data-testid="bulk-hint"
-		>
-			{bulk.text}
-		</p>
-	{/if}
-{/snippet}
-
-<div class="mt-1">
-	{#each families as family (`${family[0]!.product.id}:${family[0]!.product.unitLabel}`)}
-		{@const first = family[0]!}
-		{@const grouped = family.length > 1}
-		{@const shared = grouped && sharesQuoteUnitPrice(family)}
-		<div>
-			{#if grouped}
-				<p class="mt-[10px] text-title-sm">{first.product.name}</p>
-				{#if shared}
-					<p class="text-body-sm text-muted">{unitPriceText(first)}</p>
-					{@render hint(first)}
-				{/if}
-				<div class="h-1"></div>
-			{/if}
-			{#each family as item (item.line.productId + '::' + (item.line.variantId ?? '') + '::' + item.line.customization)}
-				{@const variantName = (item.variant as { name: string } | null)?.name}
-				{@const visual = visualOf(item)}
-				<div class="flex items-start py-2" data-testid="cart-line">
-					<div class="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-[10px]">
-						<ProductVisual
-							src={image(item)}
-							label={item.displayName}
-							fit={visual.product ? productImageFit(visual.product, visual.variant) : 'cover'}
-							cropBottom={visual.product ? productImageCropBottom(visual.product, visual.variant) : 0}
-							colorHex={visual.variant?.colorHex ?? null}
-							category={visual.product?.category}
-						/>
-					</div>
-					<div class="mx-2 min-w-0 flex-1">
-						<p class="text-label-lg">
-							{grouped ? (variantName ?? 'Presentación estándar') : item.displayName}
-						</p>
-						{#if !shared}
-							<p class="mt-[3px] text-body-sm text-muted">{unitPriceText(item)}</p>
-						{/if}
-						{#if item.line.customization.trim() !== ''}
-							<p class="text-body-sm text-muted">{item.line.customization.trim()}</p>
-						{/if}
-						<div class="mt-1 w-[84px]">
-							<QuantityInput
-								compact
-								value={item.line.quantity}
-								label={`Cantidad de ${item.displayName}`}
-								onChange={(value) => setEntered(item, value)}
-								onDecrease={() =>
-									item.line.quantity > 1 ? changeQuantity(item, item.line.quantity - 1) : cartStore.remove(item.line)}
-								onIncrease={item.line.quantity < MAX_LINE_QUANTITY &&
-								canRequest(item.product, item.line.quantity + 1, item.line.variantId)
-									? () => changeQuantity(item, item.line.quantity + 1)
-									: null}
-							/>
-						</div>
-						{#if !shared}{@render hint(item)}{/if}
-					</div>
-					<div class="flex flex-col items-end">
-						<p class="font-display text-[17px] leading-[1.2] font-semibold">{formatSoles(item.totalCents)}</p>
-						<button
-							type="button"
-							class="mt-1 flex h-11 w-11 items-center justify-center rounded-[13px]"
-							aria-label={`Quitar ${item.displayName}`}
-							title={`Quitar ${item.displayName}`}
-							onclick={() => cartStore.remove(item.line)}
-						>
-							<Icon name="delete_outline_rounded" size={19} />
-						</button>
-					</div>
-				</div>
-				<hr class="h-px border-0 bg-[#e6d8cf]" />
-			{/each}
-		</div>
+<ul data-testid="cart-lines">
+	{#each rows as row (row.key)}
+		{@const { line, product, variant } = row}
+		{@const cheaper = line.unitPriceCents < row.baseCents}
+		<li data-testid="cart-line" animate:acomoda out:leave>
+			<a class="foto" href={tileHref({ product, variant })} tabindex="-1" aria-hidden="true">
+				<ProductVisual
+					src={variant?.thumbUrl ?? variant?.detailUrl ?? familyCoverImage(product)}
+					label=""
+					fit={productImageFit(product, variant)}
+					cropBottom={productImageCropBottom(product, variant)}
+					colorHex={variant?.colorHex ?? null}
+					category={product.category}
+					look={productLook(product)}
+				/>
+			</a>
+			<div class="que">
+				<h3><a href={tileHref({ product, variant })}>{row.title}</a></h3>
+				{#if row.option}<small>{row.option}</small>{/if}
+				{#if line.line.customization.trim() !== ''}<small>{line.line.customization.trim()}</small>{/if}
+				<small class="num" data-testid="line-unit-price">
+					<span use:drops={line.unitPriceCents}>{#if cheaper}<s aria-label={`Antes ${formatSoles(row.baseCents)}`}>{formatSoles(row.baseCents)}</s>{' '}{/if}<span class={[cheaper && 'baja']}>{formatSoles(line.unitPriceCents)}</span> por {row.unit}</span>
+					{#if cheaper}<em>−{Math.round((1 - line.unitPriceCents / row.baseCents) * 100)}%</em>{/if}
+				</small>
+			</div>
+			<Contar cents={line.totalCents} class="t" data-testid="line-total" />
+			<QuantityInput
+				compact
+				value={line.line.quantity}
+				label={`Cantidad de ${row.title}${row.option ? `, ${row.option}` : ''}`}
+				onChange={(value) => change(line, value)}
+				onDecrease={() => (line.line.quantity > 1 ? change(line, line.line.quantity - 1) : cartStore.remove(line.line))}
+				onIncrease={line.line.quantity < MAX_LINE_QUANTITY && canRequest(line.product, line.line.quantity + 1, line.line.variantId)
+					? () => change(line, line.line.quantity + 1)
+					: null}
+			/>
+			<button type="button" class="quita" aria-label={`Quitar ${row.title}${row.option ? `, ${row.option}` : ''}`} title="Quitar" onclick={() => cartStore.remove(line.line)}>
+				<Trazo name="x" size={20} />
+			</button>
+			{#if row.goal}<div class="meta"><Meta goal={row.goal} /></div>{/if}
+		</li>
 	{/each}
-</div>
-<div class="mt-2 flex items-center py-[3px]">
-	<span class="flex-1 text-title-sm">Subtotal</span>
-	<span class="font-display text-[21px] leading-[1.2] font-semibold" data-testid="cart-subtotal">
-		{formatSoles(amounts.subtotalCents)}
-	</span>
-</div>
+</ul>
+
+<style>
+	li {
+		display: grid;
+		grid-template-columns: 76px minmax(0, 1fr) auto;
+		gap: 4px 14px;
+		padding: 18px 0;
+		border-bottom: 1px solid var(--linea);
+		background: var(--marfil);
+	}
+	.foto {
+		position: relative;
+		grid-row: 1 / 3;
+		width: 76px;
+		height: 76px;
+		overflow: hidden;
+	}
+	h3 {
+		font-size: 17px;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	small {
+		display: block;
+		font-size: 15px;
+		line-height: 1.45;
+		color: var(--suave);
+	}
+	.baja {
+		font-weight: 500;
+		color: var(--vino);
+	}
+	em {
+		display: inline-block;
+		padding: 0 7px;
+		background: #f6dfae;
+		color: #5c3c0c;
+		font-style: normal;
+		white-space: nowrap;
+	}
+	li > :global(.t) {
+		font-weight: 500;
+		text-align: right;
+	}
+	li > :global(.pasos) {
+		grid-column: 2;
+		margin-top: 6px;
+	}
+	.quita {
+		display: grid;
+		place-items: center;
+		align-self: end;
+		justify-self: end;
+		width: 44px;
+		height: 44px;
+		margin-right: -12px;
+		color: var(--suave);
+	}
+	.meta {
+		grid-column: 1 / -1;
+		margin-top: 8px;
+	}
+	@media (hover: hover) {
+		h3 a:hover {
+			text-decoration: underline;
+			text-underline-offset: 4px;
+		}
+		.quita:hover {
+			color: var(--vino);
+		}
+	}
+</style>

@@ -1,18 +1,21 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import Icon from '#lib/components/Icon.svelte';
+	import Trazo from '#lib/components/Trazo.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
 	import CartLines from './CartLines.svelte';
+	import CartTotal from './CartTotal.svelte';
 	import { cartDrawer, closeCart } from '#lib/cart/drawer.svelte.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { metrics } from '#lib/metrics/client.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { settingsText, StorefrontText } from '#lib/catalog/settings.ts';
 	import { resolveQuoteLines, type ResolvedQuoteLine } from '#lib/domain/pricing.ts';
+	import { lockScroll, trapTab } from '#lib/ui/capa.ts';
+	import { notices } from '#lib/ui/notice.svelte.ts';
 
-	const OUT_MS = 260;
+	const OUT_MS = 240;
 
 	/** `present`: montado en el DOM (entrando, abierto o saliendo). `shown`: en su posición final. */
 	let present = $state(false);
@@ -35,6 +38,8 @@
 		if (open) {
 			present = true;
 			metrics.recordCartView();
+			// El aviso «en tu carrito» ya cumplió.
+			untrack(() => notices.current?.actionLabel && notices.dismiss(notices.current.id));
 			const frame = requestAnimationFrame(() => requestAnimationFrame(() => (shown = true)));
 			void tick().then(() => closeButton?.focus({ preventScroll: true }));
 			return () => cancelAnimationFrame(frame);
@@ -64,16 +69,7 @@
 
 	// El fondo no se desplaza mientras el panel está abierto.
 	$effect(() => {
-		if (!present) return;
-		const { body, documentElement } = document;
-		const previous = { overflow: body.style.overflow, padding: body.style.paddingRight };
-		const gap = window.innerWidth - documentElement.clientWidth;
-		body.style.overflow = 'hidden';
-		if (gap > 0) body.style.paddingRight = `${gap}px`;
-		return () => {
-			body.style.overflow = previous.overflow;
-			body.style.paddingRight = previous.padding;
-		};
+		if (present) return lockScroll();
 	});
 
 	function onKeydown(event: KeyboardEvent): void {
@@ -84,25 +80,7 @@
 			closeCart();
 			return;
 		}
-		if (event.key !== 'Tab' || !panel) return;
-		// Atrapa el foco dentro del panel.
-		const items = [...panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])')].filter(
-			(el) => el.getClientRects().length > 0
-		);
-		if (items.length === 0) return;
-		const first = items[0]!;
-		const last = items[items.length - 1]!;
-		const active = document.activeElement;
-		if (!panel.contains(active)) {
-			event.preventDefault();
-			first.focus();
-		} else if (event.shiftKey && active === first) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && active === last) {
-			event.preventDefault();
-			first.focus();
-		}
+		if (event.key === 'Tab' && panel) trapTab(event, panel);
 	}
 
 	// Deslizar a la derecha con el dedo: el panel sigue al dedo 1:1 y se suelta por distancia o velocidad.
@@ -153,12 +131,12 @@
 <svelte:window onkeydown={onKeydown} />
 
 {#if present}
-	<div class="fixed inset-0 z-50" data-testid="cart-drawer-root">
+	<div class="raiz" data-testid="cart-drawer-root">
 		<!-- Fondo atenuado: tocarlo cierra. -->
 		<button
 			type="button"
-			class="drawer-scrim absolute inset-0 h-full w-full cursor-default border-0 bg-plum/45 p-0"
-			style:opacity={shown ? (dragX === null ? 1 : 1 - progress) : 0}
+			class="velo"
+			style:opacity={shown ? 1 - progress : 0}
 			style:transition={dragX === null ? undefined : 'none'}
 			tabindex="-1"
 			aria-label="Cerrar el carrito"
@@ -167,8 +145,8 @@
 		></button>
 		<div
 			bind:this={panel}
-			class="drawer-panel surface-relief outline-none absolute inset-y-0 right-0 flex w-[min(88vw,420px)] flex-col rounded-l-[26px] lg:w-[440px] lg:max-w-[440px]"
-			style:transform={shown ? (dragX === null ? 'translateX(0)' : `translateX(${dragX}px)`) : 'translateX(100%)'}
+			class={['panel', shown && 'si']}
+			style:transform={shown && dragX !== null ? `translateX(${dragX}px)` : undefined}
 			style:transition={dragX === null ? undefined : 'none'}
 			role="dialog"
 			tabindex="-1"
@@ -180,86 +158,114 @@
 			onpointerup={onPointerEnd}
 			onpointercancel={onPointerEnd}
 		>
-			<header class="flex items-center gap-3 px-5 pt-[18px] pb-3">
-				<h2 id="cart-drawer-title" class="min-w-0 flex-1 font-display text-headline-sm">Tu carrito</h2>
-				{#if resolved.length > 0}
-					<span class="surface-sunken rounded-full px-3 py-[6px] text-label-md text-muted" data-testid="drawer-count">
-						{resolved.length} {resolved.length === 1 ? 'producto' : 'productos'}
-					</span>
-				{/if}
-				<button
-					bind:this={closeButton}
-					type="button"
-					class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pink-soft/70"
-					aria-label="Cerrar el carrito"
-					data-testid="cart-close"
-					onclick={closeCart}
-				>
-					<Icon name="close_rounded" size={22} />
+			<header>
+				<h2 id="cart-drawer-title" class="letrero">Tu carrito</h2>
+				<button bind:this={closeButton} type="button" class="equis" aria-label="Cerrar el carrito" data-testid="cart-close" onclick={closeCart}>
+					<Trazo name="x" />
 				</button>
 			</header>
 
-			<div class="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-5 pb-3" data-testid="drawer-body">
+			<div class="cuerpo" data-testid="drawer-body">
 				{#if loading}
-					<div class="h-[140px] animate-pulse rounded-card surface-sunken" aria-hidden="true"></div>
+					<div class="espera" aria-hidden="true"></div>
 				{:else if resolved.length === 0}
 					<EmptyState
-						icon="shopping_bag_outlined"
-						title={text(StorefrontText.quoteEmptyTitle) || 'Tu cotización está vacía'}
+						title={text(StorefrontText.quoteEmptyTitle) || 'Tu carrito está vacío'}
 						message={text(StorefrontText.quoteEmptyBody) || 'Explora el catálogo y agrega los materiales que quieras consultar.'}
-					/>
+					>
+						{#snippet action()}<button type="button" class="boton" data-testid="drawer-explore" onclick={() => go('/catalogo')}>Ver productos</button>{/snippet}
+					</EmptyState>
 				{:else}
-					<div data-testid="cart-lines">
-						<CartLines {resolved} {productsById} />
-					</div>
+					<CartLines {resolved} {productsById} />
 				{/if}
 			</div>
 
-			<footer class="drawer-foot px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
-				{#if resolved.length > 0}
-					<a
-						href="/coordinar"
-						class="btn-filled w-full"
-						data-testid="drawer-coordinar"
-						onclick={(event) => {
-							event.preventDefault();
-							go('/coordinar');
-						}}>Coordinar</a
-					>
-				{/if}
-				<button
-					type="button"
-					class="mt-2 flex min-h-11 w-full items-center justify-center rounded-full px-4 py-[10px] text-[13.5px] font-semibold text-rose-deep surface-relief"
-					data-testid="drawer-seguir"
-					onclick={() => (resolved.length === 0 ? go('/catalogo?categoria=materials') : closeCart())}
-				>
-					{resolved.length === 0 ? 'Explorar catálogo' : 'Seguir viendo'}
-				</button>
-			</footer>
+			{#if resolved.length > 0}
+				<footer>
+					<CartTotal {resolved} />
+					<button type="button" class="boton" data-testid="drawer-coordinar" onclick={() => go('/coordinar')}>Continuar con mi pedido</button>
+					<button type="button" class="enl" data-testid="drawer-seguir" onclick={closeCart}>Seguir viendo</button>
+				</footer>
+			{/if}
 		</div>
 	</div>
 {/if}
 
 <style>
-	/* Solo transform/opacity: entra y sale con ease-out fuerte (interrumpible). */
-	.drawer-panel {
+	.raiz {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+	}
+	.velo {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: default;
+		background: #2b071480;
+		transition: opacity 0.26s;
+	}
+	/* Entra con calma y sale rápido; si se reabre a medio cerrar, sigue desde donde va. */
+	.panel {
+		position: absolute;
+		inset: 0 0 0 auto;
+		display: flex;
+		flex-direction: column;
+		width: min(90vw, 460px);
+		background: var(--marfil);
+		outline: 0;
 		touch-action: pan-y;
-		will-change: transform;
-		transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
-		box-shadow: -10px 0 32px #622b2d29;
+		transform: translateX(101%);
+		transition: transform 0.24s var(--panel);
 	}
-	.drawer-scrim {
-		transition: opacity 260ms cubic-bezier(0.23, 1, 0.32, 1);
+	.panel.si {
+		transform: none;
+		transition: transform 0.38s var(--panel);
 	}
-	.drawer-foot {
-		background: linear-gradient(0deg, #faf4ec, #fcf8f2);
-		box-shadow: 0 -6px 14px -8px #622b2d2e;
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: calc(16px + env(safe-area-inset-top)) 14px 10px 24px;
+	}
+	h2 {
+		font-size: 34px;
+		line-height: 1.15;
+	}
+	.equis {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+	}
+	.cuerpo {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		padding: 0 24px;
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+	}
+	.espera {
+		height: 140px;
+	}
+	footer {
+		display: grid;
+		padding: 16px 24px max(12px, env(safe-area-inset-bottom));
+		border-top: 1px solid var(--linea);
+	}
+	footer .boton {
+		margin-top: 14px;
+	}
+	footer .enl {
+		justify-self: center;
+		margin-top: 4px;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		/* Sigue animando (el dueño tiene las animaciones del sistema apagadas): más corto y sin desplazamiento largo. */
-		.drawer-panel,
-		.drawer-scrim {
-			transition-duration: 160ms;
+		.panel,
+		.panel.si {
+			transition-duration: 0.12s;
 		}
 	}
 </style>

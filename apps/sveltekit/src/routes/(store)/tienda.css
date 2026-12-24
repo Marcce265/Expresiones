@@ -1,0 +1,444 @@
+/*
+ * Tienda «Satín» (diseño aprobado por la dueña, diciembre de 2026): marfil, vino y dorado; Italiana en
+ * los títulos y Jost en el texto; esquinas rectas y líneas finas. Todo vive bajo `.store`, la raíz de
+ * las rutas de la tienda: el panel sigue con sus propios valores de layout.css.
+ * Contrastes (AA) sobre marfil: tinta 16:1, suave 6,6:1, vino 11:1.
+ */
+@font-face {
+	font-family: 'Italiana';
+	src: url('/fonts/italiana.woff2') format('woff2');
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Jost';
+	src: url('/fonts/jost.woff2') format('woff2');
+	font-weight: 300 600;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'WindSong';
+	src: url('/fonts/windsong.woff2') format('woff2');
+	font-display: swap;
+}
+
+html:has(.store) {
+	background: #fffaf5;
+	scroll-padding-top: 88px;
+}
+body:has(.store) {
+	background: #fffaf5;
+}
+
+.store {
+	--vino: #6b1230;
+	--hondo: #3a0a1c;
+	--marfil: #fffaf5;
+	--piel: #f3e4d7;
+	--linea: #2b111926;
+	--borde: #2b111955;
+	--suave: #73535b;
+	--oro: #b98a48;
+	/* Dorado oscuro para texto de descuentos: 5,9:1 sobre marfil. */
+	--rebaja: #7a5417;
+	--sale: cubic-bezier(0.23, 1, 0.32, 1);
+	--panel: cubic-bezier(0.32, 0.72, 0, 1);
+	--mueve: cubic-bezier(0.77, 0, 0.175, 1);
+	--lado: 6vw;
+
+	/* Las utilidades de Tailwind leen estas variables: basta con redefinirlas aquí. */
+	--color-canvas: #fffaf5;
+	--color-surface: #ffffff;
+	--color-ink: #2b1119;
+	--color-muted: #73535b;
+	--color-border: #2b111926;
+	--color-pink-soft: #f3e4d7;
+	--color-pink-strong: #6b1230;
+	--color-rose: #6b1230;
+	--color-rose-deep: #6b1230;
+	--color-card-edge: #f3e4d7;
+	--color-field-edge: #2b111955;
+	--color-error: #a3121f;
+	--color-crema: #fffaf5;
+	--on-rose: #fff;
+	--font-display: 'Italiana', Georgia, serif;
+	--font-body: 'Jost', system-ui, sans-serif;
+	--font-sans: 'Jost', system-ui, sans-serif;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-2xl: 0px;
+	--radius-card: 0px;
+	--radius-input: 0px;
+	--radius-dialog: 0px;
+	--text-headline-lg: 44px;
+	--text-headline-lg--font-weight: 400;
+	--text-headline-md: 32px;
+	--text-headline-md--font-weight: 400;
+	--text-headline-sm: 28px;
+	--text-headline-sm--font-weight: 400;
+	--text-title-lg: 21px;
+	--text-title-lg--font-weight: 500;
+	--text-title-md: 18px;
+	--text-title-md--font-weight: 500;
+	--text-title-sm: 17px;
+	--text-title-sm--font-weight: 500;
+	--text-body-lg: 17px;
+	--text-body-md: 16px;
+	--text-body-sm: 15px;
+	--text-label-lg: 16px;
+	--text-label-lg--font-weight: 500;
+	--text-label-md: 15px;
+	--text-label-md--letter-spacing: 0;
+	--text-label-md--font-weight: 400;
+
+	min-height: 100svh;
+	color: var(--color-ink);
+	font: 400 16px/1.55 var(--font-body);
+	-webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 760px) {
+	.store {
+		--lado: 20px;
+	}
+}
+
+:where(.store) {
+	h1,
+	h2,
+	h3 {
+		font-weight: 400;
+		text-wrap: balance;
+	}
+	h1:focus {
+		outline: 0;
+	}
+	button,
+	a,
+	label {
+		touch-action: manipulation;
+	}
+	::selection {
+		background: var(--vino);
+		color: #fff;
+	}
+	:focus-visible {
+		outline: 2px solid var(--vino);
+		outline-offset: 3px;
+	}
+	.oscuro :focus-visible {
+		outline-color: #f1cf97;
+	}
+
+	/* ---- piezas ---- */
+	.solo {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.num {
+		font-variant-numeric: tabular-nums;
+	}
+	.letrero {
+		font-family: var(--font-display);
+		letter-spacing: -0.012em;
+		color: var(--vino);
+	}
+	/* Inicial caligráfica: sin alto propio para no abrir la línea. */
+	.letra {
+		font-family: 'WindSong', cursive;
+		font-style: normal;
+		font-size: 1.62em;
+		line-height: 0;
+		letter-spacing: 0;
+		margin-right: 0.1em;
+	}
+	.boton,
+	.btn-filled {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		min-height: 52px;
+		padding: 0 34px;
+		border: 0;
+		border-radius: 0;
+		background: var(--vino);
+		color: #fff;
+		font-weight: 400;
+		letter-spacing: 0;
+		text-align: center;
+		transition:
+			background-color 0.2s,
+			transform 0.16s var(--sale);
+	}
+	.boton:active,
+	.btn-filled:active {
+		transform: scale(0.97);
+	}
+	.boton:disabled,
+	.btn-filled:disabled {
+		background: #e6d9d0;
+		color: var(--suave);
+		cursor: default;
+		transform: none;
+	}
+	.boton.hueco {
+		background: none;
+		color: var(--vino);
+		box-shadow: inset 0 0 0 1px var(--vino);
+	}
+	/* Enlace con subrayado que se recoge al pasar el mouse. */
+	.enl {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		white-space: nowrap;
+		background: linear-gradient(currentColor, currentColor) 0 calc(50% + 13px) / 100% 1px no-repeat;
+		transition: background-size 0.35s var(--sale);
+	}
+	.zoom {
+		position: relative;
+		display: block;
+		overflow: hidden;
+		background: var(--piel);
+	}
+	.zoom img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.9s var(--sale);
+	}
+	@media (hover: hover) {
+		.boton:not(:disabled):hover,
+		.btn-filled:not(:disabled):hover {
+			background: var(--hondo);
+			color: #fff;
+		}
+		.enl:hover {
+			background-size: 0 1px;
+			background-position: 100% calc(50% + 13px);
+		}
+		.zoom:hover img {
+			transform: scale(1.035);
+		}
+	}
+	.tit {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: clamp(14px, 2.4vw, 34px);
+		margin-bottom: 40px;
+		text-align: center;
+	}
+	.tit::before,
+	.tit::after {
+		content: '';
+		flex: 1 1 20px;
+		min-width: 20px;
+		max-width: 110px;
+		height: 1px;
+		background: var(--oro);
+	}
+	.tit h2 {
+		font: 400 clamp(34px, 4vw, 58px) / 1.06 var(--font-display);
+		letter-spacing: -0.012em;
+		color: var(--vino);
+	}
+	.sec {
+		padding: 96px var(--lado) 0;
+	}
+	/* Título de página: el mismo en catálogo, carrito, entrega, ayuda y políticas. */
+	.titulo {
+		font: 400 clamp(42px, 5vw, 74px) / 1.05 var(--font-display);
+		letter-spacing: -0.012em;
+		color: var(--vino);
+		overflow-wrap: anywhere;
+	}
+	.subtitulo {
+		font: 400 27px/1.2 var(--font-display);
+		letter-spacing: -0.012em;
+		color: var(--vino);
+	}
+	.pares {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 30px;
+	}
+	.pagina {
+		padding: 26px var(--lado) 100px;
+	}
+	@media (max-width: 760px) {
+		.sec {
+			padding-top: 64px;
+		}
+		.tit {
+			margin-bottom: 26px;
+		}
+		.pagina {
+			padding: 8px var(--lado) 64px;
+		}
+	}
+	/* Aparición de una página o de un bloque: una sola, corta y sin bloquear. */
+	.entra {
+		animation: store-sube 0.36s var(--sale) both;
+	}
+	.entra.dos {
+		animation-delay: 0.05s;
+	}
+
+	/* ---- superficies y campos que comparten entrega, reclamos y políticas ---- */
+	.surface-relief {
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--linea);
+	}
+	.surface-sunken,
+	.rounded-input {
+		background: #fff;
+		border: 1px solid var(--borde);
+		border-radius: 0;
+		transition:
+			border-color 0.16s,
+			box-shadow 0.16s;
+	}
+	.surface-sunken:is(input, textarea, select):focus,
+	.rounded-input:is(input, textarea, select):focus {
+		outline: 0;
+		border-color: var(--vino);
+		box-shadow: 0 0 0 1px var(--vino);
+	}
+	.surface-sunken[aria-invalid='true'],
+	.rounded-input[aria-invalid='true'] {
+		border-color: var(--color-error);
+	}
+	/* El mapa lo comparte el panel: aquí solo pierde las esquinas redondas. */
+	[data-testid='pickup-map'],
+	[data-testid='shalom-map'] {
+		border-radius: 0;
+	}
+	/* Campo de formulario: etiqueta arriba, caja y mensaje de error. */
+	.campo {
+		min-width: 0;
+	}
+	.campo > label,
+	.campo > .etiqueta {
+		display: block;
+		margin-bottom: 6px;
+	}
+	.caja {
+		display: block;
+		width: 100%;
+		min-height: 50px;
+		padding: 0 14px;
+		border: 1px solid var(--borde);
+		border-radius: 0;
+		background: #fff;
+		color: var(--color-ink);
+		font-size: 16px;
+		outline: 0;
+		transition:
+			border-color 0.16s,
+			box-shadow 0.16s;
+	}
+	textarea.caja {
+		padding: 13px 14px;
+		resize: vertical;
+	}
+	.caja::placeholder {
+		color: var(--suave);
+		opacity: 1;
+	}
+	.caja:focus {
+		border-color: var(--vino);
+		box-shadow: 0 0 0 1px var(--vino);
+	}
+	.caja[aria-invalid='true'] {
+		border-color: var(--color-error);
+	}
+	.mal {
+		margin-top: 6px;
+		font-size: 15px;
+		color: var(--color-error);
+	}
+	.apunte {
+		font-size: 15px;
+		color: var(--suave);
+	}
+	/* Marca de elección (entrega, agencia, día y hora). */
+	.elegible {
+		border: 1px solid var(--borde);
+		background: #fff;
+		transition:
+			border-color 0.16s,
+			background-color 0.16s,
+			box-shadow 0.16s;
+	}
+	.elegible.si {
+		border-color: var(--vino);
+		background: var(--piel);
+		box-shadow: inset 0 0 0 1px var(--vino);
+	}
+	input[type='checkbox'] {
+		accent-color: var(--vino);
+	}
+	.pv-wrap,
+	.photo-surface {
+		background: var(--piel);
+	}
+	.pv-emoji {
+		font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+		transform: rotate(-7deg);
+	}
+	.pv-spark {
+		display: none;
+	}
+	/* Bloque que espera datos: respira despacio, sin destellos. */
+	.espera {
+		background: var(--piel);
+		animation: store-respira 1.6s ease-in-out infinite;
+	}
+
+	/* Autorrelleno del navegador: nunca el azul claro por defecto. */
+	input:-webkit-autofill,
+	input:-webkit-autofill:hover,
+	input:-webkit-autofill:focus,
+	textarea:-webkit-autofill,
+	select:-webkit-autofill {
+		-webkit-box-shadow: 0 0 0 100px #fff inset;
+		-webkit-text-fill-color: #2b1119;
+		caret-color: #2b1119;
+		transition: background-color 600000s 0s;
+	}
+}
+
+@keyframes store-sube {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+@keyframes store-aparece {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes store-respira {
+	50% {
+		opacity: 0.55;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	:where(.store) {
+		.entra {
+			animation-name: store-aparece;
+			animation-duration: 0.2s;
+		}
+		.zoom img,
+		.enl {
+			transition: none;
+		}
+	}
+}

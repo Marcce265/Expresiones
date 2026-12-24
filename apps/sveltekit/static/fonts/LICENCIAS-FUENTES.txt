@@ -8,3 +8,14 @@ nunito-400-ee.woff, nunito-700-ee.woff
 Ambas se distribuyen bajo la SIL Open Font License, Version 1.1:
 https://openfontlicense.org/open-font-license-official-text/
 El texto completo de la licencia está copiado en el comentario de licencias del HTML aprobado.
+
+Fuentes de la tienda (diseño Satín, diciembre de 2026), recortadas a los caracteres que se usan:
+
+italiana.woff2
+  Copyright (c) 2011, Santiago Orozco (hi@typemade.mx), with Reserved Font Name "Italiana"
+jost.woff2
+  Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+windsong.woff2 (solo las iniciales caligráficas)
+  Copyright 2013 The WindSong Project Authors (https://github.com/googlefonts/windsong)
+
+Las tres se distribuyen bajo la SIL Open Font License, Version 1.1.

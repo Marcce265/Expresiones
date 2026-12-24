@@ -1,10 +1,6 @@
-import type { StockStatus } from '#lib/domain/pricing.ts';
-import {
-	expandCatalogTiles,
-	filterFamilyTiles,
-	searchProducts,
-	type SearchCategory,
-} from '#lib/domain/search.ts';
+import { unitPriceFor, type StockStatus } from '#lib/domain/pricing.ts';
+import { packUnitWord } from './sale-unit.ts';
+import { nombre, unidades } from './texto';
 import type { CatalogProduct, CatalogTile, CatalogVariant } from './types';
 
 /** Etiquetas de disponibilidad (`StockStatus.label` de Flutter). */
@@ -28,39 +24,11 @@ export function availabilityLabel(
 ): string {
 	const label = stockStatusLabels[status];
 	if (stock === null || stock === undefined || status === 'out_of_stock') return label;
-	const units = stock === 1 ? unitLabel : unitLabel === 'unidad' ? 'unidades' : `${unitLabel}s`;
-	return `${label} · ${stock} ${units}`;
+	return `${label} · ${stock} ${unidades(unitLabel, stock)}`;
 }
 
 export function activeVariants(product: CatalogProduct): CatalogVariant[] {
 	return product.variants.filter((variant) => variant.isActive);
-}
-
-/** `usesSharedFamilyPricing`: todas las opciones activas cuestan lo mismo. */
-export function usesSharedFamilyPricing(product: CatalogProduct): boolean {
-	const variants = activeVariants(product);
-	return (
-		variants.length > 0 &&
-		variants.every((variant) => variant.priceOverrideCents == null && variant.priceTiers.length === 0)
-	);
-}
-
-/** Rótulo sobre el buscador de la familia (`_familyOptionLabel`). */
-export function familyOptionLabel(family: CatalogProduct): string {
-	if (
-		family.id === 'limpiapipas-premium-8mm' ||
-		family.id === 'cinta-satinada-100m' ||
-		family.id === 'papel-coreano-impermeable' ||
-		family.id === 'papel-coreano'
-	) {
-		return 'Elige un color';
-	}
-	return family.category === 'korean_paper' ? 'Elige un color' : 'Elige una opción';
-}
-
-/** La portada de la familia y la foto del detalle son cuadradas en estas líneas. */
-export function isSquareFamilyCover(product: CatalogProduct): boolean {
-	return product.id === 'limpiapipas-premium-8mm' || product.category === 'korean_paper';
 }
 
 export function isSquareDetail(product: CatalogProduct): boolean {
@@ -82,78 +50,66 @@ const hiddenAttributeKeys = new Set([
 	'código',
 	// Dato interno del catálogo (en inglés): la clienta ya está viendo el módulo.
 	'module',
+	// La sección y el número de tonos ya se ven en la propia ficha.
+	'cataloggroup',
+	'assetcount',
 ]);
 
-/** Etiquetas de la tarjeta «Descripción del producto» (`ProductDescriptionCard._badges`). */
-export function descriptionBadges(product: CatalogProduct): string[] {
-	if (product.presentations.length > 0) return [];
-	const badges: string[] = [];
+/** Claves de sistema (`packRates`, `largeBag`, `packPrice_100`…): nunca se muestran al cliente. */
+const internalKey = /_|[a-z][A-Z]/;
+
+/** Datos del producto para la lista «Detalles» de la ficha: [nombre, valor]. */
+export function productDetails(product: CatalogProduct): [string, string][] {
+	const details: [string, string][] = [];
 	for (const [key, value] of Object.entries(product.attributes)) {
 		const lower = key.toLowerCase();
-		if (lower.startsWith('merged') || hiddenAttributeKeys.has(lower) || value.trim() === '') continue;
-		if (lower === 'assetcount') {
-			const count =
-				product.variants.length > 0 ? String(activeVariants(product).length) : value.trim();
-			badges.push(`OPCIONES: ${count} ${count === '1' ? 'TONO' : 'TONOS'}`);
-		} else if (lower === 'cataloggroup') {
-			badges.push(`SECCIÓN: ${value.toUpperCase()}`);
-		} else {
-			badges.push(`${key.toUpperCase()}: ${value}`);
-		}
+		if (internalKey.test(key) || lower.startsWith('merged') || hiddenAttributeKeys.has(lower) || value.trim() === '') continue;
+		details.push([nombre(key.toUpperCase()), nombre(value)]);
 	}
-	return badges;
+	return details;
 }
 
 export const defaultProductDescription =
 	'Elaborado artesanalmente con materiales seleccionados de la más alta calidad para garantizar acabados impecables.';
 
-/** Hasta cuatro fotos de opciones para el mosaico cuando la familia no tiene portada. */
-export function familyMosaicImages(product: CatalogProduct): string[] {
-	const images: string[] = [];
-	for (const variant of activeVariants(product)) {
-		const image = variant.thumbUrl ?? variant.detailUrl;
-		if (image && !images.includes(image)) images.push(image);
-		if (images.length === 4) break;
-	}
-	if (images.length === 0) {
-		const image = product.thumbUrl ?? product.detailUrl;
-		if (image) images.push(image);
-	}
-	return images;
-}
-
-/** Productos públicos de una sección del catálogo. */
-export function productsInCategory(
-	products: readonly CatalogProduct[],
-	category: SearchCategory,
-): CatalogProduct[] {
-	return products.filter((product) => product.isActive && product.category === category);
-}
-
-/** Tarjetas de la pantalla de catálogo (raíz de la sección o dentro de una familia). */
-export function catalogTiles(
-	available: readonly CatalogProduct[],
-	family: CatalogProduct | null,
-	query: string,
-): CatalogTile[] {
-	const text = query.trim();
-	if (text === '') {
-		return family === null
-			? available.map((product) => ({ product, variant: null }))
-			: (expandCatalogTiles([family]) as CatalogTile[]);
-	}
-	if (family === null) return searchProducts(available, text) as CatalogTile[];
-	return filterFamilyTiles(expandCatalogTiles([family]) as CatalogTile[], text) as CatalogTile[];
-}
-
-/** Destino de una tarjeta: abrir la familia o ir al detalle (`_openTile`). */
-export function tileHref(tile: CatalogTile, category: string, insideFamily: boolean): string {
-	const variants = activeVariants(tile.product);
-	if (!insideFamily && tile.variant === null && variants.length > 1) {
-		return `/catalogo?categoria=${encodeURIComponent(category)}&familia=${encodeURIComponent(tile.product.id)}`;
-	}
+/** Destino de una tarjeta: siempre la ficha, con la variante ya elegida si la tarjeta es de una. */
+export function tileHref(tile: CatalogTile): string {
 	const base = `/producto/${encodeURIComponent(tile.product.id)}`;
 	return tile.variant ? `${base}?variante=${encodeURIComponent(tile.variant.id)}` : base;
+}
+
+/** Precio de la tarjeta: el más bajo por una unidad, con su unidad; `from` si hay más de un precio para elegir. */
+export function cardPrice(product: CatalogProduct): { cents: number; from: boolean; unit: string } {
+	const own = product.unitLabel.trim().toLowerCase() || 'unidad';
+	const variants = activeVariants(product);
+	const prices =
+		product.presentations.length > 0
+			? product.presentations.map((item) => ({ cents: item.priceCents, unit: packUnitWord(item.saleUnit) }))
+			: variants.length > 0
+				? variants.map((item) => ({
+						cents: unitPriceFor(product, 1, item.id),
+						unit: item.unitLabel?.trim().toLowerCase() || own,
+					}))
+				: [{ cents: unitPriceFor(product, 1), unit: own }];
+	const best = prices.reduce((low, item) => (item.cents < low.cents ? item : low));
+	return { ...best, from: product.startingAt || prices.some((item) => item.cents !== best.cents) };
+}
+
+/** Cómo se llama lo que se elige en la ficha: color, diseño, modelo o medida. */
+export function optionWord(product: CatalogProduct): string {
+	if (/frase|tiza|dise[nñ]o/i.test(product.name)) return 'Diseño';
+	if (/mariposa|modelo/i.test(product.name)) return 'Modelo';
+	const variants = activeVariants(product);
+	return variants.length > 0 && variants.every((item) => /^\D{0,4}\d+([.,]\d+)?\s?(cm|mm|m|kg|g)\b/i.test(item.name)) ? 'Medida' : 'Color';
+}
+
+/** Sin nada que vender ahora: el producto (o todas sus opciones) está agotado. */
+export function isSoldOut(product: CatalogProduct): boolean {
+	const variants = activeVariants(product);
+	if (!product.isActive) return true;
+	return variants.length > 0
+		? variants.every((item) => stockStatusFor(product, item) === 'out_of_stock')
+		: product.stockStatus === 'out_of_stock';
 }
 
 /** Identificador de variante que añade el botón del carrito de una tarjeta, o `undefined` si no aplica. */

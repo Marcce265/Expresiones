@@ -32,14 +32,14 @@ async function openWithOldCopy(page: Page, path: string, ready: () => Promise<vo
 const slow = { timeout: 25_000 };
 
 test('la búsqueda del cliente sigue ahí cuando llega un catálogo más nuevo', async ({ page }) => {
-	const cards = page.getByTestId('catalog-grid').getByTestId('product-card');
-	const release = await openWithOldCopy(page, '/catalogo?categoria=materials&familia=limpiapipas-premium-8mm', () => expect(cards.first()).toBeVisible(slow));
-	const box = page.getByRole('searchbox', { name: 'Buscar en el catálogo' });
+	const swatches = page.getByTestId('swatches').getByRole('button');
+	const release = await openWithOldCopy(page, '/producto/limpiapipas-premium-8mm', () => expect(swatches.first()).toBeVisible(slow));
+	const box = page.getByRole('searchbox', { name: 'Buscar color' });
 	await box.fill('verde militar');
-	await expect(cards).toHaveCount(1);
+	await expect(swatches).toHaveCount(1);
 	await release();
 	await expect(box).toHaveValue('verde militar');
-	await expect(cards).toHaveCount(1);
+	await expect(swatches).toHaveCount(1);
 });
 
 test('la cantidad elegida sigue ahí cuando llega un catálogo más nuevo', async ({ page }) => {

@@ -18,7 +18,7 @@ async function reachReview(page: Page): Promise<void> {
 	const date = page.locator('[data-testid="delivery-calendar"] button[data-date]:not([disabled])').last();
 	await date.scrollIntoViewIfNeeded();
 	await date.click();
-	await page.getByRole('radio', { name: /Gratis/ }).first().click();
+	await page.getByRole('radiogroup', { name: 'Horario' }).getByRole('radio').first().click();
 	await page.getByLabel(/Términos y Condiciones \*/).check();
 	await page.getByLabel(/Política de Privacidad \(Ley/).check();
 	await page.getByTestId('submit-coordination').click();
@@ -43,7 +43,10 @@ test.describe('cotización verificada', () => {
 		expect(text).toContain(`Resumen de cotización - ${CODE}`);
 		expect(text).toContain(`Código de verificación: ${CODE}`);
 		expect(text.indexOf('Código de verificación')).toBeLessThan(text.indexOf('¿Me confirman'));
-		await expect(page.getByTestId('review-heading')).toHaveText(`Resumen de cotización - ${CODE}`);
+		// «¡Gracias!» con el código y el camino para reenviar.
+		await expect(page.getByTestId('thanks')).toBeVisible();
+		await expect(page.getByTestId('thanks-code')).toHaveText(CODE);
+		await expect(page.getByTestId('open-whatsapp')).toHaveAttribute('href', /^https:\/\/wa\.me\//);
 
 		// Lo que se guardó: carrito y datos tal cual, sin precios (los calcula la base).
 		const quotes = sent.filter((write) => write.url.endsWith('/rpc/submit_quote'));
@@ -58,12 +61,23 @@ test.describe('cotización verificada', () => {
 		await popup.close();
 
 		// Segundo clic con el mismo carrito: reutiliza el código, no llama otra vez.
+		await page.getByTestId('back-to-review').click();
+		await expect(page.getByTestId('review-heading')).toHaveText(`Resumen de cotización - ${CODE}`);
 		const second = page.waitForEvent('popup');
 		await page.getByTestId('send-whatsapp').click();
 		const again = await second;
 		await again.waitForURL(/^https:\/\/wa\.me\//);
 		expect(decodeURIComponent(again.url().split('?text=')[1]!)).toContain(`Código de verificación: ${CODE}`);
 		expect(sent.filter((write) => write.url.endsWith('/rpc/submit_quote'))).toHaveLength(1);
+	});
+
+	test('al seguir viendo tras el «¡Gracias!», el carrito queda vacío', async ({ page }) => {
+		await reachReview(page);
+		await page.route('**/rest/v1/rpc/submit_quote', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: okBody(500) }));
+		await page.getByTestId('send-whatsapp').click();
+		await page.getByTestId('keep-browsing').click();
+		await expect(page).toHaveURL(/\/catalogo/);
+		await expect(page.locator('[data-testid="cart-badge"]:visible')).toHaveCount(0);
 	});
 
 	test('si la base rechaza, muestra su mensaje y no abre WhatsApp', async ({ page, context }) => {

@@ -17,7 +17,7 @@ for (const vp of [
 			await page.setViewportSize({ width: vp.width, height: vp.height });
 		});
 
-		test('Coordinar: «Revisar mi cotización» con errores lleva al primer campo con error', async ({ page }) => {
+		test('Coordinar: «Revisar mi pedido» con errores lleva al primer campo con error', async ({ page }) => {
 			await addToCart(page);
 			await page.goto('/coordinar');
 			await expect(page.getByTestId('coordination')).toBeVisible(slow);
@@ -44,7 +44,7 @@ for (const vp of [
 			const date = page.locator('[data-testid="delivery-calendar"] button[data-date]:not([disabled])').last();
 			await date.scrollIntoViewIfNeeded();
 			await date.click();
-			await page.getByRole('radio', { name: /Gratis/ }).first().click();
+			await page.getByRole('radiogroup', { name: 'Horario' }).getByRole('radio').first().click();
 			await page.evaluate(() => window.scrollTo(0, 0));
 			await page.getByTestId('submit-coordination').scrollIntoViewIfNeeded();
 			await page.getByTestId('submit-coordination').click();
@@ -58,23 +58,21 @@ for (const vp of [
 				.toBe(true);
 		});
 
-		test('Aviso: arriba a la derecha en escritorio y arriba a todo el ancho en celular', async ({ page }) => {
+		test('Aviso: abajo al centro, a la vista y sin salirse', async ({ page }) => {
 			await page.goto('/catalogo?categoria=materials');
 			await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
-			await page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' }).click();
+			await page.getByRole('button', { name: 'Añadir Coronita 3 cm dorada al carrito' }).click();
 			const notice = page.getByTestId('notice');
-			await expect(notice).toContainText('agregado al carrito');
+			await expect(notice).toContainText('en tu carrito');
 			await expect(notice.getByRole('button', { name: 'Ver carrito' })).toBeVisible();
 			await expect(notice).toHaveAttribute('role', 'status');
-			await expect.poll(async () => (await notice.boundingBox())?.y ?? -1, { timeout: 2000 }).toBeLessThan(40);
-			const box = (await notice.boundingBox())!;
-			if (vp.width >= 1024) {
-				expect(box.x + box.width).toBeGreaterThan(vp.width - 24);
-				expect(box.width).toBeLessThanOrEqual(381);
-			} else {
-				expect(box.x).toBeLessThanOrEqual(13);
-				expect(box.width).toBeGreaterThan(vp.width - 30);
-			}
+			await expect
+				.poll(async () => {
+					const box = (await notice.boundingBox())!;
+					const bottom = vp.height - box.y - box.height;
+					return bottom >= 12 && bottom <= 40 && Math.abs(box.x + box.width / 2 - vp.width / 2) < 2 && box.x >= 0;
+				}, { timeout: 3000 })
+				.toBe(true);
 			// Se cierra con la X.
 			await notice.getByTestId('notice-close').click();
 			await expect(page.getByTestId('notice')).toHaveCount(0);
@@ -83,7 +81,7 @@ for (const vp of [
 		test('Aviso: se va solo a los ~4 s y se pausa con el ratón encima', async ({ page }) => {
 			await page.goto('/catalogo?categoria=materials');
 			await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
-			await page.getByRole('button', { name: 'Añadir CORONITA 3CM DORADA al carrito' }).click();
+			await page.getByRole('button', { name: 'Añadir Coronita 3 cm dorada al carrito' }).click();
 			const notice = page.getByTestId('notice');
 			await expect(notice).toBeVisible();
 			await notice.hover();
@@ -93,10 +91,10 @@ for (const vp of [
 			await expect(notice).toHaveCount(0, { timeout: 6000 });
 		});
 
-		test('Ficha: «Precio por mayor» con escalones seleccionables sin desbordar', async ({ page }) => {
+		test('Ficha: «Lleva más y paga menos» con escalones seleccionables sin desbordar', async ({ page }) => {
 			await page.goto('/producto/coronitas-decorativas');
 			const tiers = page.getByTestId('tiers');
-			await expect(tiers).toContainText('Precio por mayor', slow);
+			await expect(tiers).toContainText('Lleva más y paga menos', slow);
 			const rows = tiers.getByTestId('tier-row');
 			const count = await rows.count();
 			expect(count).toBeGreaterThan(0);

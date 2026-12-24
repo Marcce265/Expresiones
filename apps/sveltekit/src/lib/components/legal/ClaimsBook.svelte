@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import Trazo from '#lib/components/Trazo.svelte';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { emptySettings, normalizedWhatsappNumber } from '#lib/catalog/settings.ts';
 	import { supabasePublishableKey, supabaseUrl } from '#lib/config/public.ts';
@@ -97,52 +97,44 @@
 		}
 	}
 
-	const inputClass =
-		'surface-sunken block w-full rounded-input border-0 pr-4 pl-[14px] text-body-md placeholder:text-muted aria-[invalid=true]:outline aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-rose-deep';
-	const lineClass = 'h-[54px]';
-	const areaClass = 'h-auto py-3';
-	const pillBase = 'min-h-11 text-label-lg transition-colors';
 	const provider = providerRows();
 </script>
 
 {#snippet problem(field: ClaimField)}
 	{@const message = shown(field)}
 	{#if message}
-		<span id="claim-{field}-error" class="mt-1 block text-body-sm text-rose-deep" role="alert">{message}</span>
+		<span id="claim-{field}-error" class="mal" role="alert">{message}</span>
 	{/if}
 {/snippet}
 
 {#snippet row(label: string, value: string)}
-	<div class="flex flex-col gap-[2px] py-[7px] min-[560px]:flex-row min-[560px]:gap-3">
-		<dt class="shrink-0 text-body-sm text-muted min-[560px]:w-[190px]">{label}</dt>
-		<dd class="min-w-0 text-body-md break-words whitespace-pre-line">{value}</dd>
+	<div class="fila">
+		<dt>{label}</dt>
+		<dd>{value}</dd>
 	</div>
 {/snippet}
 
 {#if receipt && sentPayload}
-	<section class="claim-receipt surface-relief rounded-card p-5" aria-labelledby="claim-receipt-title" data-testid="claim-receipt" data-clarity-mask="true">
-		<div class="flex items-center gap-2 text-rose-deep">
-			<Icon name="check_circle_rounded" size={24} />
-			<p class="text-label-lg">Hoja registrada</p>
-		</div>
-		<h2 id="claim-receipt-title" bind:this={receiptHeading} tabindex="-1" class="mt-1 text-title-lg outline-none">
+	<section class="claim-receipt" aria-labelledby="claim-receipt-title" data-testid="claim-receipt" data-clarity-mask="true">
+		<p class="lista"><Trazo name="ok" />Hoja registrada</p>
+		<h2 id="claim-receipt-title" bind:this={receiptHeading} tabindex="-1" class="subtitulo">
 			Constancia de Hoja de Reclamación
 		</h2>
-		<p class="mt-1 text-body-md">Guarda esta constancia. También te responderemos al correo indicado.</p>
+		<p>Guarda esta constancia. También te responderemos al correo indicado.</p>
 
-		<dl class="mt-4 divide-y divide-border rounded-2xl bg-pink-soft/60 px-4">
+		<dl class="ficha">
 			{@render row('N° de hoja', receipt.code)}
 			{@render row('Fecha y hora oficial', `${limaDateTime(receipt.createdAt)} (hora de Lima)`)}
 			{@render row('Plazo de respuesta', `Máximo ${CLAIM_RESPONSE_DAYS} días hábiles`)}
 		</dl>
 
-		<h3 class="mt-5 text-title-md">Proveedor</h3>
-		<dl class="divide-y divide-border">
+		<h3>Proveedor</h3>
+		<dl>
 			{#each provider as [label, value] (label)}{@render row(label, value)}{/each}
 		</dl>
 
-		<h3 class="mt-5 text-title-md">1. Consumidor</h3>
-		<dl class="divide-y divide-border">
+		<h3>1. Consumidor</h3>
+		<dl>
 			{@render row('Nombre completo', sentPayload.consumer_name)}
 			{@render row(sentPayload.doc_type, sentPayload.doc_number)}
 			{@render row('Domicilio', sentPayload.address)}
@@ -151,56 +143,42 @@
 			{#if sentPayload.is_minor}{@render row('Padre, madre o apoderado', sentPayload.guardian_name ?? '')}{/if}
 		</dl>
 
-		<h3 class="mt-5 text-title-md">2. Bien contratado</h3>
-		<dl class="divide-y divide-border">
+		<h3>2. Bien contratado</h3>
+		<dl>
 			{@render row(claimGoodLabel[sentPayload.good_type], sentPayload.good_description)}
 			{#if sentPayload.amount !== null}{@render row('Monto reclamado', `S/ ${sentPayload.amount}`)}{/if}
 		</dl>
 
-		<h3 class="mt-5 text-title-md">3. Detalle: {claimKindLabel[sentPayload.kind]}</h3>
-		<dl class="divide-y divide-border">
+		<h3>3. Detalle: {claimKindLabel[sentPayload.kind]}</h3>
+		<dl>
 			{@render row('Detalle', sentPayload.detail)}
 			{@render row('Pedido del consumidor', sentPayload.request)}
 		</dl>
-		<p class="mt-4 text-body-sm text-muted">
+		<p class="apunte ley">
 			La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.
 		</p>
 
-		<div class="no-print mt-5 flex flex-wrap gap-3">
-			<button type="button" class="btn-filled" onclick={() => window.print()}>
-				Imprimir o guardar en PDF
-			</button>
-			<button
-				type="button"
-				class="surface-relief inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full px-6 text-[13.5px] font-bold text-rose-deep"
-				onclick={sendWhatsapp}
-			>
-				Enviar copia por WhatsApp
-			</button>
-			<button
-				type="button"
-				class="inline-flex min-h-[50px] items-center justify-center rounded-full px-5 text-[13.5px] font-semibold text-rose-deep"
-				onclick={newSheet}
-			>
-				Nueva hoja
-			</button>
+		<div class="no-print pares">
+			<button type="button" class="boton" onclick={() => window.print()}>Imprimir o guardar en PDF</button>
+			<button type="button" class="boton hueco" onclick={sendWhatsapp}>Enviar copia por WhatsApp</button>
+			<button type="button" class="enl" onclick={newSheet}>Nueva hoja</button>
 		</div>
 	</section>
 {:else}
-	<form class="claim-form surface-relief rounded-card p-5" data-clarity-mask="true" novalidate onsubmit={(event) => { event.preventDefault(); void submit(); }}>
-		<h2 class="text-title-lg">Hoja de Reclamación</h2>
+	<form class="claim-form" data-clarity-mask="true" novalidate onsubmit={(event) => { event.preventDefault(); void submit(); }}>
+		<h2 class="subtitulo">Hoja de Reclamación</h2>
 
-		<dl class="mt-3 divide-y divide-border rounded-2xl bg-pink-soft/60 px-4" data-testid="claim-header">
+		<dl class="ficha" data-testid="claim-header">
 			{#each provider as [label, value] (label)}{@render row(label, value)}{/each}
 			{@render row('Fecha', today)}
 		</dl>
 
-		<fieldset class="mt-6">
-			<legend class="text-title-md">1. Identificación del consumidor</legend>
-			<label class="mt-3 block text-body-sm text-muted" for="claim-consumerName">Nombres y apellidos *</label>
+		<fieldset>
+			<legend>1. Identificación del consumidor</legend>
+			<label class="etiqueta" for="claim-consumerName">Nombres y apellidos *</label>
 			<input
 				id="claim-consumerName"
-				class={[inputClass, lineClass, 'mt-1']}
+				class="caja"
 				autocomplete="name"
 				maxlength="120"
 				bind:value={form.consumerName}
@@ -210,18 +188,18 @@
 			/>
 			{@render problem('consumerName')}
 
-			<div class="mt-3 grid gap-3 min-[560px]:grid-cols-[170px_1fr]">
+			<div class="dos">
 				<div>
-					<label class="block text-body-sm text-muted" for="claim-docType">Tipo de documento *</label>
-					<select id="claim-docType" class={[inputClass, lineClass, 'mt-1']} bind:value={form.docType} onchange={() => touch('docNumber')}>
+					<label class="etiqueta" for="claim-docType">Tipo de documento *</label>
+					<select id="claim-docType" class="caja" bind:value={form.docType} onchange={() => touch('docNumber')}>
 						{#each claimDocTypes as option (option)}<option value={option}>{option}</option>{/each}
 					</select>
 				</div>
 				<div>
-					<label class="block text-body-sm text-muted" for="claim-docNumber">Número de documento *</label>
+					<label class="etiqueta" for="claim-docNumber">Número de documento *</label>
 					<input
 						id="claim-docNumber"
-						class={[inputClass, lineClass, 'mt-1']}
+						class="caja"
 						inputmode={form.docType === 'DNI' ? 'numeric' : 'text'}
 						maxlength="15"
 						bind:value={form.docNumber}
@@ -233,10 +211,10 @@
 				</div>
 			</div>
 
-			<label class="mt-3 block text-body-sm text-muted" for="claim-address">Domicilio *</label>
+			<label class="etiqueta" for="claim-address">Domicilio *</label>
 			<input
 				id="claim-address"
-				class={[inputClass, lineClass, 'mt-1']}
+				class="caja"
 				autocomplete="street-address"
 				maxlength="200"
 				bind:value={form.address}
@@ -246,12 +224,12 @@
 			/>
 			{@render problem('address')}
 
-			<div class="mt-3 grid gap-3 min-[560px]:grid-cols-2">
+			<div class="dos">
 				<div>
-					<label class="block text-body-sm text-muted" for="claim-phone">Teléfono *</label>
+					<label class="etiqueta" for="claim-phone">Teléfono *</label>
 					<input
 						id="claim-phone"
-						class={[inputClass, lineClass, 'mt-1']}
+						class="caja"
 						inputmode="tel"
 						autocomplete="tel"
 						maxlength="24"
@@ -263,10 +241,10 @@
 					{@render problem('phone')}
 				</div>
 				<div>
-					<label class="block text-body-sm text-muted" for="claim-email">Correo electrónico *</label>
+					<label class="etiqueta" for="claim-email">Correo electrónico *</label>
 					<input
 						id="claim-email"
-						class={[inputClass, lineClass, 'mt-1']}
+						class="caja"
 						type="email"
 						autocomplete="email"
 						maxlength="120"
@@ -279,15 +257,15 @@
 				</div>
 			</div>
 
-			<label class="mt-4 flex min-h-11 items-center gap-3 text-body-md">
-				<input type="checkbox" class="h-5 w-5 accent-rose" bind:checked={form.isMinor} />
+			<label class="marca">
+				<input type="checkbox" bind:checked={form.isMinor} />
 				Soy menor de edad
 			</label>
 			{#if form.isMinor}
-				<label class="mt-2 block text-body-sm text-muted" for="claim-guardianName">Nombre del padre, madre o apoderado *</label>
+				<label class="etiqueta" for="claim-guardianName">Nombre del padre, madre o apoderado *</label>
 				<input
 					id="claim-guardianName"
-					class={[inputClass, lineClass, 'mt-1']}
+					class="caja"
 					maxlength="120"
 					bind:value={form.guardianName}
 					onblur={() => touch('guardianName')}
@@ -298,22 +276,22 @@
 			{/if}
 		</fieldset>
 
-		<fieldset class="mt-6">
-			<legend class="text-title-md">2. Identificación del bien contratado</legend>
-			<div class="surface-sunken mt-3 grid grid-cols-2 gap-1 rounded-full p-1" role="group" aria-label="Producto o servicio">
+		<fieldset>
+			<legend>2. Identificación del bien contratado</legend>
+			<div class="dos juntos" role="group" aria-label="Producto o servicio">
 				{#each ['producto', 'servicio'] as const as option (option)}
 					<button
 						type="button"
-						class={[pillBase, 'rounded-full', form.goodType === option ? 'surface-relief text-rose-deep' : 'text-muted']}
+						class={['elegible', form.goodType === option && 'si']}
 						aria-pressed={form.goodType === option}
 						onclick={() => (form.goodType = option)}>{claimGoodLabel[option]}</button
 					>
 				{/each}
 			</div>
-			<label class="mt-3 block text-body-sm text-muted" for="claim-amount">Monto reclamado en S/ (opcional)</label>
+			<label class="etiqueta" for="claim-amount">Monto reclamado en S/ (opcional)</label>
 			<input
 				id="claim-amount"
-				class={[inputClass, lineClass, 'mt-1']}
+				class="caja"
 				inputmode="decimal"
 				placeholder="0.00"
 				maxlength="9"
@@ -323,10 +301,10 @@
 				aria-describedby="claim-amount-error"
 			/>
 			{@render problem('amount')}
-			<label class="mt-3 block text-body-sm text-muted" for="claim-goodDescription">Descripción del {form.goodType} *</label>
+			<label class="etiqueta" for="claim-goodDescription">Descripción del {form.goodType} *</label>
 			<textarea
 				id="claim-goodDescription"
-				class={[inputClass, areaClass, 'mt-1 min-h-[72px]']}
+				class="caja"
 				rows="2"
 				maxlength="300"
 				bind:value={form.goodDescription}
@@ -337,29 +315,29 @@
 			{@render problem('goodDescription')}
 		</fieldset>
 
-		<fieldset class="mt-6">
-			<legend class="text-title-md">3. Detalle del reclamo o queja</legend>
-			<div class="surface-sunken mt-3 grid grid-cols-2 gap-1 rounded-full p-1" role="group" aria-label="Reclamo o queja">
+		<fieldset>
+			<legend>3. Detalle del reclamo o queja</legend>
+			<div class="dos juntos" role="group" aria-label="Reclamo o queja">
 				{#each ['reclamo', 'queja'] as const as option (option)}
 					<button
 						type="button"
-						class={[pillBase, 'rounded-full', form.kind === option ? 'surface-relief text-rose-deep' : 'text-muted']}
+						class={['elegible', form.kind === option && 'si']}
 						aria-pressed={form.kind === option}
 						onclick={() => (form.kind = option)}>{claimKindLabel[option]}</button
 					>
 				{/each}
 			</div>
-			<p class="mt-2 text-body-sm text-muted">
+			<p class="apunte">
 				{#if form.kind === 'reclamo'}
 					Reclamo: disconformidad con el producto o servicio.
 				{:else}
 					Queja: disconformidad no relacionada con el producto, o malestar con la atención.
 				{/if}
 			</p>
-			<label class="mt-3 block text-body-sm text-muted" for="claim-detail">Detalle del {form.kind} *</label>
+			<label class="etiqueta" for="claim-detail">Detalle del {form.kind} *</label>
 			<textarea
 				id="claim-detail"
-				class={[inputClass, areaClass, 'mt-1 min-h-[104px]']}
+				class="caja"
 				rows="4"
 				maxlength="2000"
 				bind:value={form.detail}
@@ -368,10 +346,10 @@
 				aria-describedby="claim-detail-error"
 			></textarea>
 			{@render problem('detail')}
-			<label class="mt-3 block text-body-sm text-muted" for="claim-request">Pedido del consumidor *</label>
+			<label class="etiqueta" for="claim-request">Pedido del consumidor *</label>
 			<textarea
 				id="claim-request"
-				class={[inputClass, areaClass, 'mt-1 min-h-[72px]']}
+				class="caja"
 				rows="3"
 				maxlength="1000"
 				bind:value={form.request}
@@ -382,11 +360,10 @@
 			{@render problem('request')}
 		</fieldset>
 
-		<label class="mt-5 flex min-h-11 items-start gap-3 text-body-md">
+		<label class="marca">
 			<input
 				id="claim-declared"
 				type="checkbox"
-				class="mt-[2px] h-5 w-5 shrink-0 accent-rose"
 				bind:checked={form.declared}
 				onchange={() => touch('declared')}
 				aria-invalid={shown('declared') ? 'true' : undefined}
@@ -396,24 +373,128 @@
 		</label>
 		{@render problem('declared')}
 
-		<p class="mt-4 rounded-2xl bg-pink-soft/60 p-4 text-body-sm">
+		<p class="apunte ley">
 			La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.
 			Te responderemos en un plazo máximo de {CLAIM_RESPONSE_DAYS} días hábiles.
 		</p>
 
 		{#if serverError}
-			<p class="mt-4 text-body-md text-rose-deep" role="alert" data-testid="claim-error">{serverError}</p>
+			<p class="mal" role="alert" data-testid="claim-error">{serverError}</p>
 		{/if}
 
-		<button type="submit" class="btn-filled mt-4 w-full disabled:opacity-60" disabled={sending} aria-busy={sending}>
+		<button type="submit" class="boton enviar" disabled={sending} aria-busy={sending}>
 			{sending ? 'Enviando…' : 'Registrar Hoja de Reclamación'}
 		</button>
 	</form>
 {/if}
 
 <style>
-	.claim-form :global(select) {
-		appearance: auto;
+	.claim-form,
+	.claim-receipt {
+		margin-top: 34px;
+		padding: clamp(20px, 4vw, 40px);
+		background: #fff;
+		box-shadow: inset 0 0 0 1px var(--linea);
+	}
+	.subtitulo:focus {
+		outline: 0;
+	}
+	.lista {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--vino);
+	}
+	dl {
+		margin-top: 12px;
+	}
+	.ficha {
+		padding: 6px 18px;
+		background: var(--piel);
+	}
+	.fila {
+		display: grid;
+		grid-template-columns: 190px minmax(0, 1fr);
+		gap: 2px 14px;
+		padding: 8px 0;
+	}
+	.fila + .fila {
+		border-top: 1px solid var(--linea);
+	}
+	dt {
+		color: var(--suave);
+	}
+	dd {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	h3 {
+		margin-top: 28px;
+		font-size: 19px;
+		font-weight: 500;
+	}
+	fieldset {
+		min-width: 0;
+		margin-top: 36px;
+		padding: 0;
+		border: 0;
+	}
+	legend {
+		padding: 0;
+		font-size: 19px;
+		font-weight: 500;
+	}
+	.etiqueta {
+		display: block;
+		margin: 18px 0 6px;
+	}
+	.dos {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 14px;
+	}
+	.juntos {
+		gap: 10px;
+		margin-top: 14px;
+	}
+	.juntos button {
+		min-height: 50px;
+	}
+	.juntos + .apunte {
+		margin-top: 8px;
+	}
+	.mal {
+		display: block;
+	}
+	.marca {
+		display: grid;
+		grid-template-columns: 22px 1fr;
+		align-items: center;
+		gap: 12px;
+		min-height: 44px;
+		margin-top: 20px;
+		cursor: pointer;
+	}
+	.marca input {
+		width: 22px;
+		height: 22px;
+		margin: 0;
+	}
+	.ley {
+		margin-top: 18px;
+	}
+	.enviar {
+		width: 100%;
+		margin-top: 22px;
+	}
+	.no-print {
+		margin-top: 28px;
+	}
+	@media (max-width: 560px) {
+		.fila,
+		.dos:not(.juntos) {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 	@media print {
 		:global(body *) {

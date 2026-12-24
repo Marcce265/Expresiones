@@ -1,225 +1,197 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { beforeNavigate, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import AvailabilityPill from '#lib/components/AvailabilityPill.svelte';
-	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
-	import DescriptionCard from '#lib/components/DescriptionCard.svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import { tour } from '#lib/ui/tour.svelte.ts';
+	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
+	import ProductGrid from '#lib/components/catalog/ProductGrid.svelte';
+	import Meta from '#lib/components/Meta.svelte';
 	import ProductVisual from '#lib/components/ProductVisual.svelte';
 	import { productLook } from '#lib/components/productLook.ts';
 	import QuantityInput from '#lib/components/QuantityInput.svelte';
-	import StoreFooter from '#lib/components/StoreFooter.svelte';
-	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
-	import type { IconName } from '#lib/icons/paths.ts';
-	import { cartStore } from '#lib/cart/store.svelte.ts';
+	import Trazo from '#lib/components/Trazo.svelte';
+	import Volver from '#lib/components/Volver.svelte';
+	import { bulkGoal, type BulkGoal } from '#lib/cart/bulk.ts';
 	import { openCart } from '#lib/cart/drawer.svelte.ts';
-	import { activeTier, nextTier, tierName, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
-	import { catalogStore } from '#lib/catalog/store.svelte.ts';
-	import type { CatalogPresentation } from '#lib/catalog/types.ts';
+	import { cartStore } from '#lib/cart/store.svelte.ts';
+	import { activeTier, fullPriceCents, packDeal, tierName, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
+	import { groupOf } from '#lib/catalog/filtros.ts';
 	import { packUnitWord } from '#lib/catalog/sale-unit.ts';
+	import { catalogStore } from '#lib/catalog/store.svelte.ts';
+	import { cada, frase, nombre, unidades } from '#lib/catalog/texto.ts';
+	import type { CatalogPresentation, CatalogVariant } from '#lib/catalog/types.ts';
 	import {
-		categoryNameOf,
-		formatSoles,
-		productImageCropBottom,
-		productImageFit
-	} from '#lib/catalog/visual.ts';
-	import { activeVariants, isSquareDetail, stockStatusFor } from '#lib/catalog/view.ts';
-	import { MAX_LINE_QUANTITY } from '#lib/domain/cart.ts';
-	import { canRequest, packedVariantId, unitPriceFor } from '#lib/domain/pricing.ts';
-	import { familyDisplayName, variantDisplayName } from '#lib/domain/search.ts';
+		activeVariants,
+		defaultProductDescription,
+		isSoldOut,
+		optionWord,
+		productDetails,
+		stockStatusFor
+	} from '#lib/catalog/view.ts';
+	import { formatEach, formatSoles, productImageCropBottom, productImageFit } from '#lib/catalog/visual.ts';
+	import { cartLineKey, MAX_LINE_QUANTITY } from '#lib/domain/cart.ts';
+	import { canRequest, packedVariantId, resolveQuoteLines } from '#lib/domain/pricing.ts';
+	import { normalizeSearchText, variantDisplayName } from '#lib/domain/search.ts';
 	import { metrics } from '#lib/metrics/client.ts';
-	import { goBack } from '#lib/ui/history.svelte.ts';
+	import { growPhoto, rememberPhoto } from '#lib/ui/motion.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 
-	const trust: { icon: IconName; title: string; text: string }[] = [
-		{ icon: 'verified_outlined', title: 'Calidad premium', text: 'Artesanía y acabados impecables' },
-		{ icon: 'inventory_2_outlined', title: 'Productos seleccionados', text: 'Insumos importados duraderos' },
-		{ icon: 'chat_bubble_outline_rounded', title: 'Atención personalizada', text: 'Escríbenos directamente' }
-	];
-
-	// `url.searchParams` no existe al prerenderizar: la variante se lee ya en el navegador.
-	let params = $state(new URLSearchParams());
-	$effect(() => {
-		void page.url.href;
-		params = new URLSearchParams(window.location.search);
-	});
+	/** Con más opciones que estas aparece un campo para encontrarlas. */
+	const MANY = 12;
 
 	const catalog = $derived(catalogStore.catalog);
 	const loading = $derived(catalog === null && catalogStore.status !== 'error');
-	const product = $derived(
-		catalog ? (catalog.products.find((item) => item.id === page.params.slug && item.isActive) ?? null) : null
-	);
+	const product = $derived(catalog?.products.find((item) => item.id === page.params.slug && item.isActive) ?? null);
+	const productId = $derived(product?.id ?? null);
+	const variants = $derived(product ? activeVariants(product) : []);
 
-	// Opción elegida en la familia; sin ella, la primera activa (`variants.first` de Flutter).
-	const variant = $derived.by(() => {
-		if (!product) return null;
-		const wanted = params.get('variante');
-		const active = activeVariants(product);
-		return active.find((item) => item.id === wanted) ?? active[0] ?? null;
+	// La opción pedida se lee de la dirección ya en el navegador (al prerenderizar no existe).
+	let chosen = $state<string | null>(null);
+	$effect(() => {
+		void page.url.href;
+		chosen = new URLSearchParams(window.location.search).get('variante');
 	});
+	const variant = $derived(variants.find((item) => item.id === chosen) ?? variants[0] ?? null);
 	const variantId = $derived(variant?.id ?? null);
+	/** De la más económica a la más grande: coincide con el «Desde» de la tarjeta. */
+	const packs = $derived([...(product?.presentations ?? [])].sort((a, b) => a.priceCents - b.priceCents));
 
 	let quantity = $state(1);
 	let packKey = $state<string | null>(null);
-	let favorite = $state(false);
-	/** `onHelp` del detalle: guía de un solo paso. */
-	function openGuide(): void {
-		tour.start([
-			{ title: 'Elige y agrega', message: 'Elige una opción y la cantidad.', image: '/images/jashy_chibi_book.webp' }
-		]);
-	}
-
-	// Cada producto u opción empieza en una unidad y en su primer paquete.
-	const productId = $derived(product?.id ?? null);
+	let search = $state('');
+	// Cada producto empieza en una unidad; un catálogo más nuevo del mismo producto no toca lo elegido.
 	$effect(() => {
 		void productId;
-		void variantId;
 		quantity = 1;
-		// Un catálogo más nuevo del mismo producto no cambia lo que el cliente ya eligió.
-		packKey = untrack(() => product?.presentations[0]?.key ?? null);
+		search = '';
+		packKey = untrack(() => packs[0]?.key ?? null);
 	});
-
 	// Vista del producto (silenciosa y una vez por visita).
 	$effect(() => {
-		if (product) metrics.recordProductView(product.id);
+		if (productId) metrics.recordProductView(productId);
 	});
 
 	const pack = $derived<CatalogPresentation | null>(
-		product?.presentations.find((item) => item.key === packKey) ?? product?.presentations[0] ?? null
+		packs.find((item) => item.key === packKey) ?? packs[0] ?? null
 	);
 	const lineVariantId = $derived(pack ? packedVariantId(variantId, pack) : variantId);
-
-	const unitLabel = $derived(pack ? pack.label : (variant?.unitLabel || product?.unitLabel || ''));
-	/** «por kilo», «por paquete»…: la unidad de la presentación elegida (sin unidad propia, paquete). */
-	const perUnit = $derived(pack ? packUnitWord(pack.saleUnit) : unitLabel);
-	const unitPrice = $derived(product ? unitPriceFor(product, quantity, lineVariantId) : 0);
-	const totalCents = $derived(unitPrice * quantity);
-	const canAdd = $derived(product ? canRequest(product, quantity, lineVariantId) : false);
-	const canIncrease = $derived(
-		product ? quantity < MAX_LINE_QUANTITY && canRequest(product, quantity + 1, lineVariantId) : false
+	const unit = $derived(
+		pack ? packUnitWord(pack.saleUnit) : (variant?.unitLabel || product?.unitLabel || 'unidad').trim().toLowerCase()
 	);
-	// Con paquetes no hay escalas (el paquete se vende completo).
+
+	// Mismas reglas que el carrito: lo que ya está en él también cuenta para el descuento.
+	const next = $derived({ productId: productId ?? '', variantId: lineVariantId, quantity, customization: '' });
+	const line = $derived(product ? (resolveQuoteLines([...cartStore.lines, next], new Map([[product.id, product]])).at(-1) ?? null) : null);
+	const already = $derived(line ? line.tierQuantity - quantity : 0);
+	const sameLine = $derived(cartStore.lines.find((item) => cartLineKey(item) === cartLineKey(next))?.quantity ?? 0);
+	const unitPrice = $derived(line?.unitPriceCents ?? 0);
+	const baseCents = $derived(product ? fullPriceCents(product, lineVariantId) : 0);
+	const chosenDeal = $derived(pack ? packDeal(packs, pack) : null);
+	const percent = $derived(unitPrice < baseCents ? Math.round((1 - unitPrice / baseCents) * 100) : 0);
+	const goal = $derived<BulkGoal | null>(line ? bulkGoal(line) : null);
 	const tiers = $derived(product && !pack ? tiersFor(product, variant) : []);
-	const baseCents = $derived(product ? unitPriceFor(product, 1, lineVariantId) : 0);
-	const currentTier = $derived(activeTier(tiers, quantity));
-	const upcoming = $derived(nextTier(tiers, quantity));
+	const steps = $derived(
+		tiers.length === 0 ? [] : [...(tiers[0]!.minQuantity > 1 ? [{ minQuantity: 1, unitPriceCents: baseCents, label: null }] : []), ...tiers]
+	);
+	const currentTier = $derived(activeTier(steps, already + quantity));
 
-	const title = $derived(product ? (variant ? variantDisplayName(variant) : product.name) : '');
-	const detailImage = $derived(
-		variant?.detailUrl ?? variant?.thumbUrl ?? product?.detailUrl ?? product?.thumbUrl ?? null
-	);
-	const previewImage = $derived(variant?.thumbUrl ?? product?.thumbUrl ?? detailImage);
-	const square = $derived(product ? isSquareDetail(product) : false);
-	const categoryHref = $derived(
-		product ? `/catalogo?categoria=${encodeURIComponent(product.category)}` : '/catalogo'
-	);
-	const crumbs = $derived.by(() => {
-		if (!product) return [];
-		const category = { label: categoryNameOf(product), href: categoryHref };
-		const familyName = familyDisplayName(product);
-		if (!variant) return [category, { label: familyName }];
-		return [
-			category,
-			{ label: familyName, href: `/catalogo?categoria=${encodeURIComponent(product.category)}&familia=${encodeURIComponent(product.id)}` },
-			{ label: variantDisplayName(variant) }
-		];
+	const fits = (amount: number): boolean =>
+		product !== null && sameLine + amount <= MAX_LINE_QUANTITY && canRequest(product, sameLine + amount, lineVariantId);
+	const canAdd = $derived(fits(quantity));
+	const soldOut = $derived(product !== null && !canRequest(product, 1, lineVariantId));
+	const status = $derived(product ? stockStatusFor(product, variant) : 'in_stock');
+	const stock = $derived(variant?.stock ?? product?.stock ?? null);
+
+	const title = $derived(product ? nombre(product.name) : '');
+	const variantName = $derived(variant ? nombre(variantDisplayName(variant)) : '');
+	const word = $derived(product ? optionWord(product) : 'Color');
+	const details = $derived(product ? productDetails(product) : []);
+	const photo = $derived(variant?.detailUrl ?? variant?.thumbUrl ?? product?.detailUrl ?? product?.thumbUrl ?? null);
+	const shown = $derived.by(() => {
+		const term = normalizeSearchText(search);
+		return term === '' ? variants : variants.filter((item) => normalizeSearchText(variantDisplayName(item)).includes(term));
+	});
+	const related = $derived.by(() => {
+		if (!product || !catalog) return [];
+		const others = catalog.products.filter((item) => item.isActive && item.id !== product.id && !isSoldOut(item));
+		const near = others.filter((item) => item.category === product.category && groupOf(item) === groupOf(product));
+		return [...near, ...others.filter((item) => !near.includes(item))].slice(0, 4);
 	});
 
-	function setQuantity(next: number): void {
-		const bounded = Math.min(MAX_LINE_QUANTITY, Math.max(1, next));
-		if (product && canRequest(product, bounded, lineVariantId)) quantity = bounded;
+	function setQuantity(value: number): void {
+		const bounded = Math.min(MAX_LINE_QUANTITY - sameLine, Math.max(1, value));
+		if (fits(bounded)) quantity = bounded;
+		else notices.show(stock !== null ? `Quedan ${stock} ${unidades(unit, stock)}.` : 'Llegaste al límite de este producto.', { tone: 'info' });
+	}
+	function choose(next: CatalogVariant): void {
+		chosen = next.id;
+		// La dirección queda lista para compartir, sin sumar pasos al botón Atrás.
+		replaceState(`?variante=${encodeURIComponent(next.id)}`, page.state);
 	}
 
-	function addToCart(): boolean {
-		if (!product) return false;
-		const added = cartStore.add(product, { quantity, variantId: lineVariantId });
-		if (!added) notices.show('Revisa la disponibilidad o el límite del carrito.');
-		return added;
-	}
-	function onAdd(): void {
+	let done = $state(false);
+	let doneTimer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(doneTimer));
+	function add(): void {
 		if (!product) return;
 		const count = quantity;
-		const name = product.name;
-		if (!addToCart()) return;
-		// Como `Navigator.pop`: vuelve a la lista y avisa con un enlace al carrito.
-		goBack(categoryHref);
-		notices.show(`${count} × ${name} agregado a tu carrito.`, {
+		if (!cartStore.add(product, { quantity, variantId: lineVariantId })) {
+			notices.show('Revisa la disponibilidad o el límite del carrito.', { tone: 'info' });
+			return;
+		}
+		// Se queda aquí: puede elegir otro color sin volver a buscar el producto.
+		quantity = 1;
+		done = true;
+		clearTimeout(doneTimer);
+		doneTimer = setTimeout(() => (done = false), 1500);
+		notices.show(`${count > 1 ? `${count} × ` : ''}${title}${variantName ? `, ${variantName.toLowerCase()}` : ''} en tu carrito`, {
 			actionLabel: 'Ver carrito',
 			onAction: () => openCart()
 		});
 	}
-	function onBuyNow(): void {
-		if (addToCart()) openCart();
-	}
-	function toggleFavorite(): void {
-		favorite = !favorite;
-		notices.show(favorite ? 'Agregado a tus favoritos 🌸' : 'Eliminado de tus favoritos', { durationMs: 2400 });
-	}
+
+	// La foto de la tarjeta crece hasta esta; al salir, vuelve a su tarjeta.
+	let frame = $state<HTMLElement | null>(null);
+	$effect(() => {
+		const slug = productId;
+		if (slug && frame) void tick().then(() => growPhoto(slug, frame));
+	});
+	beforeNavigate(({ to }) => {
+		if (productId && to?.params?.slug === undefined) rememberPhoto(productId, frame);
+	});
 </script>
 
 <svelte:head>
-	<title>{product ? `${title} · ${product.name}` : 'Producto'} · Expresiones</title>
+	<title>{product ? `${title}${variants.length > 1 && chosen ? `, ${variantName.toLowerCase()}` : ''}` : 'Producto'} · Expresiones</title>
 	{#if product}
-		<meta name="description" content={product.description || `${product.name} en Expresiones. Cotiza sin registro.`} />
+		<meta name="description" content={frase(product.description) || `${title} en Expresiones. Cotiza sin registro.`} />
 	{/if}
 </svelte:head>
 
 {#if loading}
-	<div class="mx-auto max-w-storefront px-5 pt-3 pb-8" aria-hidden="true" data-testid="product-skeleton">
-		<div class="h-11"></div>
-		<div class="mt-3 grid gap-6 md:grid-cols-[6fr_5fr] md:gap-8">
-			<div class="aspect-square animate-pulse rounded-[24px] bg-card-edge"></div>
-			<div class="h-[420px] animate-pulse rounded-[24px] surface-sunken"></div>
-		</div>
+	<div class="ficha" aria-hidden="true" data-testid="product-skeleton">
+		<div class="arriba alto"></div>
+		<div class="foto espera"></div>
+		<div class="info"><div class="espera b1"></div><div class="espera b2"></div><div class="espera b3"></div></div>
 	</div>
 {:else if !product}
-	<div class="mx-auto max-w-storefront px-5 pt-3 pb-4">
-		<Breadcrumb items={[{ label: 'Catálogo' }]} onBack={() => goBack('/catalogo')} />
-		<EmptyState
-			icon="search_off_rounded"
-			title="No encontramos este producto"
-			message="Puede que ya no esté disponible. Mira el catálogo para ver las opciones vigentes."
-		>
-			{#snippet action()}
-				<a href="/catalogo" class="btn-filled">Explorar catálogo</a>
-			{/snippet}
+	<div class="pagina">
+		<Volver fallback="/catalogo" />
+		<EmptyState level={1} title="No encontramos este producto" message="Puede que ya no esté disponible. Mira el catálogo para ver las opciones vigentes.">
+			{#snippet action()}<a href="/catalogo" class="boton">Ver productos</a>{/snippet}
 		</EmptyState>
 	</div>
 {:else}
-	<div class="mx-auto max-w-storefront px-5 pt-3 pb-2">
-		<Breadcrumb items={crumbs} onBack={() => goBack(categoryHref)}>
-			{#snippet trailing()}
-				<button
-					type="button"
-					class="flex h-11 w-11 items-center justify-center rounded-[13px] border border-border"
-					aria-label="¿Necesitas ayuda?"
-					title="¿Necesitas ayuda?"
-					onclick={openGuide}
-				>
-					<Icon name="help_outline_rounded" size={18} />
-				</button>
-			{/snippet}
-		</Breadcrumb>
-	</div>
-
-	<div class="mx-auto max-w-storefront px-5 pt-3 pb-8">
-		<div class="@container">
-			<div class="flex flex-col gap-6 @min-[760px]:flex-row @min-[760px]:items-start @min-[760px]:gap-8">
-				<div class="min-w-0 @min-[760px]:flex-[6_1_0%]">
-					<div
-						class={[
-							'photo-surface relative overflow-hidden rounded-[24px]',
-							square ? 'aspect-square' : 'aspect-[1.18] @min-[760px]:aspect-auto @min-[760px]:h-[520px]'
-						]}
-						data-testid="product-image"
-						data-fly-source
-					>
+	{#key product.id}
+		<div class="ficha">
+			<div class="arriba"><Volver fallback="/catalogo" /></div>
+			<div class="foto" bind:this={frame} data-testid="product-image" data-fly-source="ficha">
+				{#key photo}
+					<div class="cambio">
 						<ProductVisual
-							src={detailImage}
-							placeholder={previewImage}
-							label={title}
+							src={photo}
+							placeholder={variant?.thumbUrl ?? product.thumbUrl ?? photo}
+							label={variantName ? `${title}, ${variantName.toLowerCase()}` : title}
 							fit={productImageFit(product, variant)}
 							cropBottom={productImageCropBottom(product, variant)}
 							colorHex={variant?.colorHex ?? null}
@@ -228,222 +200,459 @@
 							eager
 						/>
 					</div>
+				{/key}
+				{#if percent > 0}<span class="sello-rebaja num">−{percent}%</span>{/if}
+			</div>
+
+			<div class="info" data-testid="buy-box">
+				<h1>{title}</h1>
+				<p class="pre num">
+					<b data-testid="unit-price">{!pack && product.startingAt && percent === 0 ? 'Desde ' : ''}{formatSoles(unitPrice)}</b>
+					{#if percent > 0}<s aria-label={`Antes ${formatSoles(baseCents)}`}>{formatSoles(baseCents)}</s>{/if}
+					<small>por {unit}{chosenDeal ? ` de ${chosenDeal.content}` : percent > 0 ? `, llevando ${already + quantity}` : ''}</small>
+				</p>
+				{#if status !== 'in_stock' || stock !== null}<div class="stock"><AvailabilityPill {status} {stock} unitLabel={unit} /></div>{/if}
+
+				{#if variants.length > 0}
+					<fieldset>
+						<legend>{word}: <b data-testid="variant-name">{variantName}</b></legend>
+						{#if variants.length > MANY}
+							<input class="busca" type="search" placeholder={`Buscar entre ${variants.length}`} aria-label={`Buscar ${word.toLowerCase()}`} autocomplete="off" bind:value={search} />
+						{/if}
+						<div class="mues" data-testid="swatches">
+							{#each shown as item (item.id)}
+								{@const name = nombre(variantDisplayName(item))}
+								{@const out = stockStatusFor(product, item) === 'out_of_stock'}
+								<button
+									type="button"
+									class={[out && 'fuera']}
+									aria-label={out ? `${name}, agotado` : name}
+									title={name}
+									aria-pressed={item.id === variantId}
+									data-variant={item.id}
+									onclick={() => choose(item)}
+								>
+									<ProductVisual
+										src={item.thumbUrl ?? item.detailUrl}
+										label=""
+										cropBottom={productImageCropBottom(product, item)}
+										colorHex={item.colorHex}
+										category={product.category}
+									/>
+								</button>
+							{/each}
+						</div>
+						{#if shown.length === 0}<p class="nota">Ninguna opción coincide con «{search.trim()}».</p>{/if}
+					</fieldset>
+				{/if}
+
+				{#if packs.length > 0}
+					<fieldset>
+						<legend>{packs.some((item) => (packDeal(packs, item)?.percent ?? 0) > 0) ? 'Lleva más y paga menos' : 'Presentación'}</legend>
+						<div class="esc num" role="radiogroup" aria-label="Presentación" data-testid="presentations">
+							{#each packs as option (option.key)}
+								{@const deal = packDeal(packs, option)}
+								<button
+									type="button"
+									role="radio"
+									aria-checked={option.key === pack?.key}
+									onclick={() => {
+										packKey = option.key;
+										quantity = 1;
+									}}
+								>
+									<span>{deal ? `${deal.content} ${unidades(deal.piece, deal.content)}` : nombre(option.label)}</span>
+									<b>{formatSoles(option.priceCents)}</b>
+									{#if deal}<small>{formatEach(deal.eachCents)} {cada(deal.piece)}</small>{/if}
+									{#if deal && deal.percent > 0}<em>−{deal.percent}%</em>{/if}
+								</button>
+							{/each}
+						</div>
+					</fieldset>
+				{/if}
+
+				{#if steps.length > 1}
+					<fieldset data-testid="tiers">
+						<legend>Lleva más y paga menos</legend>
+						<div class="esc num">
+							{#each steps as tier (tier.minQuantity)}
+								{@const name = tierName(tier)}
+								{@const off = tierPercent(baseCents, tier)}
+								<button
+									type="button"
+									aria-pressed={currentTier?.minQuantity === tier.minQuantity}
+									aria-label={`${name ? `${name}: ` : ''}desde ${tier.minQuantity} a ${formatSoles(tier.unitPriceCents)} por ${unit}${off > 0 ? `, ahorras ${off}%` : ''}`}
+									data-testid="tier-row"
+									onclick={() => setQuantity(Math.max(1, tier.minQuantity - already))}
+								>
+									{#if name}<span data-testid="tier-name">{name}</span>{/if}
+									<small>{tier.minQuantity === 1 ? 'De a 1' : name ? `${tier.minQuantity} ${unidades(unit, tier.minQuantity)}` : `Desde ${tier.minQuantity}`}</small>
+									<b>{formatSoles(tier.unitPriceCents)}</b>
+									{#if off > 0}<em>−{off}%</em>{/if}
+								</button>
+							{/each}
+						</div>
+						{#if goal}<div class="falta" aria-live="polite"><Meta {goal} testid="tiers-hint" /></div>{/if}
+					</fieldset>
+				{/if}
+
+				<div class="compra">
+					<QuantityInput
+						value={quantity}
+						onChange={setQuantity}
+						onDecrease={quantity === 1 ? null : () => (quantity -= 1)}
+						onIncrease={fits(quantity + 1) ? () => (quantity += 1) : null}
+					/>
+					<button type="button" class={['boton agrega', done && 'ok']} disabled={!canAdd && !done} onclick={add} data-testid="add-to-cart">
+						<span class="a">{soldOut ? 'Agotado' : 'Agregar'}{#if !soldOut}<span class="num">{formatSoles(unitPrice * quantity)}</span>{/if}</span>
+						<span class="b" aria-hidden={!done}><Trazo name="ok" />Agregado</span>
+					</button>
 				</div>
+				<p class="nota ya num" data-testid="already">
+					{#if already > 0}Ya tienes {already} {unidades(unit, already)} en tu carrito{steps.length > 1 ? ' y cuentan para el descuento' : ''}.{/if}
+				</p>
 
-				<div class="min-w-0 @min-[760px]:flex-[5_1_0%]">
-				<section
-					class="rounded-[24px] border border-border bg-surface p-[18px] @min-[760px]:p-7"
-					data-testid="buy-box"
-				>
-					<div class="flex items-center justify-between">
-						<p class="min-w-0 flex-1 text-label-sm font-semibold tracking-[1.1px] text-muted uppercase">
-							{categoryNameOf(product)} · {product.name}
-						</p>
-						<button
-							type="button"
-							class={['flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px]', favorite ? 'text-pink-strong' : 'text-muted']}
-							aria-label={favorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-							title={favorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-							aria-pressed={favorite}
-							onclick={toggleFavorite}
-						>
-							<Icon name={favorite ? 'favorite_rounded' : 'favorite_border_rounded'} size={24} />
-						</button>
-					</div>
-
-					<h1 class="mt-1 font-display text-headline-md leading-[1.18] font-semibold">{title}</h1>
-
-					<div class="mt-4">
-						{#if product.presentations.length > 0}
-							<div role="radiogroup" aria-label="Presentación" data-testid="presentations">
-								<p class="text-body-md">Presentación</p>
-								{#each product.presentations as option (option.key)}
-									{@const selected = option.key === pack?.key}
-									<button
-										type="button"
-										role="radio"
-										aria-checked={selected}
-										class={['flex min-h-14 w-full items-center text-left', selected ? 'text-rose' : '']}
-										onclick={() => {
-											packKey = option.key;
-											quantity = 1;
-										}}
-									>
-										<Icon name={selected ? 'radio_button_checked' : 'radio_button_off'} size={18} />
-										<span class="ml-4 min-w-0 flex-1 text-[13px]">{option.label}</span>
-										<span class="ml-4 text-body-md">{formatSoles(option.priceCents)}</span>
-									</button>
-								{/each}
-							</div>
-						{/if}
-
-						<div class="flex flex-wrap items-center gap-x-2">
-							<p class="font-display text-[28px] leading-[1.2] font-semibold" data-testid="unit-price">
-								{!pack && product.startingAt ? 'Desde ' : ''}{formatSoles(unitPrice)}
-							</p>
-							<p class="text-[13px] font-medium text-muted">por {perUnit}</p>
-						</div>
-
-						<div class="mt-3">
-							<AvailabilityPill
-								status={stockStatusFor(product, variant)}
-								stock={variant?.stock ?? product.stock}
-								{unitLabel}
-							/>
-						</div>
-
-						{#if tiers.length > 0}
-							<div class="bulk mt-4 w-full" data-testid="tiers">
-								<p class="flex items-center text-[12px] font-extrabold tracking-[0.06em] text-rose-deep uppercase">
-									<Icon name="loyalty_outlined" size={16} class="mr-[6px]" />
-									Precio por mayor
-								</p>
-								<ul class="tiers mt-[10px]">
-									{#each tiers as tier (tier.minQuantity)}
-										{@const on = currentTier?.minQuantity === tier.minQuantity}
-										{@const percent = tierPercent(baseCents, tier)}
-										{@const name = tierName(tier)}
-										<li>
-											<button
-												type="button"
-												class={['tier flex min-h-[64px] w-full flex-col items-center justify-center rounded-[14px] px-1 py-2', on && 'on']}
-												aria-pressed={on}
-												aria-label={`${name ? `${name}: ` : ''}${tier.minQuantity} o más a ${formatSoles(tier.unitPriceCents)} c/u${percent > 0 ? `, ahorras ${percent}%` : ''}`}
-												data-testid="tier-row"
-												onclick={() => setQuantity(tier.minQuantity)}
-											>
-												{#if name}<span class="mb-[5px] text-center text-[12px] leading-[1.1] font-extrabold text-rose-deep" data-testid="tier-name">{name}</span>{/if}
-												<span class="text-[12px] leading-none font-bold text-muted">{tier.minQuantity}+</span>
-												<span class="mt-[5px] font-display text-[16px] leading-none font-semibold whitespace-nowrap">{formatSoles(tier.unitPriceCents)}</span>
-												{#if percent > 0}
-													<span class="pct mt-[5px] rounded-full px-[7px] py-px text-[11px] leading-[1.3] font-extrabold">−{percent}%</span>
-												{/if}
-											</button>
-										</li>
-									{/each}
-								</ul>
-								<p class="mt-[10px] min-h-[1.2em] text-[12.5px] leading-[1.3] font-semibold text-rose-deep" aria-live="polite" data-testid="tiers-hint">
-									{#if upcoming}
-										+{upcoming.missing} para {formatSoles(upcoming.tier.unitPriceCents)} c/u
-									{:else if currentTier}
-										Precio por mayor aplicado
-									{/if}
-								</p>
-							</div>
-						{/if}
-
-						<div class="mt-[18px] flex items-center gap-3">
-							<div class="w-[130px] shrink-0">
-								<QuantityInput
-									value={quantity}
-									onChange={setQuantity}
-									onDecrease={quantity === 1 ? null : () => (quantity -= 1)}
-									onIncrease={canIncrease ? () => (quantity += 1) : null}
-								/>
-							</div>
-							<button
-								type="button"
-								class="h-12 min-w-0 flex-1 rounded-full border-[1.5px] border-ink text-[14px] font-bold text-ink disabled:border-border disabled:text-muted"
-								disabled={!canAdd}
-								onclick={onBuyNow}
-							>
-								Cotizar ahora
-							</button>
-						</div>
-
-						<button
-							type="button"
-							class="btn-filled mt-[10px] h-[50px] w-full text-[15px] disabled:bg-border disabled:text-muted"
-							disabled={!canAdd}
-							onclick={onAdd}
-							data-testid="add-to-cart"
-						>
-							<Icon name="shopping_bag_outlined" size={20} />
-							{canAdd ? `Añadir al carrito · ${formatSoles(totalCents)}` : 'No disponible por ahora'}
-						</button>
-
-						<div class="mt-[18px] flex w-full items-center rounded-[16px] border border-border bg-canvas px-[14px] py-3">
-							<Icon name="calendar_month_outlined" size={22} />
-							<p class="ml-3 text-body-sm leading-[1.35] text-ink">
-								Puedes programar la fecha y horario de entrega o recojo en tu carrito.
-							</p>
-						</div>
-					</div>
-				</section>
+				<div class="mas-info" data-testid="description-card">
+					<p class="des">{frase(product.description) || defaultProductDescription}</p>
+					{#if details.length > 0}
+						<dl>
+							{#each details as [label, value] (label)}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}
+						</dl>
+					{/if}
+					<p class="nota">Eliges el día y la hora de recojo, o el envío por Shalom, al continuar con tu pedido.</p>
 				</div>
 			</div>
 		</div>
-	</div>
+	{/key}
 
-	<div class="mx-auto max-w-storefront px-5">
-		<div class="@container">
-			<div class="flex flex-col gap-[18px] @min-[800px]:flex-row @min-[800px]:items-start @min-[800px]:gap-6">
-				<div class="min-w-0 @min-[800px]:flex-[7_1_0%]">
-					<DescriptionCard {product} />
-				</div>
-				<div class="w-full min-w-0 @min-[800px]:flex-[5_1_0%]">
-				<div class="rounded-[24px] border border-border bg-pink-soft p-6">
-					{#each trust as item, index (item.title)}
-						{#if index > 0}<hr class="my-[14px] border-black/12" />{/if}
-						<div class="flex items-start">
-							<span class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-ink text-white">
-								<Icon name={item.icon} size={18} />
-							</span>
-							<div class="ml-[14px]">
-								<p class="text-[14px] leading-[1.3] font-bold">{item.title}</p>
-								<p class="mt-[3px] text-[12px] leading-[1.35] text-muted">{item.text}</p>
-							</div>
-						</div>
-					{/each}
-				</div>
-				</div>
-			</div>
-		</div>
-	</div>
-	<div class="h-10"></div>
-
+	{#if related.length > 0}
+		<section class="sec otros">
+			<div class="tit"><h2>También te puede servir</h2></div>
+			<ProductGrid products={related} filas testid="related-grid" />
+		</section>
+	{/if}
 {/if}
 
-<StoreFooter />
-
 <style>
-	/* Bloque compacto: crema con relieve suave (sin borde duro); el escalón vigente en rosa pétalo. */
-	.bulk {
-		padding: 12px;
-		border-radius: 18px;
-		background: var(--color-crema);
-		color: var(--color-ink);
-		box-shadow:
-			0 2px 10px #8a294522,
-			inset 0 1px 0 #ffffffcc;
-	}
-	.tiers {
+	.ficha {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+		grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+		align-items: start;
+		gap: 18px 5vw;
+		padding: 26px var(--lado) 0;
+	}
+	.arriba {
+		grid-column: 1 / -1;
+	}
+	.alto {
+		height: 44px;
+	}
+	.foto {
+		position: sticky;
+		z-index: 4;
+		top: 98px;
+		justify-self: end;
+		width: min(100%, calc(100svh - 150px));
+		aspect-ratio: 1;
+		overflow: hidden;
+		background: var(--piel);
+	}
+	.cambio {
+		position: absolute;
+		inset: 0;
+		animation: store-aparece 0.28s var(--sale) both;
+	}
+	.sello-rebaja {
+		position: absolute;
+		top: 0;
+		left: 0;
+		padding: 6px 16px;
+		background: var(--vino);
+		color: #fff;
+		font-size: 21px;
+	}
+	.info {
+		max-width: 560px;
+		padding-bottom: 30px;
+	}
+	.info > :global(*) {
+		animation: store-sube 0.36s var(--sale) both;
+	}
+	.info > :global(:nth-child(n + 3)) {
+		animation-delay: 0.045s;
+	}
+	h1 {
+		font: 400 clamp(38px, 4.2vw, 62px) / 1.04 var(--font-display);
+		letter-spacing: -0.012em;
+		color: var(--vino);
+		overflow-wrap: anywhere;
+	}
+	.pre {
+		margin: 10px 0 8px;
+		font-size: 24px;
+	}
+	.pre b {
+		font-weight: 500;
+	}
+	.pre s {
+		margin-left: 4px;
+		font-size: 19px;
+		color: var(--suave);
+	}
+	.pre small {
+		font-size: 16px;
+		color: var(--suave);
+	}
+	.b1 {
+		width: 80%;
+		height: 52px;
+	}
+	.b2 {
+		width: 40%;
+		height: 26px;
+		margin: 18px 0 34px;
+	}
+	.b3 {
+		height: 210px;
+	}
+	fieldset {
+		min-width: 0;
+		margin-top: 24px;
+		padding: 0;
+		border: 0;
+	}
+	legend {
+		margin-bottom: 10px;
+		padding: 0;
+	}
+	legend b {
+		font-weight: 500;
+	}
+	.busca {
+		width: 100%;
+		min-height: 46px;
+		margin-bottom: 10px;
+		padding: 0 14px;
+		border: 1px solid var(--borde);
+		background: #fff;
+		outline: 0;
+		font-size: 16px;
+	}
+	.busca:focus {
+		border-color: var(--vino);
+		box-shadow: 0 0 0 1px var(--vino);
+	}
+	.mues {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
 		gap: 8px;
+		max-height: 330px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: var(--oro) transparent;
 	}
-	.tier {
-		background: #ffffffa0;
-		transition: background-color 140ms ease-out, transform 120ms ease-out;
+	.mues button {
+		position: relative;
+		aspect-ratio: 1;
+		overflow: hidden;
+		background: var(--piel);
 	}
-	.tier:active {
-		transform: scale(0.97);
+	.mues button::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		box-shadow:
+			inset 0 0 0 0 var(--vino),
+			inset 0 0 0 0 #fff;
+		transition: box-shadow 0.16s;
 	}
-	.tier.on {
-		background: var(--color-rose-light);
-		box-shadow: 0 1px 4px #8a294530;
+	.mues button:focus-visible {
+		outline-offset: -2px;
 	}
-	.pct {
-		background: var(--color-pink-soft);
-		color: var(--color-rose-deep);
+	.mues [aria-pressed='true']::after {
+		box-shadow:
+			inset 0 0 0 2px var(--vino),
+			inset 0 0 0 5px #fff;
 	}
-	.tier.on .pct {
-		background: var(--color-rose-deep);
-		color: var(--color-crema);
+	.mues .fuera {
+		opacity: 0.4;
+	}
+	.esc {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1px;
+		border: 1px solid var(--linea);
+		background: var(--linea);
+	}
+	/* La última fila se estira: nunca queda un hueco. */
+	.esc button {
+		flex: 1 1 88px;
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		min-height: 92px;
+		padding: 10px 6px;
+		background: var(--marfil);
+		line-height: 1.32;
+		text-align: center;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
+	}
+	@media (max-width: 480px) {
+		.esc:has(button:nth-child(4):last-child) button {
+			flex-basis: 40%;
+		}
+	}
+	.esc button:focus-visible {
+		outline-offset: -3px;
+	}
+	.esc span {
+		font-size: 15px;
+	}
+	.esc small {
+		font-size: 14px;
+		color: var(--suave);
+		transition: color 0.2s;
+	}
+	.esc b {
+		font-size: 18px;
+		font-weight: 500;
+	}
+	.esc em {
+		margin-top: 3px;
+		padding: 0 8px;
+		background: #f6dfae;
+		color: #5c3c0c;
+		font-size: 14px;
+		font-style: normal;
+	}
+	.esc :is([aria-pressed='true'], [aria-checked='true']) {
+		background: var(--vino);
+		color: #fff;
+	}
+	.esc :is([aria-pressed='true'], [aria-checked='true']) small {
+		color: #f5dfe3;
+	}
+	.falta {
+		margin-top: 12px;
+	}
+	.compra {
+		display: flex;
+		gap: 12px;
+		margin-top: 26px;
+	}
+	.agrega {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+		padding: 0 14px;
+		overflow: hidden;
+	}
+	.agrega .a,
+	.agrega .b {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		white-space: nowrap;
+		transition:
+			transform 0.26s var(--sale),
+			opacity 0.18s;
+	}
+	.agrega .b,
+	.agrega.ok .a {
+		opacity: 0;
+		transform: translateY(110%);
+	}
+	.agrega .b {
+		position: absolute;
+	}
+	.agrega.ok .a {
+		transform: translateY(-110%);
+	}
+	.agrega.ok .b {
+		opacity: 1;
+		transform: none;
+	}
+	.nota {
+		font-size: 15px;
+		color: var(--suave);
+	}
+	.ya {
+		min-height: 24px;
+		margin-top: 10px;
+	}
+	.mas-info {
+		display: grid;
+		gap: 18px;
+		margin-top: 18px;
+		padding-top: 24px;
+		border-top: 1px solid var(--linea);
+	}
+	.des {
+		max-width: 52ch;
+		white-space: pre-line;
+	}
+	dl div {
+		display: grid;
+		grid-template-columns: 130px 1fr;
+		gap: 14px;
+		padding: 9px 0;
+		border-bottom: 1px solid var(--linea);
+	}
+	dt {
+		color: var(--suave);
+	}
+	dd {
+		overflow-wrap: anywhere;
+	}
+	.otros {
+		padding-bottom: 96px;
+	}
+	@media (max-width: 760px) {
+		.ficha {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 6px;
+			padding: 4px 20px 0;
+		}
+		.foto {
+			position: relative;
+			top: 0;
+			justify-self: start;
+			width: calc(100% + 40px);
+			/* Casi cuadrada en cualquier celular, también con la pantalla recortada. */
+			aspect-ratio: 7 / 6;
+			max-height: max(310px, 62svh);
+			margin: 0 -20px;
+		}
+		.info {
+			max-width: none;
+			padding: 16px 0 0;
+		}
+		.mues {
+			grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+		}
+		.compra {
+			position: sticky;
+			z-index: 6;
+			bottom: 0;
+			margin: 22px -20px 0;
+			padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+			border-top: 1px solid var(--linea);
+			background: var(--marfil);
+		}
+		.otros {
+			padding-bottom: 64px;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.tier {
-			transition: none;
+		.info > :global(*) {
+			animation-name: store-aparece;
+		}
+		.agrega .a,
+		.agrega .b {
+			transform: none !important;
 		}
 	}
 </style>

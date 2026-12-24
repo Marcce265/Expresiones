@@ -495,7 +495,14 @@ test.describe('ficha viva: casos difíciles', () => {
 		await swipe([[x, y]], [[x, y - 120]]);
 		await expect.poll(scrolled).toBeGreaterThan(20);
 		await expect(mover(page)).toHaveAttribute('data-y', '50');
-		await page.locator('.cuerpo').evaluate((node) => (node.scrollTop = 0));
+		// El deslizamiento sigue por inercia un momento: se espera a que pare antes de volver arriba.
+		await page.locator('.cuerpo').evaluate(async (node) => {
+			for (let last = -1, still = 0; still < 12; last = node.scrollTop) {
+				await new Promise(requestAnimationFrame);
+				still = node.scrollTop === last ? still + 1 : 0;
+			}
+			node.scrollTop = 0;
+		});
 		await page.getByTestId('photo-move').tap();
 		await expect(page.getByTestId('photo-done')).toBeVisible();
 		await swipe([[x, y]], [[x, y - 200]]);

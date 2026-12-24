@@ -7,7 +7,6 @@ import {
 	visibleCategories,
 } from '../../src/lib/catalog/categories';
 import { isHomeProduct } from '../../src/lib/catalog/home';
-import { productsInCategory } from '../../src/lib/catalog/view';
 import { activeNav, navHref } from '../../src/lib/components/nav';
 import { productLook } from '../../src/lib/components/productLook';
 import { searchProducts } from '../../src/lib/domain/search';
@@ -101,7 +100,7 @@ describe('categorías visibles', () => {
 		const catalog = adapt(snapshot);
 		expect(visibleCategories(catalog).map((item) => item.slug)).toEqual(['materials', 'cajas', 'korean_paper']);
 		expect(visibleCategories(catalog)[1]?.name).toBe('Cajas');
-		const cajas = productsInCategory(catalog.products, 'cajas');
+		const cajas = catalog.products.filter((product) => product.category === 'cajas');
 		expect(cajas.map((product) => product.id)).toEqual(['caja-kraft']);
 		// Se busca por el nombre de la categoría y entra en la portada.
 		expect(searchProducts(catalog.products, 'cajas')[0]?.product.id).toBe('caja-kraft');
@@ -126,11 +125,11 @@ describe('categorías visibles', () => {
 });
 
 describe('navegación y aspecto de categorías nuevas', () => {
-	it('el destino activo usa la categoría pedida o la primera', () => {
+	it('el destino activo usa la categoría pedida o «Productos»', () => {
 		const slugs = ['materials', 'cajas', 'korean_paper'];
-		expect(activeNav({ pathname: '/catalogo', category: 'cajas', categories: slugs }).sidebar).toBe('category:cajas');
-		expect(activeNav({ pathname: '/catalogo', category: 'otra', categories: slugs }).sidebar).toBe('category:materials');
-		expect(activeNav({ pathname: '/producto/x', category: null, categories: slugs }).bar).toBe('catalog');
+		expect(activeNav({ pathname: '/catalogo', category: 'cajas', categories: slugs })).toBe('category:cajas');
+		expect(activeNav({ pathname: '/catalogo', category: 'otra', categories: slugs })).toBe('catalog');
+		expect(activeNav({ pathname: '/producto/x', category: null, categories: slugs })).toBe('catalog');
 		expect(navHref('category:korean_paper')).toBe('/catalogo?categoria=korean_paper');
 		expect(navHref('help')).toBe('/ayuda');
 	});

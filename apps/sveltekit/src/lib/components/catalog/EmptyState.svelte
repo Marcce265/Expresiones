@@ -1,22 +1,40 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import type { IconName } from '#lib/icons/paths.ts';
 
 	interface Props {
-		icon: IconName;
 		title: string;
 		message: string;
+		/** `h1` cuando es lo único de la pantalla. */
+		level?: 1 | 2;
 		action?: Snippet;
 	}
-	let { icon, title, message, action }: Props = $props();
+	let { title, message, level = 2, action }: Props = $props();
 </script>
 
-<div class="mx-auto flex max-w-[380px] flex-col items-center px-5 py-14 text-center" data-testid="empty-state">
-	<span class="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-pink-soft"><Icon name={icon} size={32} /></span>
-	<h2 class="mt-5 font-display text-headline-md">{title}</h2>
-	<p class="mt-2 text-body-md text-muted">{message}</p>
-	{#if action}
-		<div class="mt-5">{@render action()}</div>
-	{/if}
+<div class="nada" data-testid="empty-state">
+	<svelte:element this={`h${level}`} class="letrero">{title}</svelte:element>
+	<p>{message}</p>
+	{#if action}<div class="pares">{@render action()}</div>{/if}
 </div>
+
+<style>
+	.nada {
+		display: grid;
+		justify-items: center;
+		gap: 14px;
+		padding: 64px 0;
+		text-align: center;
+	}
+	.letrero {
+		font-size: clamp(32px, 3.6vw, 48px);
+		line-height: 1.1;
+	}
+	p {
+		max-width: 42ch;
+		font-size: 18px;
+	}
+	.pares {
+		justify-content: center;
+		margin-top: 12px;
+	}
+</style>

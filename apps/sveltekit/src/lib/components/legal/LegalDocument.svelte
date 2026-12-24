@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import Icon from '#lib/components/Icon.svelte';
+	import { onMount, tick } from 'svelte';
+	import Trazo from '#lib/components/Trazo.svelte';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import {
 		emptySettings,
@@ -22,6 +22,7 @@
 		type LegalBlock,
 		type LegalSection
 	} from '#lib/legal/docs.ts';
+	import { trapTab } from '#lib/ui/capa.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 
 	interface Props {
@@ -32,8 +33,10 @@
 		onClear?: () => boolean;
 		/** `onAdminLogin`: solo en la pantalla completa de privacidad. */
 		showAdminLogin?: boolean;
+		/** Dentro del diálogo: se cierra en vez de volver, y el título es más chico. */
+		dialog?: boolean;
 	}
-	let { section, onBack, onClear, showAdminLogin = false }: Props = $props();
+	let { section, onBack, onClear, showAdminLogin = false, dialog = false }: Props = $props();
 
 	const settings = $derived(catalogStore.catalog?.settings ?? emptySettings);
 	const text = (key: string): string => settingsText(settings, key);
@@ -54,6 +57,11 @@
 
 	let confirming = $state(false);
 	let clearing = $state(false);
+	let ask = $state<HTMLElement | null>(null);
+	function askClear(): void {
+		confirming = true;
+		void tick().then(() => ask?.focus());
+	}
 	function confirmClear(): void {
 		confirming = false;
 		clearing = true;
@@ -70,91 +78,166 @@
 </script>
 
 {#snippet block(item: LegalBlock)}
-	<div class="mb-5">
-		<h2 class="text-title-md">{item.title}</h2>
-		<p class="mt-[6px] text-body-md whitespace-pre-line">{item.body}</p>
-	</div>
+	<section class="bloque">
+		<h2>{item.title}</h2>
+		<p>{item.body}</p>
+	</section>
 {/snippet}
 
-<div class="mx-auto w-full max-w-[860px] px-4 pt-3 pb-7 min-[600px]:px-6 min-[600px]:pt-5 min-[600px]:pb-10 lg:px-9" data-testid="legal-document">
-	<div class="flex items-center">
-		<button
-			type="button"
-			class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
-			aria-label="Volver"
-			title="Volver"
-			onclick={onBack}
-		>
-			<Icon name="arrow_back_rounded" size={24} />
-		</button>
-		<h1 class="ml-1 min-w-0 flex-1 text-headline-lg font-display">{title}</h1>
-	</div>
-	<p class="mt-2 text-body-md text-muted">{legalSubtitles[section]}</p>
-	<div class="mt-6">
-		{#if section === 'privacy'}
-			<h2 class="text-title-lg">{text(StorefrontText.privacySubtitle)}</h2>
-			<p class="mt-1 text-body-sm">Última actualización: {LEGAL_UPDATED_AT}</p>
-			<div class="mt-5">
-				{#each privacyIntro as item (item.title)}{@render block(item)}{/each}
-			</div>
-			{#if records.length > 0}
-				<div class="mt-2 mb-4 rounded-2xl border border-border bg-surface p-4" data-testid="consent-records">
-					<p class="text-title-md">Registro auditable de tus consentimientos en este dispositivo</p>
-					<ul class="mt-2">
-						{#each records.slice(0, 5) as record, index (index)}
-							<li class="pb-[6px] text-body-sm">• {consentSummary(record)} · Contexto: {record.context}</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			<div class="mt-2 rounded-[18px] bg-pink-soft p-[18px]">
-				<p class="text-title-md">{text(StorefrontText.privacyControlTitle)}</p>
-				<p class="mt-[6px] text-body-md">{text(StorefrontText.privacyControlBody)}</p>
-				{#if onClear}
-					<button
-						type="button"
-						class="mt-[14px] inline-flex min-h-12 items-center gap-2 rounded-full border-[1.2px] border-border px-[22px] py-3 text-[13.5px] font-semibold disabled:opacity-60"
-						disabled={clearing}
-						onclick={() => (confirming = true)}
-					>
-						<Icon name="delete_outline_rounded" size={20} />
-						{text(StorefrontText.privacyClearButton)}
-					</button>
-				{:else}
-					<a href="/privacidad" onclick={onBack} class="mt-[14px] inline-flex min-h-12 items-center gap-2 rounded-full border-[1.2px] border-border px-[22px] py-3 text-[13.5px] font-semibold">
-						<Icon name="delete_outline_rounded" size={20} />
-						Gestionar mis datos locales
-					</a>
-				{/if}
-			</div>
-		{:else if section === 'claims'}
-			{@render block(claimsIntro)}
-				<ClaimsBook />
-		{:else}
-			{#each blocks as item (item.title)}{@render block(item)}{/each}
-			{#if section === 'cookies'}<CookieChoice />{/if}
-		{/if}
-	</div>
-	<div class="mt-7"></div>
-	{#if showAdminLogin}
-		<div class="flex justify-center">
-			<a href="/admin" data-sveltekit-reload data-sveltekit-preload-data="off" class="px-4 py-2 text-[11px] font-medium text-muted">Iniciar sesión administrativa</a>
-		</div>
+<article class={['doc', dialog && 'enDialogo']} data-testid="legal-document">
+	{#if dialog}
+		<button type="button" class="equis" aria-label="Cerrar" title="Cerrar" onclick={onBack}><Trazo name="x" /></button>
+	{:else}
+		<button type="button" class="volver" onclick={onBack}><Trazo name="izq" />Volver</button>
 	{/if}
-	<div class="h-3"></div>
-</div>
+	<h1 class="titulo">{title}</h1>
+	<p class="bajada">{legalSubtitles[section]}</p>
+
+	{#if section === 'privacy'}
+		<h2 class="subtitulo">{text(StorefrontText.privacySubtitle)}</h2>
+		<p class="apunte">Última actualización: {LEGAL_UPDATED_AT}</p>
+		{#each privacyIntro as item (item.title)}{@render block(item)}{/each}
+		{#if records.length > 0}
+			<section class="bloque" data-testid="consent-records">
+				<h2>Registro auditable de tus consentimientos en este dispositivo</h2>
+				<ul class="apunte">
+					{#each records.slice(0, 5) as record, index (index)}<li>{consentSummary(record)} · Contexto: {record.context}</li>{/each}
+				</ul>
+			</section>
+		{/if}
+		<div class="caja2">
+			<h2>{text(StorefrontText.privacyControlTitle)}</h2>
+			<p>{text(StorefrontText.privacyControlBody)}</p>
+			{#if onClear}
+				<button type="button" class="boton hueco" disabled={clearing} onclick={askClear}>{text(StorefrontText.privacyClearButton)}</button>
+			{:else}
+				<a href="/privacidad" class="boton hueco" onclick={onBack}>Gestionar mis datos locales</a>
+			{/if}
+		</div>
+	{:else if section === 'claims'}
+		{@render block(claimsIntro)}
+		<ClaimsBook />
+	{:else}
+		{#each blocks as item (item.title)}{@render block(item)}{/each}
+		{#if section === 'cookies'}<CookieChoice />{/if}
+	{/if}
+	{#if showAdminLogin}
+		<p class="admin"><a class="enl" href="/admin" data-sveltekit-reload data-sveltekit-preload-data="off">Iniciar sesión administrativa</a></p>
+	{/if}
+</article>
 
 {#if confirming}
-	<div class="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4" role="presentation">
-		<div class="w-full max-w-[400px] rounded-[28px] bg-surface p-6" role="alertdialog" aria-modal="true" aria-labelledby="confirm-clear-title">
-			<h2 id="confirm-clear-title" class="text-headline-sm font-display">Borrar datos de este dispositivo</h2>
-			<p class="mt-4 text-body-md">
+	<div class="velo" role="presentation">
+		<div
+			bind:this={ask}
+			class="aviso"
+			role="alertdialog"
+			tabindex="-1"
+			aria-modal="true"
+			aria-labelledby="confirm-clear-title"
+			onkeydown={(event) => {
+				if (event.key === 'Escape') confirming = false;
+				else if (event.key === 'Tab' && ask) trapTab(event, ask);
+			}}
+		>
+			<h2 id="confirm-clear-title" class="subtitulo">Borrar datos de este dispositivo</h2>
+			<p>
 				Se borrarán de este navegador el carrito, los datos de coordinación, las constancias locales y la cotización guardada en esta pestaña. Los registros ya enviados se conservarán. Esta acción no puede deshacerse.
 			</p>
-			<div class="mt-6 flex justify-end gap-2">
-				<button type="button" class="min-h-11 rounded-full px-4 text-[13.5px] font-semibold text-rose-deep" onclick={() => (confirming = false)}>Cancelar</button>
-				<button type="button" class="btn-filled min-h-11 px-5 py-2 text-[13.5px]" onclick={confirmClear}>Borrar</button>
+			<div class="pares">
+				<button type="button" class="boton" onclick={confirmClear}>Borrar</button>
+				<button type="button" class="enl" onclick={() => (confirming = false)}>Cancelar</button>
 			</div>
 		</div>
 	</div>
 {/if}
+
+<style>
+	.doc {
+		position: relative;
+		max-width: 780px;
+		margin: 0 auto;
+	}
+	.enDialogo {
+		padding: 30px clamp(20px, 5vw, 48px) 40px;
+	}
+	.enDialogo .titulo {
+		padding-right: 44px;
+		font-size: clamp(34px, 4vw, 46px);
+	}
+	.volver {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		margin-bottom: 14px;
+	}
+	.equis {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+	}
+	.bajada {
+		margin: 12px 0 34px;
+		font-size: 19px;
+		color: var(--suave);
+	}
+	.bloque {
+		margin-top: 26px;
+	}
+	.bloque h2,
+	.caja2 h2 {
+		margin-bottom: 6px;
+		font-size: 19px;
+		font-weight: 500;
+	}
+	.bloque p {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	li + li {
+		margin-top: 6px;
+	}
+	.caja2 {
+		margin-top: 34px;
+		padding: 26px;
+		background: var(--piel);
+	}
+	.caja2 .boton {
+		margin-top: 18px;
+	}
+	.admin {
+		margin-top: 40px;
+		text-align: center;
+		font-size: 15px;
+		color: var(--suave);
+	}
+	.velo {
+		position: fixed;
+		z-index: 70;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: 20px;
+		background: #2b071480;
+	}
+	.aviso {
+		max-width: 440px;
+		padding: 30px;
+		background: var(--marfil);
+		outline: 0;
+		animation: store-sube 0.24s var(--sale);
+	}
+	.aviso p {
+		margin: 12px 0 22px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.aviso {
+			animation-name: store-aparece;
+		}
+	}
+</style>

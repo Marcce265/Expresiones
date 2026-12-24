@@ -42,9 +42,9 @@
 </script>
 
 {#if clarityId !== null}
-	<div class="mt-2 mb-5 rounded-[18px] bg-pink-soft p-[18px]" data-testid="cookie-choice">
-		<p class="text-title-md">Tu elección sobre el mapa de calor</p>
-		<p class="mt-[6px] text-body-md">
+	<div class="elige" data-testid="cookie-choice">
+		<h2>Tu elección sobre el mapa de calor</h2>
+		<p>
 			{#if choice === 'accepted'}
 				Aceptaste las cookies de analítica de Microsoft Clarity en este dispositivo.
 			{:else if choice === 'necessary'}
@@ -53,10 +53,33 @@
 				Aún no elegiste. Mientras tanto Clarity no se carga.
 			{/if}
 		</p>
-		<div class="mt-[14px] grid grid-cols-2 gap-2 max-[420px]:grid-cols-1">
-			<button type="button" class="btn-filled min-h-11 px-3 py-2 text-[13.5px]" onclick={() => pick('necessary')}>Solo lo necesario</button>
-			<button type="button" class="btn-filled min-h-11 px-3 py-2 text-[13.5px]" onclick={() => pick('accepted')}>Aceptar</button>
+		<!-- Las dos opciones con el mismo peso visual. -->
+		<div>
+			<button type="button" class="boton" onclick={() => pick('necessary')}>Solo lo necesario</button>
+			<button type="button" class="boton" onclick={() => pick('accepted')}>Aceptar</button>
 		</div>
-		{#if saved}<p class="mt-2 text-body-sm" role="status">Guardamos tu elección.</p>{/if}
+		{#if saved}<p class="apunte" role="status">Guardamos tu elección.</p>{/if}
 	</div>
 {/if}
+
+<style>
+	.elige {
+		margin-top: 34px;
+		padding: 26px;
+		background: var(--piel);
+	}
+	h2 {
+		margin-bottom: 6px;
+		font-size: 19px;
+		font-weight: 500;
+	}
+	.elige div {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+		gap: 10px;
+		margin: 18px 0 8px;
+	}
+	.boton {
+		padding: 0 16px;
+	}
+</style>

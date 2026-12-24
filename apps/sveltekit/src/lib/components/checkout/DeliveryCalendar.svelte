@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import Trazo from '#lib/components/Trazo.svelte';
 	import type { CivilDate } from '#lib/domain/capacity.ts';
 	import { civilDate, formatLongDate, formatMonthYear, monthGrid } from '#lib/checkout/schedule.ts';
 
@@ -59,55 +59,24 @@
 	] as const;
 </script>
 
-<div class="surface-sunken rounded-[18px] p-3" data-testid="delivery-calendar">
-	<div class="flex items-center">
-		<button
-			type="button"
-			class="surface-relief flex h-11 w-11 items-center justify-center rounded-full text-rose transition-transform duration-[120ms] active:scale-95 disabled:text-muted disabled:opacity-45"
-			aria-label="Mes anterior"
-			title="Mes anterior"
-			disabled={!canGoBack}
-			onclick={() => shift(-1)}
-		>
-			<Icon name="chevron_left_rounded" size={24} />
-		</button>
-		<p class="flex-1 text-center text-title-sm font-bold first-letter:uppercase" aria-live="polite" data-testid="calendar-month">
-			{formatMonthYear(month.year, month.month)}
-		</p>
-		<button
-			type="button"
-			class="surface-relief flex h-11 w-11 items-center justify-center rounded-full text-rose transition-transform duration-[120ms] active:scale-95 disabled:text-muted disabled:opacity-45"
-			aria-label="Mes siguiente"
-			title="Mes siguiente"
-			disabled={!canGoForward}
-			onclick={() => shift(1)}
-		>
-			<Icon name="chevron_right_rounded" size={24} />
-		</button>
+<div class="cal" data-testid="delivery-calendar">
+	<div class="mes">
+		<button type="button" aria-label="Mes anterior" title="Mes anterior" disabled={!canGoBack} onclick={() => shift(-1)}><Trazo name="izq" size={20} /></button>
+		<p aria-live="polite" data-testid="calendar-month">{formatMonthYear(month.year, month.month)}</p>
+		<button type="button" aria-label="Mes siguiente" title="Mes siguiente" disabled={!canGoForward} onclick={() => shift(1)}><Trazo name="der" size={20} /></button>
 	</div>
-	<div class="mt-3 grid grid-cols-7 gap-[6px]">
-		{#each weekdays as [letter, name], position (position)}
-			<span class="text-center text-label-sm font-bold text-muted" aria-label={name}>{letter}</span>
-		{/each}
+	<div class="dias">
+		{#each weekdays as [letter, name], position (position)}<abbr title={name}>{letter}</abbr>{/each}
 	</div>
-	<div class="mt-2 grid grid-cols-7 gap-[6px]" role="group" aria-label="Calendario de fechas">
+	<div class="dias num" role="group" aria-label="Calendario de fechas">
 		{#each { length: rows * 7 } as _, position (position)}
 			{@const item = cell(Math.floor(position / 7), position % 7)}
 			{#if item}
 				{@const enabled = item.date >= first && item.date <= last && isSelectable(item.date)}
 				{@const isSelected = enabled && item.date === selected}
-				{@const isToday = enabled && item.date === today}
 				<button
 					type="button"
-					class={[
-						'aspect-square w-full max-w-[45px] min-w-0 justify-self-center rounded-full text-body-md transition-colors duration-[140ms]',
-						isSelected
-							? 'bg-rose font-extrabold text-[#fefaf4] shadow-(--flotante)'
-							: enabled
-								? 'bg-[#f5ece5] text-ink hover:bg-pink-soft'
-								: 'bg-transparent text-muted/50',
-						isToday && !isSelected ? 'outline outline-1 outline-rose' : ''
-					]}
+					class={[enabled && item.date === today && 'hoy']}
 					disabled={!enabled}
 					aria-label={formatLongDate(item.date)}
 					aria-pressed={isSelected}
@@ -117,8 +86,75 @@
 					{item.day}
 				</button>
 			{:else}
-				<div></div>
+				<span></span>
 			{/if}
 		{/each}
 	</div>
 </div>
+
+<style>
+	.cal {
+		border: 1px solid var(--linea);
+		padding: 8px 10px 12px;
+		background: #fff;
+	}
+	.mes {
+		display: grid;
+		grid-template-columns: 44px 1fr 44px;
+		align-items: center;
+		text-align: center;
+	}
+	.mes p::first-letter {
+		text-transform: uppercase;
+	}
+	.mes button {
+		display: grid;
+		place-items: center;
+		height: 44px;
+		color: var(--vino);
+		transition: transform 0.12s var(--sale);
+	}
+	.mes button:active {
+		transform: scale(0.92);
+	}
+	.mes button:disabled {
+		opacity: 0.25;
+		transform: none;
+	}
+	.dias {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 4px;
+	}
+	abbr {
+		padding: 4px 0;
+		font-size: 14px;
+		text-align: center;
+		text-decoration: none;
+		color: var(--suave);
+	}
+	.dias button {
+		min-height: 42px;
+		background: var(--piel);
+		transition:
+			background-color 0.14s,
+			color 0.14s;
+	}
+	.dias button:disabled {
+		background: none;
+		color: #73535b80;
+		cursor: default;
+	}
+	.dias .hoy {
+		box-shadow: inset 0 0 0 1px var(--oro);
+	}
+	.dias [aria-pressed='true'] {
+		background: var(--vino);
+		color: #fff;
+	}
+	@media (hover: hover) {
+		.dias button:not(:disabled, [aria-pressed='true']):hover {
+			background: #ead3c0;
+		}
+	}
+</style>

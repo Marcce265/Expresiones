@@ -68,3 +68,8 @@ export function categoryNameOf(product: Pick<CatalogProduct, 'category' | 'categ
 export function formatSoles(cents: number): string {
 	return `S/ ${(cents / 100).toFixed(2)}`;
 }
+
+/** Precio de una pieza: con tres decimales si a dos perdería el detalle («S/ 0.027»). */
+export function formatEach(cents: number): string {
+	return `S/ ${(cents / 100).toFixed(cents < 10 && Math.abs(cents - Math.round(cents)) > 0.04 ? 3 : 2)}`;
+}

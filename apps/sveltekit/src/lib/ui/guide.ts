@@ -1,11 +1,6 @@
-/** Guía de Jashy: pasos y preferencias de lib/data/guide_preferences.dart y main.dart. */
-export const ONBOARDING_SEEN_KEY = 'expresiones.guide.onboarding_seen.v2';
-export const ASSISTANT_MUTED_KEY = 'expresiones.guide.assistant_muted.v1';
-
-export type TourResult = 'completed' | 'dismissed' | 'doNotDisturb';
-
-/** Elemento que se resalta: `data-guide="..."` en la navegación o en el botón de Jashy. */
-export type TourTarget = 'nav-home' | 'nav-catalog' | 'nav-cart' | 'nav-help' | 'jashy';
+/** Guía de Jashy: pasos y colocación. Se abre desde Ayuda. */
+/** Elemento que se resalta: `data-guide="..."` en la navegación. */
+export type TourTarget = 'nav-home' | 'nav-catalog' | 'nav-cart' | 'nav-help';
 
 export interface TourStep {
 	title: string;
@@ -14,11 +9,10 @@ export interface TourStep {
 	image: string;
 }
 
-/** `_fullTourSteps` (sin cuentas): 6 pasos. */
 export function fullTourSteps(): TourStep[] {
 	return [
 		{ title: '¡Hola! Soy Jashy', message: 'Te enseñaré cómo cotizar.', image: '/images/jashy_chibi_assistant.webp' },
-		{ title: 'Inicio', message: 'Busca materiales aquí.', target: 'nav-home', image: '/images/jashy_chibi_assistant.webp' },
+		{ title: 'Inicio', message: 'Aquí ves los materiales favoritos. Con la lupa buscas cualquiera.', target: 'nav-home', image: '/images/jashy_chibi_assistant.webp' },
 		{
 			title: 'Catálogo',
 			message: 'Mira productos, colores y precios. Precio por volumen: docena, medio cajón o cajón completo.',
@@ -32,45 +26,8 @@ export function fullTourSteps(): TourStep[] {
 			target: 'nav-help',
 			image: '/images/jashy_chibi_question.webp'
 		},
-		{ title: 'Aquí estaré', message: 'Tócame cuando necesites ayuda.', target: 'jashy', image: '/images/jashy_chibi_bouquet.webp' }
+		{ title: 'Aquí estaré', message: 'En Ayuda puedes repetir esta guía cuando quieras.', target: 'nav-help', image: '/images/jashy_chibi_bouquet.webp' }
 	];
-}
-
-type Reader = Pick<Storage, 'getItem'>;
-type Writer = Pick<Storage, 'setItem' | 'removeItem'>;
-
-/** `shouldShowOnboarding`: la guía completa sale una sola vez por navegador. */
-export function shouldShowOnboarding(storage: Reader | null): boolean {
-	try {
-		return storage?.getItem(ONBOARDING_SEEN_KEY) !== 'true';
-	} catch {
-		return false;
-	}
-}
-
-export function isAssistantMuted(storage: Reader | null): boolean {
-	try {
-		return storage?.getItem(ASSISTANT_MUTED_KEY) === 'true';
-	} catch {
-		return false;
-	}
-}
-
-export function markOnboardingSeen(storage: Writer | null): void {
-	try {
-		storage?.setItem(ONBOARDING_SEEN_KEY, 'true');
-	} catch {
-		// Sin almacenamiento: la guía volverá a salir.
-	}
-}
-
-export function setAssistantMuted(storage: Writer | null, muted: boolean): void {
-	try {
-		if (muted) storage?.setItem(ASSISTANT_MUTED_KEY, 'true');
-		else storage?.removeItem(ASSISTANT_MUTED_KEY);
-	} catch {
-		// Ignorado.
-	}
 }
 
 export interface Rect {

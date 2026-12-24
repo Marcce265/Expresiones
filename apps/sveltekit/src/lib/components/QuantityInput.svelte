@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from './Icon.svelte';
+	import Trazo from './Trazo.svelte';
 
 	interface Props {
 		value: number;
@@ -48,14 +48,9 @@
 	}
 </script>
 
-<div
-	class={['flex items-center rounded-[14px] border border-border bg-surface', compact ? 'h-7' : 'h-12']}
-	role="group"
-	aria-label={label}
->
+<div class={['pasos', compact && 'chico']} role="group" aria-label={label}>
 	<button
 		type="button"
-		class={['flex shrink-0 items-center justify-center rounded-[13px]', compact ? 'h-[26px] w-[26px]' : 'h-[46px] w-11', onDecrease ? 'text-ink' : 'cursor-default text-[#bdb9b1]']}
 		aria-label="Reducir cantidad"
 		title="Reducir cantidad. Mantén presionado para cambiar de 10 en 10."
 		disabled={onDecrease === null}
@@ -65,15 +60,18 @@
 		onpointercancel={release}
 		onclick={() => click(onDecrease)}
 	>
-		<Icon name="remove" size={compact ? 15 : 19} />
+		<Trazo name="menos" size={compact ? 18 : 20} />
 	</button>
 	<input
-		class="min-w-0 flex-1 bg-transparent p-0 text-center text-label-lg outline-none"
+		class="num"
 		inputmode="numeric"
 		autocomplete="off"
 		aria-label={label}
 		bind:value={text}
-		onfocus={() => (focused = true)}
+		onfocus={(event) => {
+			focused = true;
+			event.currentTarget.select();
+		}}
 		onblur={commit}
 		oninput={() => (text = text.replace(/\D/g, ''))}
 		onkeydown={(event) => {
@@ -82,7 +80,6 @@
 	/>
 	<button
 		type="button"
-		class={['flex shrink-0 items-center justify-center rounded-[13px]', compact ? 'h-[26px] w-[26px]' : 'h-[46px] w-11', onIncrease ? 'text-ink' : 'cursor-default text-[#bdb9b1]']}
 		aria-label="Aumentar cantidad"
 		title="Aumentar cantidad. Mantén presionado para cambiar de 10 en 10."
 		disabled={onIncrease === null}
@@ -92,6 +89,55 @@
 		onpointercancel={release}
 		onclick={() => click(onIncrease)}
 	>
-		<Icon name="add" size={compact ? 15 : 19} />
+		<Trazo name="mas" size={compact ? 18 : 20} />
 	</button>
 </div>
+
+<style>
+	.pasos {
+		display: grid;
+		grid-template-columns: 46px 44px 46px;
+		align-items: center;
+		width: max-content;
+		border: 1px solid var(--borde);
+		background: var(--marfil);
+	}
+	button {
+		display: grid;
+		place-items: center;
+		height: 50px;
+		user-select: none;
+		-webkit-touch-callout: none;
+		transition: transform 0.16s var(--sale);
+	}
+	button:active {
+		transform: scale(0.92);
+	}
+	button:disabled {
+		opacity: 0.3;
+		cursor: default;
+		transform: none;
+	}
+	input {
+		width: 44px;
+		height: 50px;
+		padding: 0;
+		background: none;
+		outline: 0;
+		text-align: center;
+	}
+	.pasos:has(input:focus) {
+		border-color: var(--vino);
+		box-shadow: 0 0 0 1px var(--vino);
+	}
+	.chico {
+		grid-template-columns: 42px 40px 42px;
+	}
+	.chico button,
+	.chico input {
+		height: 42px;
+	}
+	.chico input {
+		width: 40px;
+	}
+</style>

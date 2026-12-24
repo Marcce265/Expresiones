@@ -1,22 +1,41 @@
 <script lang="ts">
-	let viewport = $state(0);
-	const compact = $derived(viewport < 640);
-	const spacing = $derived(compact ? 12 : 16);
-	const inset = $derived(viewport > 1180 ? (viewport - 1180) / 2 + 20 : 20);
-	const columns = $derived(
-		viewport === 0 ? 2 : Math.max(1, Math.ceil((viewport - inset * 2) / ((compact ? 210 : 260) + spacing)))
-	);
+	let { count = 8 }: { count?: number } = $props();
 </script>
 
-<div bind:clientWidth={viewport} aria-hidden="true" data-testid="catalog-skeleton">
-	<ul
-		class="mx-auto grid max-w-storefront px-5 pb-[14px]"
-		style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}
-		style:grid-auto-rows={compact ? '250px' : '304px'}
-		style:gap={`${spacing}px`}
-	>
-		{#each Array(8) as _, index (index)}
-			<li class="animate-pulse rounded-[18px] surface-sunken"></li>
-		{/each}
-	</ul>
+<!-- Mismo tamaño que las tarjetas: al llegar el catálogo nada salta. -->
+<div class="rejilla" aria-hidden="true" data-testid="catalog-skeleton">
+	{#each { length: count } as _, index (index)}
+		<div><div class="espera foto"></div><div class="espera l"></div><div class="espera l corta"></div></div>
+	{/each}
 </div>
+
+<style>
+	.rejilla {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 40px 18px;
+	}
+	.foto {
+		aspect-ratio: 1;
+	}
+	.l {
+		width: 78%;
+		height: 15px;
+		margin: 18px 0 11px;
+	}
+	.corta {
+		width: 46%;
+		margin: 0 0 5px;
+	}
+	@media (min-width: 761px) and (max-width: 1080px) {
+		.rejilla {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 760px) {
+		.rejilla {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 28px 12px;
+		}
+	}
+</style>

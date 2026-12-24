@@ -21,9 +21,9 @@ test.describe('unidad de venta por variante en la tienda', () => {
 
 	test('la ficha y el carrito dicen «kilo» solo en esa variante', async ({ page }) => {
 		await page.goto('/producto/limpiapipas-premium-8mm?variante=verde-militar');
-		await expect(page.getByText('por PAQUETE', { exact: true })).toBeVisible({ timeout: 25_000 });
+		await expect(page.getByTestId('buy-box').getByText('por paquete', { exact: true })).toBeVisible({ timeout: 25_000 });
 		await page.goto('/producto/limpiapipas-premium-8mm?variante=verde-pasto');
-		await expect(page.getByText('por KILO', { exact: true })).toBeVisible({ timeout: 25_000 });
+		await expect(page.getByTestId('buy-box').getByText('por kilo', { exact: true })).toBeVisible({ timeout: 25_000 });
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 5.00');
 		await page.getByTestId('add-to-cart').click();
 		await page.goto('/carrito');

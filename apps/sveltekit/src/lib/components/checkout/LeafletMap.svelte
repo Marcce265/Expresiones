@@ -33,6 +33,17 @@
 	let lib: typeof Leaflet | null = null;
 	let layer: Leaflet.LayerGroup | null = null;
 	let ready = $state(false);
+	/** Ninguna imagen del mapa llegó (sin señal o red que lo bloquea): se ofrece otra salida, nunca un cuadro vacío. */
+	let failed = $state(false);
+	let tiles: Leaflet.TileLayer | null = null;
+	const externalUrl = $derived.by(() => {
+		const point = mode === 'pickup' ? (store ? [store.latitude, store.longitude] : null) : hasSelectedPoint ? selectedPoint() : null;
+		return point ? `https://www.google.com/maps/search/?api=1&query=${point.join(',')}` : null;
+	});
+	function retry(): void {
+		failed = false;
+		tiles?.redraw();
+	}
 
 	const minZoom = $derived(mode === 'pickup' ? 11 : 4.5);
 	const maxZoom = $derived(mode === 'pickup' ? 18.5 : 18);
@@ -167,6 +178,8 @@
 
 	onMount(() => {
 		let disposed = false;
+		let retryTimer: ReturnType<typeof setTimeout> | undefined;
+		window.addEventListener('online', retry);
 		void import('leaflet').then((module) => {
 			if (disposed || !container) return;
 			const L = module.default ?? module;
@@ -188,12 +201,33 @@
 				worldCopyJump: false
 			});
 			map.attributionControl.setPrefix(false);
-			L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+				// OpenStreetMap rechaza las imágenes que no dicen desde qué web se piden.
+				referrerPolicy: 'strict-origin-when-cross-origin',
 				maxNativeZoom: 18,
 				maxZoom: 22,
 				keepBuffer: 1,
 				attribution: '© OpenStreetMap'
-			}).addTo(map);
+			});
+			let painted = 0;
+			let retried = false;
+			tiles.on('loading', () => (painted = 0));
+			tiles.on('tileload', () => {
+				painted += 1;
+				retried = false;
+				failed = false;
+			});
+			// Terminó de pedirlas: si no llegó ninguna, reintenta una vez y luego avisa.
+			tiles.on('load', () => {
+				if (painted > 0) return;
+				if (retried) failed = true;
+				else {
+					retried = true;
+					clearTimeout(retryTimer);
+					retryTimer = setTimeout(() => tiles?.redraw(), 1200);
+				}
+			});
+			tiles.addTo(map);
 			layer = L.layerGroup().addTo(map);
 			map.on('zoomend moveend', draw);
 			ready = true;
@@ -201,9 +235,12 @@
 		});
 		return () => {
 			disposed = true;
+			clearTimeout(retryTimer);
+			window.removeEventListener('online', retry);
 			map?.remove();
 			map = null;
 			layer = null;
+			tiles = null;
 		};
 	});
 
@@ -262,6 +299,15 @@
 			</span>
 		</button>
 	</div>
+	{#if failed}
+		<div class="absolute inset-x-3 bottom-6 z-[1000] rounded-[14px] bg-white/95 px-4 py-3 text-center shadow-[0_4px_10px_rgba(0,0,0,0.16)]" role="status" data-testid="map-failed">
+			<p class="text-body-md">El mapa no cargó. Revisa tu conexión.</p>
+			<p class="mt-1 flex flex-wrap justify-center gap-x-5">
+				{#if externalUrl}<a class="inline-flex min-h-11 items-center underline underline-offset-4" href={externalUrl} target="_blank" rel="noopener">Abrir en Google Maps</a>{/if}
+				<button type="button" class="inline-flex min-h-11 items-center underline underline-offset-4" onclick={retry}>Reintentar</button>
+			</p>
+		</div>
+	{/if}
 	<!-- Zoom (arriba a la derecha) -->
 	<div class="absolute top-3 right-3 z-[1000] overflow-hidden rounded-xl bg-white/95 shadow-[0_4px_10px_rgba(0,0,0,0.16)]">
 		<button type="button" class="flex h-10 w-10 items-center justify-center" aria-label="Acercar mapa" title="Acercar mapa" onclick={() => zoom(1)}>

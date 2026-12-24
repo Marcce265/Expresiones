@@ -66,7 +66,7 @@ for (const vp of viewports) {
 
 			await fillContact(page);
 			await pickLastDate(page);
-			await page.getByRole('radio', { name: /Gratis/ }).first().click();
+			await page.getByRole('radiogroup', { name: 'Horario' }).getByRole('radio').first().click();
 			await page.getByTestId('submit-coordination').click();
 			await expect(page.getByTestId('consent-box').getByRole('alert')).toBeVisible();
 
@@ -74,7 +74,7 @@ for (const vp of viewports) {
 			await page.getByTestId('submit-coordination').click();
 			await expect(page).toHaveURL(/\/revisar/, slow);
 			await expect(page.getByTestId('review-total')).toHaveText('S/ 10.00');
-			await expect(page.getByTestId('review-transport')).toHaveText('Recojo gratis');
+			await expect(page.getByTestId('review-transport')).toHaveText('Gratis');
 			const message = await page.getByTestId('review-message').innerText();
 			expect(message).toContain('Nombres y apellidos: Ana María Quispe Rojas');
 			expect(message).toContain('Teléfono: 987 654 321');
@@ -82,7 +82,7 @@ for (const vp of viewports) {
 
 			// Antes de enviar no hay código inventado.
 			await expect(page.getByTestId('review-heading')).toHaveText('Resumen de cotización');
-			await expect(page.getByTestId('review-code-hint')).toHaveText('Al enviar se genera tu código de verificación');
+			await expect(page.getByTestId('review-code-hint')).toContainText('Tu código se genera al enviar.');
 
 			// `window.open` real (sin stub): se abre la pestaña al instante y, con el código del servidor, va a WhatsApp.
 			await stubSubmitQuote(page, 1000);
@@ -93,7 +93,7 @@ for (const vp of viewports) {
 			const text = decodeURIComponent(popup.url().split('?text=')[1]!);
 			expect(text).toContain(`Resumen de cotización - ${QUOTE_CODE}`);
 			expect(text).toContain(`Código de verificación: ${QUOTE_CODE}`);
-			await expect(page.getByTestId('review-heading')).toHaveText(`Resumen de cotización - ${QUOTE_CODE}`);
+			await expect(page.getByTestId('thanks-code')).toHaveText(QUOTE_CODE);
 
 			// El consentimiento y las métricas salieron, pero interceptados.
 			await expect.poll(() => sent.length).toBeGreaterThanOrEqual(3);
@@ -117,7 +117,7 @@ for (const vp of viewports) {
 
 			// Desplegables propios (combobox + lista), no la lista nativa del sistema.
 			await page.getByRole('combobox', { name: 'Departamento' }).click();
-			await page.getByRole('option', { name: 'CUSCO', exact: true }).click();
+			await page.getByRole('option', { name: 'Cusco', exact: true }).click();
 			await page.getByRole('combobox', { name: 'Provincia' }).click();
 			await page.getByRole('option').first().click();
 			await page.getByRole('combobox', { name: 'Distrito' }).click();
@@ -155,26 +155,21 @@ for (const vp of viewports) {
 			await expect(page.getByTestId('legal-dialog')).toContainText('Quiénes somos');
 		});
 
-		test('guía de Jashy: 6 pasos, se cierra y recuerda que ya se vio', async ({ page, showTour }) => {
-			void showTour;
-			// Quita la marca «vista» solo en la primera carga; después debe persistir lo que haga la app.
-			await page.addInitScript(() => {
-				if (window.sessionStorage.getItem('test.tour.reset') !== null) return;
-				window.sessionStorage.setItem('test.tour.reset', '1');
-				window.localStorage.removeItem('expresiones.guide.onboarding_seen.v2');
-			});
+		test('guía de Jashy: no se abre sola; desde Ayuda da 6 pasos y se cierra', async ({ page }) => {
 			await page.goto('/');
-			await expect(page.getByTestId('jashy-guide')).toBeVisible({ timeout: 30_000 });
-			await expect(page.getByTestId('jashy-tour-counter')).toContainText('1/6');
+			await page.getByTestId('home-grid').waitFor(slow);
+			await expect(page.getByTestId('jashy-tour')).toHaveCount(0);
+			await page.goto('/ayuda');
+			await page.getByTestId('help-guide').click();
+			await expect(page.getByTestId('jashy-tour-counter')).toHaveText('1 de 6');
 			for (let step = 2; step <= 6; step += 1) {
 				await page.getByRole('button', { name: 'Siguiente' }).click();
-				await expect(page.getByTestId('jashy-tour-counter')).toContainText(`${step}/6`);
+				await expect(page.getByTestId('jashy-tour-counter')).toHaveText(`${step} de 6`);
 			}
 			await page.getByRole('button', { name: 'Listo' }).click();
 			await expect(page.getByTestId('jashy-tour')).toHaveCount(0);
-			await page.reload();
-			await page.getByTestId('featured-grid').waitFor(slow);
-			await page.waitForTimeout(1500);
+			await page.getByTestId('help-guide').click();
+			await page.keyboard.press('Escape');
 			await expect(page.getByTestId('jashy-tour')).toHaveCount(0);
 		});
 	});
@@ -183,8 +178,9 @@ for (const vp of viewports) {
 test('búsqueda sin resultados en el inicio se reporta (interceptada)', async ({ page, sent }) => {
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await page.goto('/');
-	await page.getByTestId('featured-grid').waitFor(slow);
-	const box = page.getByRole('searchbox').or(page.getByPlaceholder(/Buscar/)).first();
+	await page.getByTestId('home-grid').waitFor(slow);
+	await page.getByTestId('home-search').click();
+	const box = page.getByRole('searchbox', { name: 'Buscar productos' });
 	await box.fill('zzzxqwv');
 	await box.press('Enter');
 	await expect.poll(() => sent.some((write) => JSON.stringify(write.body).includes('zero_result_search'))).toBe(true);
