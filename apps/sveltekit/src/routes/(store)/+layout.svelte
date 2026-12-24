@@ -84,8 +84,6 @@
 
 	// La ficha del celular tiene su barra de compra abajo: los avisos salen encima.
 	const buying = $derived(page.url.pathname.startsWith('/producto'));
-	// Ficha y pasos del pedido: el celular deja sola la acción de esa pantalla y el carrito pasa arriba.
-	const focused = $derived(buying || /^\/(carrito|coordinar|revisar)/.test(page.url.pathname));
 </script>
 
 <svelte:head>
@@ -114,13 +112,13 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<div class={['store', buying && 'comprando', focused && 'atento']}>
+<div class={['store', buying && 'comprando']}>
 	<PetaloFormas />
 	<StoreHeader {active} {cartCount} {categories} />
 	<main>{@render children()}</main>
 	<p class="solo" role="status" data-testid="cart-status">{added}</p>
 	<StoreFooter />
-	{#if !focused}<BottomNav {active} {cartCount} />{/if}
+	<BottomNav {active} {cartCount} />
 	<CartDrawer />
 	<SearchSheet />
 	<AppNotice />
@@ -140,11 +138,12 @@
 		.store {
 			--piso: 72px;
 		}
-		.atento {
-			--piso: 0px;
-		}
+		/* Ficha: el menú y, encima, la barra de compra. */
 		.comprando {
-			--piso: 76px;
+			--piso: 138px;
+		}
+		main {
+			padding-top: env(safe-area-inset-top);
 		}
 	}
 </style>

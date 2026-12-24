@@ -152,7 +152,7 @@
 	@media (max-width: 760px) {
 		footer {
 			margin-top: 48px;
-			margin-bottom: calc(12px + var(--piso, 0px) + env(safe-area-inset-bottom));
+			margin-bottom: calc(84px + env(safe-area-inset-bottom));
 			padding: 30px 22px;
 		}
 		.alto {

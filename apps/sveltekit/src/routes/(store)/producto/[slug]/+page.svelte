@@ -204,7 +204,7 @@
 				<p class="pre num">
 					<b data-testid="unit-price">{!pack && product.startingAt && percent === 0 ? 'Desde ' : ''}{formatSoles(unitPrice)}</b>
 					{#if percent > 0}<s aria-label={`Antes ${formatSoles(baseCents)}`}>{formatSoles(baseCents)}</s>{/if}
-					<small>por {unit}{chosenDeal ? ` de ${chosenDeal.content}` : percent > 0 ? `, llevando ${already + quantity}` : ''}</small>
+					<small>por {unit}{chosenDeal ? ` de ${chosenDeal.content}` : ''}</small>
 				</p>
 				{#if status !== 'in_stock' || stock !== null}<div class="stock"><AvailabilityPill {status} {stock} unitLabel={unit} /></div>{/if}
 
@@ -304,7 +304,7 @@
 					</button>
 				</div>
 				<p class="nota ya num" data-testid="already">
-					{#if already > 0}Ya tienes {already} {unidades(unit, already)} en tu carrito{steps.length > 1 ? ' y cuentan para el descuento' : ''}.{/if}
+					{#if already > 0}Ya tienes {already} {unidades(unit, already)} en tu carrito{steps.length > 1 ? ` y ${already === 1 ? 'cuenta' : 'cuentan'} para el descuento` : ''}.{/if}
 				</p>
 
 				<div class="mas-info" data-testid="description-card">
@@ -315,9 +315,11 @@
 						</dl>
 					{/if}
 					<ul class="datos">
-						<li class="gota"><Trazo name="tienda" size={17} />Recojo en Huancayo</li>
-						<li class="gota"><Trazo name="camion" size={17} />Envío por Shalom</li>
-						<li class="gota"><Trazo name="ok" size={17} />Sin registro</li>
+						<li class="gota pago">
+							<img src="/images/payments/yape_sq.webp" alt="" width="24" height="24" loading="lazy" /><img src="/images/payments/plin_sq.webp" alt="" width="24" height="24" loading="lazy" />Paga con Yape o Plin
+						</li>
+						<li class="gota"><Trazo name="tienda" size={17} />Recojo gratis en Huancayo</li>
+						<li class="gota"><Trazo name="camion" size={17} />Envíos a todo el Perú</li>
 					</ul>
 				</div>
 			</div>
@@ -609,6 +611,17 @@
 		flex-wrap: wrap;
 		gap: 8px;
 	}
+	.pago {
+		padding-left: 6px;
+		background: var(--piel);
+		color: var(--vino2);
+	}
+	.pago img {
+		border-radius: 8px;
+	}
+	.pago img + img {
+		margin-left: -4px;
+	}
 	.des {
 		max-width: 52ch;
 		white-space: pre-line;
@@ -629,8 +642,22 @@
 	@media (max-width: 760px) {
 		.ficha {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 4px 0;
-			padding: 6px 12px 0;
+			position: relative;
+			gap: 0;
+			padding: 10px 12px 0;
+		}
+		/* La flecha de volver va sobre la foto: nada ocupa la parte de arriba. */
+		.arriba {
+			position: absolute;
+			z-index: 5;
+			top: 22px;
+			left: 24px;
+		}
+		.sello-rebaja {
+			top: 14px;
+			right: 14px;
+			left: auto;
+			font-size: 19px;
 		}
 		.foto {
 			position: relative;
@@ -650,12 +677,16 @@
 		.compra {
 			position: sticky;
 			z-index: 6;
-			bottom: 0;
-			margin: 22px -18px 0;
-			padding: 10px 12px max(10px, env(safe-area-inset-bottom));
-			border-radius: var(--r) var(--r) 0 0;
+			/* Cápsula que flota justo encima del menú. */
+			bottom: calc(78px + env(safe-area-inset-bottom));
+			gap: 6px;
+			margin: 22px -8px 0;
+			padding: 5px;
+			border-radius: 999px;
 			background: var(--marfil);
-			box-shadow: 0 -10px 24px #5a283314;
+			box-shadow:
+				0 0 0 1px #5a28330d,
+				0 8px 24px #5a28332e;
 		}
 		.mas-info {
 			padding-bottom: 24px;

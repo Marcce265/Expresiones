@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
-	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { bestPack, bulkSavings } from '#lib/catalog/bulk-savings.ts';
 	import { nombre } from '#lib/catalog/texto.ts';
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
@@ -8,9 +6,9 @@
 	import { pastelPhoto, pastelTone } from '#lib/catalog/pastel.ts';
 	import { familyCoverImage, formatSoles, productImageFit } from '#lib/catalog/visual.ts';
 	import { rememberPhoto } from '#lib/ui/motion.ts';
-	import { notices } from '#lib/ui/notice.svelte.ts';
 	import ProductVisual from './ProductVisual.svelte';
 	import { productLook } from './productLook.ts';
+	import Sumar from './Sumar.svelte';
 	import Trazo from './Trazo.svelte';
 
 	interface Props {
@@ -30,20 +28,6 @@
 	const target = $derived(soldOut ? null : tileAddTarget({ product, variant: null }));
 
 	let photo = $state<HTMLElement | null>(null);
-	let done = $state(false);
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	onDestroy(() => clearTimeout(timer));
-
-	function add(): void {
-		if (!target) return;
-		if (!cartStore.add(product, { variantId: target.variantId })) {
-			notices.show('Revisa la disponibilidad o el límite del carrito.', { tone: 'info' });
-			return;
-		}
-		done = true;
-		clearTimeout(timer);
-		timer = setTimeout(() => (done = false), 1500);
-	}
 	const remember = (): void => rememberPhoto(product.id, photo);
 </script>
 
@@ -64,11 +48,9 @@
 		<p class="precio"><b class="num">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b> <small>por {price.unit}</small></p>
 	</a>
 	{#if target}
-		<button type="button" class={['mas', done && 'ok']} aria-label={`Añadir ${title} al carrito`} onclick={add}>
-			<span class="no"><Trazo name="mas" /></span><span class="si"><Trazo name="ok" /></span>
-		</button>
+		<div class="mas"><Sumar {product} variantId={target.variantId} {title} /></div>
 	{:else if !soldOut}
-		<a class="mas op" {href} aria-label={`Elegir opciones de ${title}`} tabindex="-1" onclick={remember}><Trazo name="mas" /></a>
+		<a class="mas entra-a" {href} aria-label={`Elegir opciones de ${title}`} tabindex="-1" onclick={remember}><Trazo name="der" /></a>
 	{/if}
 </article>
 
@@ -126,41 +108,26 @@
 		position: absolute;
 		top: calc(100cqi - 58px);
 		right: 12px;
+	}
+	/* Con colores o presentaciones no se suma: la flecha entra a elegir. */
+	.entra-a {
 		display: grid;
 		place-items: center;
 		width: 46px;
 		height: 46px;
 		border-radius: 50%;
-		background: var(--vino);
-		color: #fff;
-		transition:
-			background-color 0.2s,
-			transform 0.16s var(--sale);
-	}
-	.mas:active {
-		transform: scale(0.94);
-	}
-	.mas span {
-		grid-area: 1 / 1;
-		transition:
-			opacity 0.16s,
-			transform 0.2s var(--sale);
-	}
-	.si,
-	.ok .no {
-		opacity: 0;
-		transform: scale(0.7);
-	}
-	.ok .si {
-		opacity: 1;
-		transform: none;
-	}
-	.op {
 		background: var(--marfil);
 		color: var(--vino);
+		transition:
+			background-color 0.2s,
+			color 0.2s,
+			transform 0.16s var(--sale);
+	}
+	.entra-a:active {
+		transform: scale(0.94);
 	}
 	@media (hover: hover) {
-		.mas:hover {
+		.entra-a:hover {
 			background: var(--vino2);
 			color: #fff;
 		}
@@ -183,13 +150,10 @@
 		.mas {
 			top: calc(100cqi - 53px);
 			right: 9px;
+		}
+		.entra-a {
 			width: 44px;
 			height: 44px;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.mas span {
-			transform: none;
 		}
 	}
 </style>

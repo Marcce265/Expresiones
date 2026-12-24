@@ -52,7 +52,7 @@
 			{/each}
 		</ul>
 		<aside>
-			<h2 class="subtitulo">Cotización sin registro</h2>
+			<h2 class="subtitulo">No necesitas crear una cuenta</h2>
 			<p>Puedes explorar, calcular cantidades y preparar tu cotización sin iniciar sesión.</p>
 			<a href="/privacidad" class="enl" data-testid="help-privacy">{text(StorefrontText.helpPrivacyButton)}</a>
 		</aside>

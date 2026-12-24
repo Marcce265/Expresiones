@@ -10,7 +10,7 @@
 	let { fallback, onclick }: Props = $props();
 </script>
 
-<button type="button" class="volver" data-testid="back" onclick={() => (onclick ? onclick() : goBack(fallback))}><Trazo name="izq" />Volver</button>
+<button type="button" class="volver" data-testid="back" onclick={() => (onclick ? onclick() : goBack(fallback))}><Trazo name="izq" /><span>Volver</span></button>
 
 <style>
 	.volver {
@@ -22,6 +22,21 @@
 		border-radius: 999px;
 		background: var(--marfil);
 		font-weight: 700;
+	}
+	@media (max-width: 760px) {
+		.volver {
+			justify-content: center;
+			width: 44px;
+			padding: 0;
+			box-shadow: var(--sombra);
+		}
+		span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
 	}
 	@media (hover: hover) {
 		.volver:hover {

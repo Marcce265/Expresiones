@@ -94,6 +94,7 @@
 	}
 	@media (max-width: 480px) {
 		.arriba {
+			flex-wrap: nowrap;
 			gap: 8px;
 		}
 		li + li::before {

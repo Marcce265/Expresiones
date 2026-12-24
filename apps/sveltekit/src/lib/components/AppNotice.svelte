@@ -95,19 +95,6 @@
 		height: 42px;
 		color: #ffffffc9;
 	}
-	/* Ficha del celular: baja desde la cabecera, para no tapar nunca el botón de compra. */
-	@media (max-width: 760px) {
-		:global(.comprando) .aviso {
-			top: calc(78px + env(safe-area-inset-top));
-			bottom: auto;
-		}
-		@starting-style {
-			:global(.comprando) .aviso {
-				opacity: 0;
-				transform: translate(-50%, -24px);
-			}
-		}
-	}
 	@media (prefers-reduced-motion: reduce) {
 		@starting-style {
 			.aviso {

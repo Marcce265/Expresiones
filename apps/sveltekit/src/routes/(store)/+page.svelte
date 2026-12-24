@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
 	import GridSkeleton from '#lib/components/catalog/GridSkeleton.svelte';
 	import ProductGrid from '#lib/components/catalog/ProductGrid.svelte';
 	import FilterBar from '#lib/components/catalog/FilterBar.svelte';
 	import { categoryHref } from '#lib/components/nav.ts';
+	import Sumar from '#lib/components/Sumar.svelte';
 	import Trazo from '#lib/components/Trazo.svelte';
 	import { cada, enLetras, nombre, unidades } from '#lib/catalog/texto.ts';
-	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { bulkSavings } from '#lib/catalog/bulk-savings.ts';
 	import { visibleCategories } from '#lib/catalog/categories.ts';
 	import { allFilter, catalogFilters, matchesFilter } from '#lib/catalog/filtros.ts';
@@ -19,7 +18,6 @@
 	import { activeVariants, cardPrice, isSoldOut, tileAddTarget, tileHref } from '#lib/catalog/view.ts';
 	import { familyCoverImage, formatSoles } from '#lib/catalog/visual.ts';
 	import { rememberPhoto } from '#lib/ui/motion.ts';
-	import { notices } from '#lib/ui/notice.svelte.ts';
 	import { openSearch } from '#lib/ui/search.svelte.ts';
 	import { tour } from '#lib/ui/tour.svelte.ts';
 
@@ -80,19 +78,6 @@
 
 	/* ---- agregar desde la portada ---- */
 	const heroTarget = $derived(hero && !isSoldOut(hero) ? tileAddTarget({ product: hero, variant: null }) : null);
-	let done = $state(false);
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	onDestroy(() => clearTimeout(timer));
-	function addHero(): void {
-		if (!hero || !heroTarget) return;
-		if (!cartStore.add(hero, { variantId: heroTarget.variantId })) {
-			notices.show('Revisa la disponibilidad o el límite del carrito.', { tone: 'info' });
-			return;
-		}
-		done = true;
-		clearTimeout(timer);
-		timer = setTimeout(() => (done = false), 1500);
-	}
 	let heroPhoto = $state<HTMLElement | null>(null);
 
 	// Papel coreano: cuántos diseños hay y a cuánto, siempre con los datos de hoy.
@@ -111,7 +96,7 @@
 			: `Cada ${low.unit} a ${formatSoles(low.cents)}.`;
 	});
 	const facts = [
-		{ icon: 'ok', title: 'Cotiza sin registro', text: 'Selecciona tus materiales y coordina directo, sin contraseñas.' },
+		{ icon: 'celular', title: 'Paga con Yape o Plin', text: 'Coordinas por WhatsApp y pagas cuando te confirmamos el total y la entrega.' },
 		{ icon: 'porciento', title: 'Precios por volumen', text: 'El precio baja solo al llevar más limpiapipas, cintas y accesorios.' },
 		{ icon: 'camion', title: 'Recojo y envíos Shalom', text: 'Recoge en nuestro local de Huancayo o recibe en todo el Perú.' }
 	] as const;
@@ -165,7 +150,7 @@
 					<b class="num">{formatSoles(cardPrice(hero).cents)}</b>
 					<a href={tileHref({ product: hero, variant: null })} onclick={() => rememberPhoto(HERO, heroPhoto)}>Detalles</a>
 					{#if heroTarget}
-						<button type="button" class="boton" onclick={addHero}>{#if done}<Trazo name="ok" size={19} />Agregado{:else}Agregar{/if}</button>
+						<Sumar product={hero} variantId={heroTarget.variantId} title={nombre(hero.name)} texto />
 					{/if}
 				</div>
 			{/if}
@@ -383,11 +368,6 @@
 		min-height: 48px;
 		padding: 0 14px;
 		font-weight: 700;
-	}
-	.pie .boton {
-		min-width: 128px;
-		min-height: 48px;
-		padding: 0 20px;
 	}
 
 	.mural {
@@ -655,9 +635,6 @@
 		}
 		.pie a {
 			padding: 0 8px;
-		}
-		.pie .boton {
-			min-width: 112px;
 		}
 		.busca b {
 			padding: 0 18px;

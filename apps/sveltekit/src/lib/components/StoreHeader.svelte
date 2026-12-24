@@ -52,9 +52,12 @@
 	</a>
 	{@render nav()}
 	<div class="acc">
-		<button type="button" onclick={() => openSearch()} aria-haspopup="dialog" aria-label="Buscar" data-testid="open-search">
-			<Trazo name="lupa" /><span class="pal">Buscar</span>
-		</button>
+		{#if active !== 'home'}
+			<!-- El inicio ya tiene su propio buscador. -->
+			<button type="button" onclick={() => openSearch()} aria-haspopup="dialog" aria-label="Buscar" data-testid="open-search">
+				<Trazo name="lupa" /><span class="pal">Buscar</span>
+			</button>
+		{/if}
 		<a
 			href="/carrito"
 			class="bolsa"
@@ -196,48 +199,10 @@
 			padding: 0 13px;
 		}
 	}
+	/* En el celular no va nada arriba: el único menú es el de abajo. */
 	@media (max-width: 760px) {
-		/* En el celular el único menú es el de abajo: aquí solo queda el ramito, sin barra, y sube con la página. */
 		.cab {
-			position: relative;
-			top: 0;
-			grid-template-columns: 1fr auto 1fr;
-			min-height: 48px;
-			margin: calc(6px + env(safe-area-inset-top)) 12px 0;
-			padding: 0;
-			background: none;
-			box-shadow: none;
-		}
-		.nav {
 			display: none;
-		}
-		.logo {
-			grid-column: 2;
-			grid-row: 1;
-		}
-		.acc {
-			display: contents;
-		}
-		.acc > * {
-			grid-row: 1;
-		}
-		.acc > button {
-			grid-column: 1;
-			justify-self: start;
-		}
-		.bolsa {
-			grid-column: 3;
-			justify-self: end;
-		}
-		:global(.store:not(.atento)) .acc > * {
-			display: none;
-		}
-		/* Ficha: sin menú abajo, el carrito acompaña para ver cómo sube el número. */
-		:global(.comprando) .bolsa {
-			position: fixed;
-			top: calc(6px + env(safe-area-inset-top));
-			right: 12px;
-			box-shadow: 0 6px 18px #5a283333;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

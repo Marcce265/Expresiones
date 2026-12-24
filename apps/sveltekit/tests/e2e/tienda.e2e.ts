@@ -87,6 +87,12 @@ for (const vp of viewports) {
 			expect(Math.abs(last!.x + last!.width - (table!.x + table!.width))).toBeLessThanOrEqual(9);
 			await expect(rows.last()).toContainText(/S\/ [\d.]+\s*−\d+%/);
 			await expect(page.getByTestId('tiers-hint')).toContainText(/^Te faltan \d+ unidades para pagar S\/ [\d.]+ cada una\.$/);
+			await expect(page.getByTestId('buy-box')).not.toContainText(/llevando|sin registro/i);
+			// El menú de abajo sigue en la ficha y no tapa la compra.
+			if (vp.width <= 760) {
+				const [buy, dock] = await Promise.all([page.getByTestId('add-to-cart').boundingBox(), page.getByTestId('bottom-nav').boundingBox()]);
+				expect(buy!.y + buy!.height).toBeLessThanOrEqual(dock!.y);
+			}
 			// Tocar una escala pone esa cantidad, la resalta y tacha el precio normal.
 			await rows.last().click();
 			await expect(rows.last()).toHaveAttribute('aria-pressed', 'true');
@@ -121,11 +127,31 @@ for (const vp of viewports) {
 			await add.click();
 			await expect(page.getByTestId('notice')).toHaveCount(0);
 			await expect(badge(page)).toHaveText('1');
+			// El «+» se abre en «− cantidad +» sin salir de la tarjeta.
+			const card = page.getByTestId('product-card').filter({ has: add }).first();
+			const count = card.getByTestId('stepper-count');
+			await expect(count).toHaveText('1');
 			await add.click();
 			await expect(badge(page)).toHaveText('2');
+			await expect(count).toHaveText('2');
+			const [pill, photo] = await Promise.all([card.getByTestId('stepper').boundingBox(), card.locator('[data-fly-source]').boundingBox()]);
+			expect(pill!.x).toBeGreaterThanOrEqual(photo!.x);
+			expect(pill!.x + pill!.width).toBeLessThanOrEqual(photo!.x + photo!.width);
 			await expect(page).toHaveURL(/\/catalogo/);
 			await page.reload();
 			await expect(badge(page)).toHaveText('2', slow);
+			// Al quitar el último vuelve el «+» solo, con el foco puesto.
+			const less = page.getByRole('button', { name: 'Quitar uno de Coronita 3 cm dorada' });
+			await less.click();
+			await less.click();
+			await expect(count).toHaveCount(0);
+			await expect(badge(page)).toHaveCount(0);
+			await expect(add).toBeFocused();
+			// Con colores no se suma: otro icono, que entra a elegir.
+			const family = page.getByTestId('product-card').filter({ hasText: 'Limpiapipas premium' }).first();
+			await expect(family.getByTestId('stepper')).toHaveCount(0);
+			const [plus, arrow] = await Promise.all([add.locator('path').getAttribute('d'), family.locator('.entra-a path').getAttribute('d')]);
+			expect(arrow).not.toBe(plus);
 		});
 
 		test('la etiqueta de descuento no desborda ni tapa el botón a 360 px', async ({ page }) => {

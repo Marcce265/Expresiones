@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { openCart } from '#lib/cart/drawer.svelte.ts';
-	import { openSearch } from '#lib/ui/search.svelte.ts';
 	import { hrefs, type NavKey, type StaticNavKey } from './nav.ts';
 	import Trazo, { type TrazoName } from './Trazo.svelte';
 
@@ -28,12 +27,9 @@
 	}
 </script>
 
-<!-- El único menú del celular: cápsula flotante; el destino activo muestra su nombre. -->
+<!-- El único menú del celular, en todas las pantallas: cápsula flotante; el destino activo muestra su nombre. -->
 <nav class="dock" aria-label="Navegación principal" data-testid="bottom-nav">
 	{#each items as item (item.key)}
-		{#if item.key === 'cart'}
-			<button type="button" aria-label="Buscar" aria-haspopup="dialog" data-testid="open-search" onclick={() => openSearch()}><Trazo name="lupa" /></button>
-		{/if}
 		<a
 			href={hrefs[item.key]}
 			class={[current === item.key && 'si']}
@@ -67,33 +63,31 @@
 			0 10px 30px #5a28333d;
 		transform: translateX(-50%);
 	}
-	a,
-	button {
+	a {
 		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		min-width: 48px;
+		min-width: 56px;
 		height: 48px;
 		border-radius: 999px;
 		font-size: 15px;
 		font-weight: 800;
 		transition: transform 0.16s var(--sale);
 	}
-	a:active,
-	button:active {
+	a:active {
 		transform: scale(0.95);
 	}
 	.si {
-		padding: 0 14px;
+		padding: 0 18px;
 		background: var(--vino);
 		color: #fff;
 	}
 	b {
 		position: absolute;
-		top: 3px;
-		right: 5px;
+		top: 2px;
+		left: calc(50% + 3px);
 		min-width: 20px;
 		height: 20px;
 		padding: 0 5px;
@@ -103,6 +97,12 @@
 		font-size: 12px;
 		line-height: 20px;
 		text-align: center;
+	}
+	/* Con el nombre a la vista, el número va al lado y no encima. */
+	.si b {
+		position: static;
+		background: #fff;
+		color: var(--vino);
 	}
 	@media (max-width: 350px) {
 		span {
