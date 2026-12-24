@@ -69,8 +69,9 @@
 			<i style:width="{petal.size}px" style:height="{petal.size}px" style:margin="-{petal.size / 2}px"><Petalo tone={petal.tone} /></i>
 		{/each}
 	</div>
+	<div class="tarjeta hoja">
 	<svg class="sello" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" pathLength="1" /><path d="M15 24.5l6.4 6.4L33.5 18" pathLength="1" /></svg>
-	<h1 bind:this={title} class="letrero" tabindex="-1"><i class="letra">G</i>racias{first ? `, ${first}` : ''}</h1>
+	<h1 bind:this={title} class="letrero" tabindex="-1">¡Gracias{#if first}, <em>{first}</em>{/if}!</h1>
 	<p class="entra2 dice">Tu cotización <b class="num" data-testid="thanks-code">{code}</b> ya quedó guardada. Envía el mensaje de WhatsApp para que la confirmemos contigo.</p>
 	<div class="entra2 pares">
 		<a class="boton" href={whatsappUrl} target="_blank" rel="noopener" data-testid="open-whatsapp">Abrir WhatsApp</a>
@@ -79,6 +80,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="entra2 chat" tabindex="0" role="region" aria-label="Mensaje que se envía" data-testid="thanks-message">{message}</div>
 	<button type="button" class="entra2 enl" data-testid="back-to-review" onclick={onBack}>Volver a mi pedido</button>
+	</div>
 </section>
 
 <style>
@@ -87,19 +89,25 @@
 		display: grid;
 		justify-items: center;
 		align-content: center;
-		min-height: calc(100svh - 72px);
-		padding: 56px 22px 80px;
+		min-height: calc(100svh - 90px);
+		padding: 40px var(--lado);
 		overflow: hidden;
-		background: radial-gradient(90% 70% at 50% 24%, #f8e9dd, var(--marfil) 75%);
 		text-align: center;
 	}
 	.gracias > :global(*) {
 		position: relative;
 		z-index: 3;
 	}
+	.hoja {
+		display: grid;
+		justify-items: center;
+		width: min(100%, 640px);
+		padding: 44px 34px 26px;
+		animation: store-sube 0.36s var(--sale) both;
+	}
 	.gracias > .lluvia {
 		position: absolute;
-		z-index: 1;
+		z-index: 4;
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;
@@ -114,20 +122,26 @@
 		width: 92px;
 		height: 92px;
 		fill: none;
-		stroke: var(--vino);
-		stroke-width: 2;
+		stroke: #fff;
+		stroke-width: 3;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
 	.sello circle {
-		stroke: var(--oro);
-		stroke-width: 1.4;
-		stroke-dasharray: 1;
-		animation: traza 0.5s var(--mueve) both;
+		fill: #2f8a5b;
+		stroke: none;
+		transform-origin: center;
+		animation: brota 0.34s var(--sale) both;
 	}
 	.sello path {
 		stroke-dasharray: 1;
 		animation: traza 0.28s 0.4s var(--sale) both;
+	}
+	@keyframes brota {
+		from {
+			opacity: 0;
+			transform: scale(0.8);
+		}
 	}
 	@keyframes traza {
 		from {
@@ -143,18 +157,17 @@
 	}
 	h1 {
 		max-width: 100%;
-		margin: 18px 0 0.42em;
-		padding-left: 0.2em;
-		font-size: clamp(50px, 7vw, 96px);
+		margin: 18px 0 0.3em;
+		font-size: clamp(38px, 5vw, 60px);
 		line-height: 1.1;
 		overflow-wrap: anywhere;
 	}
 	.dice {
 		max-width: 44ch;
-		font-size: 19px;
+		font-size: 18px;
 	}
 	.dice b {
-		font-weight: 500;
+		font-weight: 800;
 		white-space: nowrap;
 	}
 	.pares {
@@ -173,7 +186,7 @@
 		margin: 34px 0 10px;
 		padding: 16px 18px;
 		overflow: auto;
-		border-radius: 14px 14px 14px 3px;
+		border-radius: 20px 20px 20px 5px;
 		background: #e7f3df;
 		font-size: 15px;
 		line-height: 1.5;
@@ -182,19 +195,22 @@
 	}
 	@media (max-width: 760px) {
 		.gracias {
-			padding: 34px 20px 50px;
+			padding: 22px 12px;
+		}
+		.hoja {
+			padding: 32px 18px 18px;
 		}
 		.lluvia i {
 			top: 82px;
 		}
 		h1 {
-			line-height: 1.28;
-			margin-bottom: 0.5em;
+			line-height: 1.12;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.sello circle,
 		.sello path,
+		.hoja,
 		.entra2 {
 			animation: none;
 		}

@@ -7,6 +7,7 @@
 	import { nombre } from '#lib/catalog/texto.ts';
 	import type { CatalogTile } from '#lib/catalog/types.ts';
 	import { cardPrice, tileHref } from '#lib/catalog/view.ts';
+	import { pastelPhoto } from '#lib/catalog/pastel.ts';
 	import { formatSoles, tileImage } from '#lib/catalog/visual.ts';
 	import { unitPriceFor } from '#lib/domain/pricing.ts';
 	import { catalogSearchDefaults, searchProducts, variantDisplayName } from '#lib/domain/search.ts';
@@ -144,7 +145,7 @@
 				{#if trimmed === ''}<p class="pista">Lo más consultado</p>{/if}
 				<ul>
 					{#each list as tile (`${tile.product.id}::${tile.variant?.id ?? ''}`)}
-						{@const image = tileImage(tile.product, tile.variant)}
+						{@const image = (tile.variant ? null : pastelPhoto(tile.product)) ?? tileImage(tile.product, tile.variant)}
 						<li>
 							<a href={tileHref(tile)} onclick={closeSearch}>
 								<span class="mini">{#if image}<img src={image} alt="" width="64" height="64" loading="lazy" decoding="async" />{/if}</span>
@@ -169,7 +170,7 @@
 		z-index: 50;
 		width: 100%;
 		cursor: default;
-		background: #2b071480;
+		background: #3b162173;
 		opacity: 0;
 		visibility: hidden;
 		transition:
@@ -184,13 +185,14 @@
 	.buscador {
 		position: fixed;
 		z-index: 51;
-		inset: 0 0 auto;
+		inset: calc(10px + env(safe-area-inset-top)) 12px auto;
 		display: flex;
 		flex-direction: column;
-		width: min(100%, 900px);
+		width: min(calc(100% - 24px), 820px);
 		max-height: 88dvh;
 		margin: 0 auto;
-		padding-top: env(safe-area-inset-top);
+		overflow: hidden;
+		border-radius: var(--r);
 		background: var(--marfil);
 		opacity: 0;
 		visibility: hidden;
@@ -230,6 +232,7 @@
 		display: none;
 	}
 	.linea button {
+		font-weight: 700;
 		min-height: 44px;
 		padding: 0 8px;
 	}
@@ -250,6 +253,8 @@
 	.mini {
 		width: 64px;
 		height: 64px;
+		overflow: hidden;
+		border-radius: 16px;
 		background: var(--piel);
 	}
 	.mini img {

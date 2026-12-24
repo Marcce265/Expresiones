@@ -99,10 +99,11 @@
 		grid-template-columns: 46px 44px 46px;
 		align-items: center;
 		width: max-content;
-		border: 1px solid var(--borde);
-		background: var(--marfil);
+		border-radius: 999px;
+		background: var(--fondo);
 	}
 	button {
+		border-radius: 50%;
 		display: grid;
 		place-items: center;
 		height: 50px;
@@ -124,11 +125,11 @@
 		padding: 0;
 		background: none;
 		outline: 0;
+		font-weight: 800;
 		text-align: center;
 	}
 	.pasos:has(input:focus) {
-		border-color: var(--vino);
-		box-shadow: 0 0 0 1px var(--vino);
+		box-shadow: 0 0 0 2px var(--vino);
 	}
 	.chico {
 		grid-template-columns: 42px 40px 42px;

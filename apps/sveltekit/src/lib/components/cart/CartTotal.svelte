@@ -22,18 +22,18 @@
 		justify-content: space-between;
 	}
 	strong {
-		font-size: 27px;
-		font-weight: 500;
+		font: 650 30px/1.2 var(--font-display);
 	}
 	.ahorro {
 		margin-top: 8px;
-		padding: 7px 14px;
-		background: #f6dfae;
-		color: #5c3c0c;
+		padding: 8px 14px;
+		border-radius: 999px;
+		background: var(--rebajafondo);
+		color: var(--rebaja);
 		text-align: center;
 		animation: store-aparece 0.24s var(--sale);
 	}
 	b {
-		font-weight: 500;
+		font-weight: 800;
 	}
 </style>

@@ -193,7 +193,7 @@
 	.caja2 h2 {
 		margin-bottom: 6px;
 		font-size: 19px;
-		font-weight: 500;
+		font-weight: 800;
 	}
 	.bloque p {
 		white-space: pre-line;
@@ -205,6 +205,7 @@
 	.caja2 {
 		margin-top: 34px;
 		padding: 26px;
+		border-radius: var(--r);
 		background: var(--piel);
 	}
 	.caja2 .boton {
@@ -223,11 +224,12 @@
 		display: grid;
 		place-items: center;
 		padding: 20px;
-		background: #2b071480;
+		background: #3b162173;
 	}
 	.aviso {
 		max-width: 440px;
 		padding: 30px;
+		border-radius: var(--r);
 		background: var(--marfil);
 		outline: 0;
 		animation: store-sube 0.24s var(--sale);

@@ -17,21 +17,22 @@
 		color: var(--suave);
 	}
 	.lograda {
-		font-weight: 500;
+		font-weight: 800;
 		color: var(--rebaja);
 	}
 	i,
 	b {
 		display: block;
-		height: 4px;
+		height: 7px;
+		border-radius: 999px;
 	}
 	i {
 		margin-top: 6px;
 		overflow: hidden;
-		background: #2b111917;
+		background: #3b162114;
 	}
 	b {
-		background: var(--oro);
+		background: #e8a91d;
 		transform-origin: 0 0;
 		transition: transform 0.4s var(--sale);
 	}

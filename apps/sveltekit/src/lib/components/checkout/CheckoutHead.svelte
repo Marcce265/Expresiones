@@ -19,7 +19,7 @@
 	<ol aria-label="Pasos del pedido" data-testid="checkout-steps">
 		{#each steps as item, index (item.href)}
 			<li aria-current={index + 1 === step ? 'step' : undefined} class={[index + 1 <= step && 'hecho']}>
-				{#if index + 1 < step}<a href={item.href}>{item.label}</a>{:else}<span>{item.label}</span>{/if}
+				<i class="num" aria-hidden="true">{index + 1}</i>{#if index + 1 < step}<a href={item.href}>{item.label}</a>{:else}<span>{item.label}</span>{/if}
 			</li>
 		{/each}
 	</ol>
@@ -37,7 +37,31 @@
 	}
 	ol {
 		display: flex;
+		padding: 5px 18px 5px 6px;
+		border-radius: 999px;
+		background: var(--marfil);
+		font-weight: 700;
 		color: var(--suave);
+	}
+	i {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		margin-right: 9px;
+		border-radius: 50%;
+		background: var(--fondo);
+		font-size: 15px;
+		font-style: normal;
+		font-weight: 800;
+	}
+	.hecho i {
+		background: var(--piel);
+		color: var(--vino);
+	}
+	[aria-current] i {
+		background: var(--vino);
+		color: #fff;
 	}
 	li {
 		display: flex;
@@ -56,7 +80,7 @@
 	a {
 		display: inline-flex;
 		align-items: center;
-		min-height: 44px;
+		min-height: 34px;
 	}
 	[aria-current] {
 		color: var(--vino);
@@ -68,9 +92,28 @@
 			text-underline-offset: 4px;
 		}
 	}
-	@media (max-width: 420px) {
+	@media (max-width: 480px) {
+		.arriba {
+			gap: 8px;
+		}
 		li + li::before {
 			margin: 0 7px;
+		}
+		li:not([aria-current]) :is(a, span) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		li:not([aria-current]) i {
+			margin: 0;
+		}
+		ol {
+			padding-right: 6px;
+		}
+		[aria-current] {
+			padding-right: 8px;
 		}
 	}
 </style>

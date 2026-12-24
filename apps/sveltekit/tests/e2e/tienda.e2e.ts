@@ -79,9 +79,9 @@ for (const vp of viewports) {
 			await expect(tiers).toContainText('Lleva más y paga menos');
 			const rows = tiers.getByTestId('tier-row');
 			await expect(rows.first()).toHaveAttribute('aria-pressed', 'true');
-			// Los precios llenan la tabla: la última fila no deja un hueco.
+			// Los precios llenan la tabla (8 px de margen interior): la última fila no deja un hueco.
 			const [last, table] = await Promise.all([rows.last().boundingBox(), rows.last().locator('..').boundingBox()]);
-			expect(Math.abs(last!.x + last!.width - (table!.x + table!.width))).toBeLessThanOrEqual(2);
+			expect(Math.abs(last!.x + last!.width - (table!.x + table!.width))).toBeLessThanOrEqual(9);
 			await expect(rows.last()).toContainText(/S\/ [\d.]+\s*−\d+%/);
 			await expect(page.getByTestId('tiers-hint')).toContainText(/^Te faltan \d+ unidades para pagar S\/ [\d.]+ cada una\.$/);
 			// Tocar una escala pone esa cantidad, la resalta y tacha el precio normal.

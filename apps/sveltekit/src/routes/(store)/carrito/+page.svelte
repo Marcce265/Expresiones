@@ -37,7 +37,7 @@
 	{:else}
 		<CheckoutHead step={1} title="Tu carrito" fallback="/catalogo" />
 		<div class="cols">
-			<CartLines {resolved} {productsById} />
+			<div class="tarjeta lineas"><CartLines {resolved} {productsById} /></div>
 			<aside data-testid="cart-next">
 				<CartTotal {resolved} />
 				<p class="nota">El envío por Shalom se suma en el siguiente paso. El recojo en Huancayo es gratis.</p>
@@ -57,15 +57,23 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
 		align-items: start;
-		gap: 26px 5vw;
-		margin-top: 22px;
+		gap: 14px;
+		margin-top: 20px;
+	}
+	.lineas {
+		padding: 8px 26px;
+	}
+	.lineas :global(li:last-child) {
+		border-bottom: 0;
 	}
 	aside {
 		position: sticky;
-		top: 98px;
+		top: 90px;
 		display: grid;
-		padding: 28px;
-		background: var(--piel);
+		padding: 26px;
+		border-radius: var(--r);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	.nota {
 		margin: 14px 0 18px;
@@ -80,10 +88,12 @@
 		.cols {
 			grid-template-columns: minmax(0, 1fr);
 		}
+		.lineas {
+			padding: 4px 16px;
+		}
 		aside {
 			position: static;
-			margin: 0 calc(var(--lado) * -1);
-			padding: 28px var(--lado);
+			padding: 22px 18px;
 		}
 	}
 </style>

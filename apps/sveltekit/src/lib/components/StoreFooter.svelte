@@ -30,9 +30,12 @@
 	];
 </script>
 
-<footer class="oscuro" data-testid="store-footer">
-	<p class="frase">Materiales para crear y expresar más</p>
-	<a class="boton claro" href={whatsappHref} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
+<footer data-testid="store-footer">
+	<div class="alto">
+		<img class="logo" src="/images/brand/logo-horizontal.webp" alt="Expresiones Eternas" width="1034" height="201" loading="lazy" />
+		<p class="frase">Materiales para crear y <em>expresar más</em></p>
+		<a class="boton" href={whatsappHref} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
+	</div>
 	<div class="g">
 		<section>
 			<h2>Visítanos</h2>
@@ -77,37 +80,47 @@
 			</ul>
 		</section>
 	</div>
-	<p class="marca">Expresiones Eternas</p>
 </footer>
 
 <style>
 	footer {
-		padding: 72px var(--lado) calc(34px + env(safe-area-inset-bottom));
-		background: var(--hondo);
-		color: #f3dfd9;
+		margin: 72px var(--lado) calc(16px + env(safe-area-inset-bottom));
+		padding: 44px;
+		border-radius: var(--r);
+		background: #f9dde3;
+	}
+	.alto {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: end;
+		gap: 18px 30px;
+		margin-bottom: 40px;
+		padding-bottom: 36px;
+		border-bottom: 1px solid #b23a5b2e;
+	}
+	.logo {
+		grid-column: 1 / -1;
+		width: auto;
+		height: 46px;
 	}
 	.frase {
-		margin-bottom: 28px;
-		font: 400 clamp(34px, 4.4vw, 66px) / 1.08 var(--font-display);
-		letter-spacing: -0.012em;
-		color: #fff;
+		font: 650 clamp(28px, 3.2vw, 44px) / 1.1 var(--font-display);
+		letter-spacing: -0.02em;
 		text-wrap: balance;
 	}
-	.claro {
-		margin-bottom: 64px;
-		background: #fff;
-		color: var(--hondo);
+	em {
+		color: var(--vino);
 	}
 	.g {
 		display: grid;
 		grid-template-columns: 1.6fr 1fr 1.2fr 1fr;
-		gap: 44px;
+		gap: 36px;
 	}
 	h2 {
 		margin-bottom: 8px;
-		font-size: 17px;
-		font-weight: 500;
-		color: #fff;
+		font-size: 16px;
+		font-weight: 800;
+		color: var(--vino2);
 	}
 	li:not(:has(a, img)) {
 		padding: 5px 0;
@@ -123,21 +136,11 @@
 		padding-top: 4px;
 	}
 	.pagos img {
-		border-radius: 8px;
-	}
-	.marca {
-		margin-top: 56px;
-		padding-top: 26px;
-		border-top: 1px solid #f3dfd92e;
-		font: 400 25px/1.2 var(--font-display);
-		color: #fff;
+		border-radius: 12px;
 	}
 	@media (hover: hover) {
-		.claro:hover {
-			background: #f1cf97;
-			color: var(--hondo);
-		}
 		li a:hover {
+			color: var(--vino2);
 			text-decoration: underline;
 			text-underline-offset: 4px;
 		}
@@ -149,16 +152,25 @@
 	}
 	@media (max-width: 760px) {
 		footer {
-			padding-top: 56px;
+			margin-top: 48px;
+			margin-bottom: calc(12px + var(--piso, 0px) + env(safe-area-inset-bottom));
+			padding: 30px 22px;
+		}
+		.alto {
+			grid-template-columns: 1fr;
+			justify-items: start;
+			margin-bottom: 28px;
+			padding-bottom: 28px;
+		}
+		.logo {
+			width: min(100%, 236px);
+			height: auto;
 		}
 		.g {
-			gap: 34px 22px;
+			gap: 28px 18px;
 		}
 		.g > :first-child {
 			grid-column: 1 / -1;
-		}
-		.marca {
-			margin-top: 40px;
 		}
 	}
 </style>

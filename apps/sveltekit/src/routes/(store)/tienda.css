@@ -1,95 +1,84 @@
 /*
- * Tienda «Satín» (diseño aprobado por la dueña, diciembre de 2026): marfil, vino y dorado; Italiana en
- * los títulos y Jost en el texto; esquinas rectas y líneas finas. Todo vive bajo `.store`, la raíz de
- * las rutas de la tienda: el panel sigue con sus propios valores de layout.css.
- * Contrastes (AA) sobre marfil: tinta 16:1, suave 6,6:1, vino 11:1.
+ * Tienda «Mezcla» (muestra, diciembre de 2026): el rosa, la letra Fraunces, el logo y Jashy de la tienda
+ * publicada, con las piezas del video que eligió la dueña: barra flotante, tarjetas blancas muy redondas,
+ * fotos sobre pastel y formularios por pasos. Todo vive bajo `.store`: el panel no cambia.
+ * Contrastes (AA) sobre el fondo: tinta 14:1, suave 5,6:1, rosa 5,1:1; blanco sobre rosa 5,9:1.
  */
-@font-face {
-	font-family: 'Italiana';
-	src: url('/fonts/italiana.woff2') format('woff2');
-	font-display: swap;
-}
-@font-face {
-	font-family: 'Jost';
-	src: url('/fonts/jost.woff2') format('woff2');
-	font-weight: 300 600;
-	font-display: swap;
-}
-@font-face {
-	font-family: 'WindSong';
-	src: url('/fonts/windsong.woff2') format('woff2');
-	font-display: swap;
-}
-
 html:has(.store) {
-	background: #fffaf5;
-	scroll-padding-top: 88px;
+	background: #f7efea;
+	scroll-padding-top: 104px;
 }
 body:has(.store) {
-	background: #fffaf5;
+	background: #f7efea;
 }
 
 .store {
-	--vino: #6b1230;
-	--hondo: #3a0a1c;
-	--marfil: #fffaf5;
-	--piel: #f3e4d7;
-	--linea: #2b111926;
-	--borde: #2b111955;
-	--suave: #73535b;
-	--oro: #b98a48;
-	/* Dorado oscuro para texto de descuentos: 5,9:1 sobre marfil. */
-	--rebaja: #7a5417;
+	--vino: #b23a5b;
+	--vino2: #97294a;
+	--hondo: #3b1621;
+	--fondo: #f7efea;
+	--marfil: #fffdfb;
+	--piel: #fbe7ea;
+	--linea: #3b16211c;
+	--borde: #3b162133;
+	--suave: #775860;
+	--oro: #dc93a6;
+	/* Descuentos: amarillo mantequilla para que salten entre tanto rosa. */
+	--rebaja: #7a4d06;
+	--rebajafondo: #fbe3a3;
+	--sombra: 0 1px 2px #5a28330f, 0 10px 30px #5a28330f;
+	--r: 28px;
+	--r2: 20px;
 	--sale: cubic-bezier(0.23, 1, 0.32, 1);
 	--panel: cubic-bezier(0.32, 0.72, 0, 1);
 	--mueve: cubic-bezier(0.77, 0, 0.175, 1);
-	--lado: 6vw;
+	--lado: max(20px, calc((100vw - 1360px) / 2));
 
 	/* Las utilidades de Tailwind leen estas variables: basta con redefinirlas aquí. */
-	--color-canvas: #fffaf5;
+	--color-canvas: #f7efea;
 	--color-surface: #ffffff;
-	--color-ink: #2b1119;
-	--color-muted: #73535b;
-	--color-border: #2b111926;
-	--color-pink-soft: #f3e4d7;
-	--color-pink-strong: #6b1230;
-	--color-rose: #6b1230;
-	--color-rose-deep: #6b1230;
-	--color-card-edge: #f3e4d7;
-	--color-field-edge: #2b111955;
+	--color-ink: #331821;
+	--color-muted: #775860;
+	--color-border: #3b16211c;
+	--color-pink-soft: #fbe7ea;
+	--color-pink-strong: #b23a5b;
+	--color-rose: #b23a5b;
+	--color-rose-deep: #97294a;
+	--color-card-edge: #fbe7ea;
+	--color-field-edge: #3b162133;
 	--color-error: #a3121f;
-	--color-crema: #fffaf5;
+	--color-crema: #fffdfb;
 	--on-rose: #fff;
-	--font-display: 'Italiana', Georgia, serif;
-	--font-body: 'Jost', system-ui, sans-serif;
-	--font-sans: 'Jost', system-ui, sans-serif;
-	--radius-md: 0px;
-	--radius-lg: 0px;
-	--radius-xl: 0px;
-	--radius-2xl: 0px;
-	--radius-card: 0px;
-	--radius-input: 0px;
-	--radius-dialog: 0px;
+	--font-display: 'Fraunces Variable', Georgia, serif;
+	--font-body: 'Nunito Variable', system-ui, sans-serif;
+	--font-sans: 'Nunito Variable', system-ui, sans-serif;
+	--radius-md: 12px;
+	--radius-lg: 14px;
+	--radius-xl: 18px;
+	--radius-2xl: 22px;
+	--radius-card: 24px;
+	--radius-input: 16px;
+	--radius-dialog: 28px;
 	--text-headline-lg: 44px;
-	--text-headline-lg--font-weight: 400;
+	--text-headline-lg--font-weight: 650;
 	--text-headline-md: 32px;
-	--text-headline-md--font-weight: 400;
+	--text-headline-md--font-weight: 650;
 	--text-headline-sm: 28px;
-	--text-headline-sm--font-weight: 400;
+	--text-headline-sm--font-weight: 650;
 	--text-title-lg: 21px;
-	--text-title-lg--font-weight: 500;
+	--text-title-lg--font-weight: 700;
 	--text-title-md: 18px;
-	--text-title-md--font-weight: 500;
+	--text-title-md--font-weight: 700;
 	--text-title-sm: 17px;
-	--text-title-sm--font-weight: 500;
+	--text-title-sm--font-weight: 700;
 	--text-body-lg: 17px;
 	--text-body-md: 16px;
 	--text-body-sm: 15px;
 	--text-label-lg: 16px;
-	--text-label-lg--font-weight: 500;
+	--text-label-lg--font-weight: 700;
 	--text-label-md: 15px;
 	--text-label-md--letter-spacing: 0;
-	--text-label-md--font-weight: 400;
+	--text-label-md--font-weight: 600;
 
 	min-height: 100svh;
 	color: var(--color-ink);
@@ -98,7 +87,7 @@ body:has(.store) {
 }
 @media (max-width: 760px) {
 	.store {
-		--lado: 20px;
+		--lado: 12px;
 	}
 }
 
@@ -106,7 +95,7 @@ body:has(.store) {
 	h1,
 	h2,
 	h3 {
-		font-weight: 400;
+		font-weight: 700;
 		text-wrap: balance;
 	}
 	h1:focus {
@@ -126,7 +115,7 @@ body:has(.store) {
 		outline-offset: 3px;
 	}
 	.oscuro :focus-visible {
-		outline-color: #f1cf97;
+		outline-color: #ffd3dd;
 	}
 
 	/* ---- piezas ---- */
@@ -143,17 +132,15 @@ body:has(.store) {
 	}
 	.letrero {
 		font-family: var(--font-display);
-		letter-spacing: -0.012em;
-		color: var(--vino);
+		font-weight: 650;
+		letter-spacing: -0.02em;
+		color: var(--color-ink);
 	}
-	/* Inicial caligráfica: sin alto propio para no abrir la línea. */
-	.letra {
-		font-family: 'WindSong', cursive;
-		font-style: normal;
-		font-size: 1.62em;
-		line-height: 0;
-		letter-spacing: 0;
-		margin-right: 0.1em;
+	.letrero em,
+	.titulo em,
+	.tit em {
+		color: var(--vino);
+		font-weight: 600;
 	}
 	.boton,
 	.btn-filled {
@@ -162,13 +149,12 @@ body:has(.store) {
 		justify-content: center;
 		gap: 10px;
 		min-height: 52px;
-		padding: 0 34px;
+		padding: 0 28px;
 		border: 0;
-		border-radius: 0;
+		border-radius: 999px;
 		background: var(--vino);
 		color: #fff;
-		font-weight: 400;
-		letter-spacing: 0;
+		font-weight: 800;
 		text-align: center;
 		transition:
 			background-color 0.2s,
@@ -180,7 +166,7 @@ body:has(.store) {
 	}
 	.boton:disabled,
 	.btn-filled:disabled {
-		background: #e6d9d0;
+		background: #ecdfdc;
 		color: var(--suave);
 		cursor: default;
 		transform: none;
@@ -188,38 +174,41 @@ body:has(.store) {
 	.boton.hueco {
 		background: none;
 		color: var(--vino);
-		box-shadow: inset 0 0 0 1px var(--vino);
+		box-shadow: inset 0 0 0 1.5px var(--oro);
 	}
 	/* Enlace con subrayado que se recoge al pasar el mouse. */
 	.enl {
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
+		font-weight: 700;
 		white-space: nowrap;
-		background: linear-gradient(currentColor, currentColor) 0 calc(50% + 13px) / 100% 1px no-repeat;
+		color: var(--vino);
+		background: linear-gradient(currentColor, currentColor) 0 calc(50% + 12px) / 100% 1.5px no-repeat;
 		transition: background-size 0.35s var(--sale);
 	}
 	.zoom {
 		position: relative;
 		display: block;
 		overflow: hidden;
+		border-radius: var(--r);
 		background: var(--piel);
 	}
 	.zoom img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 0.9s var(--sale);
+		transition: transform 0.6s var(--sale);
 	}
 	@media (hover: hover) {
 		.boton:not(:disabled):hover,
 		.btn-filled:not(:disabled):hover {
-			background: var(--hondo);
+			background: var(--vino2);
 			color: #fff;
 		}
 		.enl:hover {
-			background-size: 0 1px;
-			background-position: 100% calc(50% + 13px);
+			background-size: 0 1.5px;
+			background-position: 100% calc(50% + 12px);
 		}
 		.zoom:hover img {
 			transform: scale(1.035);
@@ -227,40 +216,28 @@ body:has(.store) {
 	}
 	.tit {
 		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: clamp(14px, 2.4vw, 34px);
-		margin-bottom: 40px;
-		text-align: center;
-	}
-	.tit::before,
-	.tit::after {
-		content: '';
-		flex: 1 1 20px;
-		min-width: 20px;
-		max-width: 110px;
-		height: 1px;
-		background: var(--oro);
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: 14px 24px;
+		margin-bottom: 22px;
 	}
 	.tit h2 {
-		font: 400 clamp(34px, 4vw, 58px) / 1.06 var(--font-display);
-		letter-spacing: -0.012em;
-		color: var(--vino);
+		font: 650 clamp(30px, 3.3vw, 46px) / 1.06 var(--font-display);
+		letter-spacing: -0.02em;
 	}
 	.sec {
-		padding: 96px var(--lado) 0;
+		padding: 72px var(--lado) 0;
 	}
 	/* Título de página: el mismo en catálogo, carrito, entrega, ayuda y políticas. */
 	.titulo {
-		font: 400 clamp(42px, 5vw, 74px) / 1.05 var(--font-display);
-		letter-spacing: -0.012em;
-		color: var(--vino);
+		font: 650 clamp(34px, 4vw, 56px) / 1.05 var(--font-display);
+		letter-spacing: -0.02em;
 		overflow-wrap: anywhere;
 	}
 	.subtitulo {
-		font: 400 27px/1.2 var(--font-display);
-		letter-spacing: -0.012em;
-		color: var(--vino);
+		font: 650 23px/1.2 var(--font-display);
+		letter-spacing: -0.01em;
 	}
 	.pares {
 		display: flex;
@@ -269,18 +246,37 @@ body:has(.store) {
 		gap: 10px 30px;
 	}
 	.pagina {
-		padding: 26px var(--lado) 100px;
+		padding: 18px var(--lado) 84px;
 	}
 	@media (max-width: 760px) {
 		.sec {
-			padding-top: 64px;
+			padding-top: 48px;
 		}
 		.tit {
-			margin-bottom: 26px;
+			padding: 0 6px;
+			margin-bottom: 16px;
 		}
 		.pagina {
-			padding: 8px var(--lado) 64px;
+			padding: 6px var(--lado) 56px;
 		}
+	}
+	/* Tarjeta blanca: la pieza que se repite en toda la tienda. */
+	.tarjeta {
+		border-radius: var(--r);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
+	}
+	.gota {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 34px;
+		padding: 0 14px;
+		border-radius: 999px;
+		background: var(--fondo);
+		font-size: 14px;
+		font-weight: 700;
+		white-space: nowrap;
 	}
 	/* Aparición de una página o de un bloque: una sola, corta y sin bloquear. */
 	.entra {
@@ -292,14 +288,14 @@ body:has(.store) {
 
 	/* ---- superficies y campos que comparten entrega, reclamos y políticas ---- */
 	.surface-relief {
-		background: #fff;
-		box-shadow: inset 0 0 0 1px var(--linea);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	.surface-sunken,
 	.rounded-input {
 		background: #fff;
 		border: 1px solid var(--borde);
-		border-radius: 0;
+		border-radius: 16px;
 		transition:
 			border-color 0.16s,
 			box-shadow 0.16s;
@@ -314,10 +310,9 @@ body:has(.store) {
 	.rounded-input[aria-invalid='true'] {
 		border-color: var(--color-error);
 	}
-	/* El mapa lo comparte el panel: aquí solo pierde las esquinas redondas. */
 	[data-testid='pickup-map'],
 	[data-testid='shalom-map'] {
-		border-radius: 0;
+		border-radius: var(--r2);
 	}
 	/* Campo de formulario: etiqueta arriba, caja y mensaje de error. */
 	.campo {
@@ -327,6 +322,7 @@ body:has(.store) {
 	.campo > .etiqueta {
 		display: block;
 		margin-bottom: 6px;
+		font-weight: 700;
 	}
 	.caja {
 		display: block;
@@ -334,7 +330,7 @@ body:has(.store) {
 		min-height: 50px;
 		padding: 0 14px;
 		border: 1px solid var(--borde);
-		border-radius: 0;
+		border-radius: 16px;
 		background: #fff;
 		color: var(--color-ink);
 		font-size: 16px;
@@ -370,6 +366,7 @@ body:has(.store) {
 	/* Marca de elección (entrega, agencia, día y hora). */
 	.elegible {
 		border: 1px solid var(--borde);
+		border-radius: 18px;
 		background: #fff;
 		transition:
 			border-color 0.16s,
@@ -380,6 +377,9 @@ body:has(.store) {
 		border-color: var(--vino);
 		background: var(--piel);
 		box-shadow: inset 0 0 0 1px var(--vino);
+	}
+	.espera {
+		border-radius: var(--r2);
 	}
 	input[type='checkbox'] {
 		accent-color: var(--vino);
@@ -408,8 +408,8 @@ body:has(.store) {
 	textarea:-webkit-autofill,
 	select:-webkit-autofill {
 		-webkit-box-shadow: 0 0 0 100px #fff inset;
-		-webkit-text-fill-color: #2b1119;
-		caret-color: #2b1119;
+		-webkit-text-fill-color: #331821;
+		caret-color: #331821;
 		transition: background-color 600000s 0s;
 	}
 }

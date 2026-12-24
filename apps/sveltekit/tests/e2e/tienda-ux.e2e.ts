@@ -58,7 +58,7 @@ for (const vp of [
 				.toBe(true);
 		});
 
-		test('Aviso: abajo al centro, a la vista y sin salirse', async ({ page }) => {
+		test('Aviso: abajo al centro, a la vista y sin tapar el menú', async ({ page }) => {
 			await page.goto('/catalogo?categoria=materials');
 			await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
 			await page.getByRole('button', { name: 'Añadir Coronita 3 cm dorada al carrito' }).click();
@@ -69,8 +69,10 @@ for (const vp of [
 			await expect
 				.poll(async () => {
 					const box = (await notice.boundingBox())!;
-					const bottom = vp.height - box.y - box.height;
-					return bottom >= 12 && bottom <= 40 && Math.abs(box.x + box.width / 2 - vp.width / 2) < 2 && box.x >= 0;
+					// En el celular se apoya sobre el menú flotante; sin él, sobre el borde de la pantalla.
+					const dock = await page.getByTestId('bottom-nav').boundingBox();
+					const bottom = (dock?.y ?? vp.height) - box.y - box.height;
+					return bottom >= 4 && bottom <= 40 && Math.abs(box.x + box.width / 2 - vp.width / 2) < 2 && box.x >= 0;
 				}, { timeout: 3000 })
 				.toBe(true);
 			// Se cierra con la X.

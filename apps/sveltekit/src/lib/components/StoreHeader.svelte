@@ -38,8 +38,8 @@
 
 <svelte:window bind:scrollY />
 
-{#snippet nav(className: string)}
-	<nav class={['nav', className]} aria-label="Navegación principal">
+{#snippet nav()}
+	<nav class="nav" aria-label="Navegación principal">
 		{#each links as link (link.key)}
 			<a href={link.href} data-guide={link.guide} aria-current={active === link.key ? 'page' : undefined}>{link.label}</a>
 		{/each}
@@ -47,10 +47,10 @@
 {/snippet}
 
 <header class={['cab', scrollY > 8 && 'baja']} data-testid="store-header">
-	{@render nav('arriba')}
 	<a href="/" class="logo" aria-label="Expresiones Eternas, ir al inicio" data-guide="nav-home" aria-current={active === 'home' ? 'page' : undefined}>
-		<img src="/images/brand/ramo.webp" alt="" width="300" height="327" />
+		<img src="/images/brand/logo-horizontal.webp" alt="" width="1034" height="201" />
 	</a>
+	{@render nav()}
 	<div class="acc">
 		<button type="button" onclick={openSearch} aria-haspopup="dialog" aria-label="Buscar" data-testid="open-search">
 			<Trazo name="lupa" /><span class="pal">Buscar</span>
@@ -72,81 +72,91 @@
 		</a>
 	</div>
 </header>
-{@render nav('abajo')}
 
 <style>
+	/* Barra flotante: cápsula blanca que acompaña al bajar. */
 	.cab {
 		position: sticky;
-		top: 0;
+		top: calc(10px + env(safe-area-inset-top));
 		z-index: 20;
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		min-height: 72px;
-		padding: calc(8px + env(safe-area-inset-top)) 3.2vw 8px;
+		min-height: 66px;
+		margin: calc(10px + env(safe-area-inset-top)) var(--lado) 0;
+		padding: 7px 8px 7px 24px;
+		border-radius: 999px;
 		background: var(--marfil);
-		border-bottom: 1px solid transparent;
-		transition: border-color 0.2s;
+		box-shadow: var(--sombra);
+		transition: box-shadow 0.2s;
 	}
 	.baja {
-		border-color: var(--linea);
+		box-shadow:
+			0 1px 2px #5a28330f,
+			0 14px 34px #5a283324;
 	}
 	.nav {
 		display: flex;
-		gap: 30px;
+		gap: 4px;
 	}
 	.nav a,
 	.acc > * {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		min-height: 44px;
+		min-height: 48px;
+		padding: 0 16px;
+		border-radius: 999px;
+		font-weight: 700;
 		white-space: nowrap;
+		transition:
+			background-color 0.16s,
+			color 0.16s,
+			transform 0.16s var(--sale);
+	}
+	.acc > :active {
+		transform: scale(0.97);
 	}
 	.nav [aria-current='page'] {
+		background: var(--piel);
 		color: var(--vino);
-		background: linear-gradient(var(--oro), var(--oro)) 0 calc(50% + 13px) / 100% 1px no-repeat;
-	}
-	.abajo {
-		display: none;
 	}
 	.logo {
-		display: grid;
-		place-items: center;
-		min-width: 44px;
-		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+		justify-self: start;
+		min-height: 48px;
 	}
 	.logo img {
 		width: auto;
-		height: 24px;
+		height: 38px;
 	}
 	.acc {
 		display: flex;
 		justify-content: flex-end;
-		gap: 22px;
+		gap: 4px;
 	}
 	.bolsa {
 		position: relative;
-	}
-	.cuenta {
-		position: absolute;
-		top: -3px;
-		/* Crece hacia afuera: con tres cifras no tapa la palabra. */
-		left: calc(100% - 3px);
-		min-width: 22px;
-		height: 22px;
-		padding: 0 6px;
-		overflow: hidden;
-		border-radius: 11px;
 		background: var(--vino);
 		color: #fff;
+	}
+	.cuenta {
+		min-width: 24px;
+		height: 24px;
+		margin-right: -6px;
+		padding: 0 6px;
+		overflow: hidden;
+		border-radius: 12px;
+		background: #fff;
+		color: var(--vino);
 		font-size: 13px;
-		line-height: 22px;
+		line-height: 24px;
 		text-align: center;
 	}
 	.cuenta b {
 		display: block;
-		font-weight: 500;
+		font-weight: 800;
 		animation: llega 0.26s var(--sale);
 	}
 	@keyframes llega {
@@ -156,63 +166,54 @@
 	}
 	@media (hover: hover) {
 		.nav a:hover,
-		.acc > *:hover {
-			color: var(--vino);
+		.acc > button:hover {
+			background: var(--fondo);
+		}
+		.bolsa:hover {
+			background: var(--vino2);
 		}
 	}
 	@media (max-width: 1080px) {
-		.arriba {
-			gap: clamp(14px, 2vw, 22px);
+		.cab {
+			grid-template-columns: auto 1fr auto;
+			padding-left: 18px;
 		}
-		.acc {
-			gap: 10px;
-		}
-		.acc > * {
+		.nav {
 			justify-content: center;
-			min-width: 44px;
+		}
+		.nav a {
+			padding: 0 11px;
+		}
+		.logo img {
+			height: 32px;
 		}
 		.pal {
 			display: none;
 		}
-		.cuenta {
-			top: 0;
-			right: 0;
-			left: auto;
+		.acc > * {
+			justify-content: center;
+			min-width: 48px;
+			padding: 0 13px;
 		}
 	}
 	@media (max-width: 760px) {
 		.cab {
-			grid-template-columns: minmax(0, 1fr) auto;
-			gap: 10px;
-			min-height: 56px;
-			padding: calc(6px + env(safe-area-inset-top)) 12px 2px 18px;
+			grid-template-columns: 1fr auto;
+			min-height: 58px;
+			padding: 5px 5px 5px 16px;
 		}
-		.arriba {
+		.nav {
 			display: none;
 		}
-		.logo {
-			justify-self: start;
-			justify-items: start;
+		.logo img {
+			height: 34px;
 		}
-		.acc {
-			gap: 2px;
+		.acc > button {
+			background: var(--fondo);
 		}
-		.cuenta {
-			top: 2px;
-			right: -2px;
-			min-width: 20px;
-			height: 20px;
-			padding: 0 5px;
-			line-height: 20px;
-		}
-		.abajo {
-			display: flex;
-			justify-content: safe center;
-			gap: 28px;
-			padding: 0 20px;
-			overflow-x: auto;
-			scrollbar-width: none;
-			border-bottom: 1px solid var(--linea);
+		/* El carrito vive en la barra de abajo; arriba solo cuando esa barra se retira. */
+		:global(.store:not(.atento)) .bolsa {
+			display: none;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

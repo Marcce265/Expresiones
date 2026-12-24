@@ -94,7 +94,8 @@
 
 <style>
 	.cal {
-		border: 1px solid var(--linea);
+		border: 1px solid var(--borde);
+		border-radius: 24px;
 		padding: 8px 10px 12px;
 		background: #fff;
 	}
@@ -135,14 +136,17 @@
 	}
 	.dias button {
 		min-height: 42px;
+		border-radius: 14px;
 		background: var(--piel);
+		font-weight: 800;
 		transition:
 			background-color 0.14s,
 			color 0.14s;
 	}
 	.dias button:disabled {
 		background: none;
-		color: #73535b80;
+		font-weight: 400;
+		color: #77586080;
 		cursor: default;
 	}
 	.dias .hoy {
@@ -154,7 +158,7 @@
 	}
 	@media (hover: hover) {
 		.dias button:not(:disabled, [aria-pressed='true']):hover {
-			background: #ead3c0;
+			background: #f6cfd7;
 		}
 	}
 </style>

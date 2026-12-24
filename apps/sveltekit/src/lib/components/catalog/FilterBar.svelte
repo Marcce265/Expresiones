@@ -13,7 +13,7 @@
 	let scroller = $state<HTMLElement | null>(null);
 	let track = $state<HTMLElement | null>(null);
 	let width = $state(0);
-	let clip = $state('inset(0 100% 0 0)');
+	let clip = $state('inset(0 100% 0 0 round 999px)');
 	let ready = $state(false);
 
 	// La capa vino, igual a la de abajo, deja ver solo el botón elegido y se desliza hasta él.
@@ -22,7 +22,7 @@
 		void filters;
 		const button = track?.querySelector<HTMLElement>(`[data-f="${CSS.escape(selected)}"]`);
 		if (!button || !track || !scroller) return;
-		clip = `inset(0 ${track.offsetWidth - button.offsetLeft - button.offsetWidth}px 0 ${button.offsetLeft}px)`;
+		clip = `inset(0 ${track.offsetWidth - button.offsetLeft - button.offsetWidth}px 0 ${button.offsetLeft}px round 999px)`;
 		scroller.scrollTo({
 			left: button.offsetLeft - (scroller.clientWidth - button.offsetWidth) / 2,
 			behavior: ready && !calmado() ? 'smooth' : 'auto'
@@ -48,7 +48,7 @@
 		position: relative;
 		width: max-content;
 		max-width: 100%;
-		margin: 26px auto 40px;
+		border-radius: 999px;
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
@@ -56,6 +56,9 @@
 		position: relative;
 		display: flex;
 		width: max-content;
+		border-radius: 999px;
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	button,
 	span {
@@ -63,6 +66,9 @@
 		align-items: center;
 		min-height: 46px;
 		padding: 0 20px;
+		border-radius: 999px;
+		font-size: 15px;
+		font-weight: 800;
 		white-space: nowrap;
 	}
 	button:focus-visible {
@@ -81,13 +87,11 @@
 	}
 	@media (max-width: 760px) {
 		.filtros {
-			width: auto;
+			width: calc(100% + 36px);
 			max-width: none;
-			margin: 18px -20px 26px;
-			padding: 0 20px;
-		}
-		.capa {
-			margin: 0 auto;
+			margin: 0 -18px;
+			padding: 0 12px;
+			border-radius: 0;
 		}
 		button,
 		span {

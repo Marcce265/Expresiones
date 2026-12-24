@@ -101,12 +101,13 @@
 	.fondo {
 		position: absolute;
 		inset: 0;
-		background: #2b0714b8;
+		background: #3b1621a8;
 	}
 	.hueco {
 		position: absolute;
-		border: 2px solid var(--marfil);
-		box-shadow: 0 0 0 9999px #2b0714b8;
+		border: 3px solid var(--marfil);
+		border-radius: 22px;
+		box-shadow: 0 0 0 9999px #3b1621a8;
 		transition:
 			left 0.26s var(--mueve),
 			top 0.26s var(--mueve),
@@ -121,6 +122,7 @@
 		gap: 18px;
 		max-width: 500px;
 		padding: 22px 24px 22px 18px;
+		border-radius: var(--r);
 		background: var(--marfil);
 		outline: 0;
 	}

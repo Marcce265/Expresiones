@@ -145,6 +145,7 @@
 	}
 	.etiqueta {
 		margin-bottom: 8px;
+		font-weight: 700;
 	}
 	.zona {
 		display: grid;
@@ -187,7 +188,7 @@
 		flex-shrink: 0;
 	}
 	b {
-		font-weight: 500;
+		font-weight: 800;
 	}
 	small {
 		display: block;

@@ -29,8 +29,8 @@ for (const vp of viewports) {
 			await expect(drawer(page)).toBeVisible();
 			await expect(page).toHaveURL(/\/catalogo/);
 			await expect(drawer(page)).toHaveAttribute('aria-modal', 'true');
-			// Espera a que termine de deslizar y ocupa el borde derecho.
-			await expect.poll(async () => Math.round((await drawer(page).boundingBox())!.x + (await drawer(page).boundingBox())!.width)).toBe(vp.width);
+			// Espera a que termine de deslizar: flota a 12 px del borde derecho.
+			await expect.poll(async () => Math.round((await drawer(page).boundingBox())!.x + (await drawer(page).boundingBox())!.width)).toBe(vp.width - 12);
 			const box = (await drawer(page).boundingBox())!;
 			expect(box.width).toBeLessThanOrEqual(vp.maxPanel + 1);
 			expect(box.width).toBeLessThan(vp.width * 0.95);

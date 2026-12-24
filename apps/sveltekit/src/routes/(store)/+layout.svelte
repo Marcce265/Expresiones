@@ -1,11 +1,13 @@
 <script lang="ts">
-	// Nunito solo dibuja las letras del sello de carga; el resto de la tienda usa Italiana y Jost.
+	import '@fontsource-variable/fraunces/wght.css';
+	import '@fontsource-variable/fraunces/wght-italic.css';
 	import '@fontsource-variable/nunito';
 	import './tienda.css';
 	import { onMount, untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppNotice from '#lib/components/AppNotice.svelte';
+	import BottomNav from '#lib/components/BottomNav.svelte';
 	import CartDrawer from '#lib/components/cart/CartDrawer.svelte';
 	import JashyTour from '#lib/components/JashyTour.svelte';
 	import PetaloFormas from '#lib/components/PetaloFormas.svelte';
@@ -79,6 +81,8 @@
 
 	// La ficha del celular tiene su barra de compra abajo: los avisos salen encima.
 	const buying = $derived(page.url.pathname.startsWith('/producto'));
+	// Ficha y pasos del pedido: el celular deja sola la acción de esa pantalla y el carrito pasa arriba.
+	const focused = $derived(buying || /^\/(carrito|coordinar|revisar)/.test(page.url.pathname));
 	let path = '';
 	$effect(() => {
 		const next = page.url.pathname;
@@ -94,8 +98,6 @@
 		<link rel="preconnect" href={new URL(supabaseUrl).origin} crossorigin="anonymous" />
 		<link rel="preconnect" href={new URL(supabaseUrl).origin} />
 	{/if}
-	<link rel="preload" as="font" type="font/woff2" href="/fonts/italiana.woff2" crossorigin="anonymous" />
-	<link rel="preload" as="font" type="font/woff2" href="/fonts/jost.woff2" crossorigin="anonymous" />
 	<link rel="icon" type="image/png" href="/favicon.png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	{#if isPersonalPath(page.url.pathname)}
@@ -116,11 +118,12 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<div class={['store', buying && 'comprando']}>
+<div class={['store', buying && 'comprando', focused && 'atento']}>
 	<PetaloFormas />
 	<StoreHeader {active} {cartCount} {categories} />
 	<main>{@render children()}</main>
 	<StoreFooter />
+	{#if !focused}<BottomNav {active} {cartCount} />{/if}
 	<CartDrawer />
 	<SearchSheet />
 	<AppNotice />
@@ -137,6 +140,12 @@
 		overflow-x: clip;
 	}
 	@media (max-width: 760px) {
+		.store {
+			--piso: 72px;
+		}
+		.atento {
+			--piso: 0px;
+		}
 		.comprando {
 			--piso: 76px;
 		}

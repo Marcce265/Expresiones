@@ -146,6 +146,7 @@
 	.etiqueta {
 		display: block;
 		margin-bottom: 6px;
+		font-weight: 700;
 	}
 	.field {
 		display: flex;
@@ -154,8 +155,9 @@
 		gap: 8px;
 		width: 100%;
 		height: 50px;
-		padding: 0 12px 0 14px;
+		padding: 0 12px 0 16px;
 		border: 1px solid var(--borde);
+		border-radius: 16px;
 		background: #fff;
 		text-align: left;
 		transition:
@@ -193,9 +195,10 @@
 		max-height: min(300px, 46vh);
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		border: 1px solid var(--linea);
+		padding: 6px;
+		border-radius: 20px;
 		background: #fff;
-		box-shadow: 0 16px 36px #3a0a1c26;
+		box-shadow: 0 16px 36px #5a283338;
 		transform-origin: top center;
 		animation: abrir 170ms var(--sale);
 		scrollbar-width: thin;
@@ -207,7 +210,8 @@
 		justify-content: space-between;
 		gap: 8px;
 		min-height: 44px;
-		padding: 0 14px;
+		padding: 0 12px;
+		border-radius: 14px;
 		cursor: pointer;
 	}
 	.menu li.active {
@@ -215,7 +219,7 @@
 	}
 	.menu li.selected {
 		color: var(--vino);
-		font-weight: 500;
+		font-weight: 800;
 	}
 	@keyframes abrir {
 		from {

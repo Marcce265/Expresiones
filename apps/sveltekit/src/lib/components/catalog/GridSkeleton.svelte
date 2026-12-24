@@ -13,10 +13,11 @@
 	.rejilla {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 40px 18px;
+		gap: 30px 16px;
 	}
 	.foto {
 		aspect-ratio: 1;
+		border-radius: var(--r);
 	}
 	.l {
 		width: 78%;
@@ -35,7 +36,7 @@
 	@media (max-width: 760px) {
 		.rejilla {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 28px 12px;
+			gap: 22px 10px;
 		}
 	}
 </style>

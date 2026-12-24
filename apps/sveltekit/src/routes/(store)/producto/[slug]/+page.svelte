@@ -7,6 +7,7 @@
 	import ProductGrid from '#lib/components/catalog/ProductGrid.svelte';
 	import Meta from '#lib/components/Meta.svelte';
 	import ProductVisual from '#lib/components/ProductVisual.svelte';
+	import { pastelPhoto, pastelTone } from '#lib/catalog/pastel.ts';
 	import { productLook } from '#lib/components/productLook.ts';
 	import QuantityInput from '#lib/components/QuantityInput.svelte';
 	import Trazo from '#lib/components/Trazo.svelte';
@@ -106,7 +107,7 @@
 	const variantName = $derived(variant ? nombre(variantDisplayName(variant)) : '');
 	const word = $derived(product ? optionWord(product) : 'Color');
 	const details = $derived(product ? productDetails(product) : []);
-	const photo = $derived(variant?.detailUrl ?? variant?.thumbUrl ?? product?.detailUrl ?? product?.thumbUrl ?? null);
+	const photo = $derived(variant?.detailUrl ?? variant?.thumbUrl ?? (product ? pastelPhoto(product) : null) ?? product?.detailUrl ?? product?.thumbUrl ?? null);
 	const shown = $derived.by(() => {
 		const term = normalizeSearchText(search);
 		return term === '' ? variants : variants.filter((item) => normalizeSearchText(variantDisplayName(item)).includes(term));
@@ -185,7 +186,7 @@
 	{#key product.id}
 		<div class="ficha">
 			<div class="arriba"><Volver fallback="/catalogo" /></div>
-			<div class="foto" bind:this={frame} data-testid="product-image" data-fly-source="ficha">
+			<div class="foto" style:background={pastelTone(product)} bind:this={frame} data-testid="product-image" data-fly-source="ficha">
 				{#key photo}
 					<div class="cambio">
 						<ProductVisual
@@ -319,7 +320,11 @@
 							{#each details as [label, value] (label)}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}
 						</dl>
 					{/if}
-					<p class="nota">Eliges el día y la hora de recojo, o el envío por Shalom, al continuar con tu pedido.</p>
+					<ul class="datos">
+						<li class="gota"><Trazo name="tienda" size={17} />Recojo en Huancayo</li>
+						<li class="gota"><Trazo name="camion" size={17} />Envío por Shalom</li>
+						<li class="gota"><Trazo name="ok" size={17} />Sin registro</li>
+					</ul>
 				</div>
 			</div>
 		</div>
@@ -327,7 +332,7 @@
 
 	{#if related.length > 0}
 		<section class="sec otros">
-			<div class="tit"><h2>También te puede servir</h2></div>
+			<div class="tit"><h2>También te puede <em>servir</em></h2></div>
 			<ProductGrid products={related} filas testid="related-grid" />
 		</section>
 	{/if}
@@ -338,8 +343,8 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
 		align-items: start;
-		gap: 18px 5vw;
-		padding: 26px var(--lado) 0;
+		gap: 12px 14px;
+		padding: 16px var(--lado) 0;
 	}
 	.arriba {
 		grid-column: 1 / -1;
@@ -350,11 +355,11 @@
 	.foto {
 		position: sticky;
 		z-index: 4;
-		top: 98px;
-		justify-self: end;
-		width: min(100%, calc(100svh - 150px));
-		aspect-ratio: 1;
+		top: 90px;
+		width: 100%;
+		height: min(calc(100svh - 104px), 50vw, 720px);
 		overflow: hidden;
+		border-radius: var(--r);
 		background: var(--piel);
 	}
 	.cambio {
@@ -364,16 +369,20 @@
 	}
 	.sello-rebaja {
 		position: absolute;
-		top: 0;
-		left: 0;
-		padding: 6px 16px;
+		top: 18px;
+		left: 18px;
+		padding: 6px 18px;
+		border-radius: 999px;
 		background: var(--vino);
 		color: #fff;
 		font-size: 21px;
+		font-weight: 800;
 	}
 	.info {
-		max-width: 560px;
-		padding-bottom: 30px;
+		padding: clamp(24px, 2.8vw, 42px);
+		border-radius: var(--r);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	.info > :global(*) {
 		animation: store-sube 0.36s var(--sale) both;
@@ -382,9 +391,8 @@
 		animation-delay: 0.045s;
 	}
 	h1 {
-		font: 400 clamp(38px, 4.2vw, 62px) / 1.04 var(--font-display);
-		letter-spacing: -0.012em;
-		color: var(--vino);
+		font: 650 clamp(34px, 3.7vw, 54px) / 1.04 var(--font-display);
+		letter-spacing: -0.02em;
 		overflow-wrap: anywhere;
 	}
 	.pre {
@@ -392,7 +400,8 @@
 		font-size: 24px;
 	}
 	.pre b {
-		font-weight: 500;
+		font: 650 32px/1.2 var(--font-display);
+		color: var(--vino);
 	}
 	.pre s {
 		margin-left: 4px;
@@ -425,15 +434,20 @@
 		margin-bottom: 10px;
 		padding: 0;
 	}
+	legend {
+		font-weight: 700;
+	}
 	legend b {
-		font-weight: 500;
+		font-weight: 600;
+		color: var(--suave);
 	}
 	.busca {
 		width: 100%;
 		min-height: 46px;
 		margin-bottom: 10px;
-		padding: 0 14px;
+		padding: 0 18px;
 		border: 1px solid var(--borde);
+		border-radius: 999px;
 		background: #fff;
 		outline: 0;
 		font-size: 16px;
@@ -444,7 +458,7 @@
 	}
 	.mues {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
 		gap: 8px;
 		max-height: 330px;
 		overflow-y: auto;
@@ -453,6 +467,7 @@
 		scrollbar-color: var(--oro) transparent;
 	}
 	.mues button {
+		border-radius: 50%;
 		position: relative;
 		aspect-ratio: 1;
 		overflow: hidden;
@@ -462,6 +477,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
+		border-radius: 50%;
 		box-shadow:
 			inset 0 0 0 0 var(--vino),
 			inset 0 0 0 0 #fff;
@@ -472,8 +488,8 @@
 	}
 	.mues [aria-pressed='true']::after {
 		box-shadow:
-			inset 0 0 0 2px var(--vino),
-			inset 0 0 0 5px #fff;
+			inset 0 0 0 3px var(--vino),
+			inset 0 0 0 6px #fff;
 	}
 	.mues .fuera {
 		opacity: 0.4;
@@ -481,9 +497,10 @@
 	.esc {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 1px;
-		border: 1px solid var(--linea);
-		background: var(--linea);
+		gap: 8px;
+		padding: 8px;
+		border-radius: 26px;
+		background: var(--piel);
 	}
 	/* La última fila se estira: nunca queda un hueco. */
 	.esc button {
@@ -491,8 +508,9 @@
 		display: grid;
 		align-content: center;
 		justify-items: center;
-		min-height: 92px;
+		min-height: 96px;
 		padding: 10px 6px;
+		border-radius: 18px;
 		background: var(--marfil);
 		line-height: 1.32;
 		text-align: center;
@@ -509,6 +527,7 @@
 		outline-offset: -3px;
 	}
 	.esc span {
+		font-weight: 700;
 		font-size: 15px;
 	}
 	.esc small {
@@ -517,14 +536,15 @@
 		transition: color 0.2s;
 	}
 	.esc b {
-		font-size: 18px;
-		font-weight: 500;
+		font: 650 21px/1.3 var(--font-display);
 	}
 	.esc em {
 		margin-top: 3px;
-		padding: 0 8px;
-		background: #f6dfae;
-		color: #5c3c0c;
+		padding: 0 9px;
+		border-radius: 999px;
+		background: var(--rebajafondo);
+		color: var(--rebaja);
+		font-weight: 800;
 		font-size: 14px;
 		font-style: normal;
 	}
@@ -533,7 +553,7 @@
 		color: #fff;
 	}
 	.esc :is([aria-pressed='true'], [aria-checked='true']) small {
-		color: #f5dfe3;
+		color: #ffe9ee;
 	}
 	.falta {
 		margin-top: 12px;
@@ -590,6 +610,11 @@
 		padding-top: 24px;
 		border-top: 1px solid var(--linea);
 	}
+	.datos {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
 	.des {
 		max-width: 52ch;
 		white-space: pre-line;
@@ -607,43 +632,39 @@
 	dd {
 		overflow-wrap: anywhere;
 	}
-	.otros {
-		padding-bottom: 96px;
-	}
 	@media (max-width: 760px) {
 		.ficha {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 6px;
-			padding: 4px 20px 0;
+			gap: 4px 0;
+			padding: 6px 12px 0;
 		}
 		.foto {
 			position: relative;
 			top: 0;
-			justify-self: start;
-			width: calc(100% + 40px);
+			height: auto;
 			/* Casi cuadrada en cualquier celular, también con la pantalla recortada. */
 			aspect-ratio: 7 / 6;
 			max-height: max(310px, 62svh);
-			margin: 0 -20px;
 		}
 		.info {
-			max-width: none;
-			padding: 16px 0 0;
+			margin-top: 6px;
+			padding: 22px 18px 0;
 		}
 		.mues {
-			grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
 		}
 		.compra {
 			position: sticky;
 			z-index: 6;
 			bottom: 0;
-			margin: 22px -20px 0;
-			padding: 12px 20px max(12px, env(safe-area-inset-bottom));
-			border-top: 1px solid var(--linea);
+			margin: 22px -18px 0;
+			padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+			border-radius: var(--r) var(--r) 0 0;
 			background: var(--marfil);
+			box-shadow: 0 -10px 24px #5a283314;
 		}
-		.otros {
-			padding-bottom: 64px;
+		.mas-info {
+			padding-bottom: 24px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -22,7 +22,9 @@
 		display: grid;
 		justify-items: center;
 		gap: 14px;
-		padding: 64px 0;
+		padding: 64px 20px;
+		border-radius: var(--r);
+		background: var(--marfil);
 		text-align: center;
 	}
 	.letrero {

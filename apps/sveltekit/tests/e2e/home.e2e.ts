@@ -17,11 +17,16 @@ for (const vp of viewports) {
 	test(`inicio ${vp.width}x${vp.height}: menú arriba, portada, vitrina y productos`, async ({ page }) => {
 		await page.setViewportSize({ width: vp.width, height: vp.height });
 		await openHome(page);
-		await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Todo para crear flores eternas');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Encuentra lo que necesitas');
 		await expect(page.locator('nav:visible').getByRole('link', { name: 'Productos' })).toBeVisible();
 		await expect(page.getByTestId('open-search')).toBeVisible();
 		await expect(page.locator('[data-cart-target]:visible')).toHaveCount(1);
-		expect(await page.getByTestId('home-materials').getByRole('link').count()).toBeGreaterThanOrEqual(2);
+		// El producto estrella se ve entero en su tarjeta, con precio y botón.
+		const star = page.getByTestId('home-hero').getByTestId('product-card');
+		await expect(star).toContainText(/S\/ \d+\.\d{2}/);
+		const [box, add] = await Promise.all([star.boundingBox(), star.getByRole('button', { name: 'Agregar' }).boundingBox()]);
+		expect(add!.x + add!.width).toBeLessThanOrEqual(box!.x + box!.width);
+		expect(await page.getByTestId('home-deals').getByRole('listitem').count()).toBeGreaterThanOrEqual(2);
 
 		const cards = page.getByTestId('home-grid').getByTestId('product-card');
 		expect(await cards.count()).toBeGreaterThanOrEqual(2);
@@ -66,7 +71,7 @@ test('lo que la dueña cambia en «Portada» se ve en el inicio', async ({ page 
 	const hero = page.getByTestId('home-hero');
 	await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Regalos para mamá');
 	await expect(hero).toContainText('Todo listo para mayo.');
-	await expect(hero.locator('img.fondo')).toHaveAttribute('src', photo);
+	await expect(hero.locator('.propia img')).toHaveAttribute('src', photo);
 	await page.screenshot({ path: test.info().outputPath('portada-propia.png') });
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await page.screenshot({ path: test.info().outputPath('portada-propia-pc.png') });

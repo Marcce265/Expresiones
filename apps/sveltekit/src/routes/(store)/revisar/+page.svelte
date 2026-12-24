@@ -230,13 +230,20 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
 		align-items: start;
-		gap: 48px 5vw;
-		margin-top: 40px;
+		gap: 14px;
+		margin-top: 20px;
 	}
 	.izq {
 		display: grid;
-		gap: 48px;
+		gap: 14px;
 		min-width: 0;
+	}
+	.izq section {
+		min-width: 0;
+		padding: clamp(22px, 3vw, 38px);
+		border-radius: var(--r);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	.der {
 		height: 100%;
@@ -273,7 +280,7 @@
 		margin-top: 16px;
 		padding: 16px 18px;
 		overflow-y: auto;
-		border-radius: 14px 14px 14px 3px;
+		border-radius: 20px 20px 20px 5px;
 		background: #e7f3df;
 		font-size: 15px;
 		line-height: 1.5;
@@ -303,7 +310,7 @@
 	@media (max-width: 900px) {
 		.cols {
 			grid-template-columns: minmax(0, 1fr);
-			margin-top: 26px;
+			margin-top: 16px;
 		}
 		/* En el celular: datos, pedido con el botón y, al final, el mensaje. */
 		.izq {

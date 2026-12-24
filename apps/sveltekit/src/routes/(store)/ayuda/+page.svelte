@@ -28,7 +28,7 @@
 </svelte:head>
 
 <div class="pagina">
-	<div class="cab">
+	<div class="cab tarjeta">
 		<div>
 			<p class="apunte">{text(StorefrontText.helpEyebrow)}</p>
 			<h1 class="titulo">{text(StorefrontText.helpTitle)}</h1>
@@ -76,7 +76,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 40px;
-		padding-top: 22px;
+		padding: clamp(24px, 4vw, 56px);
+		overflow: hidden;
+		background: #f9dde3;
 	}
 	.bajada {
 		max-width: 46ch;
@@ -91,17 +93,21 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
 		align-items: start;
-		gap: 40px 5vw;
-		margin-top: 52px;
+		gap: 14px;
+		margin-top: 14px;
 	}
 	ul {
-		border-top: 1px solid var(--linea);
+		display: grid;
+		gap: 10px;
 	}
 	li {
-		border-bottom: 1px solid var(--linea);
+		padding: 0 20px;
+		border-radius: 24px;
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	li h2 {
-		font-size: 19px;
+		font-size: 17px;
 	}
 	li button {
 		display: flex;
@@ -127,7 +133,8 @@
 	}
 	aside {
 		padding: 28px;
-		background: var(--piel);
+		border-radius: var(--r);
+		background: #ddecdb;
 	}
 	aside p {
 		margin: 8px 0 10px;
@@ -147,14 +154,15 @@
 		.cab {
 			align-items: end;
 			gap: 0;
+			padding: 24px 20px;
 		}
 		img {
 			width: 104px;
-			margin-left: -34px;
+			margin: 0 -8px 0 -40px;
 		}
 		.cols {
 			grid-template-columns: minmax(0, 1fr);
-			margin-top: 34px;
+			margin-top: 10px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

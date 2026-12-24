@@ -34,10 +34,11 @@
 <style>
 	.acepto {
 		padding: 16px 18px;
-		border: 1px solid var(--linea);
+		border-radius: var(--r2);
+		background: var(--fondo);
 	}
 	.error {
-		border-color: var(--color-error);
+		box-shadow: inset 0 0 0 1.5px var(--color-error);
 	}
 	.fila {
 		display: grid;

@@ -7,6 +7,7 @@
 	import DeliveryCalendar from '#lib/components/checkout/DeliveryCalendar.svelte';
 	import OrderSummary from '#lib/components/checkout/OrderSummary.svelte';
 	import PickupSection from '#lib/components/checkout/PickupSection.svelte';
+	import Trazo from '#lib/components/Trazo.svelte';
 	import SectionCard from '#lib/components/checkout/SectionCard.svelte';
 	import ShalomPicker from '#lib/components/checkout/ShalomPicker.svelte';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
@@ -389,6 +390,7 @@
 								data-testid={`delivery-${option.key}`}
 								onclick={() => chooseMethod(option.key)}
 							>
+								<i><Trazo name={option.key === 'shalom' ? 'camion' : 'tienda'} /></i>
 								<b>{option.title}</b>
 								<small>{option.body}</small>
 							</button>
@@ -510,13 +512,17 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
 		align-items: start;
-		gap: 56px 5vw;
-		margin-top: 40px;
+		gap: 14px;
+		margin-top: 20px;
 	}
 	form {
 		display: grid;
-		gap: 52px;
+		gap: 44px;
 		min-width: 0;
+		padding: clamp(22px, 3vw, 42px);
+		border-radius: var(--r);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	.elige,
 	.campos {
@@ -532,12 +538,37 @@
 		grid-column: 1 / -1;
 	}
 	.elige button {
-		padding: 15px 18px;
+		display: grid;
+		grid-template-columns: 46px 1fr;
+		gap: 0 14px;
+		align-items: center;
+		padding: 15px 18px 15px 15px;
 		text-align: left;
 	}
+	.elige i {
+		display: grid;
+		grid-row: 1 / 3;
+		place-items: center;
+		width: 46px;
+		height: 46px;
+		border-radius: 50%;
+		background: var(--piel);
+		color: var(--vino);
+		transition:
+			background-color 0.16s,
+			color 0.16s;
+	}
+	.elige .si i {
+		background: var(--vino);
+		color: #fff;
+	}
 	.elige b {
-		font-size: 18px;
-		font-weight: 500;
+		align-self: end;
+		font-size: 17px;
+		font-weight: 800;
+	}
+	.elige small {
+		align-self: start;
 	}
 	small {
 		display: block;
@@ -552,6 +583,7 @@
 	}
 	.etiqueta {
 		margin-bottom: 8px;
+		font-weight: 700;
 	}
 	.horas {
 		display: grid;
@@ -581,7 +613,7 @@
 	@media (max-width: 900px) {
 		.cols {
 			grid-template-columns: minmax(0, 1fr);
-			margin-top: 26px;
+			margin-top: 16px;
 		}
 	}
 	@media (max-width: 640px) {

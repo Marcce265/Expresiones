@@ -18,6 +18,10 @@
 		align-items: center;
 		gap: 10px;
 		min-height: 44px;
+		padding: 0 18px 0 14px;
+		border-radius: 999px;
+		background: var(--marfil);
+		font-weight: 700;
 	}
 	@media (hover: hover) {
 		.volver:hover {

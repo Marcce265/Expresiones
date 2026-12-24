@@ -393,8 +393,9 @@
 	.claim-receipt {
 		margin-top: 34px;
 		padding: clamp(20px, 4vw, 40px);
-		background: #fff;
-		box-shadow: inset 0 0 0 1px var(--linea);
+		border-radius: var(--r);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	.subtitulo:focus {
 		outline: 0;
@@ -410,6 +411,7 @@
 	}
 	.ficha {
 		padding: 6px 18px;
+		border-radius: 20px;
 		background: var(--piel);
 	}
 	.fila {
@@ -431,7 +433,7 @@
 	h3 {
 		margin-top: 28px;
 		font-size: 19px;
-		font-weight: 500;
+		font-weight: 800;
 	}
 	fieldset {
 		min-width: 0;
@@ -442,7 +444,7 @@
 	legend {
 		padding: 0;
 		font-size: 19px;
-		font-weight: 500;
+		font-weight: 800;
 	}
 	.etiqueta {
 		display: block;

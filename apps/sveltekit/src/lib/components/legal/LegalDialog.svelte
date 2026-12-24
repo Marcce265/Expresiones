@@ -51,7 +51,7 @@
 		display: grid;
 		place-items: center;
 		padding: 20px 16px;
-		background: #2b071480;
+		background: #3b162173;
 		animation: store-aparece 0.2s;
 	}
 	.hoja {
@@ -60,6 +60,7 @@
 		max-height: calc(100svh - 40px);
 		overflow-y: auto;
 		overscroll-behavior: contain;
+		border-radius: var(--r);
 		background: var(--marfil);
 		outline: 0;
 		animation: store-sube 0.28s var(--sale);

@@ -49,7 +49,8 @@
 		width: max-content;
 		max-width: min(calc(100vw - 32px), 560px);
 		min-height: 56px;
-		padding: 7px 7px 7px 18px;
+		padding: 7px 7px 7px 22px;
+		border-radius: 30px;
 		background: var(--hondo);
 		color: #fff;
 		transform: translate(-50%, 0);
@@ -79,8 +80,10 @@
 	}
 	.accion {
 		min-height: 42px;
-		padding: 0 14px;
+		padding: 0 18px;
+		border-radius: 999px;
 		background: #fff;
+		font-weight: 800;
 		color: var(--hondo);
 		white-space: nowrap;
 	}
@@ -91,6 +94,19 @@
 		width: 42px;
 		height: 42px;
 		color: #ffffffc9;
+	}
+	/* Ficha del celular: baja desde la cabecera, para no tapar nunca el botón de compra. */
+	@media (max-width: 760px) {
+		:global(.comprando) .aviso {
+			top: calc(78px + env(safe-area-inset-top));
+			bottom: auto;
+		}
+		@starting-style {
+			:global(.comprando) .aviso {
+				opacity: 0;
+				transform: translate(-50%, -24px);
+			}
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		@starting-style {

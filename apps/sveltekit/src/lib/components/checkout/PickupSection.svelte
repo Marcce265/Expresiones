@@ -36,7 +36,7 @@
 	}
 	.nombre {
 		font-size: 18px;
-		font-weight: 500;
+		font-weight: 800;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.local {

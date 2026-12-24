@@ -48,8 +48,10 @@
 </svelte:head>
 
 <div class="cata">
-	<h1 class="titulo">Catálogo</h1>
-	<FilterBar {filters} selected={filter.key} onSelect={(next) => void goto(next.href, { replace: true, reset: false })} />
+	<div class="tit">
+		<h1 class="titulo">Nuestro <em>catálogo</em></h1>
+		<FilterBar {filters} selected={filter.key} onSelect={(next) => void goto(next.href, { replace: true, reset: false })} />
+	</div>
 	<p class="solo" role="status">{catalog ? `${products.length} ${products.length === 1 ? 'producto' : 'productos'}` : ''}</p>
 	{#if failed}
 		<EmptyState title="No pudimos cargar el catálogo" message="Revisa tu conexión e inténtalo de nuevo en unos segundos.">
@@ -66,14 +68,14 @@
 
 <style>
 	.cata {
-		padding: 48px var(--lado) 100px;
+		padding: 44px var(--lado) 84px;
 	}
-	h1 {
-		text-align: center;
+	.tit {
+		align-items: center;
 	}
 	@media (max-width: 760px) {
 		.cata {
-			padding: 28px 20px 70px;
+			padding: 26px 12px 56px;
 		}
 	}
 </style>

@@ -5,6 +5,7 @@
 	import { bulkSaved } from '#lib/cart/bulk.ts';
 	import { nombre } from '#lib/catalog/texto.ts';
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
+	import { pastelPhoto } from '#lib/catalog/pastel.ts';
 	import { familyCoverImage, formatSoles, productImageCropBottom, productImageFit } from '#lib/catalog/visual.ts';
 	import { cartLineKey } from '#lib/domain/cart.ts';
 	import { groupQuoteLines, quoteAmounts, usesPresentations, type QuoteDeliveryMethod, type ResolvedQuoteLine } from '#lib/domain/pricing.ts';
@@ -41,7 +42,7 @@
 			<li data-testid="review-line">
 				<span class="mini">
 					<ProductVisual
-						src={variant?.thumbUrl ?? variant?.detailUrl ?? familyCoverImage(product)}
+						src={variant?.thumbUrl ?? variant?.detailUrl ?? pastelPhoto(product) ?? familyCoverImage(product)}
 						label=""
 						fit={productImageFit(product, variant)}
 						cropBottom={productImageCropBottom(product, variant)}
@@ -73,13 +74,15 @@
 <style>
 	.resu {
 		position: sticky;
-		top: 98px;
-		padding: 28px;
-		background: var(--piel);
+		top: 90px;
+		padding: 26px;
+		border-radius: var(--r);
+		background: var(--marfil);
+		box-shadow: var(--sombra);
 	}
 	h2 {
 		margin-bottom: 12px;
-		font-size: 29px;
+		font-size: 25px;
 		line-height: 1.15;
 	}
 	ul {
@@ -101,6 +104,7 @@
 		width: 54px;
 		height: 54px;
 		overflow: hidden;
+		border-radius: 14px;
 	}
 	.n {
 		overflow-wrap: anywhere;
@@ -123,24 +127,23 @@
 		padding: 3px 0;
 	}
 	.tot dd {
-		font-size: 27px;
-		font-weight: 500;
+		font: 650 30px/1.2 var(--font-display);
 	}
 	.ahorro {
 		margin-top: 8px;
-		padding: 7px 14px;
-		background: #f6dfae;
-		color: #5c3c0c;
+		padding: 8px 14px;
+		border-radius: 999px;
+		background: var(--rebajafondo);
+		color: var(--rebaja);
 		text-align: center;
 	}
 	.ahorro b {
-		font-weight: 500;
+		font-weight: 800;
 	}
 	@media (max-width: 900px) {
 		.resu {
 			position: static;
-			margin: 0 calc(var(--lado) * -1);
-			padding: 28px var(--lado) 40px;
+			padding: 22px 18px;
 		}
 		ul {
 			max-height: none;

@@ -116,6 +116,7 @@
 		bottom: calc(18px + env(safe-area-inset-bottom));
 		max-width: 420px;
 		padding: 20px 22px 8px;
+		border-radius: var(--r);
 		background: var(--marfil);
 		box-shadow:
 			0 0 0 1px var(--linea),
