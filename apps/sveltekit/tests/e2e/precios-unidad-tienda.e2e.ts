@@ -23,7 +23,7 @@ test.describe('unidad de cada precio en la tienda', () => {
 		await expect(page.getByTestId('buy-box').getByText('por kilo', { exact: true })).toBeVisible();
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 35.00');
 		await packs.getByRole('radio', { name: /25 varillas/ }).click();
-		await expect(page.getByTestId('buy-box').getByText('por paquete', { exact: true })).toBeVisible();
+		await expect(page.getByTestId('buy-box').getByText('por paquete de 25', { exact: true })).toBeVisible();
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 8.00');
 	});
 
