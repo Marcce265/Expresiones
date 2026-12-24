@@ -8,6 +8,20 @@ async function addToCart(page: Page): Promise<void> {
 	await page.waitForTimeout(300);
 }
 
+/** Agregar bien no avisa (basta el número del carrito); pasarse del límite, sí. */
+async function hitCartLimit(page: Page): Promise<void> {
+	await page.goto('/producto/coronitas-decorativas');
+	const box = page.getByTestId('buy-box');
+	await expect(box).toBeVisible(slow);
+	await box.getByRole('textbox', { name: 'Cantidad' }).fill('500');
+	await page.keyboard.press('Enter');
+	await page.getByTestId('add-to-cart').click();
+	await expect(page.locator('[data-testid="cart-badge"]:visible')).toHaveText('500');
+	await page.goto('/catalogo?categoria=materials');
+	await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
+	await page.getByRole('button', { name: 'Añadir Coronita 3 cm dorada al carrito' }).click();
+}
+
 for (const vp of [
 	{ name: 'móvil', width: 390, height: 844 },
 	{ name: 'escritorio', width: 1366, height: 768 }
@@ -59,12 +73,9 @@ for (const vp of [
 		});
 
 		test('Aviso: abajo al centro, a la vista y sin tapar el menú', async ({ page }) => {
-			await page.goto('/catalogo?categoria=materials');
-			await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
-			await page.getByRole('button', { name: 'Añadir Coronita 3 cm dorada al carrito' }).click();
+			await hitCartLimit(page);
 			const notice = page.getByTestId('notice');
-			await expect(notice).toContainText('en tu carrito');
-			await expect(notice.getByRole('button', { name: 'Ver carrito' })).toBeVisible();
+			await expect(notice).toContainText('límite del carrito');
 			await expect(notice).toHaveAttribute('role', 'status');
 			await expect
 				.poll(async () => {
@@ -81,9 +92,7 @@ for (const vp of [
 		});
 
 		test('Aviso: se va solo a los ~4 s y se pausa con el ratón encima', async ({ page }) => {
-			await page.goto('/catalogo?categoria=materials');
-			await expect(page.getByTestId('catalog-grid')).toBeVisible(slow);
-			await page.getByRole('button', { name: 'Añadir Coronita 3 cm dorada al carrito' }).click();
+			await hitCartLimit(page);
 			const notice = page.getByTestId('notice');
 			await expect(notice).toBeVisible();
 			await notice.hover();

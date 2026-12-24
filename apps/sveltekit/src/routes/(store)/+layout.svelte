@@ -28,16 +28,19 @@
 	import { checkoutStore } from '#lib/checkout/store.svelte.ts';
 	import { trackNavigationDepth } from '#lib/ui/history.svelte.ts';
 	import { growPhoto } from '#lib/ui/motion.ts';
-	import { notices } from '#lib/ui/notice.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Agregar se ve en el vuelo y en el número del carrito; esto es lo mismo, para lectores de pantalla.
+	let added = $state('');
 
 	trackNavigationDepth();
 	onMount(() => {
 		catalogStore.start();
 		cartStore.start();
 		startFly();
+		cartStore.onAdd(() => (added = `Agregado. ${cartStore.count} ${cartStore.count === 1 ? 'artículo' : 'artículos'} en tu carrito.`));
 		checkoutStore.start();
 	});
 
@@ -83,13 +86,6 @@
 	const buying = $derived(page.url.pathname.startsWith('/producto'));
 	// Ficha y pasos del pedido: el celular deja sola la acción de esa pantalla y el carrito pasa arriba.
 	const focused = $derived(buying || /^\/(carrito|coordinar|revisar)/.test(page.url.pathname));
-	let path = '';
-	$effect(() => {
-		const next = page.url.pathname;
-		// Un aviso «en tu carrito» ya no dice nada en la pantalla siguiente; los errores sí se quedan.
-		if (path !== '' && path !== next) untrack(() => notices.current?.actionLabel && notices.dismiss(notices.current.id));
-		path = next;
-	});
 </script>
 
 <svelte:head>
@@ -122,6 +118,7 @@
 	<PetaloFormas />
 	<StoreHeader {active} {cartCount} {categories} />
 	<main>{@render children()}</main>
+	<p class="solo" role="status" data-testid="cart-status">{added}</p>
 	<StoreFooter />
 	{#if !focused}<BottomNav {active} {cartCount} />{/if}
 	<CartDrawer />

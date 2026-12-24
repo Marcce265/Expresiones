@@ -23,9 +23,9 @@
 	const failed = $derived(catalog === null && catalogStore.status === 'error');
 	const text = (key: string): string => (catalog ? settingsText(catalog.settings, key) : '');
 
-	const filters = $derived(catalogFilters(visibleCategories(catalog), catalog?.products ?? []));
+	const filters = $derived(catalogFilters(visibleCategories(catalog)));
 	const wanted = $derived(params?.get('categoria') ?? null);
-	const filter = $derived(requestedFilter(filters, wanted, params?.get('grupo') ?? null));
+	const filter = $derived(requestedFilter(filters, wanted));
 	const products = $derived(catalog ? catalog.products.filter((product) => matchesFilter(product, filter)) : []);
 
 	// Los enlaces antiguos a una familia (`?familia=`) llevan ahora a su ficha.

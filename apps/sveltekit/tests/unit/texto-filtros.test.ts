@@ -30,7 +30,7 @@ describe('filtros del catálogo', () => {
 		{ slug: 'materials', name: 'Materiales' },
 		{ slug: 'korean_paper', name: 'Papel Coreano' }
 	] as Parameters<typeof catalogFilters>[0];
-	const filters = catalogFilters(categories, catalog.products);
+	const filters = catalogFilters(categories);
 
 	it('cada producto visible cae en «Todo» y en un solo filtro más', () => {
 		for (const product of catalog.products.filter((item) => item.isActive && categories.some((c) => c.slug === item.category))) {
@@ -38,10 +38,13 @@ describe('filtros del catálogo', () => {
 			expect(filters.filter((filter) => filter.category !== null && matchesFilter(product, filter)), product.id).toHaveLength(1);
 		}
 	});
+	it('son las categorías del panel, sin subdivisiones', () => {
+		expect(filters.map((filter) => filter.label)).toEqual(['Todo', 'Materiales', 'Papel Coreano']);
+	});
 	it('una dirección desconocida muestra todo', () => {
-		expect(requestedFilter(filters, 'materials', 'cintas').key).toBe('materials:cintas');
-		expect(requestedFilter(filters, 'korean_paper', null).key).toBe('korean_paper');
-		expect(requestedFilter(filters, 'crowns', null)).toBe(allFilter);
-		expect(requestedFilter(filters, null, null)).toBe(allFilter);
+		expect(requestedFilter(filters, 'materials').key).toBe('materials');
+		expect(requestedFilter(filters, 'korean_paper').key).toBe('korean_paper');
+		expect(requestedFilter(filters, 'crowns')).toBe(allFilter);
+		expect(requestedFilter(filters, null)).toBe(allFilter);
 	});
 });

@@ -13,7 +13,6 @@
 	import Trazo from '#lib/components/Trazo.svelte';
 	import Volver from '#lib/components/Volver.svelte';
 	import { bulkGoal, type BulkGoal } from '#lib/cart/bulk.ts';
-	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { activeTier, fullPriceCents, packDeal, tierName, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
 	import { groupOf } from '#lib/catalog/filtros.ts';
@@ -135,7 +134,6 @@
 	onDestroy(() => clearTimeout(doneTimer));
 	function add(): void {
 		if (!product) return;
-		const count = quantity;
 		if (!cartStore.add(product, { quantity, variantId: lineVariantId })) {
 			notices.show('Revisa la disponibilidad o el límite del carrito.', { tone: 'info' });
 			return;
@@ -145,10 +143,6 @@
 		done = true;
 		clearTimeout(doneTimer);
 		doneTimer = setTimeout(() => (done = false), 1500);
-		notices.show(`${count > 1 ? `${count} × ` : ''}${title}${variantName ? `, ${variantName.toLowerCase()}` : ''} en tu carrito`, {
-			actionLabel: 'Ver carrito',
-			onAction: () => openCart()
-		});
 	}
 
 	// La foto de la tarjeta crece hasta esta; al salir, vuelve a su tarjeta.

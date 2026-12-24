@@ -66,7 +66,7 @@
 
 	$effect(() => {
 		if (!searchSheet.open) return;
-		query = '';
+		query = searchSheet.start;
 		const unlock = lockScroll();
 		void tick().then(() => input?.focus({ preventScroll: true }));
 		return () => {

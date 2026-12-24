@@ -7,7 +7,6 @@
 	import { categoryHref } from '#lib/components/nav.ts';
 	import Trazo from '#lib/components/Trazo.svelte';
 	import { cada, enLetras, nombre, unidades } from '#lib/catalog/texto.ts';
-	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { bulkSavings } from '#lib/catalog/bulk-savings.ts';
 	import { visibleCategories } from '#lib/catalog/categories.ts';
@@ -51,7 +50,7 @@
 	const pipeColors = $derived(pipes ? activeVariants(pipes).length : 0);
 
 	/* ---- «Más consultados» con su filtro ---- */
-	const filters = $derived(catalogFilters(visibleCategories(catalog), catalog?.products ?? []));
+	const filters = $derived(catalogFilters(visibleCategories(catalog)));
 	let filterKey = $state('todo');
 	const filter = $derived(filters.find((item) => item.key === filterKey) ?? allFilter);
 	/** Ocho: en «Todo», la selección de la portada; si falta alguno o hay filtro, lo más consultado. */
@@ -93,7 +92,6 @@
 		done = true;
 		clearTimeout(timer);
 		timer = setTimeout(() => (done = false), 1500);
-		notices.show(`${nombre(hero.name)} en tu carrito`, { actionLabel: 'Ver carrito', onAction: () => openCart() });
 	}
 	let heroPhoto = $state<HTMLElement | null>(null);
 
@@ -137,13 +135,13 @@
 			<h1 class="letrero">Encuentra lo que <em>necesitas</em></h1>
 		{/if}
 		<p class="bajada">{cover.subtitle ?? 'Materiales, colores y acabados para crear detalles que expresan más.'}</p>
-		<button type="button" class="busca" onclick={openSearch} aria-haspopup="dialog" data-testid="home-search">
+		<button type="button" class="busca" onclick={() => openSearch()} aria-haspopup="dialog" data-testid="home-search">
 			<Trazo name="lupa" /><span>Busca un material</span><b>Buscar</b>
 		</button>
 		<p class="popular">
 			Popular:
 			{#if catalog === null || pipes}<a class="gota" href={`/producto/${LIMPIAPIPAS}`}>Limpiapipas</a>{/if}
-			<a class="gota" href="/catalogo?categoria=materials&grupo=cintas">Cintas</a>
+			<button type="button" class="gota" aria-haspopup="dialog" onclick={() => openSearch('cinta')}>Cintas</button>
 			{#if catalog === null || papers.length > 0}<a class="gota" href={categoryHref('korean_paper')}>Papel coreano</a>{/if}
 		</p>
 	</section>

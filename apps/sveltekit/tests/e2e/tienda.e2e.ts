@@ -38,15 +38,18 @@ for (const vp of viewports) {
 			await expect(cards.first()).toContainText(/papel coreano/i);
 			await expect.poll(() => cards.count()).toBeLessThan(all);
 
-			await filters.getByRole('button', { name: 'Accesorios' }).click();
-			await expect(page).toHaveURL(/grupo=accesorios/);
+			await filters.getByRole('button', { name: 'Materiales' }).click();
+			await expect(page).toHaveURL(/categoria=materials/);
+			// Son pocos y se ven todos a la vez, sin deslizar.
+			await expect(filters.getByRole('button')).toHaveText(['Todo', 'Materiales', 'Papel Coreano']);
+			expect(await filters.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
 			// Lo que se vende en paquetes también anuncia su descuento.
 			const wire = cards.filter({ hasText: 'Alambre floral' }).first();
 			await expect(wire.getByTestId('card-deal')).toHaveText('Hasta −19%');
-			await expect(wire).toContainText('50 varillas a S/ 13.00');
 			const card = cards.filter({ hasText: 'Coronita 3 cm dorada' }).first();
 			await expect(card.getByTestId('card-deal')).toHaveText(/^Hasta −\d+%$/);
-			await expect(card).toContainText(/S\/ \d+\.\d{2} desde \d+ unidades/);
+			// El descuento se dice una sola vez: en la foto.
+			await expect(card).not.toContainText('desde');
 		});
 
 		test('Limpiapipas: la tarjeta abre la ficha con todos los colores y su buscador', async ({ page }) => {
@@ -98,12 +101,14 @@ for (const vp of viewports) {
 			await page.getByRole('button', { name: 'Reducir cantidad' }).click();
 			await page.getByTestId('add-to-cart').click();
 			await expect(page.getByTestId('add-to-cart')).toContainText('Agregado');
-			await expect(page.getByTestId('notice')).toContainText('Coronita 3 cm dorada en tu carrito');
 			await expect(badge(page)).toHaveText('1');
+			// Una sola señal: el número del carrito, siempre a la vista.
+			await expect(badge(page)).toBeInViewport();
+			await expect(page.getByTestId('notice')).toHaveCount(0);
 			await expect(page).toHaveURL(/\/producto\/coronitas-decorativas/);
 			await expect(page.getByTestId('already')).toContainText('Ya tienes 1 unidad en tu carrito');
 
-			await page.getByTestId('notice').getByRole('button', { name: 'Ver carrito' }).click();
+			await page.locator('[data-cart-target]:visible').click();
 			const drawer = page.getByRole('dialog', { name: 'Tu carrito' });
 			await expect(drawer).toBeVisible();
 			await expect(drawer.getByTestId('cart-lines')).toContainText('Coronita 3 cm dorada');
@@ -114,7 +119,7 @@ for (const vp of viewports) {
 			await openCatalog(page);
 			const add = page.getByRole('button', { name: 'Añadir Coronita 3 cm dorada al carrito' });
 			await add.click();
-			await expect(page.getByTestId('notice')).toContainText('Coronita 3 cm dorada en tu carrito');
+			await expect(page.getByTestId('notice')).toHaveCount(0);
 			await expect(badge(page)).toHaveText('1');
 			await add.click();
 			await expect(badge(page)).toHaveText('2');
@@ -221,7 +226,7 @@ test('métricas públicas: vista, añadido y búsqueda sin resultados (silencios
 	await page.goto('/producto/coronitas-decorativas');
 	await expect(page.getByTestId('buy-box')).toBeVisible(slow);
 	await page.getByTestId('add-to-cart').click();
-	await expect(page.getByTestId('notice')).toBeVisible();
+	await expect(page.getByTestId('cart-badge').filter({ visible: true })).toHaveText('1');
 	await expect.poll(() => calls.length).toBeGreaterThanOrEqual(4);
 	expect(calls).toContainEqual({
 		name: 'record_product_popularity',
@@ -241,7 +246,7 @@ test('métricas públicas: vista, añadido y búsqueda sin resultados (silencios
 	});
 
 	await openCatalog(page);
-	await page.getByTestId('open-search').click();
+	await page.locator('[data-testid="open-search"]:visible').click();
 	await page.getByRole('searchbox', { name: 'Buscar productos' }).fill('tul dorado imposible');
 	await page.keyboard.press('Enter');
 	await expect(page.getByTestId('search-empty')).toBeVisible();

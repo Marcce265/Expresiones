@@ -48,11 +48,11 @@
 
 <header class={['cab', scrollY > 8 && 'baja']} data-testid="store-header">
 	<a href="/" class="logo" aria-label="Expresiones Eternas, ir al inicio" data-guide="nav-home" aria-current={active === 'home' ? 'page' : undefined}>
-		<img src="/images/brand/logo-horizontal.webp" alt="" width="1034" height="201" />
+		<img src="/images/brand/ramo.webp" alt="" width="300" height="327" />
 	</a>
 	{@render nav()}
 	<div class="acc">
-		<button type="button" onclick={openSearch} aria-haspopup="dialog" aria-label="Buscar" data-testid="open-search">
+		<button type="button" onclick={() => openSearch()} aria-haspopup="dialog" aria-label="Buscar" data-testid="open-search">
 			<Trazo name="lupa" /><span class="pal">Buscar</span>
 		</button>
 		<a
@@ -84,7 +84,7 @@
 		align-items: center;
 		min-height: 66px;
 		margin: calc(10px + env(safe-area-inset-top)) var(--lado) 0;
-		padding: 7px 8px 7px 24px;
+		padding: 7px 8px 7px 12px;
 		border-radius: 999px;
 		background: var(--marfil);
 		box-shadow: var(--sombra);
@@ -124,12 +124,15 @@
 	.logo {
 		display: inline-flex;
 		align-items: center;
+		justify-content: center;
 		justify-self: start;
+		min-width: 48px;
 		min-height: 48px;
 	}
+	/* Solo el ramito, 2 px más grande que los iconos (22), como pidió el dueño. */
 	.logo img {
 		width: auto;
-		height: 38px;
+		height: 24px;
 	}
 	.acc {
 		display: flex;
@@ -176,16 +179,13 @@
 	@media (max-width: 1080px) {
 		.cab {
 			grid-template-columns: auto 1fr auto;
-			padding-left: 18px;
+			padding-left: 8px;
 		}
 		.nav {
 			justify-content: center;
 		}
 		.nav a {
 			padding: 0 11px;
-		}
-		.logo img {
-			height: 32px;
 		}
 		.pal {
 			display: none;
@@ -197,23 +197,47 @@
 		}
 	}
 	@media (max-width: 760px) {
+		/* En el celular el único menú es el de abajo: aquí solo queda el ramito, sin barra, y sube con la página. */
 		.cab {
-			grid-template-columns: 1fr auto;
-			min-height: 58px;
-			padding: 5px 5px 5px 16px;
+			position: relative;
+			top: 0;
+			grid-template-columns: 1fr auto 1fr;
+			min-height: 48px;
+			margin: calc(6px + env(safe-area-inset-top)) 12px 0;
+			padding: 0;
+			background: none;
+			box-shadow: none;
 		}
 		.nav {
 			display: none;
 		}
-		.logo img {
-			height: 34px;
+		.logo {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.acc {
+			display: contents;
+		}
+		.acc > * {
+			grid-row: 1;
 		}
 		.acc > button {
-			background: var(--fondo);
+			grid-column: 1;
+			justify-self: start;
 		}
-		/* El carrito vive en la barra de abajo; arriba solo cuando esa barra se retira. */
-		:global(.store:not(.atento)) .bolsa {
+		.bolsa {
+			grid-column: 3;
+			justify-self: end;
+		}
+		:global(.store:not(.atento)) .acc > * {
 			display: none;
+		}
+		/* Ficha: sin menú abajo, el carrito acompaña para ver cómo sube el número. */
+		:global(.comprando) .bolsa {
+			position: fixed;
+			top: calc(6px + env(safe-area-inset-top));
+			right: 12px;
+			box-shadow: 0 6px 18px #5a283333;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

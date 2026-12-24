@@ -32,7 +32,6 @@
 
 <footer data-testid="store-footer">
 	<div class="alto">
-		<img class="logo" src="/images/brand/logo-horizontal.webp" alt="Expresiones Eternas" width="1034" height="201" loading="lazy" />
 		<p class="frase">Materiales para crear y <em>expresar más</em></p>
 		<a class="boton" href={whatsappHref} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
 	</div>
@@ -80,6 +79,7 @@
 			</ul>
 		</section>
 	</div>
+	<p class="marca">Expresiones Eternas</p>
 </footer>
 
 <style>
@@ -98,10 +98,9 @@
 		padding-bottom: 36px;
 		border-bottom: 1px solid #b23a5b2e;
 	}
-	.logo {
-		grid-column: 1 / -1;
-		width: auto;
-		height: 46px;
+	.marca {
+		margin-top: 32px;
+		font-weight: 700;
 	}
 	.frase {
 		font: 650 clamp(28px, 3.2vw, 44px) / 1.1 var(--font-display);
@@ -161,10 +160,6 @@
 			justify-items: start;
 			margin-bottom: 28px;
 			padding-bottom: 28px;
-		}
-		.logo {
-			width: min(100%, 236px);
-			height: auto;
 		}
 		.g {
 			gap: 28px 18px;

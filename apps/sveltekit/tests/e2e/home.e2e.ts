@@ -19,8 +19,14 @@ for (const vp of viewports) {
 		await openHome(page);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Encuentra lo que necesitas');
 		await expect(page.locator('nav:visible').getByRole('link', { name: 'Productos' })).toBeVisible();
-		await expect(page.getByTestId('open-search')).toBeVisible();
+		await expect(page.locator('[data-testid="open-search"]:visible')).toBeVisible();
 		await expect(page.locator('[data-cart-target]:visible')).toHaveCount(1);
+		// Un solo menú, y el logo va sin letras y a 2 px de los iconos.
+		await expect(page.locator('nav[aria-label="Navegación principal"]:visible')).toHaveCount(1);
+		const logo = page.getByTestId('store-header').locator('img');
+		await expect(logo).toHaveAttribute('src', '/images/brand/ramo.webp');
+		expect((await logo.boundingBox())!.height).toBe(24);
+		if (vp.width <= 760) await expect(page.getByTestId('store-header')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 		// El producto estrella se ve entero en su tarjeta, con precio y botón.
 		const star = page.getByTestId('home-hero').getByTestId('product-card');
 		await expect(star).toContainText(/S\/ \d+\.\d{2}/);
@@ -49,7 +55,7 @@ test('el buscador se abre desde la portada, muestra precios y devuelve el foco a
 	await page.keyboard.press('Escape');
 	await expect(results).toHaveCount(0);
 	await expect(page.getByTestId('home-search')).toBeFocused();
-	await page.getByTestId('open-search').click();
+	await page.locator('[data-testid="open-search"]:visible').click();
 	await box.fill('floratape');
 	await results.getByRole('link').first().click();
 	await expect(page).toHaveURL(/\/producto\//);

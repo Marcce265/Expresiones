@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { openCart } from '#lib/cart/drawer.svelte.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { bestPack, bulkSavings } from '#lib/catalog/bulk-savings.ts';
-	import { nombre, unidades } from '#lib/catalog/texto.ts';
+	import { nombre } from '#lib/catalog/texto.ts';
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
 	import { cardPrice, isSoldOut, tileAddTarget, tileHref } from '#lib/catalog/view.ts';
 	import { pastelPhoto, pastelTone } from '#lib/catalog/pastel.ts';
@@ -25,12 +24,7 @@
 	const href = $derived(tileHref({ product, variant: null }));
 	const price = $derived(cardPrice(product));
 	/** Descuento mayor: por cantidad o, si se vende en paquetes, por llevar el más conveniente. */
-	const deal = $derived.by(() => {
-		const tier = bulkSavings(product);
-		if (tier) return { percent: tier.percent, text: `${formatSoles(tier.bestCents)} desde ${tier.bestMinQuantity} ${unidades(price.unit, tier.bestMinQuantity)}` };
-		const best = bestPack(product.presentations);
-		return best && { percent: best.deal.percent, text: `${best.deal.content} ${unidades(best.deal.piece, best.deal.content)} a ${formatSoles(best.pack.priceCents)}` };
-	});
+	const percent = $derived(bulkSavings(product)?.percent ?? bestPack(product.presentations)?.deal.percent ?? 0);
 	const soldOut = $derived(isSoldOut(product));
 	/** Sin nada que elegir se agrega aquí mismo; con colores o presentaciones, la flecha lleva a la ficha. */
 	const target = $derived(soldOut ? null : tileAddTarget({ product, variant: null }));
@@ -49,7 +43,6 @@
 		done = true;
 		clearTimeout(timer);
 		timer = setTimeout(() => (done = false), 1500);
-		notices.show(`${title} en tu carrito`, { actionLabel: 'Ver carrito', onAction: () => openCart() });
 	}
 	const remember = (): void => rememberPhoto(product.id, photo);
 </script>
@@ -65,13 +58,10 @@
 				look={productLook(product)}
 				{eager}
 			/>
-			{#if soldOut}<span class="agotado">Agotado</span>{:else if deal}<span class="rebaja num" data-testid="card-deal">Hasta −{deal.percent}%</span>{/if}
+			{#if soldOut}<span class="agotado">Agotado</span>{:else if percent > 0}<span class="rebaja num" data-testid="card-deal">Hasta −{percent}%</span>{/if}
 		</span>
 		<h3>{title}</h3>
 		<p class="precio"><b class="num">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b> <small>por {price.unit}</small></p>
-		{#if deal && !soldOut}
-			<p class="mayor num"><Trazo name="porciento" size={15} />{deal.text}</p>
-		{/if}
 	</a>
 	{#if target}
 		<button type="button" class={['mas', done && 'ok']} aria-label={`Añadir ${title} al carrito`} onclick={add}>
@@ -132,19 +122,6 @@
 		background: var(--vino);
 		color: #fff;
 	}
-	.mayor {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		margin-top: 4px;
-		padding: 3px 11px 3px 8px;
-		border-radius: 14px;
-		background: var(--rebajafondo);
-		color: var(--rebaja);
-		font-size: 14px;
-		font-weight: 700;
-		line-height: 1.35;
-	}
 	.mas {
 		position: absolute;
 		top: calc(100cqi - 58px);
@@ -195,10 +172,6 @@
 		}
 		b {
 			font-size: 19px;
-		}
-		.mayor {
-			padding-right: 9px;
-			font-size: 13px;
 		}
 		.agotado,
 		.rebaja {

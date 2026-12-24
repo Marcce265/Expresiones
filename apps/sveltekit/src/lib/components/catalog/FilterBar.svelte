@@ -87,15 +87,17 @@
 	}
 	@media (max-width: 760px) {
 		.filtros {
-			width: calc(100% + 36px);
-			max-width: none;
-			margin: 0 -18px;
-			padding: 0 12px;
-			border-radius: 0;
+			width: 100%;
+		}
+		.capa {
+			width: auto;
+			min-width: max-content;
 		}
 		button,
 		span {
-			padding: 0 16px;
+			flex: 1 0 auto;
+			justify-content: center;
+			padding: 0 9px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

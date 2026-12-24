@@ -22,7 +22,7 @@ test('métricas nuevas: categoría y búsqueda se cuentan una sola vez por sesi�
 	await expect.poll(() => events.filter((e) => e.event === 'category_view').map((e) => e.key)).toEqual(['korean_paper', 'materials']);
 
 	// Búsqueda: al escribir cuenta solo tras la pausa, y una vez aunque se envíe después.
-	await page.getByTestId('open-search').click();
+	await page.locator('[data-testid="open-search"]:visible').click();
 	const box = page.getByRole('searchbox', { name: 'Buscar productos' });
 	await expect(box).toBeVisible(slow);
 	await box.pressSequentially('cinta', { delay: 40 });
@@ -50,7 +50,7 @@ test('coordinar: cuenta el inicio de coordinación una vez por sesión', async (
 	await page.goto('/producto/coronitas-decorativas');
 	await expect(page.getByTestId('buy-box')).toBeVisible(slow);
 	await page.getByTestId('add-to-cart').click();
-	await expect(page.getByTestId('notice')).toBeVisible();
+	await expect(page.getByTestId('cart-badge').filter({ visible: true })).toHaveText('1');
 	await page.goto('/coordinar');
 	await expect(page.getByTestId('coordination')).toHaveAttribute('data-clarity-mask', 'true', slow);
 	await expect.poll(() => events.filter((e) => e === 'checkout_start')).toHaveLength(1);
