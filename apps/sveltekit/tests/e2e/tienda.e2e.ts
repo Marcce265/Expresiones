@@ -52,17 +52,45 @@ for (const vp of viewports) {
 			await expect(card).not.toContainText('desde');
 		});
 
-		test('Limpiapipas: la tarjeta abre la ficha con todos los colores y su buscador', async ({ page }) => {
+		test('una familia es un catálogo: su portada, sus colores como productos y cada uno con su detalle', async ({ page }) => {
 			await openCatalog(page);
 			await page.getByTestId('product-card').filter({ hasText: 'Limpiapipas premium' }).first().getByRole('heading').click();
-			await expect(page).toHaveURL(/\/producto\/limpiapipas-premium-8mm/);
-			const swatches = page.getByTestId('swatches').getByRole('button');
-			await expect.poll(() => swatches.count(), slow).toBeGreaterThanOrEqual(34);
+			await expect(page).toHaveURL(/\/producto\/limpiapipas-premium-8mm$/);
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Limpiapipas premium');
+			// La portada es la foto de la familia, no la de un color.
+			await expect(page.getByTestId('product-image').locator('img').last()).toHaveAttribute('src', /products\/limpiapipas-premium-8mm\//);
+			await expect(page.getByTestId('family-tiers')).toContainText(/Desde 12\s*S\/ 4\.50/);
+			await expect(page.getByTestId('buy-box')).toHaveCount(0);
+			const cards = page.getByTestId('family-grid').getByTestId('product-card');
+			await expect.poll(() => cards.count(), slow).toBeGreaterThanOrEqual(34);
+			// Del mismo tamaño que en el catálogo, con su nombre y sin repetir el precio.
+			const columns = vp.width <= 760 ? 2 : vp.width <= 1080 ? 3 : 4;
+			const [first, next] = await Promise.all([cards.first().boundingBox(), cards.nth(columns).boundingBox()]);
+			expect(next!.x).toBeCloseTo(first!.x, 0);
+			expect(next!.y).toBeGreaterThan(first!.y);
+			await expect(cards.first()).not.toContainText('S/');
+			await expect(cards.first()).toContainText('Disponible');
+
 			await page.getByRole('searchbox', { name: 'Buscar color' }).fill('verde militar');
-			await expect(swatches).toHaveCount(1);
-			await swatches.first().click();
-			await expect(page.getByTestId('variant-name')).toHaveText('Verde militar');
+			await expect(cards).toHaveCount(1);
+			// Se suma desde la tarjeta y la familia dice cuánto falta para el descuento.
+			await page.getByRole('button', { name: 'Añadir Verde militar al carrito' }).click();
+			await expect(cards.getByTestId('stepper-count')).toHaveText('1');
+			await expect(page.getByTestId('family-hint')).toHaveText('Te faltan 11 paquetes para pagar S/ 4.50 cada uno.');
+
+			await cards.getByRole('heading').click();
 			await expect(page).toHaveURL(/variante=verde-militar/);
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verde militar');
+			await expect(page.getByTestId('unit-price')).toHaveText('S/ 5.00');
+			await expect(page.getByTestId('already')).toContainText('Ya tienes 1 paquete');
+			const others = page.getByTestId('siblings-grid').getByTestId('product-card');
+			await others.first().getByRole('heading').click();
+			await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Verde militar');
+			await expect(page.getByTestId('add-to-cart')).toBeVisible();
+			await page.goBack();
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verde militar');
+			await page.getByTestId('back').click();
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Limpiapipas premium');
 			await page.getByTestId('back').click();
 			await expect(page).toHaveURL(/\/catalogo\?categoria=materials$/);
 		});

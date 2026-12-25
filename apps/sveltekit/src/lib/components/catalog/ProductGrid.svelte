@@ -1,21 +1,25 @@
 <script lang="ts">
 	import ProductCard from '#lib/components/ProductCard.svelte';
-	import type { CatalogProduct } from '#lib/catalog/types.ts';
+	import type { CatalogProduct, CatalogTile } from '#lib/catalog/types.ts';
+	import { photoKey } from '#lib/catalog/view.ts';
 	import { acomoda, asoma } from '#lib/ui/motion.ts';
 
 	interface Props {
-		products: readonly CatalogProduct[];
+		products?: readonly CatalogProduct[];
+		/** Variantes de una familia, cada una como un producto. */
+		tiles?: readonly CatalogTile[];
 		/** Vitrina corta: a tres columnas se muestran solo filas completas. */
 		filas?: boolean;
 		eager?: number;
 		testid?: string;
 	}
-	let { products, filas = false, eager = 0, testid = 'catalog-grid' }: Props = $props();
+	let { products = [], tiles, filas = false, eager = 0, testid = 'catalog-grid' }: Props = $props();
+	const items = $derived<readonly CatalogTile[]>(tiles ?? products.map((product) => ({ product, variant: null })));
 </script>
 
 <ul class={['rejilla', filas && 'filas']} data-testid={testid}>
-	{#each products as product, index (product.id)}
-		<li animate:acomoda in:asoma><ProductCard {product} eager={index < eager} /></li>
+	{#each items as { product, variant }, index (photoKey(product.id, variant?.id))}
+		<li animate:acomoda in:asoma><ProductCard {product} {variant} eager={index < eager} /></li>
 	{/each}
 </ul>
 

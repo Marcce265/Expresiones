@@ -195,13 +195,18 @@ function productHaystack(product: SearchProduct): string {
   );
 }
 
-function variantHaystack(variant: SearchVariant): string {
+/** Datos internos de la foto: su nombre de archivo suele repetir el de la familia. */
+const imageAttributes = new Set(['sourceImage', 'imageSource']);
+
+function variantHaystack(variant: SearchVariant, withImages = true): string {
   return normalizeSearchText(
     [
       variant.name,
       variantDisplayName(variant),
       variant.sku ?? '',
-      ...Object.values(variant.attributes),
+      ...Object.entries(variant.attributes)
+        .filter(([key]) => withImages || !imageAttributes.has(key))
+        .map(([, value]) => value),
     ].join(' '),
   );
 }
@@ -281,10 +286,12 @@ export function searchProducts<P extends SearchProduct>(
       const variantText = variantHaystack(variant);
       if (!matchesAllTokens(`${productText} ${variantText}`, tokens)) continue;
 
-      const variantWords = variantText.split(' ');
+      // Que el archivo de la foto se llame como la familia no significa que se busque esa variante.
+      const ownText = variantHaystack(variant, false);
+      const variantWords = ownText.split(' ');
       hasVariantSpecificToken ||= tokens.some(
         (token) =>
-          variantText.includes(token) ||
+          ownText.includes(token) ||
           variantWords.some((word) => stemSearchToken(word).startsWith(token)),
       );
       matchingVariants.push({

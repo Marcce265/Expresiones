@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../fixtures/snapshot-small.json';
 import { adaptSnapshot } from '../../src/lib/catalog/adapter';
+import { searchProducts } from '../../src/lib/domain/search';
 import type { CatalogProduct, StorefrontSnapshot } from '../../src/lib/catalog/types';
 import {
 	availabilityLabel,
 	cardPrice,
 	isSoldOut,
 	optionWord,
+	paletteLabel,
+	photoKey,
 	productDetails,
 	tileAddTarget,
 	tileHref,
@@ -66,5 +69,22 @@ describe('vista del catálogo', () => {
 		const out = { ...limpiapipas, variants: limpiapipas.variants.map((item) => ({ ...item, stockStatus: 'out_of_stock' })) } as CatalogProduct;
 		expect(isSoldOut(out)).toBe(true);
 		expect(isSoldOut(limpiapipas)).toBe(false);
+	});
+});
+
+describe('variantes como tarjetas de su familia', () => {
+	it('muestra el número de la carta solo si lo tiene', () => {
+		expect(paletteLabel({ attributes: { paletteNumber: '02' } })).toBe('N.º 02');
+		expect(paletteLabel({ attributes: {} })).toBe('');
+		expect(paletteLabel(null)).toBe('');
+	});
+	it('cada tarjeta recuerda su propia foto', () => {
+		expect(photoKey('cinta', null)).toBe('cinta');
+		expect(photoKey('cinta', 'rojo')).toBe('cinta/rojo');
+	});
+	it('el nombre de la familia encuentra la familia; con el color, ese color', () => {
+		const family = searchProducts(catalog.products, 'limpiapipas').filter((tile) => tile.product.id === 'limpiapipas-premium-8mm');
+		expect(family.map((tile) => tile.variant)).toEqual([null]);
+		expect(searchProducts(catalog.products, 'limpiapipas verde militar')[0]?.variant?.id).toBe('verde-militar');
 	});
 });

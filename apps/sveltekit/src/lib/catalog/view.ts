@@ -78,6 +78,17 @@ export function tileHref(tile: CatalogTile): string {
 	return tile.variant ? `${base}?variante=${encodeURIComponent(tile.variant.id)}` : base;
 }
 
+/** «N.º 02»: número de la carta de colores, si la variante lo tiene. */
+export function paletteLabel(variant: Pick<CatalogVariant, 'attributes'> | null): string {
+	const number = variant?.attributes.paletteNumber?.trim();
+	return number ? `N.º ${number}` : '';
+}
+
+/** Clave de la foto de una tarjeta, para que crezca hasta su página y regrese. */
+export function photoKey(slug: string, variantId: string | null | undefined): string {
+	return variantId ? `${slug}/${variantId}` : slug;
+}
+
 /** Precio de la tarjeta: el más bajo por una unidad, con su unidad; `from` si hay más de un precio para elegir. */
 export function cardPrice(product: CatalogProduct): { cents: number; from: boolean; unit: string } {
 	const own = product.unitLabel.trim().toLowerCase() || 'unidad';

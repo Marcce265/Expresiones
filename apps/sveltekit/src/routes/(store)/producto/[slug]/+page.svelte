@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { beforeNavigate, replaceState } from '$app/navigation';
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AvailabilityPill from '#lib/components/AvailabilityPill.svelte';
 	import EmptyState from '#lib/components/catalog/EmptyState.svelte';
+	import Familia from '#lib/components/catalog/Familia.svelte';
 	import ProductGrid from '#lib/components/catalog/ProductGrid.svelte';
 	import Meta from '#lib/components/Meta.svelte';
 	import ProductVisual from '#lib/components/ProductVisual.svelte';
@@ -19,25 +20,24 @@
 	import { packUnitWord } from '#lib/catalog/sale-unit.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { cada, frase, nombre, unidades } from '#lib/catalog/texto.ts';
-	import type { CatalogPresentation, CatalogVariant } from '#lib/catalog/types.ts';
+	import type { CatalogPresentation, CatalogProduct } from '#lib/catalog/types.ts';
 	import {
 		activeVariants,
 		defaultProductDescription,
 		isSoldOut,
 		optionWord,
+		paletteLabel,
+		photoKey,
 		productDetails,
 		stockStatusFor
 	} from '#lib/catalog/view.ts';
 	import { formatEach, formatSoles, productImageCropBottom, productImageFit } from '#lib/catalog/visual.ts';
 	import { cartLineKey, MAX_LINE_QUANTITY } from '#lib/domain/cart.ts';
 	import { canRequest, packedVariantId, resolveQuoteLines } from '#lib/domain/pricing.ts';
-	import { normalizeSearchText, variantDisplayName } from '#lib/domain/search.ts';
+	import { variantDisplayName } from '#lib/domain/search.ts';
 	import { metrics } from '#lib/metrics/client.ts';
 	import { growPhoto, rememberPhoto } from '#lib/ui/motion.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
-
-	/** Con más opciones que estas aparece un campo para encontrarlas. */
-	const MANY = 12;
 
 	const catalog = $derived(catalogStore.catalog);
 	const loading = $derived(catalog === null && catalogStore.status !== 'error');
@@ -45,25 +45,23 @@
 	const productId = $derived(product?.id ?? null);
 	const variants = $derived(product ? activeVariants(product) : []);
 
-	// La opción pedida se lee de la dirección ya en el navegador (al prerenderizar no existe).
-	let chosen = $state<string | null>(null);
-	$effect(() => {
-		void page.url.href;
-		chosen = new URLSearchParams(window.location.search).get('variante');
-	});
+	const chosen = $derived(page.url.searchParams.get('variante'));
+	/** Varias opciones y ninguna elegida: se muestra el catálogo de la familia. */
+	const isFamily = $derived(variants.length > 1 && !variants.some((item) => item.id === chosen));
 	const variant = $derived(variants.find((item) => item.id === chosen) ?? variants[0] ?? null);
 	const variantId = $derived(variant?.id ?? null);
+	/** Una variante de una familia tiene su propia página, con su nombre como título. */
+	const own = $derived(variants.length > 1 ? variant : null);
 	/** De la más económica a la más grande: coincide con el «Desde» de la tarjeta. */
 	const packs = $derived([...(product?.presentations ?? [])].sort((a, b) => a.priceCents - b.priceCents));
 
 	let quantity = $state(1);
 	let packKey = $state<string | null>(null);
-	let search = $state('');
 	// Cada producto empieza en una unidad; un catálogo más nuevo del mismo producto no toca lo elegido.
 	$effect(() => {
 		void productId;
+		void variantId;
 		quantity = 1;
-		search = '';
 		packKey = untrack(() => packs[0]?.key ?? null);
 	});
 	// Vista del producto (silenciosa y una vez por visita).
@@ -104,12 +102,14 @@
 
 	const title = $derived(product ? nombre(product.name) : '');
 	const variantName = $derived(variant ? nombre(variantDisplayName(variant)) : '');
-	const word = $derived(product ? optionWord(product) : 'Color');
 	const details = $derived(product ? productDetails(product) : []);
 	const photo = $derived(variant?.detailUrl ?? variant?.thumbUrl ?? (product ? pastelPhoto(product) : null) ?? product?.detailUrl ?? product?.thumbUrl ?? null);
-	const shown = $derived.by(() => {
-		const term = normalizeSearchText(search);
-		return term === '' ? variants : variants.filter((item) => normalizeSearchText(variantDisplayName(item)).includes(term));
+	const word = $derived(product ? optionWord(product).toLowerCase() : 'color');
+	/** Las siguientes de la familia, en orden y dando la vuelta: así se recorren todas. */
+	const siblings = $derived.by(() => {
+		if (!own) return [];
+		const from = variants.indexOf(own);
+		return [...variants.slice(from + 1), ...variants.slice(0, from)].slice(0, 4);
 	});
 	const related = $derived.by(() => {
 		if (!product || !catalog) return [];
@@ -123,12 +123,6 @@
 		if (fits(bounded)) quantity = bounded;
 		else notices.show(stock !== null ? `Quedan ${stock} ${unidades(unit, stock)}.` : 'Llegaste al límite de este producto.', { tone: 'info' });
 	}
-	function choose(next: CatalogVariant): void {
-		chosen = next.id;
-		// La dirección queda lista para compartir, sin sumar pasos al botón Atrás.
-		replaceState(`?variante=${encodeURIComponent(next.id)}`, page.state);
-	}
-
 	let done = $state(false);
 	let doneTimer: ReturnType<typeof setTimeout> | undefined;
 	onDestroy(() => clearTimeout(doneTimer));
@@ -149,15 +143,17 @@
 	let frame = $state<HTMLElement | null>(null);
 	$effect(() => {
 		const slug = productId;
-		if (slug && frame) void tick().then(() => growPhoto(slug, frame));
+		if (slug && frame) void tick().then(() => growPhoto(photoKey(slug, own?.id), frame));
 	});
 	beforeNavigate(({ to }) => {
-		if (productId && to?.params?.slug === undefined) rememberPhoto(productId, frame);
+		// Hacia una lista o hacia su familia; si se va a otra ficha, manda la foto tocada.
+		if (productId && frame && to && (to.params?.slug === undefined || (to.params.slug === productId && !to.url.searchParams.has('variante'))))
+			rememberPhoto(photoKey(productId, own?.id), frame);
 	});
 </script>
 
 <svelte:head>
-	<title>{product ? `${title}${variants.length > 1 && chosen ? `, ${variantName.toLowerCase()}` : ''}` : 'Producto'} · Expresiones</title>
+	<title>{product ? `${title}${own && !isFamily ? `, ${variantName.toLowerCase()}` : ''}` : 'Producto'} · Expresiones</title>
 	{#if product}
 		<meta name="description" content={frase(product.description) || `${title} en Expresiones. Cotiza sin registro.`} />
 	{/if}
@@ -176,10 +172,13 @@
 			{#snippet action()}<a href="/catalogo" class="boton">Ver productos</a>{/snippet}
 		</EmptyState>
 	</div>
+{:else if isFamily}
+	{#key product.id}<Familia {product} />{/key}
+	{@render others(related)}
 {:else}
-	{#key product.id}
+	{#key photoKey(product.id, own?.id)}
 		<div class="ficha">
-			<div class="arriba"><Volver fallback="/catalogo" /></div>
+			<div class="arriba"><Volver fallback={own ? `/producto/${product.id}` : '/catalogo'} /></div>
 			<div class="foto" style:background={pastelTone(product)} bind:this={frame} data-testid="product-image" data-fly-source="ficha">
 				{#key photo}
 					<div class="cambio">
@@ -200,46 +199,18 @@
 			</div>
 
 			<div class="info" data-testid="buy-box">
-				<h1>{title}</h1>
+				{#if own}
+					<p class="de"><a href={`/producto/${product.id}`}>{title}</a>{#if paletteLabel(own)}<span class="num"> · {paletteLabel(own)}</span>{/if}</p>
+					<h1 data-testid="variant-name">{variantName}</h1>
+				{:else}
+					<h1>{title}</h1>
+				{/if}
 				<p class="pre num">
 					<b data-testid="unit-price">{!pack && product.startingAt && percent === 0 ? 'Desde ' : ''}{formatSoles(unitPrice)}</b>
 					{#if percent > 0}<s aria-label={`Antes ${formatSoles(baseCents)}`}>{formatSoles(baseCents)}</s>{/if}
 					<small>por {unit}{chosenDeal ? ` de ${chosenDeal.content}` : ''}</small>
 				</p>
 				{#if status !== 'in_stock' || stock !== null}<div class="stock"><AvailabilityPill {status} {stock} unitLabel={unit} /></div>{/if}
-
-				{#if variants.length > 0}
-					<fieldset>
-						<legend>{word}: <b data-testid="variant-name">{variantName}</b></legend>
-						{#if variants.length > MANY}
-							<input class="busca" type="search" placeholder={`Buscar entre ${variants.length}`} aria-label={`Buscar ${word.toLowerCase()}`} autocomplete="off" bind:value={search} />
-						{/if}
-						<div class="mues" data-testid="swatches">
-							{#each shown as item (item.id)}
-								{@const name = nombre(variantDisplayName(item))}
-								{@const out = stockStatusFor(product, item) === 'out_of_stock'}
-								<button
-									type="button"
-									class={[out && 'fuera']}
-									aria-label={out ? `${name}, agotado` : name}
-									title={name}
-									aria-pressed={item.id === variantId}
-									data-variant={item.id}
-									onclick={() => choose(item)}
-								>
-									<ProductVisual
-										src={item.thumbUrl ?? item.detailUrl}
-										label=""
-										cropBottom={productImageCropBottom(product, item)}
-										colorHex={item.colorHex}
-										category={product.category}
-									/>
-								</button>
-							{/each}
-						</div>
-						{#if shown.length === 0}<p class="nota">Ninguna opción coincide con «{search.trim()}».</p>{/if}
-					</fieldset>
-				{/if}
 
 				{#if packs.length > 0}
 					<fieldset>
@@ -326,13 +297,27 @@
 		</div>
 	{/key}
 
-	{#if related.length > 0}
+	{#if own}
 		<section class="sec otros">
-			<div class="tit"><h2>También te puede <em>servir</em></h2></div>
-			<ProductGrid products={related} filas testid="related-grid" />
+			<div class="tit">
+				<h2>Más <em>{word === 'color' ? 'colores' : `${word}s`}</em></h2>
+				<a class="enl" href={`/producto/${product.id}`}>Ver los {variants.length}</a>
+			</div>
+			<ProductGrid tiles={siblings.map((item) => ({ product, variant: item }))} filas={siblings.length > 2} testid="siblings-grid" />
 		</section>
+	{:else}
+		{@render others(related)}
 	{/if}
 {/if}
+
+{#snippet others(products: readonly CatalogProduct[])}
+	{#if products.length > 0}
+		<section class="sec otros">
+			<div class="tit"><h2>También te puede <em>servir</em></h2></div>
+			<ProductGrid {products} filas testid="related-grid" />
+		</section>
+	{/if}
+{/snippet}
 
 <style>
 	.ficha {
@@ -391,6 +376,16 @@
 		letter-spacing: -0.02em;
 		overflow-wrap: anywhere;
 	}
+	.de {
+		margin-bottom: 2px;
+	}
+	.de a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		font-weight: 700;
+		color: var(--vino);
+	}
 	.pre {
 		margin: 10px 0 8px;
 		font-size: 24px;
@@ -432,63 +427,6 @@
 	}
 	legend {
 		font-weight: 700;
-	}
-	legend b {
-		font-weight: 600;
-		color: var(--suave);
-	}
-	.busca {
-		width: 100%;
-		min-height: 46px;
-		margin-bottom: 10px;
-		padding: 0 18px;
-		border: 1px solid var(--borde);
-		border-radius: 999px;
-		background: #fff;
-		outline: 0;
-		font-size: 16px;
-	}
-	.busca:focus {
-		border-color: var(--vino);
-		box-shadow: 0 0 0 1px var(--vino);
-	}
-	.mues {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-		gap: 8px;
-		max-height: 330px;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scrollbar-width: thin;
-		scrollbar-color: var(--oro) transparent;
-	}
-	.mues button {
-		border-radius: 50%;
-		position: relative;
-		aspect-ratio: 1;
-		overflow: hidden;
-		background: var(--piel);
-	}
-	.mues button::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: 50%;
-		box-shadow:
-			inset 0 0 0 0 var(--vino),
-			inset 0 0 0 0 #fff;
-		transition: box-shadow 0.16s;
-	}
-	.mues button:focus-visible {
-		outline-offset: -2px;
-	}
-	.mues [aria-pressed='true']::after {
-		box-shadow:
-			inset 0 0 0 3px var(--vino),
-			inset 0 0 0 6px #fff;
-	}
-	.mues .fuera {
-		opacity: 0.4;
 	}
 	.esc {
 		display: flex;
@@ -670,9 +608,6 @@
 		.info {
 			margin-top: 6px;
 			padding: 22px 18px 0;
-		}
-		.mues {
-			grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
 		}
 		.compra {
 			position: sticky;

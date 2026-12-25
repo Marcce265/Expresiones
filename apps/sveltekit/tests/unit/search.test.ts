@@ -40,7 +40,17 @@ describe('paridad de la búsqueda con Flutter', () => {
     expect(stemSearchToken(token)).toBe(expected);
   });
 
-  it.each(fixture.searches)(
+  // Única diferencia a propósito con Flutter (24/12/2026): el nombre de una familia lleva a su catálogo,
+  // no a sus variantes sueltas. Antes el nombre del archivo de las fotos impedía agruparla.
+  const grouped = ({ query, expandFamilyMatches }: { query: string; expandFamilyMatches: boolean }): boolean =>
+    query === 'limpiapipas' && !expandFamilyMatches;
+
+  it('el nombre de una familia encuentra la familia', () => {
+    expect(fixture.searches.filter(grouped)).toHaveLength(1);
+    expect(tileIds(searchProducts(catalog, 'limpiapipas'))).toEqual([['limpiapipas-premium-8mm', null]]);
+  });
+
+  it.each(fixture.searches.filter((item) => !grouped(item)))(
     'ordena «$query» con expansión $expandFamilyMatches',
     ({ query, expandFamilyMatches, expected }) => {
       expect(

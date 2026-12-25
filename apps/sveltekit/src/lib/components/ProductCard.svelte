@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { bestPack, bulkSavings } from '#lib/catalog/bulk-savings.ts';
-	import { nombre } from '#lib/catalog/texto.ts';
-	import type { CatalogProduct } from '#lib/catalog/types.ts';
-	import { cardPrice, isSoldOut, tileAddTarget, tileHref } from '#lib/catalog/view.ts';
+	import { nombre, unidades } from '#lib/catalog/texto.ts';
+	import type { CatalogProduct, CatalogVariant } from '#lib/catalog/types.ts';
+	import { cardPrice, isSoldOut, paletteLabel, photoKey, stockStatusFor, stockStatusLabels, tileAddTarget, tileHref } from '#lib/catalog/view.ts';
+	import { unitPriceFor } from '#lib/domain/pricing.ts';
+	import { variantDisplayName } from '#lib/domain/search.ts';
 	import { pastelPhoto, pastelTone } from '#lib/catalog/pastel.ts';
-	import { familyCoverImage, formatSoles, productImageFit } from '#lib/catalog/visual.ts';
+	import { formatSoles, familyCoverImage, productImageCropBottom, productImageFit, tileImage } from '#lib/catalog/visual.ts';
 	import { rememberPhoto } from '#lib/ui/motion.ts';
 	import ProductVisual from './ProductVisual.svelte';
 	import { productLook } from './productLook.ts';
@@ -13,31 +15,51 @@
 
 	interface Props {
 		product: CatalogProduct;
+		/** Dentro de su familia, cada variante es una tarjeta: sin repetir el precio que ya se dijo arriba. */
+		variant?: CatalogVariant | null;
 		/** Primera pantalla: la foto no espera. */
 		eager?: boolean;
 	}
-	let { product, eager = false }: Props = $props();
+	let { product, variant = null, eager = false }: Props = $props();
 
-	const title = $derived(nombre(product.name));
-	const href = $derived(tileHref({ product, variant: null }));
+	const title = $derived(nombre(variant ? variantDisplayName(variant) : product.name));
+	const key = $derived(photoKey(product.id, variant?.id));
+	const href = $derived(tileHref({ product, variant }));
 	const price = $derived(cardPrice(product));
 	/** Descuento mayor: por cantidad o, si se vende en paquetes, por llevar el más conveniente. */
-	const percent = $derived(bulkSavings(product)?.percent ?? bestPack(product.presentations)?.deal.percent ?? 0);
-	const soldOut = $derived(isSoldOut(product));
+	const percent = $derived(variant ? 0 : (bulkSavings(product)?.percent ?? bestPack(product.presentations)?.deal.percent ?? 0));
+	const soldOut = $derived(variant ? stockStatusFor(product, variant) === 'out_of_stock' : isSoldOut(product));
+	/** Lo propio de una variante: su número de carta, su precio si es distinto y si hay. */
+	const note = $derived.by(() => {
+		if (!variant) return '';
+		const unit = variant.unitLabel?.trim().toLowerCase() || price.unit;
+		const cents = unitPriceFor(product, 1, variant.id);
+		const ownPrice = product.presentations.length === 0 && (cents !== price.cents || unit !== price.unit);
+		const left = variant.stock !== null && variant.stock !== undefined ? `Quedan ${variant.stock} ${unidades(unit, variant.stock)}` : null;
+		return [
+			paletteLabel(variant),
+			ownPrice ? `${formatSoles(cents)} por ${unit}` : '',
+			soldOut ? '' : (left ?? stockStatusLabels[stockStatusFor(product, variant)])
+		]
+			.filter(Boolean)
+			.join(' · ');
+	});
 	/** Sin nada que elegir se agrega aquí mismo; con colores o presentaciones, la flecha lleva a la ficha. */
-	const target = $derived(soldOut ? null : tileAddTarget({ product, variant: null }));
+	const target = $derived(soldOut ? null : tileAddTarget({ product, variant }));
 
 	let photo = $state<HTMLElement | null>(null);
-	const remember = (): void => rememberPhoto(product.id, photo);
+	const remember = (): void => rememberPhoto(key, photo);
 </script>
 
 <article class="prod" data-testid="product-card">
 	<a class="abre" {href} onclick={remember}>
-		<span class="zoom" style:background={pastelTone(product)} bind:this={photo} data-photo={product.id} data-fly-source>
+		<span class="zoom" style:background={pastelTone(product)} bind:this={photo} data-photo={key} data-fly-source>
 			<ProductVisual
-				src={pastelPhoto(product) ?? familyCoverImage(product)}
+				src={variant ? tileImage(product, variant) : (pastelPhoto(product) ?? familyCoverImage(product))}
 				label=""
-				fit={productImageFit(product, null)}
+				fit={productImageFit(product, variant)}
+				cropBottom={productImageCropBottom(product, variant)}
+				colorHex={variant?.colorHex ?? null}
 				category={product.category}
 				look={productLook(product)}
 				{eager}
@@ -45,7 +67,11 @@
 			{#if soldOut}<span class="agotado">Agotado</span>{:else if percent > 0}<span class="rebaja num" data-testid="card-deal">Hasta −{percent}%</span>{/if}
 		</span>
 		<h3>{title}</h3>
-		<p class="precio"><b class="num">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b> <small>por {price.unit}</small></p>
+		{#if !variant}
+			<p class="precio"><b class="num">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b> <small>por {price.unit}</small></p>
+		{:else if note}
+			<p class="num"><small>{note}</small></p>
+		{/if}
 	</a>
 	{#if target}
 		<div class="mas"><Sumar {product} variantId={target.variantId} {title} /></div>

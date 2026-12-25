@@ -21,6 +21,7 @@
 	import { activeNav } from '#lib/components/nav.ts';
 	import { visibleCategories } from '#lib/catalog/categories.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
+	import { photoKey } from '#lib/catalog/view.ts';
 	import { supabaseUrl } from '#lib/config/public.ts';
 	import { canonicalUrl, isPersonalPath, siteUrl } from '#lib/config/site.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
@@ -47,11 +48,12 @@
 	// Al volver de una ficha, la foto grande regresa a su tarjeta (el desplazamiento ya se restauró).
 	afterNavigate(({ from, to, type }) => {
 		const slug = from?.params?.slug;
-		if (type === 'enter' || !slug || from?.url.pathname === to?.url.pathname) return;
-		for (const photo of document.querySelectorAll<HTMLElement>(`[data-photo="${CSS.escape(slug)}"]`)) {
+		if (type === 'enter' || !slug || !from || from.url.href === to?.url.href) return;
+		const key = photoKey(slug, from.url.searchParams.get('variante'));
+		for (const photo of document.querySelectorAll<HTMLElement>(`[data-photo="${CSS.escape(key)}"]`)) {
 			const { top, bottom, width } = photo.getBoundingClientRect();
 			if (width > 0 && bottom > 0 && top < innerHeight) {
-				growPhoto(slug, photo);
+				growPhoto(key, photo);
 				return;
 			}
 		}

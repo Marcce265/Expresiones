@@ -65,6 +65,13 @@ test('el buscador se abre desde la portada, muestra precios y devuelve el foco a
 	await results.getByRole('link').first().click();
 	await expect(page).toHaveURL(/\/producto\//);
 	await expect(results).toHaveCount(0);
+	// El nombre de una familia lleva a su catálogo; con el color, directo a ese color.
+	await page.locator('[data-testid="open-search"]:visible').click();
+	await box.fill('limpiapipas verde militar');
+	await expect(results.getByRole('link').first()).toHaveAttribute('href', /variante=verde-militar$/);
+	await box.fill('limpiapipas');
+	await results.getByRole('link').filter({ hasText: 'Limpiapipas premium' }).first().click();
+	await expect(page.getByTestId('family-grid')).toBeVisible();
 });
 
 test('lo que la dueña cambia en «Portada» se ve en el inicio', async ({ page }) => {
