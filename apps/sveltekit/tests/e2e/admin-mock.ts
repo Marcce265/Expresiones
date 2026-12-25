@@ -150,7 +150,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}): Promi
 
 	if (startAal2) {
 		await page.addInitScript((value) => {
-			window.localStorage.setItem(`sb-${['localhost', 'expresiones-eternas.pages.dev'].includes(location.hostname) ? 'lxbylxsdiydmtnjwyjqt' : 'x'}-auth-token`, value);
+			window.localStorage.setItem(`sb-${['localhost', 'expresiones.pages.dev'].includes(location.hostname) ? 'lxbylxsdiydmtnjwyjqt' : 'x'}-auth-token`, value);
 		}, JSON.stringify(session()));
 	}
 

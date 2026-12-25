@@ -20,6 +20,12 @@ describe('datos para buscadores', () => {
 		expect(xml).not.toMatch(/admin|carrito|coordinar|revisar/);
 		expect(readFileSync('static/robots.txt', 'utf8')).toContain(`Sitemap: ${siteUrl}/sitemap.xml`);
 	});
+	it('quien visitó la tienda anterior en esta dirección recibe la de ahora', () => {
+		const worker = readFileSync('static/flutter_service_worker.js', 'utf8');
+		expect(worker).toContain('registration.unregister()');
+		expect(worker).toContain("startsWith('flutter-')");
+		expect(readFileSync('static/_redirects', 'utf8')).toContain('/privacy.html /privacidad 301');
+	});
 });
 
 const base = 'https://proyecto.supabase.co';

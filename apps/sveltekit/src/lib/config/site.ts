@@ -1,5 +1,5 @@
 /** Dirección pública de la tienda: enlaces canónicos, vista previa al compartir y mapa del sitio. */
-export const siteUrl = 'https://expresiones-eternas.pages.dev';
+export const siteUrl = 'https://expresiones.pages.dev';
 
 /** Demuestra a Google Search Console que la web es de la tienda. Es público; si se quita, se pierde el acceso. */
 export const googleVerification = 'tEdKpOHjNPhwmpyxi-nj1Zna1oAKQh77GF8e_rsUwc8';

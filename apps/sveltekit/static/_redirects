@@ -1,2 +1,4 @@
 # Cloudflare Pages: las rutas dinámicas usan el shell SPA (fallback de adapter-static).
 /producto/* /200 200
+# Enlace de la tienda anterior, que vivía en esta misma dirección.
+/privacy.html /privacidad 301

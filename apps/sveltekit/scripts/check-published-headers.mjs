@@ -1,5 +1,5 @@
 // Comprueba las cabeceras de la web ya publicada (solo lectura).
-// Uso: node scripts/check-published-headers.mjs https://expresiones-eternas.pages.dev
+// Uso: node scripts/check-published-headers.mjs https://expresiones.pages.dev
 const base = process.argv[2];
 if (!base) throw new Error('Falta la dirección de la web publicada.');
 const problems = [];
