@@ -79,13 +79,10 @@
 {#if visible && !touring && !inAdmin}
 	<div class="cookies" role="region" aria-label="Aviso de almacenamiento y cookies" data-testid="cookie-notice">
 		{#if tools}
-			<p>
-				Usamos almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. Si aceptas, también usamos {toolNames(tools)} (cookies de analítica) para saber cuántas personas visitan la tienda y cómo la usan; no recibimos ahí lo que escribes en los formularios. No usamos cookies publicitarias. Puedes cambiar tu elección cuando quieras en la política de cookies.
-			</p>
+			<!-- Lo justo para elegir; el detalle está en la política de cookies. -->
+			<p>¿Nos dejas contar tu visita y ver cómo usas la tienda? Con {toolNames(tools)}, sin publicidad.</p>
 		{:else}
-			<p>
-				Usamos solo almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. No usamos cookies publicitarias ni de rastreo.
-			</p>
+			<p>Tu carrito se guarda en este dispositivo. No usamos cookies publicitarias ni de rastreo.</p>
 		{/if}
 		<div class="botones">
 			{#if consentMode}
