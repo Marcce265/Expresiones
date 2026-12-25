@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { covers, parseStreets, loadStreets, type StreetMap } from '../../src/lib/checkout/calles';
-import { layoutLabels, mapLabels, PLACE_ICONS, shortStreet, type Box, type Placed } from '../../src/lib/checkout/rotulos';
+import { layoutLabels, mapLabels, ownStreetFirst, PLACE_ICONS, shortStreet, type Box, type Placed } from '../../src/lib/checkout/rotulos';
 import { parseDirectory } from '../../src/lib/checkout/shalom';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
@@ -32,6 +32,14 @@ describe('calles propias del mapa', () => {
 		const names = mapLabels(map);
 		expect(names.filter((item) => item.kind === '').length).toBeGreaterThan(10);
 		expect(names.every((item) => item.angle > -90 && item.angle <= 90)).toBe(true);
+	});
+	it('la calle de la dirección del local se nombra antes que las demás', () => {
+		const labels = mapLabels(mapOf('tienda') as StreetMap);
+		const sorted = ownStreetFirst(labels, 'Pje. Porvenir 149, Huancayo 12001');
+		expect(sorted[0]!.text).toBe('Psje. Porvenir');
+		expect(sorted).toHaveLength(labels.length);
+		expect(sorted.filter((item) => item.text !== 'Psje. Porvenir')).toEqual(labels.filter((item) => item.text !== 'Psje. Porvenir'));
+		expect(ownStreetFirst(labels, 'Sin calle conocida 1')).toEqual(labels);
 	});
 	it('trae edificios, lugares y calles menores, no solo las avenidas', () => {
 		const maps = agencies.map((agency) => mapOf(agency.id)).filter((map) => map !== null);

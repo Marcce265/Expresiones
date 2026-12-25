@@ -37,7 +37,7 @@ export interface Label {
 const METERS = 111_320;
 /** Una calle ofrece un sitio para su nombre cada tantos metros. */
 const STEP = 30;
-const HALVES = [22, 34, 50, 70, 95, 130, 180, 260, 380] as const;
+const HALVES = [22, 34, 42, 50, 70, 95, 130, 180, 260, 380] as const;
 const importance = [120, 60, -50, -130] as const;
 
 /** Como se escribe en las calles del Perú: más corto, y entra en más sitios. */
@@ -77,6 +77,18 @@ function chains(parts: Flat[][]): Flat[][] {
 		out.push(chain);
 	}
 	return out;
+}
+
+/** La calle de la dirección va antes que todas: es la que el cliente busca. «Pje. Porvenir 149» → «Psje. Porvenir». */
+export function ownStreetFirst(labels: readonly Label[], address: string): Label[] {
+	const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+	// Solo hasta la primera coma: «Huancayo» también es el nombre de una calle.
+	const words = ` ${plain(address.split(',')[0]!).replace(/[^a-z0-9]+/g, ' ')} `;
+	const own = ({ kind, text }: Label): boolean => {
+		const name = plain(text).replace(/^(?:av|jr|psje|prol|carr|calle)\b\.? */, '').replace(/[^a-z0-9]+/g, ' ').trim();
+		return kind === '' && name.length > 3 && words.includes(` ${name} `);
+	};
+	return [...labels.filter(own), ...labels.filter((label) => !own(label))];
 }
 
 /** Sitios posibles para cada nombre, primero los que más ayudan a ubicarse. */

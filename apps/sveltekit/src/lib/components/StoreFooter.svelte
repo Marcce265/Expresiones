@@ -37,6 +37,7 @@
 			<ul>
 				<li>Recojo en tienda, Huancayo</li>
 				<li>Lunes a sábado, 11 a. m. a 5 p. m.</li>
+				<li>WhatsApp hasta las 10 p. m.</li>
 				<li>Envíos a todo el Perú por Shalom</li>
 				<li><a href={whatsappHref} target="_blank" rel="noopener noreferrer">{phone}</a></li>
 			</ul>

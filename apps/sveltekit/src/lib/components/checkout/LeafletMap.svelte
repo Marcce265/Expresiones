@@ -7,7 +7,7 @@
 	import { createLimiter } from '#lib/checkout/consent.ts';
 	import { covers, loadPeru, loadStreets, type Point, type StreetMap } from '#lib/checkout/calles.ts';
 	import { countryPlan, createGround, createNames, streetPlan, world, type Ground, type Names, type Spot } from '#lib/checkout/lienzos.ts';
-	import { layoutLabels, mapLabels, type Box, type Label, type Placed } from '#lib/checkout/rotulos.ts';
+	import { layoutLabels, mapLabels, ownStreetFirst, type Box, type Label, type Placed } from '#lib/checkout/rotulos.ts';
 	import { paintPin } from '#lib/checkout/tinta.ts';
 	import { formatTitleCase, type ShalomAgency } from '#lib/checkout/shalom.ts';
 
@@ -29,7 +29,8 @@
 
 	const PERU_CENTER: [number, number] = [-9.189967, -75.015152];
 	const SHALOM_RED = '#C8102E';
-	const PICKUP_ZOOM = 16.7;
+	/** Lo bastante cerca para que se lea el pasaje de la tienda, que mide unos 90 m. */
+	const PICKUP_ZOOM = 17.4;
 	const bounds: [[number, number], [number, number]] = [
 		[-19.5, -82.5],
 		[0.5, -67.5]
@@ -227,7 +228,11 @@
 			boxes.push([x - half, y - tall, x + half, y + 3]);
 		};
 		if (mode === 'pickup') {
-			if (store) pin([store.latitude, store.longitude], 19, 39);
+			if (store) {
+				// El globo y su punta por separado: así cabe el nombre del pasaje, que pasa justo debajo.
+				const [x, y] = place([store.latitude, store.longitude]);
+				boxes.push([x - 16, y - 38, x + 16, y - 12], [x - 2, y - 12, x + 2, y - 3]);
+			}
 			return boxes;
 		}
 		for (const { id, latitude, longitude } of agencies) if (id !== selected?.id && latitude !== null && longitude !== null) pin([latitude, longitude], 15, 33);
@@ -329,6 +334,7 @@
 			map.setMaxZoom(maxZoom);
 			ground.show(streetPlan(streets));
 			labels = mapLabels(streets);
+			if (mode === 'pickup' && store) labels = ownStreetFirst(labels, store.address);
 			keepInside();
 			// El crédito que pide la licencia de los datos: se lee al abrir y se retira solo.
 			credit = true;

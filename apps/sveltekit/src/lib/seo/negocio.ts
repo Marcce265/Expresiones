@@ -36,6 +36,13 @@ export const storeData = {
 				addressCountry: 'PE'
 			},
 			geo: { '@type': 'GeoCoordinates', latitude: defaultPickupLocation.latitude, longitude: defaultPickupLocation.longitude },
+			// El mismo horario que se lee al final de cada página (StoreFooter).
+			openingHoursSpecification: {
+				'@type': 'OpeningHoursSpecification',
+				dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+				opens: '11:00',
+				closes: '17:00'
+			},
 			areaServed: { '@type': 'Country', name: 'Perú' },
 			sameAs: socials.map((social) => social.href)
 		},

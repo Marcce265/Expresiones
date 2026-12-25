@@ -46,6 +46,10 @@ describe('lo que leen Google y WhatsApp', () => {
 		expect(homeDescription.length).toBeLessThanOrEqual(170);
 		const [data] = ld(dataScript(storeData));
 		expect(data['@graph'][0]).toMatchObject({ '@type': 'Store', name: 'Expresiones Eternas', address: { streetAddress: 'Pje. Porvenir 149', addressLocality: 'Huancayo' } });
+		const hours = data['@graph'][0].openingHoursSpecification;
+		expect(hours).toMatchObject({ opens: '11:00', closes: '17:00' });
+		expect(hours.dayOfWeek).toHaveLength(6);
+		expect(hours.dayOfWeek).not.toContain('Sunday');
 	});
 	it('un producto lleva su nombre, precio, foto y dirección', () => {
 		const head = productHead(productIn(snapshot([family({})]), 'limpiapipas', base)!);

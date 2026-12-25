@@ -138,8 +138,8 @@ export const defaultWhatsappNumber = '51956744914';
 export const defaultPickupLocation = {
 	name: 'Expresiones Eternas',
 	address: 'Pje. Porvenir 149, Huancayo 12001',
-	latitude: -12.0729918,
-	longitude: -75.2000781,
+	latitude: -12.072916,
+	longitude: -75.200257,
 } as const;
 
 function asRecord(value: unknown): Record<string, unknown> | null {
