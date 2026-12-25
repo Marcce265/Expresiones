@@ -258,7 +258,28 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			expect(save.presentations ?? []).toEqual([]);
 		});
 
-		test('arriba se elige lo que se vende suelto y abajo se cuenta con esa palabra', async ({ page }) => {
+		test('el paquete dice cuántas trae y un producto publicado sin ese dato lo pide', async ({ page }) => {
+			const state = await open(page);
+			await editButton(page, 'GANCHOS PARA FOTO').click();
+			const first = page.getByTestId('ficha-price-row').first();
+			await expect(first).toContainText('Trae');
+			await page.getByRole('button', { name: 'Docena', exact: true }).click();
+			await price(page, 'cada paquete en docena').fill('11');
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha-toast')).toHaveText('Solo falta cuántas unidades trae cada paquete');
+			await page.getByLabel('Cuántas trae paquete').fill('100');
+			await expect(first).toContainText('Sale a S/ 0.12 cada una');
+			// En «Trae» siempre se leen unidades, nunca paquetes ni cajones.
+			for (const line of await page.locator('[data-testid="ficha-price-row"] .trae').allInnerTexts()) expect(line).toMatch(/^Trae\s*unidades/);
+			await page.getByLabel('Cuántas trae paquete').scrollIntoViewIfNeeded();
+			await page.screenshot({ path: test.info().outputPath('ficha-trae.png') });
+			expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha')).toHaveCount(0);
+			expect(state.saves[0]).toMatchObject({ basePrice: 12, unitLabel: 'PAQUETE', attributes: { contenido: '100 UNIDADES' }, priceTiers: [{ minQuantity: 12, unitPrice: 11, label: 'DOCENA' }] });
+		});
+
+		test('arriba se elige lo que se vende suelto y abajo siempre se cuentan unidades', async ({ page }) => {
 			const state = await open(page);
 			await page.getByTestId('catalog-add').click();
 			await addPhoto(page);
@@ -270,7 +291,8 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			const pack = page.getByTestId('ficha-price-row').nth(1);
 			await expect(pack).toContainText('unidades');
 			await base.selectOption('Rollo');
-			await expect(pack).toContainText('rollos');
+			await expect(pack).toContainText('unidades');
+			await expect(page.getByLabel('Cuántas trae rollo')).toHaveValue('1');
 			await expect(page.getByText('Precio de cada rollo, según la cantidad')).toBeVisible();
 			await base.selectOption({ label: 'Otra medida…' });
 			await page.getByTestId('ficha-price-row').first().getByLabel('Medida', { exact: true }).fill('Medio cajón');
@@ -279,11 +301,16 @@ for (const [device, viewport] of [['celular', { width: 390, height: 844 }], ['co
 			await page.getByTestId('ficha-publish').click();
 			await expect(page.getByTestId('ficha-toast')).toContainText('Arriba va lo que cuesta una sola');
 			await page.getByTestId('ficha-price-row').first().getByLabel('Medida', { exact: true }).fill('Bolsa');
-			await expect(pack).toContainText('bolsas');
+			await expect(pack).toContainText('unidades');
 			await price(page, 'cada bolsa en docena').fill('10');
+			// Una bolsa trae varias: hay que decir cuántas.
+			await page.getByTestId('ficha-publish').click();
+			await expect(page.getByTestId('ficha-toast')).toHaveText('Solo falta cuántas unidades trae cada bolsa');
+			await expect(page.getByLabel('Cuántas trae bolsa')).toBeFocused();
+			await page.getByLabel('Cuántas trae bolsa').fill('50');
 			await page.getByTestId('ficha-publish').click();
 			await expect(page.getByTestId('ficha')).toHaveCount(0);
-			expect(state.saves[0]).toMatchObject({ basePrice: 12, unitLabel: 'BOLSA', priceTiers: [{ minQuantity: 12, unitPrice: 10, label: 'DOCENA' }] });
+			expect(state.saves[0]).toMatchObject({ basePrice: 12, unitLabel: 'BOLSA', attributes: { contenido: '50 UNIDADES' }, priceTiers: [{ minQuantity: 12, unitPrice: 10, label: 'DOCENA' }] });
 		});
 
 		test('agregar una variante: foto, nombre, cantidad, código y unidad, sin salir de la ficha', async ({ page }) => {
@@ -642,16 +669,16 @@ test.describe('ficha viva: casos difíciles', () => {
 		expect(state.saves[0]).toMatchObject({ isFeatured: !featured, priceIsEstimate: true });
 	});
 
-	test('en un producto por paquetes se puede ocultar un precio y decir qué trae', async ({ page }) => {
+	test('en un producto por paquetes se puede ocultar un precio y cambiar cuántas trae', async ({ page }) => {
 		const state = await open(page);
 		await editButton(page, 'ALAMBRE FLORAL').click();
 		await page.getByRole('button', { name: 'Ocultar el precio de paquete' }).first().click();
 		await expect(page.getByText('Oculto en la tienda.')).toHaveCount(1);
-		await page.getByLabel('Qué trae paquete').nth(1).fill('tallos');
+		await page.getByLabel('Cuántas trae paquete').nth(1).fill('60');
 		await page.getByTestId('ficha-publish').click();
 		await expect(page.getByTestId('ficha')).toHaveCount(0);
 		const packs = (state.saves[0] as unknown as { presentations: { key: string; label: string; contentUnit: string; isActive: boolean }[] }).presentations;
-		expect(packs.map((pack) => [pack.label, pack.isActive])).toEqual([['1 kg', true], ['Paquete (25 varillas)', false], ['Paquete (50 tallos)', true], ['Paquete (100 varillas)', true]]);
+		expect(packs.map((pack) => [pack.label, pack.isActive])).toEqual([['1 kg', true], ['Paquete (25 varillas)', false], ['Paquete (60 varillas)', true], ['Paquete (100 varillas)', true]]);
 	});
 
 	test('«Edición completa» lleva lo escrito y la foto, y al guardar desaparece el borrador', async ({ page }) => {

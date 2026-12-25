@@ -16,6 +16,7 @@
 	import { bulkGoal, type BulkGoal } from '#lib/cart/bulk.ts';
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { activeTier, fullPriceCents, packDeal, tierName, tierPercent, tiersFor } from '#lib/catalog/bulk-savings.ts';
+	import { deContenido } from '#lib/catalog/contenido.ts';
 	import { groupOf } from '#lib/catalog/filtros.ts';
 	import { packUnitWord } from '#lib/catalog/sale-unit.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
@@ -211,7 +212,7 @@
 				<p class="pre num">
 					<b data-testid="unit-price">{!pack && product.startingAt && percent === 0 ? 'Desde ' : ''}{formatSoles(unitPrice)}</b>
 					{#if percent > 0}<s aria-label={`Antes ${formatSoles(baseCents)}`}>{formatSoles(baseCents)}</s>{/if}
-					<small>por {unit}{chosenDeal ? ` de ${chosenDeal.content}` : ''}</small>
+					<small>por {unit}{chosenDeal ? ` de ${chosenDeal.content}` : !pack && !variant?.unitLabel ? deContenido(product.attributes.contenido) : ''}</small>
 				</p>
 				{#if status !== 'in_stock' || stock !== null}<div class="stock"><AvailabilityPill {status} {stock} unitLabel={unit} /></div>{/if}
 

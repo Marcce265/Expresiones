@@ -2,7 +2,7 @@
  * Borradores de la ficha viva: productos nuevos y cambios sin publicar, con sus fotos, guardados en
  * este equipo (IndexedDB). Nada de esto llega a la tienda hasta pulsar «Publicar».
  */
-import { applyRows, newRow, rowsFromDraft, type PriceRow } from './ficha.ts';
+import { applyRows, newRow, rowsFromDraft, withStoredContent, type PriceRow } from './ficha.ts';
 import { buildPayload, emptyDraft, nextKey, variantUnitState } from './form.ts';
 import { buildPreview, type PhotoFrame } from './images.ts';
 import type { ProductDraft } from './types.ts';
@@ -59,7 +59,7 @@ export function revive(ficha: Ficha): Ficha {
 	const draft = ficha.draft;
 	return {
 		...ficha,
-		rows: ficha.rows.map((row) => ({ ...row, key: nextKey('precio') })),
+		rows: withStoredContent(draft, ficha.rows).map((row) => ({ ...row, key: nextKey('precio') })),
 		draft: {
 			...draft,
 			tiers: draft.tiers.map((tier) => ({ ...tier, key: nextKey('tier') })),

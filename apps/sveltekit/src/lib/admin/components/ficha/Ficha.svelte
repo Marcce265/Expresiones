@@ -4,7 +4,7 @@
 	import { catalogImageUrl } from '#lib/catalog/images.ts';
 	import { AdminSaveError, deleteFamily, saveFamily, withTimeout, type AdminDb } from '../../data.ts';
 	import { errorKind, humanError } from '../../errors.ts';
-	import { applyRows, bareMeasure, chipsFor, countWords, eachText, hasContent, hasOwnVariantPrices, isAvailable, isQuantityName, measures, missing, newRow, packMeasures, priceMode, saleMeasures, setAvailable, setMeasure, totalText, uniqueSlug, type PriceRow } from '../../ficha.ts';
+	import { applyRows, bareMeasure, chipsFor, countWords, eachText, hasContent, hasOwnVariantPrices, isAvailable, isQuantityName, measures, missing, needsContent, newRow, packMeasures, priceMode, saleMeasures, setAvailable, setMeasure, totalText, uniqueSlug, type PriceRow } from '../../ficha.ts';
 	import { cardsOf } from '../../fichas-cards.ts';
 	import { carriesFiles, frameStyle, isPhotoFile, newFicha, photoUrl, readPhoto, worthKeeping, type Ficha, type LocalPhoto } from '../../fichas-store.ts';
 	import { buildPayload, duplicateDraft, hidesVariants, newVariantDraft, normalizedDocumentId, replaceImage, validateDraft } from '../../form.ts';
@@ -704,9 +704,11 @@
 							</div>
 							{#if mode === 'units' && index === 0 && isQuantityName(row.measure)}<p class="nota" data-testid="ficha-base-note">Aquí va lo que cuesta una sola. Elige «Unidad» y agrega {name} abajo, con cuántas trae.</p>{/if}
 							{#if isTier}
-								<label class="trae">{bare ? 'Desde' : 'Trae'}<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="¿?" aria-label={bare ? 'Desde cuántas' : `Cuántas trae ${name}`} data-field="contains:{row.key}" bind:value={row.contains} />{words.many}<b>{totalText(row, rows[0]) ?? ''}</b></label>
-							{:else if mode === 'packs' && hasContent(row.measure)}
-								<label class="trae">Trae<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="?" aria-label="Cuántas trae {name}" data-field="contains:{row.key}" bind:value={row.contains} /><input class="t que" maxlength="30" placeholder="unidades" aria-label="Qué trae {name}" bind:value={row.contentUnit} /><b>{eachText(row) ?? (row.contains.trim() === '' ? '(opcional)' : '')}</b></label>
+								<label class="trae">{bare ? 'Desde' : 'Trae'}<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="¿?" aria-label={bare ? 'Desde cuántas' : `Cuántas trae ${name}`} data-field="contains:{row.key}" bind:value={row.contains} />unidades<b>{totalText(row, rows[0]) ?? ''}</b></label>
+							{:else if !hasContent(row.measure)}
+								<p class="trae">Trae <strong>1</strong> unidad</p>
+							{:else if mode === 'packs' || !isQuantityName(row.measure)}
+								<label class="trae">Trae<input class={['t', gap === `contains:${row.key}` && 'falta']} inputmode="numeric" maxlength="6" placeholder="¿?" aria-label="Cuántas trae {name}" data-field="contains:{row.key}" bind:value={row.contains} />{row.contains.trim() === '1' ? 'unidad' : 'unidades'}<b>{eachText(row) ?? (row.contains.trim() === '' && !needsContent(row.measure) ? '(opcional)' : '')}</b></label>
 							{/if}
 							{#if mode === 'packs' && rows.length > 1}
 								<p class="nota ver">{row.active ? '' : 'Oculto en la tienda.'}<button type="button" class="link" disabled={row.active && rows.filter((item) => item.active).length < 2} onclick={() => toggleRow(row)}>{row.active ? 'Ocultar' : 'Mostrar'}<span class="oculto"> el precio de {name}</span></button></p>
@@ -1223,9 +1225,9 @@
 		padding: 4px 8px;
 		min-height: 40px;
 	}
-	.trae .que {
-		width: 104px;
-		font-weight: 600;
+	.trae strong {
+		color: var(--texto);
+		font-weight: 800;
 	}
 	.trae b {
 		color: var(--salvia);

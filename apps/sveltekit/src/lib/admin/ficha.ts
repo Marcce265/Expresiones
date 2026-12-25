@@ -8,6 +8,7 @@
  *
  * Los pocos productos que ya se venden por presentaciones (precio total de cada paquete) se conservan así.
  */
+import { parseContenido } from '../catalog/contenido.ts';
 import {
 	amount,
 	hidesVariants,
@@ -17,7 +18,8 @@ import {
 	normalizedDocumentId,
 	parseDecimal,
 	priceFormat,
-	stockError
+	stockError,
+	storedContent
 } from './form.ts';
 import { customUnitError, unitWords } from './units.ts';
 import type { PresentationDraft, ProductDraft, TierDraft } from './types.ts';
@@ -31,9 +33,11 @@ export const bareMeasure = 'Por cantidad';
 /** Nombres que puede llevar una cantidad con descuento. */
 export const packMeasures = ['Media docena', 'Docena', 'Ciento', 'Paquete', 'Medio cajón', 'Cajón', 'Kilo', bareMeasure] as const;
 /** Cantidad que siempre trae esa medida. */
-const fixedContent: Record<string, string> = { docena: '12', ciento: '100', 'media docena': '6' };
-/** Medidas sin «Trae N unidades». */
-const withoutContent = new Set(['unidad', 'kilo', 'metro']);
+const fixedContent: Record<string, string> = { docena: '12', ciento: '100', 'media docena': '6', rollo: '1', plancha: '1' };
+/** Medidas que siempre son una: no se pregunta cuántas traen. */
+const single = new Set(['unidad', 'metro']);
+/** Medidas de las que puede no saberse cuántas traen, o que casi siempre son una. */
+const optionalContent = new Set(['kilo', 'rollo', 'plancha']);
 const quickMeasures = ['Docena', 'Medio cajón', 'Cajón'] as const;
 
 export interface PriceRow {
@@ -46,7 +50,7 @@ export interface PriceRow {
 	price: string;
 	/** «Trae N». */
 	contains: string;
-	/** De qué son esas N: '' = unidades. */
+	/** Cómo se guardó («varillas», «pliegos»); '' = unidades. En la ficha siempre se leen unidades. */
 	contentUnit: string;
 	active: boolean;
 	/** Lo guardado, para no reescribir lo que no se tocó. */
@@ -60,7 +64,10 @@ const clean = (text: string) => text.trim().replace(/\s+/g, ' ');
 const lower = (text: string) => clean(text).toLowerCase();
 const capital = (text: string) => text.replace(/^./, (letter) => letter.toUpperCase());
 
-export const hasContent = (measure: string): boolean => !withoutContent.has(lower(measure));
+export const hasContent = (measure: string): boolean => !single.has(lower(measure));
+export const needsContent = (measure: string): boolean => hasContent(measure) && !optionalContent.has(lower(measure));
+const contentWord = (stored: string | null | undefined): string => lower(stored ?? '') || 'unidades';
+const thousands = (text: string) => text.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 /** Texto guardado («PAQUETE», «rollo», «MEDIO CAJÓN»…) → medida que se muestra. */
 function measureOf(stored: string | null | undefined): { measure: string; other: boolean } {
@@ -96,6 +103,30 @@ function tierMeasure(label: string | null): { measure: string; other: boolean } 
 	return known ? { measure: known, other: false } : { measure: capital(name), other: true };
 }
 
+/** Lo que trae cada paquete según el borrador; uno guardado antes de existir este dato usa el del producto. */
+const contentOf = (draft: ProductDraft): string => draft.content ?? storedContent(draft.raw?.family.attributes);
+
+/** Texto que se guarda. Lo que no se tocó se conserva como estaba («20 PLIEGOS POR PAQUETE»). */
+function contentFromRow(draft: ProductDraft, row: PriceRow, same: boolean): string {
+	const before = contentOf(draft);
+	const known = parseContenido(before);
+	const contains = row.contains.trim();
+	if (!hasContent(row.measure) || ((contains === '' || contains === fixedContent[lower(row.measure)]) && known === null)) return same ? before : '';
+	if (contains === '') return '';
+	// Lo que se entiende solo (un rollo es uno) no se guarda.
+	if (contains === '1' && !needsContent(row.measure)) return '';
+	if (same && known?.cantidad === contains) return before;
+	return contains === '1' ? '1 UNIDAD' : `${contains} ${contentWord(row.contentUnit)}`.toUpperCase();
+}
+
+/** Un borrador guardado antes de preguntar cuántas trae recupera lo que ya decía el producto. */
+export function withStoredContent(draft: ProductDraft, rows: PriceRow[]): PriceRow[] {
+	const [first, ...rest] = rows;
+	if (!first || draft.content !== undefined || draft.presentations !== null || first.contains.trim() !== '') return rows;
+	const own = rowsFromDraft(draft)[0]!;
+	return lower(own.measure) === lower(first.measure) ? [{ ...first, contains: own.contains, contentUnit: own.contentUnit }, ...rest] : rows;
+}
+
 export function rowsFromDraft(draft: ProductDraft): PriceRow[] {
 	if (draft.presentations !== null) {
 		return draft.presentations.map((pack) => {
@@ -105,8 +136,9 @@ export function rowsFromDraft(draft: ProductDraft): PriceRow[] {
 		});
 	}
 	const own = measureOf(draft.unitLabel);
+	const content = hasContent(own.measure) ? parseContenido(contentOf(draft)) : null;
 	return [
-		{ ...newRow(own.measure, draft.basePrice), other: own.other },
+		{ ...newRow(own.measure, draft.basePrice), other: own.other, contains: content?.cantidad ?? fixedContent[lower(own.measure)] ?? '', contentUnit: content && content.cantidad !== '1' ? content.de : '' },
 		...draft.tiers.map((tier) => {
 			const { measure, other } = tierMeasure(tier.label);
 			const contains = tier.quantity.trim();
@@ -120,12 +152,12 @@ export const priceMode = (draft: Pick<ProductDraft, 'presentations'>): PriceMode
 function labelFor(row: PriceRow): string {
 	const measure = capital(clean(row.measure));
 	const contains = row.contains.trim();
-	const content = clean(row.contentUnit) || 'unidades';
+	const content = contentWord(row.contentUnit);
 	if (contains === '' || !hasContent(measure)) return measure;
 	if (content === 'unidades' && contains === fixedContent[lower(measure)]) return measure;
 	// «3 rollos» ya dice cuánto trae.
 	if (lower(measure) === `${contains} ${content}`.toLowerCase()) return measure;
-	return `${measure} (${contains.replace(/\B(?=(\d{3})+(?!\d))/g, '.')} ${content})`;
+	return `${measure} (${thousands(contains)} ${content})`;
 }
 
 function packsFromRows(rows: readonly PriceRow[]): PresentationDraft[] {
@@ -140,10 +172,10 @@ function packsFromRows(rows: readonly PriceRow[]): PresentationDraft[] {
 		return key;
 	};
 	return rows.map((row) => {
-		const sameContent = (clean(row.contentUnit) || 'unidades') === (clean(row.stored?.pack?.contentUnit ?? '') || 'unidades');
+		const sameContent = contentWord(row.contentUnit) === contentWord(row.stored?.pack?.contentUnit);
 		if (keeps(row) && sameContent && row.contains.trim() === row.stored!.contains) return { ...row.stored!.pack!, price: row.price, isActive: row.active };
 		const unit = clean(row.measure).toUpperCase();
-		const contains = hasContent(row.measure) ? row.contains.trim() : '';
+		const contains = hasContent(row.measure) && row.contains.trim() !== '1' ? row.contains.trim() : '';
 		return {
 			...newPresentation([]),
 			key: row.key,
@@ -177,7 +209,7 @@ export function applyRows(draft: ProductDraft, rows: readonly PriceRow[]): Produ
 	if (!first) return draft;
 	const same = lower(measureOf(draft.unitLabel).measure) === lower(first.measure);
 	const tiers = rest.map(tierFromRow).sort((a, b) => (Number(a.quantity) || 0) - (Number(b.quantity) || 0));
-	return { ...draft, basePrice: first.price, unitLabel: same ? draft.unitLabel : clean(first.measure).toUpperCase(), tiers };
+	return { ...draft, basePrice: first.price, unitLabel: same ? draft.unitLabel : clean(first.measure).toUpperCase(), content: contentFromRow(draft, first, same), tiers };
 }
 
 /** Variantes con precio propio: los precios de la ficha valen para las demás. */
@@ -191,6 +223,9 @@ export interface Missing {
 	message: string;
 }
 
+/** ¿Hay que decir cuántas trae? Todo menos lo que es una sola y el kilo, que puede no saberse. */
+const asksContent = (row: PriceRow, packs: boolean): boolean => needsContent(row.measure) && (packs || !isQuantityName(row.measure));
+
 /** Lo primero que falta para publicar, o `null` si está listo. */
 export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[]; hasPhoto: boolean }): Missing | null {
 	const { draft, rows, hasPhoto } = input;
@@ -200,7 +235,7 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 	const packs = priceMode(draft) === 'packs';
 	const zeroAllowed = !packs && (draft.priceIsEstimate || (draft.raw !== null && Number(draft.raw.family.base_price) === 0));
 	const base = parseDecimal(rows[0]?.price ?? '') ?? 0;
-	const { one, many } = countWords(rows);
+	const { one } = countWords(rows);
 	const labels = new Set<string>();
 	const quantities = new Set<string>();
 	for (const [index, row] of rows.entries()) {
@@ -216,16 +251,17 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 		if (!packs && index === 0 && rows.length > 1 && isQuantityName(row.measure)) return { field: `measure:${row.key}`, message: `Arriba va lo que cuesta una sola. Elige «Unidad» y agrega ${name} abajo` };
 		if (isTier && row.stored === null && name === lower(rows[0]!.measure)) return { field: `measure:${row.key}`, message: `${capital(name)} ya está arriba. Elige otra medida` };
 		if (isTier) {
-			if (contains === '') return { field: `contains:${row.key}`, message: bare ? 'Solo falta desde cuántas baja el precio' : `Solo falta la cantidad de ${many} por ${name}` };
+			if (contains === '') return { field: `contains:${row.key}`, message: bare ? 'Solo falta desde cuántas baja el precio' : `Solo falta cuántas unidades trae ${name}` };
 			if (!/^[1-9]\d{0,5}$/.test(contains) || contains === '1') return { field: `contains:${row.key}`, message: 'Usa un número entero, de 2 o más' };
 			if (quantities.has(contains)) return { field: `contains:${row.key}`, message: `Tienes dos precios desde ${contains}. Quita uno` };
 			quantities.add(contains);
-		} else if (packs && contains !== '' && !/^[1-9]\d{0,7}$/.test(contains)) return { field: `contains:${row.key}`, message: 'Usa un número entero de unidades, o déjalo vacío' };
+		} else if (hasContent(row.measure) && contains !== '' && !(packs ? /^[1-9]\d{0,7}$/ : /^[1-9]\d{0,5}$/).test(contains)) return { field: `contains:${row.key}`, message: 'Usa un número entero, sin decimales' };
 		const price = parseDecimal(row.price);
 		const what = isTier ? `cada ${one} en ${bare ? `compras desde ${contains}` : name}` : name;
 		if (row.price.trim() !== '' && !priceFormat.test(row.price.trim())) return { field: `price:${row.key}`, message: `Revisa el precio de ${what}: usa hasta dos decimales, por ejemplo 8.50` };
 		if (price === null || (price === 0 && !zeroAllowed)) return { field: `price:${row.key}`, message: `Solo falta el precio de ${what}` };
 		if (isTier && base > 0 && price > base) return { field: `price:${row.key}`, message: `Pon el precio de cada ${one}, no el total: S/ ${amount(price)} es más que el precio suelto (S/ ${amount(base)})` };
+		if (!isTier && contains === '' && asksContent(row, packs)) return { field: `contains:${row.key}`, message: `Solo falta cuántas unidades trae cada ${name}` };
 		const label = bare ? `${name} ${contains}` : packs ? labelFor(row).toLowerCase() : `${isTier} ${name}`;
 		if (row.stored === null && labels.has(label)) return { field: `measure:${row.key}`, message: `Tienes dos precios de ${name}. Quita uno` };
 		labels.add(label);
@@ -254,12 +290,14 @@ export function totalText(row: PriceRow, base: PriceRow | undefined): string | n
 	return `Total S/ ${amount((Math.round(price * 100) * quantity) / 100)}${percent > 0 ? ` · ${percent}% menos` : ''}`;
 }
 
-/** Presentaciones: «Sale a S/ 3.00 cada una», si se sabe cuántas trae. */
+/** «Sale a S/ 3.00 cada una», si se sabe cuántas trae. */
 export function eachText(row: PriceRow): string | null {
 	const contains = Number(row.contains.trim());
 	const price = parseDecimal(row.price);
 	if (!Number.isInteger(contains) || contains < 1 || !price) return null;
-	return `Sale a S/ ${amount(price / contains)} cada una`;
+	const each = price / contains;
+	if (contains === 1 || each < 0.01) return null;
+	return `Sale a S/ ${amount(each)} cada una`;
 }
 
 /** Botones rápidos: las medidas habituales que el producto todavía no tiene. */

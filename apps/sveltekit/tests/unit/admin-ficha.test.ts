@@ -4,6 +4,7 @@ import { adaptSnapshot } from '../../src/lib/catalog/adapter.ts';
 import { packedVariantId, resolveQuoteLines } from '../../src/lib/domain/pricing.ts';
 import { buildPayload, draftFromRaw, duplicateDraft, emptyDraft, newVariantDraft, validateDraft } from '../../src/lib/admin/form.ts';
 import { applyRows, chipsFor, countWords, eachText, isAvailable, isQuantityName, missing, newRow, packMeasures, priceMode, priceSummary, rowsFromDraft, saleMeasures, setAvailable, setMeasure, totalText, uniqueSlug } from '../../src/lib/admin/ficha.ts';
+import { deContenido } from '../../src/lib/catalog/contenido.ts';
 import { tierName } from '../../src/lib/catalog/bulk-savings.ts';
 import { fichaOf, newFicha, revive, worthKeeping } from '../../src/lib/admin/fichas-store.ts';
 import { frameRect, isFramed } from '../../src/lib/admin/images.ts';
@@ -104,14 +105,15 @@ describe('ficha viva · arriba lo que se vende suelto, abajo las cantidades', ()
 	for (const base of saleMeasures) {
 		for (const pack of packMeasures.filter((item) => item !== base)) {
 			it(`${base} con ${pack}: cuenta ${words[base]} y se guarda y reabre igual`, () => {
-				const rows = [row(base, '5'), row(pack, '4', '24')];
+				const own = ['Unidad', 'Metro'].includes(base) ? '' : '10';
+				const rows = [row(base, '5', own), row(pack, '4', '24')];
 				expect(countWords(rows).many).toBe(words[base]);
 				const draft = { ...applyRows(emptyDraft(), rows), name: 'X' };
 				expect(missing({ draft, rows, hasPhoto: true })).toBeNull();
 				const payload = buildPayload(draft, 'x');
 				expect(payload).toMatchObject({ basePrice: 5, unitLabel: base.toUpperCase() });
 				expect(payload.priceTiers).toEqual([{ minQuantity: 24, unitPrice: 4, label: pack === 'Por cantidad' ? 'DESDE 24' : pack.toUpperCase() }]);
-				expect(rowsFromDraft(draft).map((item) => [item.measure, item.contains])).toEqual([[base, ''], [pack, '24']]);
+				expect(rowsFromDraft(draft).map((item) => [item.measure, item.contains])).toEqual([[base, own], [pack, '24']]);
 			});
 		}
 	}
@@ -132,7 +134,7 @@ describe('ficha viva · arriba lo que se vende suelto, abajo las cantidades', ()
 	});
 
 	it('la misma medida no va arriba y abajo', () => {
-		const rows = [row('Paquete', '5'), row('Paquete', '4', '10')];
+		const rows = [row('Paquete', '5', '50'), row('Paquete', '4', '10')];
 		expect(missing({ draft: { ...emptyDraft(), name: 'X' }, rows, hasPhoto: true })?.message).toBe('Paquete ya está arriba. Elige otra medida');
 	});
 });
@@ -167,6 +169,68 @@ describe('ficha viva · descuentos que ya existen', () => {
 	});
 });
 
+describe('ficha viva · cuánto trae cada paquete', () => {
+	const attributes = (draft: ProductDraft, rows: ReturnType<typeof rowsFromDraft>) => buildPayload(applyRows(draft, rows), 'x').attributes as Record<string, unknown>;
+	const base = (slug: string) => {
+		const draft = open(slug);
+		return { draft, rows: rowsFromDraft(draft) };
+	};
+
+	it('lo que ya decía el producto sale lleno y se puede cambiar', () => {
+		const { draft, rows } = base('limpiapipas-premium-8mm');
+		expect(rows[0]).toMatchObject({ measure: 'Paquete', contains: '100', contentUnit: 'unidades' });
+		expect(attributes(draft, rows)).toEqual(buildPayload(open('limpiapipas-premium-8mm')).attributes);
+		expect(attributes(draft, [{ ...rows[0]!, contains: '50' }, ...rows.slice(1)])).toMatchObject({ contenido: '50 UNIDADES', ancho: '8 MM' });
+		const paper = base('papel-coreano-m-02');
+		expect(paper.rows[0]).toMatchObject({ contains: '20', contentUnit: 'pliegos' });
+		expect(attributes(paper.draft, paper.rows).contenido).toBe('20 PLIEGOS POR PAQUETE');
+	});
+
+	it('se guarda en un producto que no lo decía, sin tocar precios ni descuentos', () => {
+		const { draft, rows } = base('ganchos-para-foto');
+		expect(rows[0]!.contains).toBe('');
+		const before = buildPayload(open('ganchos-para-foto'));
+		const after = buildPayload(applyRows(draft, [{ ...rows[0]!, contains: '100' }]));
+		expect(after).toEqual({ ...before, attributes: { ...(before.attributes as object), contenido: '100 UNIDADES' } });
+		expect(rowsFromDraft(applyRows(draft, [{ ...rows[0]!, contains: '100' }]))[0]).toMatchObject({ contains: '100', contentUnit: 'unidades' });
+	});
+
+	it('un rollo o una plancha son uno si no se dice más; una unidad no guarda nada', () => {
+		expect(newRow('Rollo').contains).toBe('1');
+		expect(attributes(emptyDraft(), [row('Rollo', '8')])).not.toHaveProperty('contenido');
+		expect(attributes(emptyDraft(), [row('Rollo', '8', '')])).not.toHaveProperty('contenido');
+		expect(attributes(emptyDraft(), [row('Rollo', '8', '12')]).contenido).toBe('12 UNIDADES');
+		expect(attributes(emptyDraft(), [row('Paquete', '8', '1')]).contenido).toBe('1 UNIDAD');
+		expect(base('floratape').rows[0]).toMatchObject({ measure: 'Rollo', contains: '1' });
+		expect(attributes(emptyDraft(), [row('Unidad', '8')])).not.toHaveProperty('contenido');
+		const { draft, rows } = base('limpiapipas-premium-8mm');
+		expect(attributes(draft, [setMeasure(rows[0]!, 'Unidad'), ...rows.slice(1)])).not.toHaveProperty('contenido');
+		expect(attributes(draft, [{ ...setMeasure(rows[0]!, 'Set'), contains: '100' }, ...rows.slice(1)]).contenido).toBe('100 UNIDADES');
+	});
+
+	it('es obligatorio, salvo en el kilo, el rollo y la plancha, y debe ser un número entero', () => {
+		const ask = (first: ReturnType<typeof row>) => missing({ draft: { ...emptyDraft(), name: 'X' }, rows: [first], hasPhoto: true })?.message ?? null;
+		expect(ask(row('Paquete', '5'))).toBe('Solo falta cuántas unidades trae cada paquete');
+		expect(ask(row('Rollo', '5'))).toBeNull();
+		expect(ask(row('Paquete', '5', '2.5'))).toBe('Usa un número entero, sin decimales');
+		expect(ask(row('Paquete', '5', '100'))).toBeNull();
+		expect(ask(row('Kilo', '5'))).toBeNull();
+		expect(ask(row('Unidad', '5'))).toBeNull();
+	});
+
+	it('un borrador guardado antes de existir este dato lo recupera y no se pierde al publicar', () => {
+		const ficha = fichaOf('u', open('limpiapipas-premium-8mm'));
+		const { content: _content, ...old } = ficha.draft;
+		const back = revive({ ...ficha, draft: old as ProductDraft, rows: [{ ...ficha.rows[0]!, contains: '', contentUnit: '' }, ...ficha.rows.slice(1)] });
+		expect(back.rows[0]).toMatchObject({ contains: '100', contentUnit: 'unidades' });
+		expect(worthKeeping(back)).toBe(false);
+	});
+
+	it('la tienda lo lee tras «por paquete»', () => {
+		expect(['100 UNIDADES', '20 PLIEGOS POR PAQUETE', '1200 UNIDADES', '1 HOJA', 'VARIOS', undefined].map(deContenido)).toEqual([' de 100 unidades', ' de 20 pliegos', ' de 1 200 unidades', '', '', '']);
+	});
+});
+
 describe('ficha viva · qué falta para publicar', () => {
 	const ready = () => ({ draft: { ...emptyDraft(), name: 'Cinta' }, rows: [row('Unidad', '4')], hasPhoto: true });
 	it('pide foto, nombre y precio en ese orden', () => {
@@ -184,7 +248,7 @@ describe('ficha viva · qué falta para publicar', () => {
 		expect(missing({ ...input, rows: [row('Unidad', '4.555')] })?.message).toContain('dos decimales');
 		expect(missing({ ...input, rows: [row('Unidad', '0')] })?.message).toBe('Solo falta el precio de unidad');
 		const withPack = (...rest: ReturnType<typeof row>[]) => missing({ ...input, rows: [row('Unidad', '5'), ...rest] })?.message;
-		expect(withPack(row('Cajón', '4'))).toBe('Solo falta la cantidad de unidades por cajón');
+		expect(withPack(row('Cajón', '4'))).toBe('Solo falta cuántas unidades trae cajón');
 		expect(withPack(row('Cajón', '4', '1'))).toContain('de 2 o más');
 		expect(withPack(row('Cajón', '', '200'))).toBe('Solo falta el precio de cada unidad en cajón');
 		expect(withPack(row('Docena', '4'), row('Cajón', '3', '12'))).toBe('Tienes dos precios desde 12. Quita uno');
@@ -195,10 +259,14 @@ describe('ficha viva · qué falta para publicar', () => {
 		const input = { ...ready(), rows: [row('Unidad', '5'), row('Cajón', '800', '200')] };
 		expect(missing(input)?.message).toBe('Pon el precio de cada unidad, no el total: S/ 800.00 es más que el precio suelto (S/ 5.00)');
 	});
-	it('los productos ya publicados pasan sin pedir nada', () => {
+	it('los productos ya publicados solo piden cuánto traen, si nunca se dijo', () => {
 		for (const family of raw.families) {
 			const draft = open(family.slug);
-			expect([family.slug, missing({ draft, rows: rowsFromDraft(draft), hasPhoto: false })]).toEqual([family.slug, null]);
+			const rows = rowsFromDraft(draft);
+			const unknown = draft.presentations === null && !['unidad', 'metro', 'kilo', 'rollo', 'plancha'].includes(family.sale_unit.toLowerCase()) && !/^\d/.test(String(family.attributes?.contenido ?? ''));
+			const problem = missing({ draft, rows, hasPhoto: false });
+			expect([family.slug, problem?.field ?? null]).toEqual([family.slug, unknown ? `contains:${rows[0]!.key}` : null]);
+			if (unknown) expect(missing({ draft, rows: [{ ...rows[0]!, contains: '50' }, ...rows.slice(1)], hasPhoto: false })).toBeNull();
 		}
 	});
 });

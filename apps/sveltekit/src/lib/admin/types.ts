@@ -153,6 +153,8 @@ export interface ProductDraft {
 	emoji: string;
 	tone: number | null;
 	unitLabel: string;
+	/** Lo que trae cada paquete, rollo… (`attributes.contenido`); falta en borradores guardados antes de existir. */
+	content?: string;
 	basePrice: string;
 	isActive: boolean;
 	isFeatured: boolean;

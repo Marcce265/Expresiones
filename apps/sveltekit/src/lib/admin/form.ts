@@ -287,6 +287,7 @@ export function emptyDraft(category: ModuleKey = 'materials'): ProductDraft {
 		emoji: '',
 		tone: null,
 		unitLabel: 'UNIDAD',
+		content: '',
 		basePrice: '',
 		isActive: true,
 		isFeatured: false,
@@ -423,6 +424,7 @@ export function draftFromRaw(raw: AdminRaw, slug: string): ProductDraft | null {
 		emoji: typeof family.attributes?.emoji === 'string' ? family.attributes.emoji : '',
 		tone: typeof family.attributes?.tone === 'number' ? family.attributes.tone : null,
 		unitLabel: family.sale_unit,
+		content: storedContent(family.attributes),
 		basePrice: amount(numeric(family.base_price)),
 		isActive: family.active,
 		isFeatured: family.featured,
@@ -689,6 +691,18 @@ function withColor(attributes: Record<string, unknown>, color: string | undefine
 	return next;
 }
 
+/** `attributes.contenido`, si es texto. */
+export const storedContent = (attributes: Record<string, unknown> | null | undefined): string => (typeof attributes?.contenido === 'string' ? attributes.contenido : '');
+
+/** Lo que trae cada paquete, rollo…: vacío lo quita; sin dato en el borrador se deja lo guardado. */
+function withContent(attributes: Record<string, unknown>, content: string | undefined): Record<string, unknown> {
+	if (content === undefined || content === storedContent(attributes)) return attributes;
+	const next = { ...attributes };
+	if (content.trim() === '') delete next['contenido'];
+	else next['contenido'] = content.trim();
+	return next;
+}
+
 /** `attributes.emoji` y `attributes.tone`: solo si se eligieron; sin elección no se escribe nada. */
 function withLook(attributes: Record<string, unknown>, draft: Pick<ProductDraft, 'emoji' | 'tone'>): Record<string, unknown> {
 	const next = { ...attributes };
@@ -727,7 +741,7 @@ export function buildPayload(draft: ProductDraft, slug: string = draft.slug): Sa
 		isActive: draft.isActive,
 		isFeatured: draft.isFeatured,
 		tags: raw?.tags ?? [],
-		attributes: withLook(withColor(withCategory(raw?.attributes ?? {}, draft.category), draft.color), draft),
+		attributes: withLook(withContent(withColor(withCategory(raw?.attributes ?? {}, draft.category), draft.color), draft.content), draft),
 		isNew: draft.isNew
 	};
 	if (raw) {
