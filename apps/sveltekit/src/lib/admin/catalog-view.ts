@@ -1,17 +1,13 @@
 import type { CatalogProduct } from '#lib/catalog/types.ts';
 import { normalizeSearch } from './search.ts';
 
-/** Estados del HTML aprobado, en su orden: 0 Destacado · 1 Disponible · 2 Agotado · 3 Oculto. */
-export const stateLabels = ['Destacado', 'Disponible', 'Agotado', 'Oculto'] as const;
+/** Estados de un producto: 1 Disponible · 2 Agotado · 3 Oculto. */
+export const stateLabels = { 1: 'Disponible', 2: 'Agotado', 3: 'Oculto' } as const;
 
-/**
- * Prioridad del prototipo: Oculto si no es visible, Agotado si es visible pero no disponible,
- * Destacado si está disponible y destacado, y Disponible en los demás casos.
- */
-export function statusFor(product: Pick<CatalogProduct, 'isActive' | 'stockStatus' | 'isFeatured'>): 0 | 1 | 2 | 3 {
+/** Oculto si no es visible, Agotado si es visible pero no se puede pedir, y Disponible en los demás casos. */
+export function statusFor(product: Pick<CatalogProduct, 'isActive' | 'stockStatus'>): 1 | 2 | 3 {
 	if (!product.isActive) return 3;
-	if (product.stockStatus === 'out_of_stock') return 2;
-	return product.isFeatured ? 0 : 1;
+	return product.stockStatus === 'out_of_stock' ? 2 : 1;
 }
 
 /** Búsqueda del HTML: nombre, color, código y nombre/código de cada variante, sin tildes ni mayúsculas. */

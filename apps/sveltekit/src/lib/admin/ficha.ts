@@ -236,7 +236,7 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 	if (draft.isNew && !hasPhoto) return { field: 'photo', message: 'Solo falta la foto' };
 	if (draft.name.trim() === '') return { field: 'name', message: 'Solo falta el nombre' };
 	const packs = priceMode(draft) === 'packs';
-	const zeroAllowed = !packs && (draft.priceIsEstimate || (draft.raw !== null && Number(draft.raw.family.base_price) === 0));
+	const zeroAllowed = !packs && draft.raw !== null && Number(draft.raw.family.base_price) === 0;
 	const base = parseDecimal(rows[0]?.price ?? '') ?? 0;
 	const { one, many } = countWords(rows);
 	const labels = new Set<string>();

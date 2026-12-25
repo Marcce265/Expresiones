@@ -327,6 +327,19 @@ describe('ficha viva · borradores', () => {
 		expect(again.rows.map((item) => item.measure)).toEqual(['Unidad', 'Docena']);
 		expect(again.rows.some((item) => saved.rows.some((old) => old.key === item.key))).toBe(false);
 	});
+	it('un borrador de antes con «Destacar» o «Precio a consultar» marcados vuelve a lo guardado; una copia no los hereda', () => {
+		const fresh = revive(newFicha('u', { ...emptyDraft(), name: 'X', isFeatured: true, priceIsEstimate: true }));
+		expect([fresh.draft.isFeatured, fresh.draft.priceIsEstimate]).toEqual([false, false]);
+		const stored = open('limpiapipas-premium-8mm');
+		expect(stored.isFeatured).toBe(true);
+		const kept = revive(fichaOf('u', { ...stored, isFeatured: false, priceIsEstimate: true }));
+		expect([kept.draft.isFeatured, kept.draft.priceIsEstimate]).toEqual([true, false]);
+		const copy = duplicateDraft(stored, { suffix: ' (copia)', active: true });
+		expect([copy.isFeatured, copy.priceIsEstimate]).toEqual([false, false]);
+	});
+	it('sin «Precio a consultar», un producto nuevo no se publica en cero', () => {
+		expect(missing({ draft: { ...emptyDraft(), name: 'X', priceIsEstimate: true }, rows: [row('Unidad', '0')], hasPhoto: true })).not.toBeNull();
+	});
 	it('una medida elegida antes en una variante vuelve a la del producto', () => {
 		const draft = { ...emptyDraft(), name: 'X', variants: [{ ...newVariantDraft(), name: 'Rojo', unit: '', unitOther: true }, { ...newVariantDraft(), name: 'Azul', unit: 'ROLLO' }] };
 		const again = revive(newFicha('u', draft));

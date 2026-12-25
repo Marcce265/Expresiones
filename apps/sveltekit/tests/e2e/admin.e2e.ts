@@ -126,10 +126,10 @@ for (const viewport of viewports) {
 			await expect(page.getByTestId('tier-price').last()).toHaveValue('3,5');
 			await page.getByRole('button', { name: 'Quitar cantidad' }).last().click();
 			await expect(page.getByTestId('tier-row')).toHaveCount(3);
-			await expect(page.getByTestId('product-estimate')).toHaveAttribute('aria-pressed', 'false');
+			await expect(page.getByTestId('product-estimate')).toHaveCount(0);
 			await tab(page, 'Visible');
 			await expect(page.getByTestId('product-visible')).toHaveAttribute('aria-pressed', 'true');
-			await expect(page.getByTestId('product-featured')).toHaveAttribute('aria-pressed', 'true');
+			await expect(page.getByTestId('product-featured')).toHaveCount(0);
 			// En el diseño aprobado la disponibilidad general siempre se ve (se deriva de las variantes).
 			await expect(page.getByTestId('product-status')).toBeVisible();
 		});

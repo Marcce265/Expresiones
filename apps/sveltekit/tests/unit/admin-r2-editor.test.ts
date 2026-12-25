@@ -171,9 +171,7 @@ describe('EDI-09/10: validación de precios', () => {
 		expect(validateDraft(draft).banner).toBeNull();
 		draft.tiers = [];
 		draft.basePrice = '0';
-		expect(priceWarnings(draft)[0]).toMatch(/Precio por revisar/);
-		draft.priceIsEstimate = true;
-		expect(priceWarnings(draft)).toEqual([]);
+		expect(priceWarnings(draft)[0]).toMatch(/Escribe cuánto cuesta/);
 	});
 });
 

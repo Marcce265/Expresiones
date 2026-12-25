@@ -715,7 +715,6 @@
 							{/if}
 						</div>
 					{/each}
-					{#if draft.priceIsEstimate}<p class="nota">La tienda muestra «A consultar» en lugar del precio.</p>{/if}
 					{#if ownPrices}<p class="nota">Algunas variantes ya tienen su propio precio; estos valen para las demás.</p>{/if}
 					<div class="mas">
 						{#each chips as measure (measure)}<button type="button" class="chip" onclick={() => addPrice(measure)}><FichaIcon name="mas" size={17} />{measure}</button>{/each}
@@ -795,8 +794,6 @@
 					{/if}
 					<label>Código<input class="f" maxlength="25" placeholder="Ej. BR-01" data-testid="ficha-sku" bind:value={draft.sku} /></label>
 					<label class="visible"><input type="checkbox" data-testid="ficha-visible" bind:checked={draft.isActive} />Mostrar en la tienda</label>
-					<label class="visible"><input type="checkbox" data-testid="ficha-featured" bind:checked={draft.isFeatured} />Destacar entre los productos</label>
-					<label class="visible"><input type="checkbox" data-testid="ficha-estimate" bind:checked={draft.priceIsEstimate} /><span>Precio a consultar<small>La tienda no muestra el precio</small></span></label>
 					<div class="acciones">
 						<button type="button" class="link" data-testid="ficha-duplicate" disabled={busy !== null} onclick={duplicate}><FichaIcon name="copia" />Duplicar producto</button>
 						{#if onfull}<button type="button" class="link" data-testid="ficha-full" disabled={busy !== null} onclick={() => void openFull()}><FichaIcon name="lista" />Edición completa</button>{/if}
@@ -1482,12 +1479,6 @@
 		align-items: center;
 		gap: 10px;
 		min-height: 44px;
-	}
-	.visible small {
-		display: block;
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--suave);
 	}
 	.visible input {
 		flex: none;

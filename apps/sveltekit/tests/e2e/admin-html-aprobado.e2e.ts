@@ -62,7 +62,7 @@ test.describe('Catálogo', () => {
 		await expect(page.getByText(/No hay|Sin resultados|No encontramos/).first()).toBeVisible();
 		await search.fill('');
 
-		// Filtros móviles: Todos, Destacados y Agotados a la vista; los demás en el panel de filtros.
+		// Filtros móviles: Todos y Agotados a la vista; los demás en el panel de filtros.
 		await page.locator('.filters .chip', { hasText: 'Agotados' }).click();
 		await expect.poll(() => names(page)).toEqual(['CINTA ORGANZA']);
 		await page.locator('.more').click();
@@ -197,7 +197,6 @@ test.describe('Editor', () => {
 		await expect(page.getByTestId('variant-tile')).toHaveCount(6);
 		await page.getByTestId('variant-name').nth(2).fill('Verde lima');
 		await tab('Visible');
-		await page.getByTestId('product-featured').click();
 		await page.getByTestId('save-product').click();
 		await expect.poll(() => state.saves.length).toBe(1);
 		const saved = JSON.stringify(state.saves[0]);

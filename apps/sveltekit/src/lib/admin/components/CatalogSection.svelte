@@ -43,10 +43,9 @@
 	}
 	let { products, categories, error, module, query, resetKey = 0, onmodule, onquery, onretry, fichas, supabaseUrl, covered, onopen, onadd, onphotos, oncreatecatalog, onreorder }: Props = $props();
 
-	/** Filtros en el orden del HTML: Todos, Destacados, Agotados, Ocultos y Disponibles. */
+	/** Filtros en el orden del HTML: Todos, Agotados, Ocultos y Disponibles. */
 	const filterDefs: { label: string; value: number }[] = [
 		{ label: 'Todos', value: -1 },
-		{ label: 'Destacados', value: 0 },
 		{ label: 'Agotados', value: 2 },
 		{ label: 'Ocultos', value: 3 },
 		{ label: 'Disponibles', value: 1 }
@@ -93,7 +92,8 @@
 		const photos = [...(files ?? [])].filter(isPhotoFile);
 		if (photos.length > 0) onphotos(photos);
 	}
-	const secondary = $derived([1, 3].includes(filter) ? filter : 2);
+	/** En pantallas angostas caben Todos, Agotados y uno más: el elegido o, si no, Ocultos. */
+	const secondary = $derived(filter === 1 ? 1 : 3);
 	const countOf = (value: number) => matches.filter((product) => value === -1 || statusFor(product) === value).length;
 
 	function selectCategory(key: ModuleKey) {
@@ -321,7 +321,7 @@
 					>{item.label}<b>{countOf(item.value)}</b></button
 				>
 			{/each}
-			<button type="button" class="lift more" aria-label="Todos los filtros" aria-pressed={filter > 0 && width <= 338 ? 'true' : undefined} disabled={reordering} onclick={() => (panel = 'filters')}
+			<button type="button" class="lift more" aria-label="Todos los filtros" aria-pressed={filter === secondary && width <= 338 ? 'true' : undefined} disabled={reordering} onclick={() => (panel = 'filters')}
 				><EeIcon name="filters" /></button
 			>
 		</div>

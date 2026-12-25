@@ -5,7 +5,7 @@
 	interface Props {
 		card: FichaCard;
 		displayName: string;
-		/** Oculto, Agotado o Destacado; los disponibles no llevan aviso. */
+		/** Oculto o Agotado; los disponibles no llevan aviso. */
 		label?: string | null;
 		onopen: () => void;
 	}

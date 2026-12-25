@@ -499,9 +499,6 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 	height: 12px;
 	stroke-width: 2.1;
 }
-.ee .state.star svg.i {
-	fill: currentColor;
-}
 .ee .state.check {
 	color: #516641;
 }

@@ -474,12 +474,12 @@ function tierListError(tiers: readonly TierDraft[], owner: string): string | nul
 	return null;
 }
 
-/** Avisos que no bloquean el guardado (escala mayor que el precio base, precio 0 sin «por revisar»). */
+/** Avisos que no bloquean el guardado (escala mayor que el precio base, precio 0). */
 export function priceWarnings(draft: ProductDraft): string[] {
 	const warnings: string[] = [];
 	if (draft.presentations !== null) return warnings;
 	const base = parseDecimal(draft.basePrice);
-	if (base === 0 && !draft.priceIsEstimate) warnings.push('El precio base es S/ 0.00. Activa «Precio por revisar» si todavía no tiene precio.');
+	if (base === 0) warnings.push('El precio base es S/ 0.00. Escribe cuánto cuesta.');
 	if (base !== null && base > 0) {
 		for (const tier of draft.tiers) {
 			const price = parseDecimal(tier.unitPrice);
@@ -797,6 +797,9 @@ export function duplicateDraft(source: ProductDraft, options: { suffix: string; 
 		name: `${copy.name}${options.suffix}`.slice(0, 64),
 		sku: '',
 		isActive: options.active,
+		// Ya no se eligen en el panel: una copia no las hereda.
+		isFeatured: false,
+		priceIsEstimate: false,
 		stock: '',
 		raw: null,
 		image: reused(copy.image, family?.cover_detail_path, family?.cover_thumb_path),

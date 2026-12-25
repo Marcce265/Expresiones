@@ -28,7 +28,7 @@ for (const width of [360, 390]) {
 	});
 }
 
-test('tarjeta del catálogo: foto cuadrada arriba, nombre y precio debajo, estado «Destacado» en los destacados', async ({ page }) => {
+test('tarjeta del catálogo: foto cuadrada arriba, nombre y precio debajo, sin aviso en los disponibles', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await mockSupabase(page);
 	await signIn(page);
@@ -43,8 +43,10 @@ test('tarjeta del catálogo: foto cuadrada arriba, nombre y precio debajo, estad
 	expect(Math.abs(photo.width - photo.height)).toBeLessThan(1);
 	expect(name.y).toBeGreaterThanOrEqual(photo.y + photo.height);
 	expect(price.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
-	// El corazón se reemplazó por el texto del estado sobre la foto.
-	await expect(card.getByTestId('admin-product-badges')).toHaveText('Destacado');
+	// Solo llevan aviso los agotados y los ocultos; «Destacado» ya no existe.
+	await expect(card.getByTestId('admin-product-badges')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Filtrar por estado' }).click();
+	await expect(page.getByTestId('admin-filters').locator('.chip')).toHaveText([/^Todos/, /^Agotados/, /^Ocultos/, /^Disponibles/]);
 });
 
 test('disponibilidad de una variante: «Disponible» se envía al guardar y la familia pasa a disponible', async ({ page }) => {

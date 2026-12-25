@@ -680,7 +680,6 @@
 						<button type="button" class="quiet" onclick={() => void addTierRow()}><EeIcon name="plus" />Agregar cantidad</button>
 						<div class="note">Indica el precio de cada {words.one} al comprar esa cantidad.{isPackUnit ? ' El importe corresponde al paquete completo.' : ''}</div>
 					{/if}
-					{@render toggle('Precio por revisar', 'La tienda muestra «A consultar» en lugar del precio.', draft.priceIsEstimate, (value) => (draft.priceIsEstimate = value), 'product-estimate')}
 				{:else if tab === 2}
 					{#if noVariantEditor}
 						<div class="row"><b class="section-title">Sin variantes sueltas</b><span class="kicker">Por paquete</span></div>
@@ -760,7 +759,6 @@
 						{#if fieldErrors.stock}<span class="error" role="alert">{fieldErrors.stock}</span>{/if}
 						<p class="caption" style:margin-top="6px">Tus clientes verán esta cantidad y no podrán pedir más. No baja sola: actualízala cuando vendas.{draft.variants.length > 0 && !noVariantEditor ? ' La comparten las variantes que no tengan su propia cantidad.' : ''}</p>
 					{/if}
-					{@render toggle('Destacar producto', 'Resáltalo entre los productos disponibles.', draft.isFeatured, (value) => (draft.isFeatured = value), 'product-featured')}
 					{#if !draft.isNew}
 						<button type="button" class="lift full" data-testid="product-duplicate" disabled={busy} onclick={duplicate}><EeIcon name="copy" />Duplicar producto</button>
 						<button type="button" class="quiet danger" data-testid="product-delete" disabled={busy} onclick={() => (confirm = 'delete')}><EeIcon name="trash" />Eliminar producto</button>

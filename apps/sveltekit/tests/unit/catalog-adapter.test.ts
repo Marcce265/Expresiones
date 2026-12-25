@@ -87,7 +87,7 @@ describe('adaptador snapshot → dominio', () => {
 });
 
 describe('Más consultados', () => {
-	it('con popularidad vacía usa destacados y orden del catálogo (máximo seis tarjetas)', () => {
+	it('con popularidad vacía usa el orden del catálogo (máximo seis tarjetas)', () => {
 		const tiles = homeFeatured(catalog.products, []);
 		expect(tiles.length).toBeGreaterThan(0);
 		expect(tiles.length).toBeLessThanOrEqual(6);

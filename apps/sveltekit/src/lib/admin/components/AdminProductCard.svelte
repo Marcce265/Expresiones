@@ -1,8 +1,8 @@
 <script lang="ts" module>
 	import type { EeIconName } from './ee/EeIcon.svelte';
 
-	export const stateIcons: readonly EeIconName[] = ['star', 'check', 'minus', 'eye'];
-	export const stateClass = ['star', 'check', 'minus', 'eye'] as const;
+	export const stateIcons: Record<1 | 2 | 3, EeIconName> = { 1: 'check', 2: 'minus', 3: 'eye' };
+	export const stateClass = { 1: 'check', 2: 'minus', 3: 'eye' } as const;
 </script>
 
 <script lang="ts">

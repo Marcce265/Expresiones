@@ -657,17 +657,16 @@ test.describe('ficha viva: casos difíciles', () => {
 		expect(save.priceTiers.at(-1)).toEqual({ minQuantity: 500, unitPrice: 3, label: 'CAJÓN' });
 	});
 
-	test('«Edición completa» no está a la vista; destacar y precio a consultar se cambian en la ficha', async ({ page }) => {
+	test('«Edición completa», «Destacar» y «Precio a consultar» no están; al guardar no se pierde lo que tenía el producto', async ({ page }) => {
 		const state = await open(page);
-		await editButton(page, 'CORONA 5CM PLATEADA').click();
+		await editButton(page, 'LIMPIAPIPAS PREMIUM').click();
 		await openMore(page);
-		await expect(page.getByText('Edición completa')).toHaveCount(0);
-		const featured = await page.getByTestId('ficha-featured').isChecked();
-		await page.getByTestId('ficha-featured').setChecked(!featured);
-		await page.getByTestId('ficha-estimate').check();
+		await expect(page.getByTestId('ficha-visible')).toBeVisible();
+		for (const gone of ['Edición completa', /destacar/i, /a consultar/i]) await expect(page.getByTestId('ficha').getByText(gone)).toHaveCount(0);
+		await page.getByTestId('ficha-description').fill('Otra descripción');
 		await page.getByTestId('ficha-publish').click();
 		await expect(page.getByTestId('ficha')).toHaveCount(0);
-		expect(state.saves[0]).toMatchObject({ isFeatured: !featured, priceIsEstimate: true });
+		expect(state.saves[0]).toMatchObject({ isFeatured: true, priceIsEstimate: false });
 	});
 
 	test('en un producto por paquetes se puede ocultar un precio y cambiar cuántas trae', async ({ page }) => {

@@ -10,10 +10,10 @@ const product = (over: Record<string, unknown> = {}) =>
 	({ isActive: true, stockStatus: 'in_stock', isFeatured: false, name: 'Limpiapipas premium', sku: 'XS', attributes: { color: 'MULTICOLOR' }, variants: [{ name: 'Verde pasto', sku: 'XS-3' }], ...over }) as never;
 
 describe('Catálogo del diseño aprobado', () => {
-	it('prioridad de estado: Oculto, Agotado, Destacado y Disponible', () => {
+	it('prioridad de estado: Oculto, Agotado y Disponible; lo destacado de antes ya no cuenta', () => {
 		expect(statusFor(product({ isActive: false, isFeatured: true, stockStatus: 'out_of_stock' }))).toBe(3);
 		expect(statusFor(product({ stockStatus: 'out_of_stock', isFeatured: true }))).toBe(2);
-		expect(statusFor(product({ isFeatured: true }))).toBe(0);
+		expect(statusFor(product({ isFeatured: true }))).toBe(1);
 		expect(statusFor(product({ stockStatus: 'low_stock' }))).toBe(1);
 	});
 	it('busca por nombre, color, código y variantes sin tildes ni mayúsculas', () => {

@@ -62,6 +62,9 @@ export function revive(ficha: Ficha): Ficha {
 		rows: withStoredContent(draft, ficha.rows).map((row) => ({ ...row, key: nextKey('precio') })),
 		draft: {
 			...draft,
+			// «Destacar» y «Precio a consultar» ya no se eligen en el panel: vale lo que tenga guardado el producto.
+			isFeatured: draft.raw?.family.featured ?? false,
+			priceIsEstimate: draft.raw?.family.price_is_reference ?? false,
 			tiers: draft.tiers.map((tier) => ({ ...tier, key: nextKey('tier') })),
 			// La medida se elige una sola vez, en los precios: una elegida antes en la variante vuelve a la guardada.
 			variants: draft.variants.map((variant) => {

@@ -6,14 +6,13 @@ export function isHomeProduct(product: CatalogProduct): boolean {
 	return product.isActive;
 }
 
-/** Catálogo de la portada, con destacados primero y luego por orden. */
+/** Catálogo de la portada, en el orden que la dueña le da en el panel. */
 export function homeProducts(products: readonly CatalogProduct[]): CatalogProduct[] {
 	return products
 		.filter(isHomeProduct)
 		.map((product, index) => ({ product, index }))
 		.sort(
 			(a, b) =>
-				Number(b.product.isFeatured) - Number(a.product.isFeatured) ||
 				a.product.sortOrder - b.product.sortOrder ||
 				a.index - b.index,
 		)
