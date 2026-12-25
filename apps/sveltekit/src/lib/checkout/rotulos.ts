@@ -154,7 +154,9 @@ export interface Placed {
 	lines: string[];
 	/** Dónde va el nombre respecto al icono; `solo` = no cabía y queda el icono. */
 	side: 'abajo' | 'derecha' | 'izquierda' | 'solo';
+	/** Todo lo que ocupa, y sus partes (icono y texto). */
 	box: Box;
+	boxes: readonly Box[];
 }
 
 const CELL = 6;
@@ -248,7 +250,7 @@ export function layoutLabels(labels: readonly Label[], view: View, shown: Readon
 			if (mine.some((cell) => taken.has(cell))) continue;
 			for (const cell of mine) taken.add(cell);
 			if (street) streets.set(label.text, [...(streets.get(label.text) ?? []), [x, y]]);
-			placed.push({ label, lines: rows, side, box });
+			placed.push({ label, lines: rows, side, box, boxes });
 			return;
 		}
 	};

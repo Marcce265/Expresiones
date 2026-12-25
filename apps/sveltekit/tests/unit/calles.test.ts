@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { covers, parseStreets, loadStreets, type StreetMap } from '../../src/lib/checkout/calles';
-import { layoutLabels, mapLabels, PLACE_ICONS, shortStreet, type Placed } from '../../src/lib/checkout/rotulos';
+import { layoutLabels, mapLabels, PLACE_ICONS, shortStreet, type Box, type Placed } from '../../src/lib/checkout/rotulos';
 import { parseDirectory } from '../../src/lib/checkout/shalom';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
@@ -67,12 +67,10 @@ describe('calles propias del mapa', () => {
 				const seen = placed.filter(({ box }) => box[2] > 0 && box[3] > 0 && box[0] < 340 && box[1] < 360);
 				if (seen.some(({ box }) => box[0] < 0 || box[1] < 0 || box[2] > 340 || box[3] > 360)) bad.push(`${id} ${zoom}: cortado`);
 				if (seen.some(({ label }) => label.kind === '' && label.text.length * 3 * scale > label.room)) bad.push(`${id} ${zoom}: no cabe en su calle`);
-				const icons = seen.filter(({ label }) => label.kind !== '');
-				const crossed = (one: Placed, other: Placed): boolean => {
-					const [a, b] = [one.box, other.box];
-					return a[0] < b[2] - 7 && a[2] > b[0] + 7 && a[1] < b[3] - 7 && a[3] > b[1] + 7;
-				};
-				if (icons.some((one, index) => one.side === 'abajo' && icons.slice(index + 1).some((other) => other.side === 'solo' && crossed(one, other) && Math.abs((one.box[0] + one.box[2]) / 2 - other.box[0]) < 9))) bad.push(`${id} ${zoom}: encimado`);
+				// Las casillas de 6 px dejan, a lo más, un roce entre bordes.
+				const meet = (a: Box, b: Box): boolean => a[0] < b[2] - 6 && a[2] > b[0] + 6 && a[1] < b[3] - 6 && a[3] > b[1] + 6;
+				const crossed = (one: Placed, other: Placed): boolean => one.boxes.some((a) => other.boxes.some((b) => meet(a, b)));
+				if (seen.some((one, index) => seen.slice(index + 1).some((other) => crossed(one, other)))) bad.push(`${id} ${zoom}: encimado`);
 			}
 		}
 		expect(bad).toEqual([]);

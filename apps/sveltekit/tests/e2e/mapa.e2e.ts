@@ -35,7 +35,7 @@ test.describe('mapa de entrega', () => {
 		const map = page.getByTestId('pickup-map');
 		await expect(map).toHaveAttribute('data-base', 'streets', slow);
 		await expect.poll(() => colors(page, 'pickup-map')).toBeGreaterThan(3);
-		await expect(map.locator('.mapa-nombre span').first()).toBeVisible();
+		await expect(map.locator('.mapa-nombre canvas').first()).toBeVisible();
 		await expect(page.getByTestId('map-failed')).toHaveCount(0);
 		// El crédito de los datos se lee al abrir y se retira solo.
 		const credit = map.getByText('Mapa: OpenStreetMap');
@@ -88,25 +88,23 @@ test.describe('mapa de entrega', () => {
 		await openPickup(page);
 		const map = page.getByTestId('pickup-map');
 		await expect(map).toHaveAttribute('data-base', 'streets', slow);
-		/** Lo que esté cortado por el borde, encimado, tapado por el letrero o con la letra deformada. */
+		/** Lo que esté cortado por el borde, tapado por el letrero o con la letra estirada (lo encimado lo vigila calles.test.ts). */
 		const broken = () =>
 			map.evaluate((node) => {
 				const frame = node.getBoundingClientRect();
 				const covers = [...node.querySelectorAll('[data-tapa]')].map((item) => item.getBoundingClientRect());
-				const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1.5 && a.right > b.left + 1.5 && a.top < b.bottom - 1.5 && a.bottom > b.top + 1.5;
-				const words = [...node.querySelectorAll('.mapa-nombre.lugar b, .mapa-nombre.lugar svg')]
-					.map((item) => ({ box: item.getBoundingClientRect(), text: item.closest('span')!.textContent ?? '', size: getComputedStyle(item).fontSize, icon: item.tagName === 'svg' }))
-					.filter(({ box }) => meets(box, frame));
+				const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 4 && a.right > b.left + 4 && a.top < b.bottom - 4 && a.bottom > b.top + 4;
 				const found: string[] = [];
-				words.forEach(({ box, text, size, icon }, index) => {
-					if (box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom) found.push(`cortado: ${text}`);
-					if (covers.some((cover) => meets(box, cover))) found.push(`tapado: ${text}`);
-					if (!icon && size !== '11px') found.push(`deforme: ${text}`);
-					for (const other of words.slice(index + 1)) if (meets(box, other.box)) found.push(`encimado: ${text} / ${other.text}`);
+				node.querySelectorAll<HTMLCanvasElement>('.mapa-nombre canvas').forEach((item, index) => {
+					const box = item.getBoundingClientRect();
+					if (!meets(box, frame)) return;
+					if (box.left < frame.left - 3 || box.right > frame.right + 3 || box.top < frame.top - 3 || box.bottom > frame.bottom + 3) found.push(`cortado: ${index}`);
+					if (item.parentElement!.classList.contains('lugar') && covers.some((cover) => meets(box, cover))) found.push(`tapado: ${index}`);
+					if (Math.abs(item.width / box.width - item.height / box.height) > 0.01 || Math.abs(box.width - parseFloat(item.style.width)) > 0.5) found.push(`estirado: ${index}`);
 				});
 				return found;
 			});
-		await expect(map.locator('.mapa-nombre.lugar svg').first()).toBeVisible();
+		await expect(map.locator('.mapa-nombre.lugar canvas').first()).toBeVisible();
 		const pin = map.locator('.expresiones-pin');
 		// El letrero no tapa el pin.
 		const sign = (await map.locator('[data-letrero]').boundingBox())!;

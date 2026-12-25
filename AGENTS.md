@@ -31,6 +31,6 @@ pnpm install
 pnpm exec vitest run     # pruebas unitarias (949 al 2026-12-24)
 pnpm dev                 # localhost
 node scripts/admin-preview.mjs # tras pnpm build: admin con datos simulados en 127.0.0.1:5173 (no escribe en bases)
-pnpm check               # svelte-check (0 errores, 474 archivos, al 2026-12-24)
-pnpm exec playwright test # E2E (393 pasan y 21 omitidas al 2026-12-24; nunca escriben en la base real)
+pnpm check               # svelte-check (0 errores, 475 archivos, al 2026-12-24)
+pnpm exec playwright test # E2E (394 pasan y 21 omitidas al 2026-12-24; nunca escriben en la base real)
 ```

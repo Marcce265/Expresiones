@@ -6,7 +6,8 @@
 	import { iconPaths } from '#lib/icons/paths.ts';
 	import { createLimiter } from '#lib/checkout/consent.ts';
 	import { covers, loadPeru, loadStreets, type Point, type StreetMap } from '#lib/checkout/calles.ts';
-	import { layoutLabels, mapLabels, PLACE_ICONS, type Box, type Label, type Placed } from '#lib/checkout/rotulos.ts';
+	import { layoutLabels, mapLabels, type Box, type Label, type Placed } from '#lib/checkout/rotulos.ts';
+	import { paintLabel, paintPin } from '#lib/checkout/tinta.ts';
 	import { formatTitleCase, type ShalomAgency } from '#lib/checkout/shalom.ts';
 
 	/**
@@ -53,6 +54,7 @@
 	const written = new Map<string, Leaflet.Marker>();
 	let writtenZoom = 0;
 	let ink: CanvasRenderingContext2D | null = null;
+	const measure = (text: string): number => ink?.measureText(text).width ?? text.length * 6.4;
 	let lines: { line: Leaflet.Polyline; level: number; edge: boolean }[] = [];
 	let houses: Leaflet.Polygon | null = null;
 	const externalUrl = $derived.by(() => {
@@ -80,20 +82,11 @@
 				: 'Mapa de agencias Shalom en el Perú'
 	);
 
-	function pinHtml(width: number, height: number, fill: string, stroke: string, strokeWidth: number, inner: string, radiusRatio: number): string {
-		const boxH = height * 0.74;
-		const radius = width * radiusRatio;
-		const half = width * 0.16;
-		const cx = width / 2;
-		const path = `M${radius} 0L${width - radius} 0Q${width} 0 ${width} ${radius}L${width} ${boxH - radius}Q${width} ${boxH} ${width - radius} ${boxH}L${cx + half} ${boxH}L${cx} ${height}L${cx - half} ${boxH}L${radius} ${boxH}Q0 ${boxH} 0 ${boxH - radius}L0 ${radius}Q0 0 ${radius} 0Z`;
-		return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));overflow:visible"><path d="${path}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>${inner}</svg>`;
-	}
-
 	function storePin(L: typeof Leaflet): Leaflet.DivIcon {
-		const glyph = `<g transform="translate(8 5.5) scale(${14 / 24})" fill="#191816"><path d="${iconPaths.storefront_rounded}"/></g>`;
+		const glyph = { path: iconPaths.storefront_rounded, size: 14, color: '#191816' };
 		return L.divIcon({
 			className: 'expresiones-pin',
-			html: pinHtml(30, 35, '#f7e5eb', '#191816', 1.4, glyph, 0.24),
+			html: paintPin({ width: 30, height: 35, fill: '#f7e5eb', stroke: '#191816', strokeWidth: 1.4, round: 0.24, glyph }),
 			iconSize: [30, 35],
 			iconAnchor: [15, 35]
 		});
@@ -102,10 +95,17 @@
 	function shalomPin(L: typeof Leaflet, selectedPin: boolean): Leaflet.DivIcon {
 		const width = selectedPin ? 36 : 26;
 		const height = selectedPin ? 42 : 31;
-		const letter = `<text x="${width / 2}" y="${height * 0.74 * 0.5 + (selectedPin ? 6 : 4)}" text-anchor="middle" fill="#fff" font-style="italic" font-weight="900" font-size="${selectedPin ? 16 : 11.5}" font-family="Montserrat, sans-serif">S</text>`;
 		return L.divIcon({
 			className: 'expresiones-pin',
-			html: pinHtml(width, height, SHALOM_RED, selectedPin ? '#ffffff' : 'rgba(255,255,255,.53)', selectedPin ? 1.6 : 1, letter, 0.2),
+			html: paintPin({
+				width,
+				height,
+				fill: SHALOM_RED,
+				stroke: selectedPin ? '#ffffff' : 'rgba(255,255,255,.53)',
+				strokeWidth: selectedPin ? 1.6 : 1,
+				round: 0.2,
+				letter: { text: 'S', size: selectedPin ? 16 : 11.5 }
+			}),
 			iconSize: [width, height],
 			iconAnchor: [width / 2, height]
 		});
@@ -221,10 +221,19 @@
 	const roadWidth = (level: number, edge: boolean): number =>
 		Math.max(1.2, ROAD[level as 0 | 1 | 2 | 3] * 2 ** ((map!.getZoom() - 17) * 0.75)) + (edge ? 2 : 0);
 
+	/** El color del suelo va en el lienzo, no en la página: así ningún modo oscuro lo cambia. */
+	function paintGround(L: typeof Leaflet, color: string, [south, north]: readonly [readonly [number, number], readonly [number, number]]): void {
+		const renderer = (paper ??= L.canvas({ pane: 'calles', padding: 0.4 }));
+		const tall = north[0] - south[0];
+		const wide = north[1] - south[1];
+		L.rectangle([[south[0] - tall, south[1] - wide], [north[0] + tall, north[1] + wide]], { renderer, pane: 'calles', interactive: false, stroke: false, fillColor: color, fillOpacity: 1 }).addTo(ground!);
+	}
+
 	function paintStreets(L: typeof Leaflet, data: StreetMap): void {
 		const pane = 'calles';
 		const renderer = (paper ??= L.canvas({ pane, padding: 0.4 }));
 		const flat = { renderer, pane, interactive: false, stroke: false, fillOpacity: 1 };
+		paintGround(L, '#f6f0ea', data.bounds);
 		if (data.campus.length) L.polygon(data.campus.map((ring) => [ring]), { ...flat, fillColor: '#f1e2dd' }).addTo(ground!);
 		if (data.parks.length) L.polygon(data.parks.map((ring) => [ring]), { ...flat, fillColor: '#d3e6c8' }).addTo(ground!);
 		if (data.water.length) L.polygon(data.water.map((ring) => [ring]), { ...flat, fillColor: '#b9dcea' }).addTo(ground!);
@@ -295,10 +304,6 @@
 			const { x, y } = map!.project(point, zoomLevel).subtract(origin);
 			return [x, y];
 		};
-		if (!ink) {
-			ink = document.createElement('canvas').getContext('2d');
-			if (ink) ink.font = `600 11px ${getComputedStyle(container!).fontFamily}`;
-		}
 		// Al alejarse manda la importancia; al acercarse o mover, lo que ya se lee se queda quieto.
 		const keep = zoomLevel >= writtenZoom - 0.05 ? new Set([...written.keys()].map((id) => id.slice(0, id.lastIndexOf('|')))) : undefined;
 		const far = base === 'streets' && zoomLevel < 15.6;
@@ -310,28 +315,19 @@
 				scale: (40_075_016.7 * Math.cos((center.lat * Math.PI) / 180)) / (256 * 2 ** zoomLevel),
 				place,
 				covered: coveredBoxes(place),
-				measure: (text) => ink?.measureText(text).width ?? text.length * 6.4
+				measure
 			},
 			keep
 		);
 	}
 
-	function labelNode({ label, lines: rows, side }: Placed): HTMLElement {
-		const node = document.createElement('span');
-		const icon = PLACE_ICONS[label.kind];
-		if (!icon) {
-			node.textContent = label.text;
-			node.style.transform = `translate(-50%,-50%) rotate(${label.angle.toFixed(1)}deg)`;
-			return node;
-		}
-		node.style.color = icon.color;
-		node.className = side;
-		node.innerHTML = `<svg viewBox="-6 -6 36 36" aria-hidden="true"><circle cx="12" cy="12" r="17" fill="${icon.color}" stroke="#fff" stroke-width="2"/><path d="${icon.path}" fill="#fff"/></svg>`;
-		if (rows.length > 0) {
-			const words = node.appendChild(document.createElement('b'));
-			for (const row of rows) words.append(Object.assign(document.createElement('i'), { textContent: row }));
-		}
-		return node;
+	/** La letra de la tienda, ya descargada: medir o dibujar antes saldría con otra. */
+	async function prepareInk(): Promise<void> {
+		if (ink) return;
+		const font = `600 11px ${getComputedStyle(container!).fontFamily}`;
+		await Promise.race([document.fonts.load(font, 'Av. Ñandú'), new Promise((resolve) => setTimeout(resolve, 2500))]).catch(() => undefined);
+		ink = document.createElement('canvas').getContext('2d');
+		if (ink) ink.font = font;
 	}
 
 	/** Escribe lo que entra y retira lo que ya no; `only` = durante la animación, solo retirar. */
@@ -349,10 +345,10 @@
 		if (only) return;
 		writtenZoom = zoomLevel;
 		for (const item of next) {
-			const { at, level, kind } = item.label;
+			const { at, kind } = item.label;
 			const key = idOf(item);
 			if (written.has(key)) continue;
-			const icon = lib.divIcon({ className: `mapa-nombre nivel-${level}${kind ? ' lugar' : ''}`, html: labelNode(item), iconSize: [0, 0] });
+			const icon = lib.divIcon({ className: `mapa-nombre${kind ? ' lugar' : ''}`, html: paintLabel(item, ink?.font ?? '600 11px sans-serif', measure), iconSize: [0, 0] });
 			written.set(key, lib.marker(at, { pane: 'nombres', interactive: false, keyboard: false, icon }).addTo(names));
 		}
 	}
@@ -417,6 +413,7 @@
 			base = 'peru';
 			credit = false;
 			map.setMaxZoom(maxZoom);
+			paintGround(L, '#d9e9ee', bounds);
 			L.polygon(peru.map((ring) => [ring]), { renderer: (paper ??= L.canvas({ pane: 'calles', padding: 0.4 })), pane: 'calles', interactive: false, color: '#dccfc4', weight: 1.2, fillColor: '#fffdfb', fillOpacity: 1 }).addTo(ground);
 			labels = departments();
 		} else {
@@ -426,6 +423,7 @@
 			addTiles(L);
 		}
 		fitStreets();
+		await prepareInk();
 		// Con el letrero y el crédito ya pintados, para no escribir debajo de ellos.
 		await tick();
 		if (mine === turn) drawNames();
@@ -667,58 +665,6 @@
 		opacity: 1;
 		pointer-events: auto;
 	}
-	:global(.mapa-nombre span) {
-		position: absolute;
-		width: max-content;
-		font-size: 11px;
-		font-weight: 600;
-		line-height: 1;
-		white-space: nowrap;
-		color: #6d5a55;
-		/* Borde blanco parejo: el nombre se lee encima de casas, calles y parques. */
-		text-shadow:
-			1px 0 #fff,
-			-1px 0 #fff,
-			0 1px #fff,
-			0 -1px #fff,
-			0 0 3px #fff,
-			0 0 4px #fff;
-	}
-	/* El icono queda clavado en su sitio; el nombre va debajo o a un lado. */
-	:global(.mapa-nombre.lugar span) {
-		left: -9px;
-		top: -9px;
-	}
-	:global(.mapa-nombre.lugar svg) {
-		display: block;
-		width: 18px;
-		height: 18px;
-	}
-	:global(.mapa-nombre.lugar b) {
-		position: absolute;
-		top: 19px;
-		left: 50%;
-		font-weight: 600;
-		line-height: 12px;
-		text-align: center;
-		transform: translateX(-50%);
-	}
-	:global(.mapa-nombre.lugar .derecha b),
-	:global(.mapa-nombre.lugar .izquierda b) {
-		top: 50%;
-		left: 20px;
-		text-align: left;
-		transform: translateY(-50%);
-	}
-	:global(.mapa-nombre.lugar .izquierda b) {
-		right: 20px;
-		left: auto;
-		text-align: right;
-	}
-	:global(.mapa-nombre.lugar i) {
-		display: block;
-		font-style: normal;
-	}
 	@media (prefers-reduced-motion: no-preference) {
 		:global(.mapa-nombre) {
 			animation: mapa-nombre 0.18s ease-out;
@@ -728,9 +674,5 @@
 		from {
 			opacity: 0;
 		}
-	}
-	:global(.mapa-nombre.nivel-3:not(.lugar) span),
-	:global(.mapa-nombre.nivel-2:not(.lugar) span) {
-		color: #3d2a2c;
 	}
 </style>

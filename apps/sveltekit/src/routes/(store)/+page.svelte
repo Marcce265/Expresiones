@@ -648,9 +648,9 @@
 		}
 		.figura {
 			flex: none;
-			aspect-ratio: 1 / 0.86;
+			/* Sin montarse sobre el nombre: si un navegador cambia los colores, la foto lo taparía. */
+			aspect-ratio: 1 / 0.83;
 			min-height: 0;
-			margin-top: -14px;
 		}
 		.propia {
 			aspect-ratio: 16 / 10;
