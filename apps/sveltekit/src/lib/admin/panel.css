@@ -1735,6 +1735,43 @@ html[data-admin]:has(.ee-root) body:has(.ee dialog[open]) {
 	margin-top: 8px;
 	font-size: 0.8rem;
 }
+.ee .cost {
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px solid #efe3da;
+}
+.ee .cost-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 10px;
+	font-size: 0.85rem;
+}
+.ee .cost-row .from {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.ee .cost-row .field {
+	margin: 0;
+}
+.ee .cost-row .from .field {
+	width: 68px;
+	padding-inline: 6px;
+	text-align: center;
+}
+.ee .cost-row .money {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	width: 112px;
+}
+.ee .cost-row .money .field {
+	padding: 0 8px 0 34px;
+}
 .ee .day-hours {
 	margin-top: 12px;
 	padding-top: 10px;

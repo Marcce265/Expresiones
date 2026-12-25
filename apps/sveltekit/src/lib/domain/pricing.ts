@@ -1,3 +1,5 @@
+import { defaultShalomCost, shalomCostCents, type ShalomCost } from './shipping.ts';
+
 export type StockStatus =
   | 'in_stock'
   | 'low_stock'
@@ -329,6 +331,7 @@ export function sharesQuoteUnitPrice(
 export function quoteAmounts(
   lines: readonly ResolvedQuoteLine[],
   method: QuoteDeliveryMethod | null = null,
+  shalomCost: ShalomCost = defaultShalomCost,
 ): {
   subtotalCents: number;
   transportAndPackingCents: number;
@@ -340,10 +343,8 @@ export function quoteAmounts(
     subtotalCents += item.totalCents;
     quantity += item.line.quantity;
   }
-  let transportAndPackingCents = 0;
-  if (method === 'shalom' && quantity > 0) {
-    transportAndPackingCents = quantity >= 100 ? 700 : 500;
-  }
+  const transportAndPackingCents =
+    method === 'shalom' ? shalomCostCents(shalomCost, quantity) : 0;
   return {
     subtotalCents,
     transportAndPackingCents,

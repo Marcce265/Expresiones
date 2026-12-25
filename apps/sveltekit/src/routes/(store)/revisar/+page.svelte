@@ -27,6 +27,7 @@
 		type SavedQuote
 	} from '#lib/quote/submit.ts';
 	import { quoteAmounts, resolveQuoteLines, type ResolvedQuoteLine } from '#lib/domain/pricing.ts';
+	import { shalomCostFrom } from '#lib/domain/shipping.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 
 	let ready = $state(false);
@@ -59,14 +60,15 @@
 	const productsById = $derived(new Map((catalog?.products ?? []).map((product) => [product.id, product])));
 	const lines = $derived<ResolvedQuoteLine[]>(resolveQuoteLines(cartStore.lines, productsById));
 	const details = $derived(draftToDetails(draft));
-	const amounts = $derived(quoteAmounts(lines, draft.deliveryMethod));
+	const shalomCost = $derived(shalomCostFrom(catalog?.availability));
+	const amounts = $derived(quoteAmounts(lines, draft.deliveryMethod, shalomCost));
 	const payload = $derived(buildQuotePayload(lines.map((item) => item.line), details));
 	const signature = $derived(quoteSignature(payload));
 	// El código solo existe cuando la base ya guardó esta misma cotización (mismo carrito y mismos datos).
 	const code = $derived(saved !== null && saved.signature === signature ? saved.code : null);
 	const heading = $derived(code ? `Resumen de cotización - ${code}` : 'Resumen de cotización');
 	// La vista previa omite el encabezado (primera línea y el espacio que le sigue).
-	const preview = $derived(quoteMessage(code ?? '', lines, details, code ?? undefined).split('\n').slice(2).join('\n'));
+	const preview = $derived(quoteMessage(code ?? '', lines, details, code ?? undefined, shalomCost).split('\n').slice(2).join('\n'));
 	const shalom = $derived(draft.deliveryMethod === 'shalom');
 	const hasAgency = $derived(shalom && draft.shalomAgencyId !== '');
 
@@ -124,7 +126,7 @@
 				saved = { signature, code: result.code, totals: result.totals };
 				writeSavedQuote(session(), saved);
 			}
-			const message = quoteMessage(serverCode, lines, details, serverCode);
+			const message = quoteMessage(serverCode, lines, details, serverCode, shalomCost);
 			const url = whatsappQuoteUrl(normalizedWhatsappNumber(settings), message);
 			if (url === null) {
 				closeWindow();
@@ -213,7 +215,7 @@
 					</section>
 				</div>
 				<div class="der" data-testid="review-summary">
-					<OrderSummary {lines} {productsById} method={draft.deliveryMethod}>
+					<OrderSummary {lines} {productsById} method={draft.deliveryMethod} {shalomCost}>
 						<div class="enviar" data-testid="review-send">
 							<button type="button" class={['boton', sending && 'espera2']} disabled={sending} onclick={send} data-testid="send-whatsapp">
 								{sending ? 'Guardando tu cotización…' : 'Enviar mensaje por WhatsApp'}

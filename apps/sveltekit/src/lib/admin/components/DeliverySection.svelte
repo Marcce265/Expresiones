@@ -3,8 +3,10 @@
 	import ModuleHeader from './ee/ModuleHeader.svelte';
 	import { humanError } from '../errors.ts';
 	import { notify } from '../notify.ts';
+	import { amount, parseDecimal } from '../form.ts';
 	import { shalomDeliveryHours } from '#lib/domain/capacity.ts';
-	import { deliveryViewFrom, nextShift, setClosure, setShifts, storeToday, toggleWeekday, validateShifts, type Closure, type Shift } from '../schedule.ts';
+	import { shalomCostFrom, type ShalomCost } from '#lib/domain/shipping.ts';
+	import { deliveryViewFrom, nextShift, setClosure, setShalomCost, setShifts, storeToday, toggleWeekday, validateShalomCost, validateShifts, type Closure, type Shift } from '../schedule.ts';
 
 	type Mutate = (data: Record<string, unknown>) => Record<string, unknown>;
 	interface Props {
@@ -20,7 +22,9 @@
 	const names = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 	/** Lo que se ve: lo guardado más el cambio que se está enviando (respuesta inmediata). */
 	let pending = $state<Mutate[]>([]);
-	const view = $derived(deliveryViewFrom(pending.reduce((data, mutate) => safe(mutate, data), availability)));
+	const current = $derived(pending.reduce((data, mutate) => safe(mutate, data), availability));
+	const view = $derived(deliveryViewFrom(current));
+	const cost = $derived(shalomCostFrom(current));
 
 	function safe(mutate: Mutate, data: Record<string, unknown>) {
 		try {
@@ -100,6 +104,20 @@
 		if (!view.uniform && view.pickup.length) saveShifts('all', view.shifts[view.pickup[0]]);
 	}
 
+	// ── Transporte de Shalom ──
+	const shown = (field: keyof ShalomCost) => (field === 'bulkFrom' ? String(cost.bulkFrom) : amount(cost[field] / 100));
+	function changeCost(field: keyof ShalomCost, input: HTMLInputElement) {
+		const typed = parseDecimal(input.value);
+		const value = typed === null ? NaN : field === 'bulkFrom' ? typed : Math.round(typed * 100);
+		const problem = validateShalomCost({ ...cost, [field]: value });
+		if (problem || value === cost[field]) {
+			input.value = shown(field);
+			if (problem) notify.error(problem);
+			return;
+		}
+		commit((data) => setShalomCost(data, { [field]: value }), 'Transporte actualizado');
+	}
+
 	// ── Calendario de cierres ──
 	const today = storeToday();
 	let year = $state(today.year);
@@ -159,6 +177,10 @@
 	{/if}
 {/snippet}
 
+{#snippet soles(field: 'cents' | 'bulkCents', label: string)}
+	<div class="money"><span aria-hidden="true">S/</span><input class="field" inputmode="decimal" autocomplete="off" aria-label={label} value={shown(field)} data-testid="cost-{field}" onchange={(event) => changeCost(field, event.currentTarget)} /></div>
+{/snippet}
+
 <div data-testid="admin-delivery">
 	<ModuleHeader kicker="Días, horarios y cierres" title="Entregas" />
 	<div class="stack delivery-stack">
@@ -193,6 +215,22 @@
 			<p class="caption shalom-hours" data-testid="shalom-hours">
 				{#if view.shalom.length}Entrega en agencia los días marcados, {shalomDeliveryHours.label}{:else}Sin días de envío: la tienda no ofrece Shalom. Marca un día para volver a enviar.{/if}
 			</p>
+			{#if view.shalom.length}
+				<div class="cost" data-testid="shalom-cost">
+					<b class="section-title">Transporte y embalaje</b>
+					<div class="cost-row">
+						<span>Hasta {cost.bulkFrom - 1} {cost.bulkFrom === 2 ? 'unidad' : 'unidades'}</span>
+						{@render soles('cents', 'Transporte de un pedido corriente, en soles')}
+					</div>
+					<div class="cost-row">
+						<span class="from">
+							Desde <input class="field" inputmode="numeric" autocomplete="off" aria-label="Unidades desde las que cambia el transporte" value={shown('bulkFrom')} data-testid="cost-from" onchange={(event) => changeCost('bulkFrom', event.currentTarget)} /> unidades
+						</span>
+						{@render soles('bulkCents', 'Transporte de un pedido grande, en soles')}
+					</div>
+					<p class="caption">Se suma al pedido cuando el cliente elige Shalom. Si pones 0, sale gratis. Se cuenta todo lo que lleva: cada paquete o rollo es 1.</p>
+				</div>
+			{/if}
 		</div>
 		<div class="block">
 			<div class="row">

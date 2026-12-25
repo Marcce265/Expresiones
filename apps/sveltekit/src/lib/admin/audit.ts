@@ -158,13 +158,14 @@ const availabilityGroups: Record<string, string> = {
 	deliveryWeekdays: 'días de entrega',
 	pickupTimeSlots: 'días de entrega',
 	pickupTimeSlotsByWeekday: 'días de entrega',
+	shalomCost: 'costo de transporte',
 	weeklyCapacityPoints: 'capacidad',
 	horizonDays: 'calendario',
 	timezone: 'calendario',
 	overridesByDate: 'excepciones'
 };
 
-const sectionOrder = ['datos del producto', 'precio y disponibilidad', 'imagen', 'publicación', 'orden', 'variantes o precios', 'portada y textos', 'contacto', 'ubicación', 'formulario', 'días de entrega', 'capacidad', 'calendario', 'excepciones'];
+const sectionOrder = ['datos del producto', 'precio y disponibilidad', 'imagen', 'publicación', 'orden', 'variantes o precios', 'portada y textos', 'contacto', 'ubicación', 'formulario', 'días de entrega', 'costo de transporte', 'capacidad', 'calendario', 'excepciones'];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -340,6 +341,10 @@ const fieldLabels: Record<string, string> = {
 	price: 'Precio',
 	unit_price: 'Precio por unidad',
 	min_qty: 'Desde (unidades)',
+	shalomCost: 'Transporte por Shalom',
+	'shalomCost.price': 'Transporte por Shalom',
+	'shalomCost.bulkPrice': 'Transporte por Shalom, pedido grande',
+	'shalomCost.bulkFrom': 'Pedido grande desde (unidades)',
 	label: 'Nombre visible',
 	content_quantity: 'Cantidad por paquete',
 	content_unit: 'Unidad del paquete',
@@ -361,7 +366,7 @@ const fieldLabels: Record<string, string> = {
 
 const photoKeys = new Set(['cover_path', 'cover_thumb_path', 'cover_detail_path', 'image_path', 'thumb_path', 'detail_path']);
 const hiddenKeys = new Set(['key']);
-const priceKeys = new Set(['base_price', 'price', 'unit_price']);
+const priceKeys = new Set(['base_price', 'price', 'unit_price', 'bulkPrice']);
 const stockLabels: Record<string, string> = { in_stock: 'Disponible', low_stock: 'Pocas unidades', out_of_stock: 'Agotado', made_to_order: 'Bajo pedido', check_availability: 'Consultar disponibilidad' };
 const kindValueLabels: Record<string, string> = { material: 'Material', bouquet: 'Ramo', gift: 'Regalo' };
 const scopeNames: Record<string, string> = { pickup: 'recojo', shalom: 'Shalom' };

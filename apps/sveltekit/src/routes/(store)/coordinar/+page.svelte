@@ -6,6 +6,7 @@
 	import ConsentBox from '#lib/components/checkout/ConsentBox.svelte';
 	import DeliveryCalendar from '#lib/components/checkout/DeliveryCalendar.svelte';
 	import OrderSummary from '#lib/components/checkout/OrderSummary.svelte';
+	import { shalomCostFrom } from '#lib/domain/shipping.ts';
 	import PickupSection from '#lib/components/checkout/PickupSection.svelte';
 	import Trazo from '#lib/components/Trazo.svelte';
 	import SectionCard from '#lib/components/checkout/SectionCard.svelte';
@@ -498,7 +499,7 @@
 					<p class="apunte">Todavía no se envía nada: primero verás el resumen.</p>
 				</div>
 			</form>
-			{#if lines.length > 0}<OrderSummary {lines} {productsById} {method} />{/if}
+			{#if lines.length > 0}<OrderSummary {lines} {productsById} {method} shalomCost={shalomCostFrom(catalog?.availability)} />{/if}
 		</div>
 	{:else}
 		<div class="espera cargando" aria-hidden="true"></div>

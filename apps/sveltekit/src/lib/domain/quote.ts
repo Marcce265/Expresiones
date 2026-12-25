@@ -6,6 +6,7 @@ import {
   type QuoteDeliveryMethod,
   type ResolvedQuoteLine,
 } from './pricing';
+import type { ShalomCost } from './shipping.ts';
 import { spreadsheetText } from './validation';
 
 export interface CoordinationDetails {
@@ -122,6 +123,7 @@ export function quoteMessage(
   lines: readonly ResolvedQuoteLine[],
   details: CoordinationDetails,
   verificationCode?: string,
+  shalomCost?: ShalomCost,
 ): string {
   const output = [quoteHeading(id), ''];
   for (const family of groupQuoteLines(lines)) {
@@ -173,11 +175,12 @@ export function quoteMessage(
   const { subtotalCents, transportAndPackingCents, totalCents } = quoteAmounts(
     lines,
     details.deliveryMethod,
+    shalomCost,
   );
   output.push(
     `Subtotal de productos: ${money(subtotalCents)}`,
     details.deliveryMethod === 'shalom'
-      ? `Transporte y embalaje: ${money(transportAndPackingCents)}`
+      ? `Transporte y embalaje: ${transportAndPackingCents === 0 && lines.length > 0 ? 'gratis' : money(transportAndPackingCents)}`
       : `Entrega: ${deliveryLabel(details)} (gratis)`,
     `Total: ${money(totalCents)}`,
     '',

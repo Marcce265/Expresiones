@@ -1,4 +1,5 @@
 import { normalizeCapacitySnapshot } from '#lib/domain/capacity.ts';
+import { shalomCostFrom, shalomCostLimits, type ShalomCost } from '#lib/domain/shipping.ts';
 
 export const weekdayNames: Readonly<Record<number, string>> = {
 	1: 'Lunes',
@@ -304,6 +305,24 @@ export function setClosure(data: Record<string, unknown>, date: string, closure:
 	if (Object.keys(current).length === 0) delete overrides[date];
 	else overrides[date] = current;
 	const next: Record<string, unknown> = { ...data, overridesByDate: overrides };
+	delete next['updatedAt'];
+	return next;
+}
+
+/** Problema del transporte de Shalom o `null` si se puede guardar. */
+export function validateShalomCost(cost: ShalomCost): string | null {
+	const { maxSoles, minFrom, maxFrom } = shalomCostLimits;
+	if ([cost.cents, cost.bulkCents].some((cents) => !Number.isInteger(cents) || cents < 0 || cents > maxSoles * 100)) return `Escribe un monto entre 0 y ${maxSoles} soles.`;
+	if (!Number.isInteger(cost.bulkFrom) || cost.bulkFrom < minFrom || cost.bulkFrom > maxFrom) return 'Escribe desde cuántas unidades es un pedido grande (2 o más).';
+	return null;
+}
+
+/** Cambia solo lo indicado del transporte; días, horarios y cierres se conservan. */
+export function setShalomCost(data: Record<string, unknown>, change: Partial<ShalomCost>): Record<string, unknown> {
+	const cost = { ...shalomCostFrom(data), ...change };
+	const problem = validateShalomCost(cost);
+	if (problem) throw new Error(problem);
+	const next: Record<string, unknown> = { ...data, shalomCost: { price: cost.cents / 100, bulkPrice: cost.bulkCents / 100, bulkFrom: cost.bulkFrom } };
 	delete next['updatedAt'];
 	return next;
 }

@@ -10,16 +10,19 @@
 	import { cartLineKey } from '#lib/domain/cart.ts';
 	import { groupQuoteLines, quoteAmounts, usesPresentations, type QuoteDeliveryMethod, type ResolvedQuoteLine } from '#lib/domain/pricing.ts';
 	import { variantDisplayName } from '#lib/domain/search.ts';
+	import type { ShalomCost } from '#lib/domain/shipping.ts';
 
 	/** Resumen del pedido: el mismo en Entrega y en Revisión. */
 	interface Props {
 		lines: readonly ResolvedQuoteLine[];
 		productsById: ReadonlyMap<string, CatalogProduct>;
 		method: QuoteDeliveryMethod;
+		/** Transporte vigente (Entregas, en el panel). */
+		shalomCost: ShalomCost;
 		children?: Snippet;
 	}
-	let { lines, productsById, method, children }: Props = $props();
-	const amounts = $derived(quoteAmounts(lines, method));
+	let { lines, productsById, method, shalomCost, children }: Props = $props();
+	const amounts = $derived(quoteAmounts(lines, method, shalomCost));
 	const saved = $derived(bulkSaved(lines));
 	const rows = $derived(
 		groupQuoteLines(lines).flat().map((line) => {
@@ -63,7 +66,7 @@
 		<div><dt>Productos</dt><dd data-testid="review-subtotal">{formatSoles(amounts.subtotalCents)}</dd></div>
 		<div>
 			<dt>{method === 'shalom' ? 'Transporte y embalaje' : 'Recojo en Huancayo'}</dt>
-			<dd data-testid="review-transport">{method === 'shalom' ? formatSoles(amounts.transportAndPackingCents) : 'Gratis'}</dd>
+			<dd data-testid="review-transport">{method === 'shalom' && amounts.transportAndPackingCents > 0 ? formatSoles(amounts.transportAndPackingCents) : 'Gratis'}</dd>
 		</div>
 		<div class="tot"><dt>Total</dt><dd><Contar cents={amounts.totalCents} data-testid="review-total" /></dd></div>
 	</dl>
