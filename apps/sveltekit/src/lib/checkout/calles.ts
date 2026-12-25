@@ -5,8 +5,8 @@
 export type Point = [number, number];
 
 export interface Street {
-	/** 1 = calle, 2 = avenida, 3 = vía principal. */
-	level: 1 | 2 | 3;
+	/** 0 = pasaje o vereda, 1 = calle, 2 = avenida, 3 = vía principal. */
+	level: 0 | 1 | 2 | 3;
 	name: string;
 	points: Point[];
 }
@@ -18,8 +18,11 @@ export interface StreetMap {
 	waterways: Point[][];
 	parks: Point[][];
 	water: Point[][];
-	/** Lugares conocidos (colegios, iglesias, mercados), del más cercano al más lejano. */
-	places: { name: string; point: Point }[];
+	/** Terrenos de colegios, hospitales y estadios. */
+	campus: Point[][];
+	buildings: Point[][];
+	/** Lugares para ubicarse, con su tipo (una letra: `PLACE_ICONS` en rotulos.ts). */
+	places: { name: string; point: Point; kind: string }[];
 }
 
 const UNIT = 1e5;
@@ -33,7 +36,10 @@ interface Raw {
 	r: [number, string, Packed][];
 	v: [number, Packed][];
 	a: [number, Packed][];
-	n: [string, number, number][];
+	n: [string, number, number, string][];
+	/** Comercios y servicios de otra fuente abierta, con el mismo formato. */
+	m?: [string, number, number, string][];
+	b?: Packed[];
 }
 
 /** Primer punto absoluto y el resto como diferencias (x = este, y = norte). */
@@ -62,11 +68,13 @@ export function parseStreets(value: unknown): StreetMap | null {
 			[center[0] - half, center[1] - half],
 			[center[0] + half, center[1] + half]
 		],
-		streets: raw.r.map(([level, name, points]) => ({ level: level === 3 ? 3 : level === 2 ? 2 : 1, name, points: line(points) })),
+		streets: raw.r.map(([level, name, points]) => ({ level: level === 3 || level === 2 || level === 0 ? level : 1, name, points: line(points) })),
 		waterways: raw.v.map(([, points]) => line(points)),
 		parks: raw.a.filter(([kind]) => kind === 0).map(([, points]) => line(points)),
 		water: raw.a.filter(([kind]) => kind === 1).map(([, points]) => line(points)),
-		places: raw.n.map(([name, x, y]) => ({ name, point: [center[0] + y / UNIT, center[1] + x / UNIT] }))
+		campus: raw.a.filter(([kind]) => kind === 2).map(([, points]) => line(points)),
+		buildings: (raw.b ?? []).map(line),
+		places: [...raw.n, ...(raw.m ?? [])].map(([name, x, y, kind]) => ({ name, point: [center[0] + y / UNIT, center[1] + x / UNIT], kind }))
 	};
 }
 
@@ -114,33 +122,4 @@ export async function loadStreets(id: string, fetcher: typeof fetch = fetch): Pr
 export async function loadPeru(fetcher: typeof fetch = fetch): Promise<Point[][]> {
 	const raw = (await once('/data/peru.json', fetcher)) as Packed[] | null;
 	return (raw ?? []).map((packed) => unpack(packed, [0, 0], 100));
-}
-
-export interface Label {
-	text: string;
-	at: Point;
-	/** Inclinación en grados, siempre legible de izquierda a derecha. */
-	angle: number;
-	level: 1 | 2 | 3;
-}
-
-/** Un rótulo por calle: en su tramo recto más largo, con las avenidas primero. */
-export function streetLabels(streets: readonly Street[]): Label[] {
-	const best = new Map<string, Label & { length: number }>();
-	for (const { name, level, points } of streets) {
-		if (name === '') continue;
-		for (let i = 1; i < points.length; i += 1) {
-			const [aLat, aLng] = points[i - 1]!;
-			const [bLat, bLng] = points[i]!;
-			const dx = (bLng - aLng) * Math.cos((aLat * Math.PI) / 180);
-			const dy = bLat - aLat;
-			const length = Math.hypot(dx, dy);
-			if (length <= (best.get(name)?.length ?? 0)) continue;
-			let angle = (Math.atan2(-dy, dx) * 180) / Math.PI;
-			if (angle > 90) angle -= 180;
-			else if (angle <= -90) angle += 180;
-			best.set(name, { text: name, at: [(aLat + bLat) / 2, (aLng + bLng) / 2], angle, level, length });
-		}
-	}
-	return [...best.values()].sort((a, b) => b.level - a.level || b.length - a.length).map(({ text, at, angle, level }) => ({ text, at, angle, level }));
 }

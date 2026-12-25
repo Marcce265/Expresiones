@@ -10,10 +10,9 @@
 		displayName,
 		estimateTransit,
 		formatTitleCase,
+		isTight,
 		limitLabel,
 		localityLabel,
-		ROOMY_KG,
-		roomierAgency,
 		shortTransit,
 		sortedOptions,
 		type ShalomAgency
@@ -46,9 +45,6 @@
 	const matches = $derived(
 		inProvince.filter((agency) => agency.district === district).sort((a, b) => (agencyLimit(b.receives)?.kg ?? 0) - (agencyLimit(a.receives)?.kg ?? 0))
 	);
-	const limit = $derived(selected ? agencyLimit(selected.receives) : null);
-	const tight = $derived(limit !== null && limit.kg < ROOMY_KG);
-	const roomier = $derived(selected && tight ? roomierAgency(selected, destinations) : null);
 	const departmentOptions = $derived(sortedOptions(destinations.map((agency) => agency.department)));
 	const provinceOptions = $derived(sortedOptions(inDepartment.map((agency) => agency.province)));
 	const districtOptions = $derived(sortedOptions(inProvince.map((agency) => agency.district)));
@@ -73,11 +69,6 @@
 	$effect(() => {
 		if (selectedId !== '') void loadStreets(selectedId).catch(() => undefined);
 	});
-
-	function moveTo(agency: ShalomAgency): void {
-		area = null;
-		onSelect(agency);
-	}
 
 	function changeArea(next: [string | null, string | null, string | null]): void {
 		if (list) list.scrollTop = 0;
@@ -117,20 +108,11 @@
 										<small class="num">{shortTransit(estimateTransit({ department: agency.department, locality: localityLabel(agency), latitude: agency.latitude, longitude: agency.longitude }))}</small>
 									</span>
 									<small>{formatTitleCase(agency.address !== '' ? agency.address : localityLabel(agency))}</small>
-									<small class={['tope', (agencyLimit(agency.receives)?.kg ?? ROOMY_KG) < ROOMY_KG && 'chico']} data-testid="agency-limit">{limitLabel(agency.receives)}</small>
+									<small class={['tope', isTight(agency.receives) && 'chico']} data-testid="agency-limit"><b>{limitLabel(agency.receives)}</b>{#if isTight(agency.receives)}. Si pesa más, elige otra agencia cercana{/if}</small>
 								</label>
 							</li>
 						{/each}
 					</ul>
-				{/if}
-				{#if selected && limit && tight}
-					<div class="ojo" role="status" data-testid="agency-tight">
-						<p><b>Esta agencia recibe paquetes de hasta {limit.kg} kg{limit.size ? ` y del tamaño de ${limit.size.startsWith('una') ? limit.size : `una caja de ${limit.size}`}` : ''}.</b> Si tu pedido es más grande, Shalom no lo aceptará ahí.</p>
-						{#if roomier}
-							<button type="button" class="enl" onclick={() => moveTo(roomier.agency)} data-testid="agency-roomier">Cambiar a {formatTitleCase(displayName(roomier.agency))}, a {roomier.km < 1 ? `${Math.max(1, Math.round(roomier.km * 10)) * 100} m` : `${roomier.km.toFixed(1)} km`}</button>
-							<p class="apunte">{limitLabel(roomier.agency.receives)}.</p>
-						{/if}
-					</div>
 				{/if}
 				{#if showError}
 					<p class="mal" role="alert">{matches.length > 0 ? 'Toca una agencia Shalom de la lista para continuar.' : 'Elige la agencia Shalom donde recogerás tu pedido.'}</p>
@@ -139,7 +121,7 @@
 			{#snippet mapBox()}
 				<LeafletMap
 					mode="shalom"
-					height={320}
+					height={360}
 					selected={selected && selected.latitude !== null
 						? {
 								id: selected.id,
@@ -185,6 +167,8 @@
 	}
 	.lado {
 		display: grid;
+		/* Sin mínimo: ningún texto largo puede ensanchar la tarjeta. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 14px 24px;
 		margin-top: 22px;
 	}
@@ -229,20 +213,10 @@
 	}
 	.tope {
 		margin-top: 4px;
-		font-weight: 700;
 		color: #2c6e4b;
 	}
 	.tope.chico {
 		color: #8a4b00;
-	}
-	.ojo {
-		margin-top: 12px;
-		padding: 14px 16px;
-		border-radius: 18px;
-		background: #fdf1dc;
-	}
-	.ojo .enl {
-		text-align: left;
 	}
 	.mapa {
 		margin-top: 8px;

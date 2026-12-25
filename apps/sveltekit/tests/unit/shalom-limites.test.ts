@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { draftToDetails, emptyDraft } from '../../src/lib/checkout/draft';
-import { agencyLimit, destinationAgencies, limitLabel, parseDirectory, ROOMY_KG, roomierAgency } from '../../src/lib/checkout/shalom';
+import { agencyLimit, destinationAgencies, isTight, limitDetail, limitLabel, parseDirectory } from '../../src/lib/checkout/shalom';
 import { quoteMessage } from '../../src/lib/domain/quote';
 
 const agencies = destinationAgencies(parseDirectory(JSON.parse(readFileSync('static/data/shalom_agencies.json', 'utf8'))));
@@ -21,25 +21,23 @@ describe('qué tamaño recibe cada agencia Shalom', () => {
 		expect(agencies.filter((agency) => agency.receives !== '').length).toBeGreaterThan(agencies.length * 0.9);
 	});
 	it('lo dice en palabras simples', () => {
-		expect(limitLabel('HASTA PAQUETE M')).toBe('Solo paquetes chicos, hasta 5 kg');
+		expect(limitLabel('HASTA PAQUETE M')).toBe('Recibe hasta 5 kg');
 		expect(limitLabel('HASTA 25 KG / 0.12 M3')).toBe('Recibe hasta 25 kg');
 		expect(limitLabel('HASTA 1500 KG')).toBe('Recibe paquetes de cualquier tamaño');
 		expect(limitLabel('')).toBe('Shalom no indica límite de tamaño');
 	});
-	it('para una agencia chica propone una cercana que sí recibe paquetes grandes', () => {
-		const small = agencies.filter((agency) => (agencyLimit(agency.receives)?.kg ?? ROOMY_KG) < ROOMY_KG);
-		expect(small.length).toBeGreaterThan(50);
-		for (const agency of small) {
-			const found = roomierAgency(agency, agencies);
-			if (found === null) continue;
-			expect(found.km).toBeLessThanOrEqual(40);
-			expect(agencyLimit(found.agency.receives)!.kg).toBeGreaterThanOrEqual(ROOMY_KG);
-		}
-		expect(small.filter((agency) => roomierAgency(agency, agencies) !== null).length).toBeGreaterThan(small.length * 0.7);
+	it('distingue las que rechazan paquetes medianos', () => {
+		expect(['HASTA PAQUETE M', 'DESDE SOBRE HASTA PAQUETE L', 'HASTA 25 KG / 0.12 M3'].every(isTight)).toBe(true);
+		expect(['HASTA 75 KG / 0.5 M3', 'HASTA 200 KG / 3 M3', 'HASTA 1500 KG', ''].some(isTight)).toBe(false);
+	});
+	it('a la dueña le llega también el tamaño de la caja', () => {
+		expect(limitDetail('HASTA PAQUETE M')).toBe('Recibe hasta 5 kg, en una caja de 30 × 24 × 20 cm');
+		expect(limitDetail('HASTA 25 KG / 0.12 M3')).toBe('Recibe hasta 25 kg, en una caja de 50 × 50 × 48 cm');
+		expect(limitDetail('HASTA 200 KG / 3 M3')).toBe('Recibe hasta 200 kg');
 	});
 	it('el mensaje de WhatsApp le dice a la dueña qué tamaño recibe esa agencia', () => {
 		const draft = { ...emptyDraft(), name: 'Ana', phone: '987654321', deliveryMethod: 'shalom' as const, shalomAgencyId: '1', shalomAgencyName: 'CENTRO', shalomAgencyReceives: 'HASTA 25 KG / 0.12 M3' };
-		expect(quoteMessage('', [], draftToDetails(draft))).toContain('Tamaño: Recibe hasta 25 kg');
+		expect(quoteMessage('', [], draftToDetails(draft))).toContain('Tamaño: Recibe hasta 25 kg, en una caja de 50 × 50 × 48 cm');
 		expect(quoteMessage('', [], draftToDetails({ ...draft, shalomAgencyReceives: '' }))).not.toContain('Tamaño:');
 	});
 });

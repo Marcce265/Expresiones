@@ -23,7 +23,7 @@
 		{#if !hasCoordinates}<p class="apunte">La dirección y el horario se mostrarán antes de finalizar.</p>{/if}
 	</div>
 	{#if hasCoordinates}
-		<LeafletMap mode="pickup" height={260} store={{ name, address, latitude: latitude!, longitude: longitude! }} />
+		<LeafletMap mode="pickup" height={320} store={{ name, address, latitude: latitude!, longitude: longitude! }} />
 	{/if}
 </div>
 

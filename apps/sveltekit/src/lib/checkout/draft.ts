@@ -2,7 +2,7 @@ import { parseCivilDate, type CivilDate } from '#lib/domain/capacity.ts';
 import type { CoordinationDetails } from '#lib/domain/quote.ts';
 import { sanitizeCustomFields, sanitizeText } from '#lib/domain/validation.ts';
 import type { DeliveryMethod } from './fields';
-import { limitLabel } from './shalom';
+import { limitDetail } from './shalom';
 
 /** Misma clave que Flutter (`AppStore._detailsKey`). */
 export const DRAFT_KEY = 'expresiones.coordination.v1';
@@ -157,7 +157,7 @@ export function draftToDetails(draft: CoordinationDraft): CoordinationDetails {
 						name: draft.shalomAgencyName,
 						locality: draft.shalomAgencyLocality,
 						address: draft.shalomAgencyAddress,
-						...(draft.shalomAgencyReceives !== '' ? { limit: limitLabel(draft.shalomAgencyReceives) } : {}),
+						...(draft.shalomAgencyReceives !== '' ? { limit: limitDetail(draft.shalomAgencyReceives) } : {}),
 						...(draft.shalomAgencyLatitude !== null && draft.shalomAgencyLongitude !== null
 							? { coordinates: [draft.shalomAgencyLatitude, draft.shalomAgencyLongitude] as const }
 							: {}),

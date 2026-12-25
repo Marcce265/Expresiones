@@ -1,11 +1,12 @@
 <script lang="ts">
 	import 'leaflet/dist/leaflet.css';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import type * as Leaflet from 'leaflet';
 	import Icon from '#lib/components/Icon.svelte';
 	import { iconPaths } from '#lib/icons/paths.ts';
 	import { createLimiter } from '#lib/checkout/consent.ts';
-	import { covers, loadPeru, loadStreets, streetLabels, type Label, type Point, type StreetMap } from '#lib/checkout/calles.ts';
+	import { covers, loadPeru, loadStreets, type Point, type StreetMap } from '#lib/checkout/calles.ts';
+	import { layoutLabels, mapLabels, PLACE_ICONS, type Box, type Label, type Placed } from '#lib/checkout/rotulos.ts';
 	import { formatTitleCase, type ShalomAgency } from '#lib/checkout/shalom.ts';
 
 	/**
@@ -48,7 +49,12 @@
 	let paper: Leaflet.Canvas | null = null;
 	let names: Leaflet.LayerGroup | null = null;
 	let labels: Label[] = [];
+	/** Lo que está escrito ahora mismo, para no volver a poner lo que ya se ve. */
+	const written = new Map<string, Leaflet.Marker>();
+	let writtenZoom = 0;
+	let ink: CanvasRenderingContext2D | null = null;
 	let lines: { line: Leaflet.Polyline; level: number; edge: boolean }[] = [];
+	let houses: Leaflet.Polygon | null = null;
 	const externalUrl = $derived.by(() => {
 		const point = mode === 'pickup' ? (store ? [store.latitude, store.longitude] : null) : hasSelectedPoint ? selectedPoint() : null;
 		return point ? `https://www.google.com/maps/search/?api=1&query=${point.join(',')}` : null;
@@ -117,15 +123,34 @@
 		if (!map) return;
 		if (mode === 'pickup' ? !store : !hasSelectedPoint) return;
 		if (!allowRecenter()) return;
-		if (mode === 'pickup') {
-			if (store) map.setView([store.latitude, store.longitude], PICKUP_ZOOM);
-		} else if (hasSelectedPoint) {
-			map.setView(selectedPoint(), 16.7);
+		focus();
+	}
+
+	/** Lleva el pin al centro de lo que queda libre debajo del letrero. */
+	function focus(animate?: boolean): void {
+		if (!map || !container) return;
+		const point = pinPoint();
+		if (!point) {
+			map.setView(PERU_CENTER, 5.2, { animate: false });
+			return;
 		}
+		const sign = container.parentElement!.querySelector('[data-letrero]')?.getBoundingClientRect();
+		const down = sign ? (sign.bottom - container.getBoundingClientRect().top) / 2 + 14 : 0;
+		const zoomTo = mode === 'pickup' ? PICKUP_ZOOM : 16.7;
+		map.setView(map.unproject(map.project(point, zoomTo).subtract([0, down]), zoomTo), zoomTo, animate === undefined ? {} : { animate });
+	}
+	function pinPoint(): [number, number] | null {
+		if (mode === 'pickup') return store ? [store.latitude, store.longitude] : null;
+		return hasSelectedPoint ? selectedPoint() : null;
 	}
 
 	function zoom(delta: number): void {
-		if (map && allowZoom()) map.setZoom(Math.min(maxZoom, Math.max(map.getMinZoom(), map.getZoom() + delta)));
+		if (!map || !allowZoom()) return;
+		const next = Math.min(maxZoom, Math.max(map.getMinZoom(), map.getZoom() + delta));
+		const point = pinPoint();
+		// Con el pin a la vista, el zoom gira en torno a él: nunca se pierde de vista.
+		if (point && map.getBounds().contains(point)) map.setZoomAround(point, next);
+		else map.setZoom(next);
 	}
 
 	/** Pinta el local, la agencia elegida y las demás agencias según el zoom (como `_ShalomAgenciesLayer`). */
@@ -191,21 +216,26 @@
 	}
 
 	/* ---- fondo del mapa ---- */
-	const ROAD = { 1: 5, 2: 8, 3: 11 } as const;
+	const ROAD = { 0: 2.4, 1: 6, 2: 9, 3: 12 } as const;
 	/** Ancho de la calle según el zoom, para que siempre se lea como calle. */
 	const roadWidth = (level: number, edge: boolean): number =>
-		Math.max(1.2, ROAD[level as 1 | 2 | 3] * 2 ** ((map!.getZoom() - 17) * 0.75)) + (edge ? 2 : 0);
+		Math.max(1.2, ROAD[level as 0 | 1 | 2 | 3] * 2 ** ((map!.getZoom() - 17) * 0.75)) + (edge ? 2 : 0);
 
 	function paintStreets(L: typeof Leaflet, data: StreetMap): void {
 		const pane = 'calles';
 		const renderer = (paper ??= L.canvas({ pane, padding: 0.4 }));
 		const flat = { renderer, pane, interactive: false, stroke: false, fillOpacity: 1 };
+		if (data.campus.length) L.polygon(data.campus.map((ring) => [ring]), { ...flat, fillColor: '#f1e2dd' }).addTo(ground!);
 		if (data.parks.length) L.polygon(data.parks.map((ring) => [ring]), { ...flat, fillColor: '#d3e6c8' }).addTo(ground!);
 		if (data.water.length) L.polygon(data.water.map((ring) => [ring]), { ...flat, fillColor: '#b9dcea' }).addTo(ground!);
 		if (data.waterways.length) L.polyline(data.waterways, { renderer, pane, interactive: false, color: '#b9dcea', weight: 7 }).addTo(ground!);
+		if (data.buildings.length) {
+			houses = L.polygon(data.buildings.map((ring) => [ring]), { renderer, pane, interactive: false, color: '#dccdc1', weight: 1, fillColor: '#ebe0d6', fillOpacity: 1 });
+			showHouses();
+		}
 		// Primero todos los bordes y encima los rellenos: así los cruces quedan abiertos.
 		for (const edge of [true, false]) {
-			for (const level of [1, 2, 3]) {
+			for (const level of [0, 1, 2, 3]) {
 				const points = data.streets.filter((street) => street.level === level).map((street) => street.points);
 				if (points.length === 0) continue;
 				const color = edge ? (level === 3 ? '#e3b96f' : '#dccfc4') : level === 3 ? '#ffe2a6' : '#ffffff';
@@ -214,34 +244,125 @@
 				line.addTo(ground!);
 			}
 		}
-		labels = streetLabels(data.streets);
-		for (const place of data.places) labels.push({ text: place.name, at: place.point, angle: 0, level: 1 });
+		labels = mapLabels(data);
 	}
 
-	/** Rótulos sin encimarse: los más importantes primero y solo donde caben. */
-	function drawNames(): void {
-		if (!map || !lib || !names) return;
-		names.clearLayers();
-		const zoomLevel = map.getZoom();
-		if (base === 'streets') for (const { line, level, edge } of lines) line.setStyle({ weight: roadWidth(level, edge) });
-		if (base === 'streets' && zoomLevel < 15.4) return;
-		const taken: [number, number, number, number][] = [];
-		const pin = map.latLngToLayerPoint(mode === 'pickup' && store ? [store.latitude, store.longitude] : selectedPoint());
-		if (base === 'streets') taken.push([pin.x - 24, pin.y - 48, pin.x + 24, pin.y + 6]);
-		for (const { text, at, angle, level } of labels) {
-			const middle = map.latLngToLayerPoint(at);
-			const turn = (Math.abs(angle) * Math.PI) / 180;
-			const long = text.length * (level === 3 ? 6.4 : 5.8) + 8;
-			const halfW = (long * Math.cos(turn) + 14 * Math.sin(turn)) / 2;
-			const halfH = (long * Math.sin(turn) + 14 * Math.cos(turn)) / 2;
-			const box: [number, number, number, number] = [middle.x - halfW, middle.y - halfH, middle.x + halfW, middle.y + halfH];
-			if (taken.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) continue;
-			taken.push(box);
-			const node = document.createElement('span');
-			node.textContent = text;
-			node.style.transform = `translate(-50%,-50%) rotate(${angle.toFixed(1)}deg)`;
-			lib.marker(at, { pane: 'nombres', interactive: false, keyboard: false, icon: lib.divIcon({ className: `mapa-nombre nivel-${level}`, html: node, iconSize: [0, 0] }) }).addTo(names);
+	/** De lejos los edificios solo ensucian y pesan: aparecen al acercarse. */
+	function showHouses(): void {
+		if (!map || !houses || !ground) return;
+		// Se guardan unos 460 m a la redonda: solo se muestran si llenan lo que se ve.
+		const view = map.getBounds();
+		const near = map.getZoom() >= 16.2 || map.distance([view.getSouth(), view.getWest()], [view.getSouth(), view.getEast()]) <= 940;
+		if (near && !ground.hasLayer(houses)) {
+			houses.addTo(ground);
+			for (const { line } of lines) line.bringToFront();
+		} else if (!near && ground.hasLayer(houses)) ground.removeLayer(houses);
+	}
+
+	/** El ancho de las calles acompaña al zoom. */
+	function fitStreets(): void {
+		if (base !== 'streets') return;
+		showHouses();
+		for (const { line, level, edge } of lines) line.setStyle({ weight: roadWidth(level, edge) });
+	}
+
+	/** Botones, rótulo de arriba y pines: ahí no se escribe nada. */
+	function coveredBoxes(place: (point: Point) => readonly [number, number]): Box[] {
+		const frame = container!.getBoundingClientRect();
+		const boxes: Box[] = [...container!.parentElement!.querySelectorAll('[data-tapa]')].map((node) => {
+			const box = node.getBoundingClientRect();
+			return [box.left - frame.left - 4, box.top - frame.top - 4, box.right - frame.left + 4, box.bottom - frame.top + 4];
+		});
+		if (base !== 'streets') return boxes;
+		const pin = (point: Point, half: number, tall: number): void => {
+			const [x, y] = place(point);
+			boxes.push([x - half, y - tall, x + half, y + 3]);
+		};
+		if (mode === 'pickup') {
+			if (store) pin([store.latitude, store.longitude], 19, 39);
+			return boxes;
 		}
+		for (const { id, latitude, longitude } of agencies) if (id !== selected?.id && latitude !== null && longitude !== null) pin([latitude, longitude], 15, 33);
+		pin(selectedPoint(), 21, 45);
+		return boxes;
+	}
+
+	/** Qué nombres entran con este centro y este zoom. */
+	function layout(center: Leaflet.LatLng, zoomLevel: number): Placed[] {
+		const size = map!.getSize();
+		const origin = map!.project(center, zoomLevel).subtract(size.divideBy(2));
+		const place = (point: Point): [number, number] => {
+			const { x, y } = map!.project(point, zoomLevel).subtract(origin);
+			return [x, y];
+		};
+		if (!ink) {
+			ink = document.createElement('canvas').getContext('2d');
+			if (ink) ink.font = `600 11px ${getComputedStyle(container!).fontFamily}`;
+		}
+		// Al alejarse manda la importancia; al acercarse o mover, lo que ya se lee se queda quieto.
+		const keep = zoomLevel >= writtenZoom - 0.05 ? new Set([...written.keys()].map((id) => id.slice(0, id.lastIndexOf('|')))) : undefined;
+		const far = base === 'streets' && zoomLevel < 15.6;
+		return layoutLabels(
+			far ? labels.filter(({ kind, level }) => (kind === '' ? level >= 2 : 'hsmtvc'.includes(kind))) : labels,
+			{
+				width: size.x,
+				height: size.y,
+				scale: (40_075_016.7 * Math.cos((center.lat * Math.PI) / 180)) / (256 * 2 ** zoomLevel),
+				place,
+				covered: coveredBoxes(place),
+				measure: (text) => ink?.measureText(text).width ?? text.length * 6.4
+			},
+			keep
+		);
+	}
+
+	function labelNode({ label, lines: rows, side }: Placed): HTMLElement {
+		const node = document.createElement('span');
+		const icon = PLACE_ICONS[label.kind];
+		if (!icon) {
+			node.textContent = label.text;
+			node.style.transform = `translate(-50%,-50%) rotate(${label.angle.toFixed(1)}deg)`;
+			return node;
+		}
+		node.style.color = icon.color;
+		node.className = side;
+		node.innerHTML = `<svg viewBox="-6 -6 36 36" aria-hidden="true"><circle cx="12" cy="12" r="17" fill="${icon.color}" stroke="#fff" stroke-width="2"/><path d="${icon.path}" fill="#fff"/></svg>`;
+		if (rows.length > 0) {
+			const words = node.appendChild(document.createElement('b'));
+			for (const row of rows) words.append(Object.assign(document.createElement('i'), { textContent: row }));
+		}
+		return node;
+	}
+
+	/** Escribe lo que entra y retira lo que ya no; `only` = durante la animación, solo retirar. */
+	function drawNames(center = map?.getCenter(), zoomLevel = map?.getZoom(), only = false): void {
+		if (!map || !lib || !names || !center || zoomLevel === undefined) return;
+		const next = labels.length > 0 ? layout(center, zoomLevel) : [];
+		// La posición del nombre también cuenta: si pasa de abajo a un lado, se vuelve a escribir.
+		const idOf = ({ label, side }: Placed): string => `${label.key}|${side}`;
+		const keys = new Set(next.map(idOf));
+		for (const [key, marker] of written) {
+			if (keys.has(key)) continue;
+			marker.remove();
+			written.delete(key);
+		}
+		if (only) return;
+		writtenZoom = zoomLevel;
+		for (const item of next) {
+			const { at, level, kind } = item.label;
+			const key = idOf(item);
+			if (written.has(key)) continue;
+			const icon = lib.divIcon({ className: `mapa-nombre nivel-${level}${kind ? ' lugar' : ''}`, html: labelNode(item), iconSize: [0, 0] });
+			written.set(key, lib.marker(at, { pane: 'nombres', interactive: false, keyboard: false, icon }).addTo(names));
+		}
+	}
+	/** Con dos dedos el zoom cambia sin parar: se reacomoda unas ocho veces por segundo. */
+	let pinchTimer: ReturnType<typeof setTimeout> | undefined;
+	function whileZooming(): void {
+		pinchTimer ??= setTimeout(() => {
+			pinchTimer = undefined;
+			drawNames();
+		}, 120);
 	}
 
 	/** Con calles propias no se sale del cuadro que tienen dibujado. */
@@ -273,10 +394,13 @@
 		if (streets && !covers(streets, spot!.point)) streets = null;
 		ground.clearLayers();
 		names?.clearLayers();
+		written.clear();
+		writtenZoom = 0;
 		tiles?.remove();
 		tiles = null;
 		labels = [];
 		lines = [];
+		houses = null;
 		inside = null;
 		clearTimeout(creditTimer);
 		failed = false;
@@ -301,7 +425,10 @@
 			map.setMaxZoom(maxZoom);
 			addTiles(L);
 		}
-		drawNames();
+		fitStreets();
+		// Con el letrero y el crédito ya pintados, para no escribir debajo de ellos.
+		await tick();
+		if (mine === turn) drawNames();
 	}
 
 	/** Nombre de cada departamento en el centro de sus agencias. */
@@ -311,10 +438,13 @@
 		return [...groups]
 			.sort((a, b) => b[1].length - a[1].length)
 			.map(([name, list]) => ({
+				key: name,
 				text: formatTitleCase(name),
 				at: [list.reduce((sum, item) => sum + item.latitude!, 0) / list.length, list.reduce((sum, item) => sum + item.longitude!, 0) / list.length],
 				angle: 0,
-				level: 2
+				level: 2 as const,
+				room: Infinity,
+				kind: ''
 			}));
 	}
 
@@ -384,9 +514,13 @@
 			names = L.layerGroup().addTo(map);
 			layer = L.layerGroup().addTo(map);
 			map.on('zoomend moveend', draw);
-			map.on('zoomend', drawNames);
+			map.on('zoomend', fitStreets);
+			map.on('moveend', () => drawNames());
+			map.on('zoom', whileZooming);
+			map.on('zoomanim', (event) => drawNames(event.center, event.zoom, true));
 			map.on('resize', keepInside);
 			ready = true;
+			if (pinPoint()) focus(false);
 			draw();
 			void setBase();
 		});
@@ -395,6 +529,8 @@
 			turn += 1;
 			clearTimeout(retryTimer);
 			clearTimeout(creditTimer);
+			clearTimeout(pinchTimer);
+			written.clear();
 			window.removeEventListener('online', retry);
 			map?.remove();
 			map = null;
@@ -421,7 +557,8 @@
 			map.setMinZoom(minZoom);
 			map.setMaxZoom(18);
 			map.setMaxBounds(bounds);
-			if (mode === 'shalom') map.setView(selectedPoint(), hasSelectedPoint ? 16.7 : 5.2, { animate: false });
+			// El letrero cambia de alto con el nombre: se centra cuando ya está pintado.
+			void tick().then(() => focus(false));
 			void setBase();
 		}
 	});
@@ -440,6 +577,8 @@
 	<div class="pointer-events-none absolute top-3 right-[62px] left-3 z-[1000] flex justify-start">
 		<button
 			type="button"
+			data-tapa
+			data-letrero
 			class="pointer-events-auto flex max-w-[390px] min-w-0 items-center rounded-[14px] bg-white/95 px-[13px] py-[10px] text-left shadow-[0_4px_10px_rgba(0,0,0,0.16)]"
 			onclick={recenter}
 			disabled={mode === 'shalom' && !hasSelectedPoint}
@@ -451,10 +590,10 @@
 				/>
 			</span>
 			<span class="min-w-0">
-				<span class="block truncate text-label-lg">
+				<span class="line-clamp-2 text-label-lg">
 					{mode === 'pickup' ? store?.name : hasSelection ? selectedName : 'Agencias Shalom en el Perú'}
 				</span>
-				<span class={['block text-body-sm', mode === 'pickup' ? 'line-clamp-2' : 'truncate']}>
+				<span class="line-clamp-2 text-body-sm">
 					{#if mode === 'pickup'}
 						{store?.address}
 					{:else if hasSelection && selected?.locality}
@@ -478,10 +617,10 @@
 		</div>
 	{/if}
 	{#if base === 'streets' || base === 'tiles'}
-		<a class={['mapa-credito', credit && 'visto']} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" tabindex={credit ? undefined : -1} aria-hidden={!credit}>Mapa: OpenStreetMap</a>
+		<a data-tapa class={['mapa-credito', credit && 'visto']} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" tabindex={credit ? undefined : -1} aria-hidden={!credit}>Mapa: OpenStreetMap</a>
 	{/if}
 	<!-- Zoom (arriba a la derecha) -->
-	<div class="absolute top-3 right-3 z-[1000] overflow-hidden rounded-xl bg-white/95 shadow-[0_4px_10px_rgba(0,0,0,0.16)]">
+	<div data-tapa class="absolute top-3 right-3 z-[1000] overflow-hidden rounded-xl bg-white/95 shadow-[0_4px_10px_rgba(0,0,0,0.16)]">
 		<button type="button" class="flex h-10 w-10 items-center justify-center" aria-label="Acercar mapa" title="Acercar mapa" onclick={() => zoom(1)}>
 			<Icon name="add_rounded" size={20} />
 		</button>
@@ -534,14 +673,64 @@
 		font-size: 11px;
 		font-weight: 600;
 		line-height: 1;
+		white-space: nowrap;
 		color: #6d5a55;
+		/* Borde blanco parejo: el nombre se lee encima de casas, calles y parques. */
 		text-shadow:
-			0 0 2px #fff,
+			1px 0 #fff,
+			-1px 0 #fff,
+			0 1px #fff,
+			0 -1px #fff,
 			0 0 3px #fff,
 			0 0 4px #fff;
 	}
-	:global(.mapa-nombre.nivel-3 span),
-	:global(.mapa-nombre.nivel-2 span) {
+	/* El icono queda clavado en su sitio; el nombre va debajo o a un lado. */
+	:global(.mapa-nombre.lugar span) {
+		left: -9px;
+		top: -9px;
+	}
+	:global(.mapa-nombre.lugar svg) {
+		display: block;
+		width: 18px;
+		height: 18px;
+	}
+	:global(.mapa-nombre.lugar b) {
+		position: absolute;
+		top: 19px;
+		left: 50%;
+		font-weight: 600;
+		line-height: 12px;
+		text-align: center;
+		transform: translateX(-50%);
+	}
+	:global(.mapa-nombre.lugar .derecha b),
+	:global(.mapa-nombre.lugar .izquierda b) {
+		top: 50%;
+		left: 20px;
+		text-align: left;
+		transform: translateY(-50%);
+	}
+	:global(.mapa-nombre.lugar .izquierda b) {
+		right: 20px;
+		left: auto;
+		text-align: right;
+	}
+	:global(.mapa-nombre.lugar i) {
+		display: block;
+		font-style: normal;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.mapa-nombre) {
+			animation: mapa-nombre 0.18s ease-out;
+		}
+	}
+	@keyframes -global-mapa-nombre {
+		from {
+			opacity: 0;
+		}
+	}
+	:global(.mapa-nombre.nivel-3:not(.lugar) span),
+	:global(.mapa-nombre.nivel-2:not(.lugar) span) {
 		color: #3d2a2c;
 	}
 </style>

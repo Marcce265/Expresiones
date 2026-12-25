@@ -193,7 +193,7 @@
 							<div class="mapa">
 								<LeafletMap
 									mode="shalom"
-									height={250}
+									height={320}
 									selected={{
 										id: draft.shalomAgencyId,
 										name: draft.shalomAgencyName,

@@ -133,23 +133,22 @@ export function agencyLimit(receives: string): AgencyLimit | null {
 /** Desde aquí entra casi cualquier pedido de la tienda; por debajo conviene avisar. */
 export const ROOMY_KG = 75;
 
+/** ¿Es de las que rechazan paquetes medianos? */
+export function isTight(receives: string): boolean {
+	return (agencyLimit(receives)?.kg ?? ROOMY_KG) < ROOMY_KG;
+}
+
 export function limitLabel(receives: string): string {
 	const limit = agencyLimit(receives);
 	if (limit === null) return 'Shalom no indica límite de tamaño';
-	if (limit.kg <= 10) return `Solo paquetes chicos, hasta ${limit.kg} kg`;
 	return limit.kg >= 1000 ? 'Recibe paquetes de cualquier tamaño' : `Recibe hasta ${limit.kg} kg`;
 }
 
-/** La agencia más cercana (hasta 40 km) que recibe paquetes grandes. */
-export function roomierAgency(from: ShalomAgency, agencies: readonly ShalomAgency[]): { agency: ShalomAgency; km: number } | null {
-	if (from.latitude === null || from.longitude === null) return null;
-	let best: { agency: ShalomAgency; km: number } | null = null;
-	for (const agency of agencies) {
-		if (agency.id === from.id || agency.latitude === null || agency.longitude === null || (agencyLimit(agency.receives)?.kg ?? 0) < ROOMY_KG) continue;
-		const km = haversineKm(from.latitude, from.longitude, agency.latitude, agency.longitude);
-		if (km <= 40 && (best === null || km < best.km)) best = { agency, km };
-	}
-	return best;
+/** Para el mensaje de la dueña: también el tamaño máximo, que Shalom revisa al recibir el paquete. */
+export function limitDetail(receives: string): string {
+	const limit = agencyLimit(receives);
+	const size = limit !== null && limit.kg < ROOMY_KG ? limit.size : '';
+	return size === '' ? limitLabel(receives) : `${limitLabel(receives)}, en ${size.startsWith('una') ? size : `una caja de ${size}`}`;
 }
 
 function normalize(value: string): string {
@@ -258,7 +257,8 @@ export function formatTitleCase(raw: string): string {
 			result.push(abbreviations[lower]!);
 			return;
 		}
-		if (index > 0 && lowercaseWords.has(lower)) {
+		// Después de un separador empieza otro nombre: «Trujillo · La Libertad».
+		if (index > 0 && !['-', '·'].includes(words[index - 1]!) && lowercaseWords.has(lower)) {
 			result.push(lower);
 			return;
 		}
