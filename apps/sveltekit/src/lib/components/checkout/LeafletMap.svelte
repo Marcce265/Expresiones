@@ -5,9 +5,13 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { iconPaths } from '#lib/icons/paths.ts';
 	import { createLimiter } from '#lib/checkout/consent.ts';
-	import type { ShalomAgency } from '#lib/checkout/shalom.ts';
+	import { covers, loadPeru, loadStreets, streetLabels, type Label, type Point, type StreetMap } from '#lib/checkout/calles.ts';
+	import { formatTitleCase, type ShalomAgency } from '#lib/checkout/shalom.ts';
 
-	/** Mapa de OpenStreetMap con Leaflet: el local de recojo o las agencias Shalom. */
+	/**
+	 * El local de recojo o las agencias Shalom sobre calles propias (`calles.ts`), dibujadas con Leaflet.
+	 * Las imágenes de OpenStreetMap quedan solo de respaldo, para un lugar que aún no tenga sus calles.
+	 */
 	interface Props {
 		mode: 'pickup' | 'shalom';
 		height: number;
@@ -22,7 +26,7 @@
 
 	const PERU_CENTER: [number, number] = [-9.189967, -75.015152];
 	const SHALOM_RED = '#C8102E';
-	const PICKUP_ZOOM = 17.2;
+	const PICKUP_ZOOM = 16.7;
 	const bounds: [[number, number], [number, number]] = [
 		[-19.5, -82.5],
 		[0.5, -67.5]
@@ -33,20 +37,30 @@
 	let lib: typeof Leaflet | null = null;
 	let layer: Leaflet.LayerGroup | null = null;
 	let ready = $state(false);
-	/** Ninguna imagen del mapa llegó (sin señal o red que lo bloquea): se ofrece otra salida, nunca un cuadro vacío. */
+	/** No llegó ni el mapa propio ni el de respaldo (sin señal): se ofrece otra salida, nunca un cuadro vacío. */
 	let failed = $state(false);
+	/** Qué se ve de fondo: calles propias, el Perú completo o las imágenes de respaldo. */
+	let base = $state<'streets' | 'peru' | 'tiles' | null>(null);
+	let credit = $state(false);
 	let tiles: Leaflet.TileLayer | null = null;
+	let ground: Leaflet.LayerGroup | null = null;
+	/** Un solo lienzo para todos los fondos: uno por agencia llenaría la memoria del celular. */
+	let paper: Leaflet.Canvas | null = null;
+	let names: Leaflet.LayerGroup | null = null;
+	let labels: Label[] = [];
+	let lines: { line: Leaflet.Polyline; level: number; edge: boolean }[] = [];
 	const externalUrl = $derived.by(() => {
 		const point = mode === 'pickup' ? (store ? [store.latitude, store.longitude] : null) : hasSelectedPoint ? selectedPoint() : null;
 		return point ? `https://www.google.com/maps/search/?api=1&query=${point.join(',')}` : null;
 	});
 	function retry(): void {
+		if (!failed) return;
 		failed = false;
-		tiles?.redraw();
+		void setBase();
 	}
 
 	const minZoom = $derived(mode === 'pickup' ? 11 : 4.5);
-	const maxZoom = $derived(mode === 'pickup' ? 18.5 : 18);
+	const maxZoom = $derived(base === 'peru' ? 9 : mode === 'pickup' ? 18.5 : 18);
 	const hasSelectedPoint = $derived(selected !== null && selected.latitude !== null && selected.longitude !== null);
 	const selectedName = $derived(selected?.name.trim() ? selected.name.trim() : 'Agencia Shalom elegida');
 	const hasSelection = $derived(
@@ -106,12 +120,12 @@
 		if (mode === 'pickup') {
 			if (store) map.setView([store.latitude, store.longitude], PICKUP_ZOOM);
 		} else if (hasSelectedPoint) {
-			map.setView(selectedPoint(), 17);
+			map.setView(selectedPoint(), 16.7);
 		}
 	}
 
 	function zoom(delta: number): void {
-		if (map && allowZoom()) map.setZoom(Math.min(maxZoom, Math.max(minZoom, map.getZoom() + delta)));
+		if (map && allowZoom()) map.setZoom(Math.min(maxZoom, Math.max(map.getMinZoom(), map.getZoom() + delta)));
 	}
 
 	/** Pinta el local, la agencia elegida y las demás agencias según el zoom (como `_ShalomAgenciesLayer`). */
@@ -176,9 +190,171 @@
 		}
 	}
 
+	/* ---- fondo del mapa ---- */
+	const ROAD = { 1: 5, 2: 8, 3: 11 } as const;
+	/** Ancho de la calle según el zoom, para que siempre se lea como calle. */
+	const roadWidth = (level: number, edge: boolean): number =>
+		Math.max(1.2, ROAD[level as 1 | 2 | 3] * 2 ** ((map!.getZoom() - 17) * 0.75)) + (edge ? 2 : 0);
+
+	function paintStreets(L: typeof Leaflet, data: StreetMap): void {
+		const pane = 'calles';
+		const renderer = (paper ??= L.canvas({ pane, padding: 0.4 }));
+		const flat = { renderer, pane, interactive: false, stroke: false, fillOpacity: 1 };
+		if (data.parks.length) L.polygon(data.parks.map((ring) => [ring]), { ...flat, fillColor: '#d3e6c8' }).addTo(ground!);
+		if (data.water.length) L.polygon(data.water.map((ring) => [ring]), { ...flat, fillColor: '#b9dcea' }).addTo(ground!);
+		if (data.waterways.length) L.polyline(data.waterways, { renderer, pane, interactive: false, color: '#b9dcea', weight: 7 }).addTo(ground!);
+		// Primero todos los bordes y encima los rellenos: así los cruces quedan abiertos.
+		for (const edge of [true, false]) {
+			for (const level of [1, 2, 3]) {
+				const points = data.streets.filter((street) => street.level === level).map((street) => street.points);
+				if (points.length === 0) continue;
+				const color = edge ? (level === 3 ? '#e3b96f' : '#dccfc4') : level === 3 ? '#ffe2a6' : '#ffffff';
+				const line = L.polyline(points, { renderer, pane, interactive: false, color, weight: roadWidth(level, edge), lineCap: 'round', lineJoin: 'round' });
+				lines.push({ line, level, edge });
+				line.addTo(ground!);
+			}
+		}
+		labels = streetLabels(data.streets);
+		for (const place of data.places) labels.push({ text: place.name, at: place.point, angle: 0, level: 1 });
+	}
+
+	/** Rótulos sin encimarse: los más importantes primero y solo donde caben. */
+	function drawNames(): void {
+		if (!map || !lib || !names) return;
+		names.clearLayers();
+		const zoomLevel = map.getZoom();
+		if (base === 'streets') for (const { line, level, edge } of lines) line.setStyle({ weight: roadWidth(level, edge) });
+		if (base === 'streets' && zoomLevel < 15.4) return;
+		const taken: [number, number, number, number][] = [];
+		const pin = map.latLngToLayerPoint(mode === 'pickup' && store ? [store.latitude, store.longitude] : selectedPoint());
+		if (base === 'streets') taken.push([pin.x - 24, pin.y - 48, pin.x + 24, pin.y + 6]);
+		for (const { text, at, angle, level } of labels) {
+			const middle = map.latLngToLayerPoint(at);
+			const turn = (Math.abs(angle) * Math.PI) / 180;
+			const long = text.length * (level === 3 ? 6.4 : 5.8) + 8;
+			const halfW = (long * Math.cos(turn) + 14 * Math.sin(turn)) / 2;
+			const halfH = (long * Math.sin(turn) + 14 * Math.cos(turn)) / 2;
+			const box: [number, number, number, number] = [middle.x - halfW, middle.y - halfH, middle.x + halfW, middle.y + halfH];
+			if (taken.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) continue;
+			taken.push(box);
+			const node = document.createElement('span');
+			node.textContent = text;
+			node.style.transform = `translate(-50%,-50%) rotate(${angle.toFixed(1)}deg)`;
+			lib.marker(at, { pane: 'nombres', interactive: false, keyboard: false, icon: lib.divIcon({ className: `mapa-nombre nivel-${level}`, html: node, iconSize: [0, 0] }) }).addTo(names);
+		}
+	}
+
+	/** Con calles propias no se sale del cuadro que tienen dibujado. */
+	function keepInside(): void {
+		if (!map || base !== 'streets' || !inside) return;
+		map.setMinZoom(map.getBoundsZoom(inside, true));
+		map.setMaxBounds(inside);
+	}
+	let inside: [Point, Point] | null = null;
+	let creditTimer: ReturnType<typeof setTimeout> | undefined;
+	let turn = 0;
+
+	/** Elige y pinta el fondo: calles propias; si ese lugar no las tiene, las imágenes de respaldo. */
+	async function setBase(): Promise<void> {
+		if (!map || !lib || !ground) return;
+		const L = lib;
+		const mine = ++turn;
+		const spot: { id: string; point: Point } | null =
+			mode === 'pickup' ? (store ? { id: 'tienda', point: [store.latitude, store.longitude] } : null) : hasSelectedPoint ? { id: selected!.id, point: selectedPoint() } : null;
+		let streets: StreetMap | null = null;
+		let peru: Point[][] = [];
+		try {
+			if (spot) streets = await loadStreets(spot.id);
+			else peru = await loadPeru();
+		} catch {
+			// Sin señal para el archivo propio: se intenta el respaldo.
+		}
+		if (mine !== turn || !map) return;
+		if (streets && !covers(streets, spot!.point)) streets = null;
+		ground.clearLayers();
+		names?.clearLayers();
+		tiles?.remove();
+		tiles = null;
+		labels = [];
+		lines = [];
+		inside = null;
+		clearTimeout(creditTimer);
+		failed = false;
+		if (streets) {
+			base = 'streets';
+			inside = streets.bounds;
+			map.setMaxZoom(maxZoom);
+			paintStreets(L, streets);
+			keepInside();
+			// El crédito que pide la licencia de los datos: se lee al abrir y se retira solo.
+			credit = true;
+			creditTimer = setTimeout(() => (credit = false), 5000);
+		} else if (peru.length > 0) {
+			base = 'peru';
+			credit = false;
+			map.setMaxZoom(maxZoom);
+			L.polygon(peru.map((ring) => [ring]), { renderer: (paper ??= L.canvas({ pane: 'calles', padding: 0.4 })), pane: 'calles', interactive: false, color: '#dccfc4', weight: 1.2, fillColor: '#fffdfb', fillOpacity: 1 }).addTo(ground);
+			labels = departments();
+		} else {
+			base = 'tiles';
+			credit = true;
+			map.setMaxZoom(maxZoom);
+			addTiles(L);
+		}
+		drawNames();
+	}
+
+	/** Nombre de cada departamento en el centro de sus agencias. */
+	function departments(): Label[] {
+		const groups = new Map<string, ShalomAgency[]>();
+		for (const agency of agencies) if (agency.latitude !== null && agency.longitude !== null) groups.set(agency.department, [...(groups.get(agency.department) ?? []), agency]);
+		return [...groups]
+			.sort((a, b) => b[1].length - a[1].length)
+			.map(([name, list]) => ({
+				text: formatTitleCase(name),
+				at: [list.reduce((sum, item) => sum + item.latitude!, 0) / list.length, list.reduce((sum, item) => sum + item.longitude!, 0) / list.length],
+				angle: 0,
+				level: 2
+			}));
+	}
+
+	let retryTimer: ReturnType<typeof setTimeout> | undefined;
+	function addTiles(L: typeof Leaflet): void {
+		const next = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			// OpenStreetMap rechaza las imágenes que no dicen desde qué web se piden.
+			referrerPolicy: 'strict-origin-when-cross-origin',
+			maxNativeZoom: 18,
+			maxZoom: 22,
+			keepBuffer: 1
+		});
+		let painted = 0;
+		let tries = 0;
+		next.on('loading', () => (painted = 0));
+		next.on('tileload', () => {
+			painted += 1;
+			tries = 0;
+			failed = false;
+		});
+		// Terminó de pedirlas: si no llegó ninguna, vuelve a intentarlo con calma y solo al final avisa.
+		next.on('load', () => {
+			if (painted > 0 || tiles !== next) return;
+			tries += 1;
+			if (tries > 3) {
+				failed = true;
+				return;
+			}
+			clearTimeout(retryTimer);
+			retryTimer = setTimeout(() => redraw(next), 900 * tries);
+		});
+		tiles = next;
+		next.addTo(map!);
+	}
+	function redraw(layerToRedraw: Leaflet.TileLayer): void {
+		if (tiles === layerToRedraw) layerToRedraw.redraw();
+	}
+
 	onMount(() => {
 		let disposed = false;
-		let retryTimer: ReturnType<typeof setTimeout> | undefined;
 		window.addEventListener('online', retry);
 		void import('leaflet').then((module) => {
 			if (disposed || !container) return;
@@ -186,60 +362,46 @@
 			lib = L;
 			const center: [number, number] =
 				mode === 'pickup' && store ? [store.latitude, store.longitude] : selectedPoint();
-			const initialZoom = mode === 'pickup' ? PICKUP_ZOOM : hasSelectedPoint ? 17 : 5.2;
+			const initialZoom = mode === 'pickup' ? PICKUP_ZOOM : hasSelectedPoint ? 16.7 : 5.2;
 			map = L.map(container, {
 				center,
 				zoom: initialZoom,
 				minZoom,
 				maxZoom,
 				zoomControl: false,
-				attributionControl: true,
+				attributionControl: false,
 				zoomSnap: 0,
 				zoomDelta: 1,
 				maxBounds: bounds,
 				maxBoundsViscosity: 1,
 				worldCopyJump: false
 			});
-			map.attributionControl.setPrefix(false);
-			tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-				// OpenStreetMap rechaza las imágenes que no dicen desde qué web se piden.
-				referrerPolicy: 'strict-origin-when-cross-origin',
-				maxNativeZoom: 18,
-				maxZoom: 22,
-				keepBuffer: 1,
-				attribution: '© OpenStreetMap'
-			});
-			let painted = 0;
-			let retried = false;
-			tiles.on('loading', () => (painted = 0));
-			tiles.on('tileload', () => {
-				painted += 1;
-				retried = false;
-				failed = false;
-			});
-			// Terminó de pedirlas: si no llegó ninguna, reintenta una vez y luego avisa.
-			tiles.on('load', () => {
-				if (painted > 0) return;
-				if (retried) failed = true;
-				else {
-					retried = true;
-					clearTimeout(retryTimer);
-					retryTimer = setTimeout(() => tiles?.redraw(), 1200);
-				}
-			});
-			tiles.addTo(map);
+			map.createPane('calles').style.zIndex = '250';
+			const above = map.createPane('nombres');
+			above.style.zIndex = '450';
+			above.style.pointerEvents = 'none';
+			ground = L.layerGroup().addTo(map);
+			names = L.layerGroup().addTo(map);
 			layer = L.layerGroup().addTo(map);
 			map.on('zoomend moveend', draw);
+			map.on('zoomend', drawNames);
+			map.on('resize', keepInside);
 			ready = true;
 			draw();
+			void setBase();
 		});
 		return () => {
 			disposed = true;
+			turn += 1;
 			clearTimeout(retryTimer);
+			clearTimeout(creditTimer);
 			window.removeEventListener('online', retry);
 			map?.remove();
 			map = null;
 			layer = null;
+			ground = null;
+			paper = null;
+			names = null;
 			tiles = null;
 		};
 	});
@@ -253,14 +415,21 @@
 		const changedSelection = key !== lastKey && lastKey !== '';
 		lastKey = key;
 		draw();
-		if (changedSelection && mode === 'shalom') {
-			map.setView(selectedPoint(), hasSelectedPoint ? 17 : 5.2);
+		if (changedSelection) {
+			// El cuadro anterior ya no manda: se libera antes de ir al lugar nuevo.
+			inside = null;
+			map.setMinZoom(minZoom);
+			map.setMaxZoom(18);
+			map.setMaxBounds(bounds);
+			if (mode === 'shalom') map.setView(selectedPoint(), hasSelectedPoint ? 16.7 : 5.2, { animate: false });
+			void setBase();
 		}
 	});
 </script>
 
 <div
 	class="relative isolate overflow-hidden rounded-[20px] border border-border bg-[#e6eef0]"
+	data-base={base}
 	style:height={`${height}px`}
 	role="group"
 	aria-label={ariaLabel}
@@ -308,6 +477,9 @@
 			</p>
 		</div>
 	{/if}
+	{#if base === 'streets' || base === 'tiles'}
+		<a class={['mapa-credito', credit && 'visto']} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" tabindex={credit ? undefined : -1} aria-hidden={!credit}>Mapa: OpenStreetMap</a>
+	{/if}
 	<!-- Zoom (arriba a la derecha) -->
 	<div class="absolute top-3 right-3 z-[1000] overflow-hidden rounded-xl bg-white/95 shadow-[0_4px_10px_rgba(0,0,0,0.16)]">
 		<button type="button" class="flex h-10 w-10 items-center justify-center" aria-label="Acercar mapa" title="Acercar mapa" onclick={() => zoom(1)}>
@@ -333,7 +505,43 @@
 	:global(.leaflet-container img.leaflet-tile) {
 		mix-blend-mode: plus-lighter;
 	}
-	:global(.leaflet-control-attribution) {
-		font-size: 9px;
+	[data-base='streets'] :global(.leaflet-container) {
+		background: #f6f0ea;
+	}
+	[data-base='peru'] :global(.leaflet-container) {
+		background: #d9e9ee;
+	}
+	.mapa-credito {
+		position: absolute;
+		z-index: 900;
+		right: 10px;
+		bottom: 8px;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.85);
+		font-size: 11px;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.4s ease;
+	}
+	.mapa-credito.visto {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	:global(.mapa-nombre span) {
+		position: absolute;
+		width: max-content;
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1;
+		color: #6d5a55;
+		text-shadow:
+			0 0 2px #fff,
+			0 0 3px #fff,
+			0 0 4px #fff;
+	}
+	:global(.mapa-nombre.nivel-3 span),
+	:global(.mapa-nombre.nivel-2 span) {
+		color: #3d2a2c;
 	}
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import CheckoutHead from '#lib/components/checkout/CheckoutHead.svelte';
 	import Gracias from '#lib/components/checkout/Gracias.svelte';
 	import OrderSummary from '#lib/components/checkout/OrderSummary.svelte';
@@ -18,9 +18,12 @@
 		buildQuotePayload,
 		QUOTE_NOT_SAVED,
 		quoteSignature,
+		readDoneQuote,
 		readSavedQuote,
 		submitQuote,
+		writeDoneQuote,
 		writeSavedQuote,
+		type DoneQuote,
 		type SavedQuote
 	} from '#lib/quote/submit.ts';
 	import { quoteAmounts, resolveQuoteLines, type ResolvedQuoteLine } from '#lib/domain/pricing.ts';
@@ -29,8 +32,8 @@
 	let ready = $state(false);
 	let sending = $state(false);
 	let saved = $state<SavedQuote | null>(null);
-	/** Lo que muestra «¡Gracias!»: una foto fija del pedido enviado. */
-	let sent = $state.raw<{ name: string; code: string; message: string; url: string } | null>(null);
+	/** El pedido ya enviado: su carrito se vació y no se puede volver a mandar. */
+	let sent = $state.raw<DoneQuote | null>(null);
 
 	function session(): Storage | null {
 		try {
@@ -44,6 +47,9 @@
 		cartStore.start();
 		checkoutStore.start();
 		saved = readSavedQuote(session());
+		// Si WhatsApp ocupó esta misma pestaña, al volver se ve el «¡Gracias!»; con otro carrito empieza un pedido nuevo.
+		if (cartStore.lines.length === 0) sent = readDoneQuote(session());
+		else writeDoneQuote(session(), null);
 		ready = true;
 	});
 
@@ -72,12 +78,6 @@
 		} else if (draft.name === '' || draft.termsAcceptedAt === null) {
 			void goto('/coordinar', { replace: true });
 		}
-	});
-
-	// Al salir de «¡Gracias!» hacia la tienda, el carrito empieza de nuevo. Mientras siga aquí (o si abre
-	// WhatsApp en esta misma pestaña) el pedido se conserva, por si necesita volver a mandarlo.
-	beforeNavigate(({ to, willUnload }) => {
-		if (sent !== null && !willUnload && to && !/^\/(carrito|coordinar|revisar)$/.test(to.url.pathname)) cartStore.clear();
 	});
 
 	const fail = (message: string): void => notices.show(message, { tone: 'error' });
@@ -131,8 +131,12 @@
 				fail('No pudimos abrir WhatsApp. Inténtalo nuevamente.');
 				return;
 			}
+			const done: DoneQuote = { name: draft.name, code: serverCode, url, again: draft.quotedAt !== null };
 			checkoutStore.recordQuoteSent(lines.map((item) => ({ productSlug: item.product.id, quantity: item.line.quantity })));
-			sent = { name: draft.name, code: serverCode, message, url };
+			writeDoneQuote(session(), done);
+			sent = done;
+			// Un pedido, una cotización: el carrito se vacía aquí para que no se pueda mandar dos veces.
+			cartStore.clear();
 			if (win !== null) win.location.href = url;
 			else window.location.href = url;
 		} catch {
@@ -161,7 +165,7 @@
 {/snippet}
 
 {#if sent}
-	<Gracias name={sent.name} code={sent.code} message={sent.message} whatsappUrl={sent.url} onBack={() => (sent = null)} />
+	<Gracias name={sent.name} code={sent.code} whatsappUrl={sent.url} again={sent.again} />
 {:else}
 	<div class="pagina" data-testid="review" data-clarity-mask="true">
 		<CheckoutHead step={3} title="Revisa tu pedido" fallback="/coordinar" />

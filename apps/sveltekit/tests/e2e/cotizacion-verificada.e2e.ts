@@ -31,7 +31,7 @@ function okBody(totalCents: number): string {
 }
 
 test.describe('cotización verificada', () => {
-	test('guarda la cotización, manda el código del servidor y el segundo clic lo reutiliza', async ({ page, sent }) => {
+	test('guarda la cotización, abre WhatsApp con su código y ya no deja volver al pedido', async ({ page, sent }) => {
 		await reachReview(page);
 		await page.route('**/rest/v1/rpc/submit_quote', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: okBody(500) }));
 
@@ -60,18 +60,52 @@ test.describe('cotización verificada', () => {
 		});
 		await popup.close();
 
-		// Segundo clic con el mismo carrito: reutiliza el código, no llama otra vez.
-		await page.getByTestId('back-to-review').click();
-		await expect(page.getByTestId('review-heading')).toHaveText(`Resumen de cotización - ${CODE}`);
-		const second = page.waitForEvent('popup');
-		await page.getByTestId('send-whatsapp').click();
-		const again = await second;
-		await again.waitForURL(/^https:\/\/wa\.me\//);
-		expect(decodeURIComponent(again.url().split('?text=')[1]!)).toContain(`Código de verificación: ${CODE}`);
+		// El carrito ya se vació y no hay camino de regreso al pedido, ni con «atrás» ni recargando.
+		await expect(page.getByTestId('thanks').getByRole('heading', { level: 1 })).toHaveText('¡Gracias, Ana!');
+		await expect(page.locator('[data-testid="cart-badge"]:visible')).toHaveCount(0);
+		await page.reload();
+		await expect(page.getByTestId('thanks-code')).toHaveText(CODE, slow);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/carrito/, slow);
+		await expect(page.getByTestId('send-whatsapp')).toHaveCount(0);
+		await page.goto('/coordinar');
+		await expect(page).toHaveURL(/\/carrito/, slow);
 		expect(sent.filter((write) => write.url.endsWith('/rpc/submit_quote'))).toHaveLength(1);
 	});
 
-	test('al seguir viendo tras el «¡Gracias!», el carrito queda vacío', async ({ page }) => {
+	test('a quien vuelve a cotizar se le saluda por su nombre', async ({ page }) => {
+		await page.route('**/rest/v1/rpc/submit_quote', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: okBody(500) }));
+		await reachReview(page);
+		await page.getByTestId('send-whatsapp').click();
+		await expect(page.getByTestId('thanks').getByRole('heading', { level: 1 })).toHaveText('¡Gracias, Ana!');
+
+		await page.goto('/producto/limpiapipas-premium-8mm?variante=verde-militar');
+		await page.getByTestId('add-to-cart').click();
+		await page.waitForTimeout(300);
+		await page.goto('/coordinar');
+		await expect(page.getByTestId('welcome-back')).toContainText('¡Gracias por volver, Ana!', slow);
+		await expect(page.getByRole('textbox', { name: /Teléfono \*/i })).toHaveValue('987 654 321');
+		await page.getByRole('radiogroup', { name: 'Horario' }).getByRole('radio').first().click();
+		await page.getByLabel(/Términos y Condiciones \*/).check();
+		await page.getByLabel(/Política de Privacidad \(Ley/).check();
+		await page.getByTestId('submit-coordination').click();
+		await page.getByTestId('send-whatsapp').click();
+		await expect(page.getByTestId('thanks').getByRole('heading', { level: 1 })).toHaveText('¡Gracias por volver, Ana!');
+	});
+
+	test('las casillas dicen qué escribir, no «Obligatorio»', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/producto/limpiapipas-premium-8mm?variante=verde-militar');
+		await page.getByTestId('add-to-cart').click();
+		await page.waitForTimeout(300);
+		await page.goto('/coordinar');
+		await page.getByTestId('delivery-shalom').click();
+		const hints = page.getByTestId('contact-fields').locator('input');
+		await expect(hints).toHaveCount(4, slow);
+		expect(await hints.evaluateAll((list) => list.map((item) => (item as HTMLInputElement).placeholder))).toEqual(['Como en tu DNI', 'Paterno y materno', '9 dígitos', '8 dígitos']);
+	});
+
+	test('tras el «¡Gracias!», el carrito queda vacío', async ({ page }) => {
 		await reachReview(page);
 		await page.route('**/rest/v1/rpc/submit_quote', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: okBody(500) }));
 		await page.getByTestId('send-whatsapp').click();

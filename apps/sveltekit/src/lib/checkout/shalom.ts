@@ -13,6 +13,14 @@ export interface ShalomAgency {
 	longitude: number | null;
 	isPublic: boolean;
 	canReceive: boolean;
+	/** Límite de paquete tal como lo publica Shalom («HASTA 25 KG / 0.12 M3»); vacío = no indica. */
+	receives: string;
+}
+
+export interface AgencyLimit {
+	kg: number;
+	/** Tamaño máximo en palabras simples, o vacío si solo cuenta el peso. */
+	size: string;
 }
 
 export const SHALOM_DIRECTORY_URL = '/data/shalom_agencies.json';
@@ -49,6 +57,7 @@ export function parseAgency(raw: Record<string, unknown>): ShalomAgency {
 		longitude: number(raw['longitude'] ?? raw['longitud']),
 		isPublic: flag(raw['web'] ?? raw['isPublic'] ?? raw['is_public']),
 		canReceive: flag(raw['canReceive'] ?? raw['can_receive'] ?? raw['destino']),
+		receives: text(raw['receives'] ?? raw['ter_categoria_recibe']),
 	};
 }
 
@@ -103,6 +112,44 @@ export function localityLabel(agency: Pick<ShalomAgency, 'district' | 'province'
 		}
 	}
 	return parts.join(' · ');
+}
+
+/** Medidas oficiales de los paquetes M y L de Shalom, y cajas equivalentes a cada volumen. */
+const boxes: Readonly<Record<string, AgencyLimit>> = {
+	M: { kg: 5, size: '30 × 24 × 20 cm' },
+	L: { kg: 10, size: '42 × 30 × 23 cm' },
+};
+const volumes: Readonly<Record<string, string>> = { '0.12': 'una caja de 50 × 50 × 48 cm', '0.5': 'una caja de 80 × 80 × 78 cm' };
+
+export function agencyLimit(receives: string): AgencyLimit | null {
+	const box = /PAQUETE\s+([ML])\b/iu.exec(receives)?.[1];
+	if (box) return boxes[box.toUpperCase()]!;
+	const match = /([\d.]+)\s*KG(?:\s*\/\s*([\d.]+)\s*M3)?/iu.exec(receives);
+	const kg = Number(match?.[1]);
+	if (!match || !Number.isFinite(kg) || kg <= 0) return null;
+	return { kg, size: match[2] ? (volumes[match[2]] ?? `${match[2]} m³`) : '' };
+}
+
+/** Desde aquí entra casi cualquier pedido de la tienda; por debajo conviene avisar. */
+export const ROOMY_KG = 75;
+
+export function limitLabel(receives: string): string {
+	const limit = agencyLimit(receives);
+	if (limit === null) return 'Shalom no indica límite de tamaño';
+	if (limit.kg <= 10) return `Solo paquetes chicos, hasta ${limit.kg} kg`;
+	return limit.kg >= 1000 ? 'Recibe paquetes de cualquier tamaño' : `Recibe hasta ${limit.kg} kg`;
+}
+
+/** La agencia más cercana (hasta 40 km) que recibe paquetes grandes. */
+export function roomierAgency(from: ShalomAgency, agencies: readonly ShalomAgency[]): { agency: ShalomAgency; km: number } | null {
+	if (from.latitude === null || from.longitude === null) return null;
+	let best: { agency: ShalomAgency; km: number } | null = null;
+	for (const agency of agencies) {
+		if (agency.id === from.id || agency.latitude === null || agency.longitude === null || (agencyLimit(agency.receives)?.kg ?? 0) < ROOMY_KG) continue;
+		const km = haversineKm(from.latitude, from.longitude, agency.latitude, agency.longitude);
+		if (km <= 40 && (best === null || km < best.km)) best = { agency, km };
+	}
+	return best;
 }
 
 function normalize(value: string): string {

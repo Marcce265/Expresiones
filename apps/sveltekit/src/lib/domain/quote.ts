@@ -21,6 +21,8 @@ export interface CoordinationDetails {
     readonly locality: string;
     readonly address: string;
     readonly coordinates?: readonly [latitude: number, longitude: number];
+    /** Qué tamaño de paquete recibe, en palabras; ayuda a la dueña a no mandar algo que no aceptan. */
+    readonly limit?: string;
   };
   readonly desiredDate: CivilDate | null;
   readonly note?: string;
@@ -87,6 +89,7 @@ function coordinationRows(
       ['Ubicación', agency.locality],
       ['Dirección', agency.address],
     );
+    if (agency.limit) fields.push(['Tamaño', agency.limit]);
     if (format === 'xlsx' && agency.coordinates) {
       fields.push([
         'Geolocalización',

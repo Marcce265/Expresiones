@@ -5,8 +5,7 @@ export interface CatalogFilter {
 	key: string;
 	label: string;
 	href: string;
-	/** `null` = todo el catálogo. */
-	category: string | null;
+	category: string;
 }
 
 /** Grupo de un producto dentro de su categoría (`attributes.catalogGroup`); solo para sugerir parecidos en la ficha. */
@@ -16,21 +15,17 @@ export function groupOf(product: Pick<CatalogProduct, 'attributes'>): string {
 	return raw === 'envolturas' || raw === 'herramientas' ? raw : 'accesorios';
 }
 
-export const allFilter: CatalogFilter = { key: 'todo', label: 'Todo', href: '/catalogo', category: null };
-
-/** «Todo» y las categorías del panel, en su orden: pocas, para que entren sin deslizar. */
+/** Las categorías del panel, en su orden: cada una aparece sola cuando la dueña la crea y le pone su primer producto. */
 export function catalogFilters(categories: readonly CatalogCategory[]): CatalogFilter[] {
-	return [
-		allFilter,
-		...categories.map(({ slug, name }) => ({ key: slug, label: name, href: `/catalogo?categoria=${encodeURIComponent(slug)}`, category: slug }))
-	];
+	return categories.map(({ slug, name }) => ({ key: slug, label: name, href: `/catalogo?categoria=${encodeURIComponent(slug)}`, category: slug }));
 }
 
-/** Filtro pedido en la dirección; lo que no existe (o está vacío) muestra todo. */
-export function requestedFilter(filters: readonly CatalogFilter[], category: string | null): CatalogFilter {
-	return filters.find((item) => item.category !== null && item.category === category) ?? allFilter;
+/** Filtro pedido en la dirección; sin pedido, o si no existe o está vacío, la primera categoría. */
+export function requestedFilter(filters: readonly CatalogFilter[], category: string | null): CatalogFilter | null {
+	return filters.find((item) => item.category === category) ?? filters[0] ?? null;
 }
 
-export function matchesFilter(product: CatalogProduct, filter: CatalogFilter): boolean {
-	return product.isActive && (filter.category === null || product.category === filter.category);
+/** Sin ninguna categoría visible (`null`) se muestra todo, para no dejar la tienda vacía. */
+export function matchesFilter(product: CatalogProduct, filter: CatalogFilter | null): boolean {
+	return product.isActive && (filter === null || product.category === filter.category);
 }

@@ -28,9 +28,9 @@ Actualiza la bóveda: qué hiciste, qué falta, archivos tocados, decisiones, er
 ## Comandos (en `apps/sveltekit`)
 ```
 pnpm install
-pnpm exec vitest run     # pruebas unitarias (926 al 2026-12-24)
+pnpm exec vitest run     # pruebas unitarias (943 al 2026-12-24)
 pnpm dev                 # localhost
 node scripts/admin-preview.mjs # tras pnpm build: admin con datos simulados en 127.0.0.1:5173 (no escribe en bases)
-pnpm check               # svelte-check (0 errores, 468 archivos, al 2026-12-24)
-pnpm exec playwright test # E2E (389 pasan y 21 omitidas al 2026-12-24; nunca escriben en la base real)
+pnpm check               # svelte-check (0 errores, 473 archivos, al 2026-12-24)
+pnpm exec playwright test # E2E (395 pasan y 21 omitidas al 2026-12-24; nunca escriben en la base real)
 ```

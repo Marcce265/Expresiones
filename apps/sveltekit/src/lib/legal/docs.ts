@@ -156,7 +156,7 @@ export const cookiesBlocks: readonly LegalBlock[] = [
 	},
 	{
 		title: '4. Otros servicios externos que se cargan',
-		body: 'Los mapas se cargan desde OpenStreetMap, que recibe tu dirección IP para enviarte las imágenes del mapa. Los datos del catálogo se cargan desde nuestra base de datos (Supabase) y la web se entrega a través de Cloudflare. Ninguno de ellos instala cookies en esta web.',
+		body: 'Los mapas usan calles de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL, openstreetmap.org/copyright) guardadas en nuestra propia web. Solo si a un lugar le faltan sus calles se piden las imágenes a OpenStreetMap, que en ese caso recibe tu dirección IP. Los datos del catálogo se cargan desde nuestra base de datos (Supabase) y la web se entrega a través de Cloudflare. Ninguno de ellos instala cookies en esta web.',
 	},
 	{
 		title: '5. ¿Necesitas aceptar algo?',

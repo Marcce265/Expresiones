@@ -30,7 +30,8 @@ for (const vp of viewports) {
 			expect(all).toBeGreaterThan(20);
 			await expect(cards.first()).toContainText(/S\/ \d+\.\d{2}/);
 			const filters = page.getByRole('group', { name: 'Secciones del catálogo' });
-			await expect(filters.getByRole('button', { name: 'Todo', pressed: true })).toBeVisible();
+			// Entra ya con la primera categoría elegida: no hay «Todo».
+			await expect(filters.getByRole('button', { name: 'Materiales', pressed: true })).toBeVisible();
 
 			await filters.getByRole('button', { name: 'Papel Coreano' }).click();
 			await expect(page).toHaveURL(/categoria=korean_paper/);
@@ -41,7 +42,7 @@ for (const vp of viewports) {
 			await filters.getByRole('button', { name: 'Materiales' }).click();
 			await expect(page).toHaveURL(/categoria=materials/);
 			// Son pocos y se ven todos a la vez, sin deslizar.
-			await expect(filters.getByRole('button')).toHaveText(['Todo', 'Materiales', 'Papel Coreano']);
+			await expect(filters.getByRole('button')).toHaveText(['Materiales', 'Papel Coreano']);
 			expect(await filters.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
 			// Lo que se vende en paquetes también anuncia su descuento.
 			const wire = cards.filter({ hasText: 'Alambre floral' }).first();

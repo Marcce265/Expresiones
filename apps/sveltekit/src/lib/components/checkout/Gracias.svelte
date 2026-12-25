@@ -1,18 +1,19 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import Petalo from '#lib/components/Petalo.svelte';
+	import { firstWord } from '#lib/checkout/draft.ts';
 	import { calmado } from '#lib/ui/motion.ts';
 
-	/** Pantalla final: la cotización ya quedó guardada y falta mandar el mensaje. */
+	/** Pantalla final, al volver de WhatsApp. No regresa al pedido: ya se envió y el carrito está vacío. */
 	interface Props {
 		name: string;
 		code: string;
-		message: string;
 		whatsappUrl: string;
-		onBack: () => void;
+		/** Ya había cotizado antes: se le agradece que vuelva. */
+		again: boolean;
 	}
-	let { name, code, message, whatsappUrl, onBack }: Props = $props();
-	const first = $derived(name.trim().split(/\s+/u)[0] ?? '');
+	let { name, code, whatsappUrl, again }: Props = $props();
+	const first = $derived(firstWord(name));
 
 	let title = $state<HTMLElement | null>(null);
 	let rain = $state<HTMLElement | null>(null);
@@ -71,15 +72,12 @@
 	</div>
 	<div class="tarjeta hoja">
 	<svg class="sello" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" pathLength="1" /><path d="M15 24.5l6.4 6.4L33.5 18" pathLength="1" /></svg>
-	<h1 bind:this={title} class="letrero" tabindex="-1">¡Gracias{#if first}, <em>{first}</em>{/if}!</h1>
-	<p class="entra2 dice">Tu cotización <b class="num" data-testid="thanks-code">{code}</b> ya quedó guardada. Envía el mensaje de WhatsApp para que la confirmemos contigo.</p>
+	<h1 bind:this={title} class="letrero" tabindex="-1">¡Gracias{again ? ' por volver' : ''}{#if first}, <em>{first}</em>{/if}!</h1>
+	<p class="entra2 dice">Toca <b>enviar</b> en WhatsApp y te respondemos por ahí. Tu código es <b class="num" data-testid="thanks-code">{code}</b>.</p>
 	<div class="entra2 pares">
-		<a class="boton" href={whatsappUrl} target="_blank" rel="noopener" data-testid="open-whatsapp">Abrir WhatsApp</a>
-		<a class="enl" href="/catalogo" data-testid="keep-browsing">Seguir viendo</a>
+		<a class="boton" href="/catalogo" data-testid="keep-browsing">Seguir viendo</a>
 	</div>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="entra2 chat" tabindex="0" role="region" aria-label="Mensaje que se envía" data-testid="thanks-message">{message}</div>
-	<button type="button" class="entra2 enl" data-testid="back-to-review" onclick={onBack}>Volver a mi pedido</button>
+	<p class="entra2 duda">¿No se abrió WhatsApp? <a class="enl" href={whatsappUrl} target="_blank" rel="noopener" data-testid="open-whatsapp">Ábrelo aquí</a></p>
 	</div>
 </section>
 
@@ -180,18 +178,9 @@
 	.entra2 + .entra2 {
 		animation-delay: 0.42s;
 	}
-	.chat {
-		width: min(100%, 420px);
-		max-height: 210px;
-		margin: 34px 0 10px;
-		padding: 16px 18px;
-		overflow: auto;
-		border-radius: 20px 20px 20px 5px;
-		background: #e7f3df;
-		font-size: 15px;
-		line-height: 1.5;
-		text-align: left;
-		white-space: pre-line;
+	.duda {
+		margin-top: 22px;
+		color: var(--suave);
 	}
 	@media (max-width: 760px) {
 		.gracias {

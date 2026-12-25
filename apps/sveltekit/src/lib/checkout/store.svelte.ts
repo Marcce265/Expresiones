@@ -2,7 +2,7 @@ import { supabaseCheck, supabasePublishableKey, supabaseUrl } from '#lib/config/
 import { cartStore } from '#lib/cart/store.svelte.ts';
 import { metrics } from '#lib/metrics/client.ts';
 import { clearQuoteActivity, QUOTE_ACTIVITY_KEY } from '#lib/metrics/quote-activity.ts';
-import { QUOTE_CACHE_KEY } from '#lib/quote/submit.ts';
+import { QUOTE_CACHE_KEY, QUOTE_DONE_KEY } from '#lib/quote/submit.ts';
 import { CART_STORAGE_KEY } from '#lib/domain/cart.ts';
 import { CONSENT_LOG_KEY, resetConsentSession, recordConsent, type ConsentContext } from './consent';
 import { DRAFT_KEY, emptyDraft, readDraft, writeDraft, type CoordinationDraft } from './draft';
@@ -54,6 +54,7 @@ class CheckoutStore {
 	recordQuoteSent(lines: readonly { productSlug: string; quantity: number }[]): void {
 		metrics.recordQuoteSent(lines);
 		clearQuoteActivity(this.#storage);
+		this.update({ ...this.draft, quotedAt: new Date().toISOString() });
 	}
 
 	/** Borra los datos de compra del navegador sin cerrar la sesión del panel ni alterar preferencias. */
@@ -62,9 +63,9 @@ class CheckoutStore {
 		cartStore.clear();
 		resetConsentSession();
 		let complete = true;
-		for (const key of [DRAFT_KEY, CONSENT_LOG_KEY, CART_STORAGE_KEY, QUOTE_ACTIVITY_KEY, QUOTE_CACHE_KEY]) {
+		for (const key of [DRAFT_KEY, CONSENT_LOG_KEY, CART_STORAGE_KEY, QUOTE_ACTIVITY_KEY, QUOTE_CACHE_KEY, QUOTE_DONE_KEY]) {
 			try {
-				const storage = key === QUOTE_CACHE_KEY ? window.sessionStorage : window.localStorage;
+				const storage = key === QUOTE_CACHE_KEY || key === QUOTE_DONE_KEY ? window.sessionStorage : window.localStorage;
 				storage.removeItem(key);
 			} catch {
 				// Intentar también el resto si el navegador bloquea un almacén.

@@ -46,7 +46,7 @@ test.describe('categorías dinámicas en la tienda', () => {
 		const chips = page.getByRole('group', { name: 'Secciones del catálogo' }).getByRole('button');
 		// Coronas no tiene familias: no aparece. El orden sigue sort_order (10, 11, 12).
 		// Primero se pinta la copia guardada y luego llega el catálogo nuevo: hay que esperarlo.
-		await expect(chips).toHaveText(['Todo', 'Materiales', 'Cajas', 'Papel Coreano'], slow);
+		await expect(chips).toHaveText(['Materiales', 'Cajas', 'Papel Coreano'], slow);
 
 		await page.getByRole('button', { name: 'Cajas' }).click();
 		await expect(page).toHaveURL(/categoria=cajas/);
@@ -61,15 +61,15 @@ test.describe('categorías dinámicas en la tienda', () => {
 		);
 	});
 
-	test('?categoria=cajas funciona directo; una categoría inexistente o vacía muestra todo', async ({ page }) => {
+	test('?categoria=cajas funciona directo; una categoría inexistente o vacía abre la primera', async ({ page }) => {
 		await page.goto('/catalogo?categoria=cajas');
 		await expect(page.getByRole('button', { name: 'Cajas', pressed: true })).toBeVisible(slow);
 		await expect(page.getByTestId('catalog-grid').getByTestId('product-card')).toHaveCount(1);
 
 		await page.goto('/catalogo?categoria=crowns');
-		await expect(page.getByRole('button', { name: 'Todo', pressed: true })).toBeVisible(slow);
+		await expect(page.getByRole('button', { name: 'Materiales', pressed: true })).toBeVisible(slow);
 		await page.goto('/catalogo?categoria=no-existe');
-		await expect(page.getByRole('button', { name: 'Todo', pressed: true })).toBeVisible(slow);
+		await expect(page.getByRole('button', { name: 'Materiales', pressed: true })).toBeVisible(slow);
 	});
 
 	test('el menú de arriba lista Cajas en escritorio', async ({ page }) => {

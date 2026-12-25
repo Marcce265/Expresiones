@@ -214,3 +214,36 @@ export function writeSavedQuote(storage: Pick<Storage, 'setItem'> | null, saved:
 		// Almacenamiento lleno o bloqueado: solo se pierde la reutilización del código.
 	}
 }
+
+export const QUOTE_DONE_KEY = 'expresiones.quote.done.v1';
+
+/** Lo que muestra «¡Gracias!»: el pedido ya salió del carrito y solo queda su código. */
+export interface DoneQuote {
+	name: string;
+	code: string;
+	/** Enlace de WhatsApp con el mismo código: volver a abrirlo no crea otra cotización. */
+	url: string;
+	/** Ya había cotizado antes desde este equipo. */
+	again: boolean;
+}
+
+export function readDoneQuote(storage: Pick<Storage, 'getItem'> | null): DoneQuote | null {
+	try {
+		const data = JSON.parse(storage?.getItem(QUOTE_DONE_KEY) ?? 'null') as Partial<DoneQuote> | null;
+		if (typeof data?.name === 'string' && typeof data.code === 'string' && codePattern.test(data.code) && typeof data.url === 'string' && data.url.startsWith('https://wa.me/')) {
+			return { name: data.name, code: data.code, url: data.url, again: data.again === true };
+		}
+	} catch {
+		// Contenido dañado o almacenamiento bloqueado: se ignora.
+	}
+	return null;
+}
+
+export function writeDoneQuote(storage: Pick<Storage, 'setItem' | 'removeItem'> | null, done: DoneQuote | null): void {
+	try {
+		if (done === null) storage?.removeItem(QUOTE_DONE_KEY);
+		else storage?.setItem(QUOTE_DONE_KEY, JSON.stringify(done));
+	} catch {
+		// Sin almacenamiento, «¡Gracias!» solo dura mientras no se recargue la página.
+	}
+}

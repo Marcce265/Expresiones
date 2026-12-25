@@ -76,6 +76,25 @@ export function standardKind(field: CheckoutField): StandardKind | null {
 	return null;
 }
 
+/** Ayudas de fábrica o de relleno: no le dicen nada útil a quien compra. */
+const emptyHints = new Set(['', 'obligatorio', 'tus apellidos', '¿cómo te llamas?', '+51 999 999 999']);
+const usefulHints: Readonly<Record<StandardKind, string>> = {
+	name: 'Como en tu DNI',
+	lastName: 'Paterno y materno',
+	phone: '9 dígitos',
+	dni: '8 dígitos'
+};
+
+/** Texto gris de la casilla: el que escribió la dueña o, si es de relleno, uno que diga qué va ahí. */
+export function fieldHint(field: CheckoutField): string {
+	const own = field.hint.trim();
+	const kind = standardKind(field);
+	if (emptyHints.has(own.toLowerCase()) || (kind === 'dni' && own.includes('8 dígitos'))) {
+		return kind ? usefulHints[kind] : field.inputType === 'numbersOnly' ? 'Solo números' : 'Escribe aquí';
+	}
+	return own;
+}
+
 function defaultField(
 	id: string,
 	label: string,

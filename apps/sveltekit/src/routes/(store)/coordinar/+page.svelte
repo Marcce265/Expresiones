@@ -20,8 +20,7 @@
 		LEGAL_ACCEPTED_VIA,
 		LEGAL_POLICY_VERSION,
 		PICKUP_SLOT_LABEL,
-		type CoordinationDraft
-	} from '#lib/checkout/draft.ts';
+		type CoordinationDraft, firstWord } from '#lib/checkout/draft.ts';
 	import {
 		customFields as activeCustomFields,
 		filterInput,
@@ -31,7 +30,8 @@
 		visibleFields,
 		type CheckoutField,
 		type DeliveryMethod,
-		type StandardKind
+		type StandardKind,
+		fieldHint
 	} from '#lib/checkout/fields.ts';
 	import {
 		capacityFromAvailability,
@@ -62,7 +62,7 @@
 	let customValues = $state<Record<string, string>>({});
 	let desiredDate = $state<CivilDate | null>(null);
 	let slot = $state<string | null>(null);
-	let agency = $state({ id: '', name: '', address: '', locality: '', latitude: null as number | null, longitude: null as number | null });
+	let agency = $state({ id: '', name: '', address: '', locality: '', latitude: null as number | null, longitude: null as number | null, receives: '' });
 	let termsAccepted = $state(false);
 	let privacyAccepted = $state(false);
 	let touched = $state<Record<string, boolean>>({});
@@ -111,7 +111,8 @@
 			address: draft.shalomAgencyAddress,
 			locality: draft.shalomAgencyLocality,
 			latitude: draft.shalomAgencyLatitude,
-			longitude: draft.shalomAgencyLongitude
+			longitude: draft.shalomAgencyLongitude,
+			receives: draft.shalomAgencyReceives
 		};
 		desiredDate = draft.desiredDate;
 	}
@@ -225,9 +226,10 @@
 					address: next.address,
 					locality: localityLabel(next),
 					latitude: next.latitude,
-					longitude: next.longitude
+					longitude: next.longitude,
+					receives: next.receives
 				}
-			: { id: '', name: '', address: '', locality: '', latitude: null, longitude: null };
+			: { id: '', name: '', address: '', locality: '', latitude: null, longitude: null, receives: '' };
 		agencyError = false;
 	}
 
@@ -293,17 +295,21 @@
 			shalomAgencyLocality: shalom ? agency.locality : '',
 			shalomAgencyLatitude: shalom ? agency.latitude : null,
 			shalomAgencyLongitude: shalom ? agency.longitude : null,
+			shalomAgencyReceives: shalom ? agency.receives : '',
 			desiredDate,
 			note: note.trim(),
 			customFields: answers,
 			termsAcceptedAt: acceptedAt.toISOString(),
 			privacyAcceptedAt: acceptedAt.toISOString(),
 			legalPolicyVersion: LEGAL_POLICY_VERSION,
-			legalAcceptedVia: LEGAL_ACCEPTED_VIA
+			legalAcceptedVia: LEGAL_ACCEPTED_VIA,
+			quotedAt: checkoutStore.draft.quotedAt
 		});
 		void goto('/revisar');
 	}
 
+	/** Nombre de quien ya nos envió una cotización desde este equipo. */
+	const backAgain = $derived(checkoutStore.draft.quotedAt === null ? '' : firstWord(checkoutStore.draft.name));
 	let form = $state<HTMLFormElement | undefined>(undefined);
 	const options = $derived([
 		{ key: 'pickup' as const, title: text(StorefrontText.coordinationPickupTitle), body: text(StorefrontText.coordinationPickupBody) },
@@ -319,16 +325,7 @@
 	{@const kind = standardKind(field) ?? 'custom'}
 	{@const error = errorOf(kind, field)}
 	{@const label = kind === 'name' ? `${field.label !== '' ? field.label : 'Nombre'} *` : kind === 'lastName' ? `${field.label !== '' ? field.label : 'Apellidos'} *` : `${field.label} *`}
-	{@const hint =
-		kind === 'name'
-			? field.hint !== '' ? field.hint : '¿Cómo te llamas?'
-			: kind === 'lastName'
-				? field.hint !== '' ? field.hint : 'Tus apellidos'
-				: kind === 'phone'
-					? field.hint !== '' ? field.hint : '+51 999 999 999'
-					: kind === 'dni'
-						? field.hint !== '' && !field.hint.includes('8 dígitos') ? field.hint : '8 dígitos'
-						: field.hint === '' ? 'Obligatorio' : field.hint}
+	{@const hint = fieldHint(field)}
 	{@const multiline = kind === 'custom' && field.multiline}
 	<div class={['campo', multiline && 'todo']} data-invalid={error ? '' : undefined}>
 		<label for={`field-${field.id}`}>{label}</label>
@@ -370,6 +367,7 @@
 
 <div class="pagina">
 	<CheckoutHead step={2} title="Tus datos de entrega" fallback="/carrito" />
+	{#if ready && backAgain !== ''}<p class="vuelve" data-testid="welcome-back">¡Gracias por volver, <b>{backAgain}</b>! Ya pusimos tus datos.</p>{/if}
 	{#if ready && cartStore.lines.length > 0 && catalog}
 		<div class="cols" data-testid="coordination" data-clarity-mask="true">
 			<form bind:this={form} novalidate onsubmit={(event) => event.preventDefault()}>
@@ -508,6 +506,13 @@
 </div>
 
 <style>
+	.vuelve {
+		margin-top: 6px;
+		font-size: 18px;
+	}
+	.vuelve b {
+		font-weight: 800;
+	}
 	.cols {
 		display: grid;
 		grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);

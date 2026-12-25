@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../fixtures/snapshot-real.json';
 import { adaptSnapshot } from '../../src/lib/catalog/adapter';
-import { allFilter, catalogFilters, matchesFilter, requestedFilter } from '../../src/lib/catalog/filtros';
+import { catalogFilters, matchesFilter, requestedFilter } from '../../src/lib/catalog/filtros';
 import { cada, enLetras, frase, nombre, unidades } from '../../src/lib/catalog/texto';
 import type { StorefrontSnapshot } from '../../src/lib/catalog/types';
 
@@ -32,19 +32,20 @@ describe('filtros del catálogo', () => {
 	] as Parameters<typeof catalogFilters>[0];
 	const filters = catalogFilters(categories);
 
-	it('cada producto visible cae en «Todo» y en un solo filtro más', () => {
+	it('cada producto visible cae en un solo filtro', () => {
 		for (const product of catalog.products.filter((item) => item.isActive && categories.some((c) => c.slug === item.category))) {
-			expect(matchesFilter(product, allFilter)).toBe(true);
-			expect(filters.filter((filter) => filter.category !== null && matchesFilter(product, filter)), product.id).toHaveLength(1);
+			expect(filters.filter((filter) => matchesFilter(product, filter)), product.id).toHaveLength(1);
 		}
 	});
-	it('son las categorías del panel, sin subdivisiones', () => {
-		expect(filters.map((filter) => filter.label)).toEqual(['Todo', 'Materiales', 'Papel Coreano']);
+	it('son las categorías del panel, sin «Todo» ni subdivisiones', () => {
+		expect(filters.map((filter) => filter.label)).toEqual(['Materiales', 'Papel Coreano']);
 	});
-	it('una dirección desconocida muestra todo', () => {
-		expect(requestedFilter(filters, 'materials').key).toBe('materials');
-		expect(requestedFilter(filters, 'korean_paper').key).toBe('korean_paper');
-		expect(requestedFilter(filters, 'crowns')).toBe(allFilter);
-		expect(requestedFilter(filters, null)).toBe(allFilter);
+	it('sin pedir ninguna, o si no existe, queda elegida la primera', () => {
+		expect(requestedFilter(filters, 'materials')?.key).toBe('materials');
+		expect(requestedFilter(filters, 'korean_paper')?.key).toBe('korean_paper');
+		expect(requestedFilter(filters, 'crowns')).toBe(filters[0]);
+		expect(requestedFilter(filters, null)).toBe(filters[0]);
+		expect(requestedFilter([], null)).toBeNull();
+		expect(matchesFilter(catalog.products.find((item) => item.isActive)!, null)).toBe(true);
 	});
 });

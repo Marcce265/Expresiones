@@ -37,20 +37,19 @@
 	// Categoría vista: solo la que el cliente pidió, ya con el catálogo cargado.
 	$effect(() => {
 		if (catalog === null || params === null || params.get('familia')) return;
-		const seen = filter.category ?? (wanted !== null && catalog.categories.some((item) => item.slug === wanted) ? wanted : null);
-		if (seen !== null) metrics.recordCategoryView(seen);
+		if (wanted !== null && catalog.categories.some((item) => item.slug === wanted)) metrics.recordCategoryView(wanted);
 	});
 </script>
 
 <svelte:head>
-	<title>{filter.category ? `${nombre(filter.label)} · ` : ''}Catálogo · Expresiones</title>
+	<title>{filter && filter.category === wanted ? `${nombre(filter.label)} · ` : ''}Catálogo · Expresiones</title>
 	<meta name="description" content="Catálogo de materiales y papel coreano de Expresiones. Cotiza sin registro." />
 </svelte:head>
 
 <div class="cata">
 	<div class="tit">
 		<h1 class="titulo">Nuestro <em>catálogo</em></h1>
-		<FilterBar {filters} selected={filter.key} onSelect={(next) => void goto(next.href, { replace: true, reset: false })} />
+		<FilterBar {filters} selected={filter?.key ?? ''} onSelect={(next) => void goto(next.href, { replace: true, reset: false })} />
 	</div>
 	<p class="solo" role="status">{catalog ? `${products.length} ${products.length === 1 ? 'producto' : 'productos'}` : ''}</p>
 	{#if failed}

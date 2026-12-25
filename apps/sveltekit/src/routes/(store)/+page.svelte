@@ -9,7 +9,7 @@
 	import { cada, enLetras, nombre, unidades } from '#lib/catalog/texto.ts';
 	import { bulkSavings } from '#lib/catalog/bulk-savings.ts';
 	import { visibleCategories } from '#lib/catalog/categories.ts';
-	import { allFilter, catalogFilters, matchesFilter } from '#lib/catalog/filtros.ts';
+	import { catalogFilters, matchesFilter, requestedFilter } from '#lib/catalog/filtros.ts';
 	import { homeProducts, popularProducts } from '#lib/catalog/home.ts';
 	import { pastelPhoto, pastelTone } from '#lib/catalog/pastel.ts';
 	import { customCover } from '#lib/catalog/portada.ts';
@@ -49,15 +49,12 @@
 
 	/* ---- «Más consultados» con su filtro ---- */
 	const filters = $derived(catalogFilters(visibleCategories(catalog)));
-	let filterKey = $state('todo');
-	const filter = $derived(filters.find((item) => item.key === filterKey) ?? allFilter);
-	/** Ocho: en «Todo», la selección de la portada; si falta alguno o hay filtro, lo más consultado. */
+	let filterKey = $state<string | null>(null);
+	const filter = $derived(requestedFilter(filters, filterKey));
+	/** Ocho de la categoría elegida: primero la selección de la portada y luego lo más consultado. */
 	const featured = $derived.by(() => {
 		const pool = products.filter((item) => matchesFilter(item, filter) && !isSoldOut(item));
-		const chosen =
-			filter.category === null
-				? picks.map((slug) => pool.find((item) => item.id === slug)).filter((item): item is CatalogProduct => item !== undefined)
-				: [];
+		const chosen = picks.map((slug) => pool.find((item) => item.id === slug)).filter((item): item is CatalogProduct => item !== undefined);
 		for (const item of popularProducts(pool, catalogStore.popularSlugs, 16)) {
 			if (chosen.length >= 8) break;
 			if (!chosen.includes(item)) chosen.push(item);
@@ -181,7 +178,7 @@
 <section class="sec" data-testid="home-featured">
 	<div class="tit">
 		<h2>{#if cover.featuredTitle}{cover.featuredTitle}{:else}Más <em>consultados</em>{/if}</h2>
-		{#if catalog && filters.length > 2}<FilterBar {filters} selected={filter.key} onSelect={(next) => (filterKey = next.key)} />{/if}
+		{#if catalog && filters.length > 1}<FilterBar {filters} selected={filter?.key ?? ''} onSelect={(next) => (filterKey = next.key)} />{/if}
 	</div>
 	{#if failed}
 		<EmptyState title="No pudimos cargar los productos" message="Revisa tu conexión e inténtalo de nuevo.">
@@ -191,7 +188,7 @@
 		<GridSkeleton />
 	{:else}
 		<ProductGrid products={featured} filas testid="home-grid" />
-		<p class="centro"><a class="boton hueco" href="/catalogo">Ver los {products.length} productos</a></p>
+		<p class="centro"><a class="boton hueco" href={filter?.href ?? '/catalogo'} data-testid="home-more">{filter ? `Ver todo en ${nombre(filter.label)}` : 'Ver productos'}</a></p>
 	{/if}
 </section>
 
