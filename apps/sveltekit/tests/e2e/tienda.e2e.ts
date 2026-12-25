@@ -145,6 +145,12 @@ for (const vp of viewports) {
 			await expect(page.getByTestId('notice')).toHaveCount(0);
 			await expect(page).toHaveURL(/\/producto\/coronitas-decorativas/);
 			await expect(page.getByTestId('already')).toContainText('Ya tienes 1 unidad en tu carrito');
+			// «Desde 200» pone 200 aunque ya haya algo en el carrito: no lo resta.
+			const least = Number(/desde (\d+)/.exec((await rows.last().getAttribute('aria-label')) ?? '')?.[1]);
+			expect(least).toBeGreaterThan(1);
+			await rows.last().click();
+			await expect(page.getByTestId('buy-box').getByRole('textbox')).toHaveValue(String(least));
+			await expect(page.getByTestId('already')).toContainText(`Si agregas ${least} más, serán ${least + 1}.`);
 
 			await page.locator('[data-cart-target]:visible').click();
 			const drawer = page.getByRole('dialog', { name: 'Tu carrito' });

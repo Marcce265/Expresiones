@@ -122,7 +122,7 @@
 	function setQuantity(value: number): void {
 		const bounded = Math.min(MAX_LINE_QUANTITY - sameLine, Math.max(1, value));
 		if (fits(bounded)) quantity = bounded;
-		else notices.show(stock !== null ? `Quedan ${stock} ${unidades(unit, stock)}.` : 'Llegaste al límite de este producto.', { tone: 'info' });
+		else notices.show(stock !== null ? `Quedan ${stock} ${unidades(unit, stock)}${sameLine > 0 ? ` y ya tienes ${sameLine} en tu carrito` : ''}.` : 'Llegaste al límite de este producto.', { tone: 'info' });
 	}
 	let done = $state(false);
 	let doneTimer: ReturnType<typeof setTimeout> | undefined;
@@ -252,7 +252,7 @@
 									aria-pressed={currentTier?.minQuantity === tier.minQuantity}
 									aria-label={`${name ? `${name}: ` : ''}desde ${tier.minQuantity} a ${formatSoles(tier.unitPriceCents)} por ${unit}${off > 0 ? `, ahorras ${off}%` : ''}`}
 									data-testid="tier-row"
-									onclick={() => setQuantity(Math.max(1, tier.minQuantity - already))}
+									onclick={() => setQuantity(tier.minQuantity)}
 								>
 									{#if name}<span data-testid="tier-name">{name}</span>{/if}
 									<small>{tier.minQuantity === 1 ? 'De a 1' : name ? `${tier.minQuantity} ${unidades(unit, tier.minQuantity)}` : `Desde ${tier.minQuantity}`}</small>
@@ -278,7 +278,7 @@
 					</button>
 				</div>
 				<p class="nota ya num" data-testid="already">
-					{#if already > 0}Ya tienes {already} {unidades(unit, already)} en tu carrito{steps.length > 1 ? ` y ${already === 1 ? 'cuenta' : 'cuentan'} para el descuento` : ''}.{/if}
+					{#if already > 0}Ya tienes {already} {unidades(unit, already)} en tu carrito{steps.length > 1 ? ` y ${already === 1 ? 'cuenta' : 'cuentan'} para el descuento` : ''}.{#if quantity > 1}{' '}Si agregas {quantity} más, serán {already + quantity}.{/if}{/if}
 				</p>
 
 				<div class="mas-info" data-testid="description-card">
