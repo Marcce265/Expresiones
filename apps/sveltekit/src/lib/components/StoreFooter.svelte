@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { normalizedWhatsappNumber } from '#lib/catalog/settings.ts';
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
+	import { socials } from '#lib/config/redes.ts';
 	import type { LegalSection } from '#lib/legal/docs.ts';
 	import { openLegal } from '#lib/ui/legal.svelte.ts';
 
@@ -17,11 +18,6 @@
 		{ label: 'Entrega y devolución', href: '/entrega-devolucion', section: 'refunds' },
 		{ label: 'Política de cookies', href: '/cookies', section: 'cookies' },
 		{ label: 'Libro de reclamaciones', href: '/libro-de-reclamaciones', section: 'claims' }
-	];
-	const socials = [
-		{ label: 'TikTok', href: 'https://www.tiktok.com/@expresiones_eternas' },
-		{ label: 'Instagram', href: 'https://www.instagram.com/expreciones_eternas' },
-		{ label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61574939932181' }
 	];
 	const payments = [
 		{ name: 'Yape', src: '/images/payments/yape_sq.webp' },
@@ -80,6 +76,7 @@
 		</section>
 	</div>
 	<p class="marca">Expresiones Eternas</p>
+	<p class="apunte">Materiales para flores eternas, ramos y manualidades en Huancayo, Perú.</p>
 </footer>
 
 <style>

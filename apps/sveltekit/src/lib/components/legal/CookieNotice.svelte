@@ -1,39 +1,31 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import {
-		isAdminPath,
-		loadClarity,
-		readAnalyticsConsent,
-		resolveClarityId,
-		saveAnalyticsConsent,
-		type AnalyticsChoice
-	} from '#lib/metrics/clarity.ts';
-	import { configuredClarityId } from '#lib/metrics/clarity-env.ts';
+	import { configuredAnalytics, startAnalytics, toolNames, type Analytics } from '#lib/metrics/analitica.ts';
+	import { isAdminPath, readAnalyticsConsent, saveAnalyticsConsent, type AnalyticsChoice } from '#lib/metrics/clarity.ts';
 
 	/**
-	 * Aviso de almacenamiento técnico (primera visita). Sin ID de Clarity (hoy) la tienda no usa cookies
-	 * publicitarias ni de rastreo: el aviso solo informa y se recuerda con la fecha en que se pulsó
-	 * «Entendido». Con `PUBLIC_CLARITY_ID` pide consentimiento para el mapa de calor: «Aceptar» o
-	 * «Solo lo necesario», con la misma prioridad visual, y Clarity solo se carga si se acepta.
+	 * Aviso de almacenamiento técnico (primera visita). Sin herramientas de analítica configuradas la tienda no
+	 * usa cookies publicitarias ni de rastreo: el aviso solo informa y se recuerda con la fecha en que se pulsó
+	 * «Entendido». Con Google Analytics o Clarity pide consentimiento: «Aceptar» o «Solo lo necesario», con la
+	 * misma prioridad visual, y solo se cargan si se acepta.
 	 */
 	const COOKIE_NOTICE_KEY = 'expresiones.cookie_notice.v1';
 
 	let visible = $state(false);
 	let touring = $state(false);
-	/** `true` cuando hay mapa de calor configurado: el aviso pasa a pedir consentimiento. */
-	let consentMode = $state(false);
-	let clarityId: string | null = null;
+	/** Con analítica configurada el aviso pasa a pedir consentimiento. */
+	let tools = $state.raw<Analytics | null>(null);
+	const consentMode = $derived(tools !== null);
 	let stopWatching = (): void => {};
 	const inAdmin = $derived(page.url.pathname.startsWith('/admin'));
 
 	onMount(() => {
-		clarityId = resolveClarityId(configuredClarityId);
-		consentMode = clarityId !== null && !isAdminPath(location.pathname);
-		if (consentMode && clarityId !== null) {
+		tools = isAdminPath(location.pathname) ? null : configuredAnalytics();
+		if (tools !== null) {
 			try {
 				// Elección ya guardada y vigente: aceptó antes, se carga; si no, no se hace nada.
-				if (readAnalyticsConsent(localStorage)?.choice === 'accepted') loadClarity(clarityId);
+				if (readAnalyticsConsent(localStorage)?.choice === 'accepted') startAnalytics(tools);
 			} catch {
 				// Sin almacenamiento no hay elección guardada.
 			}
@@ -71,7 +63,7 @@
 		visible = false;
 	}
 
-	/** Con mapa de calor: guarda la elección (con versión) y carga Clarity solo si aceptó. */
+	/** Guarda la elección (con versión) y carga la analítica solo si aceptó. */
 	function choose(choice: AnalyticsChoice): void {
 		stopWatching();
 		try {
@@ -79,16 +71,16 @@
 		} catch {
 			// Sin almacenamiento: vale solo para esta visita.
 		}
-		if (choice === 'accepted' && clarityId !== null) loadClarity(clarityId);
+		if (choice === 'accepted' && tools !== null) startAnalytics(tools);
 		visible = false;
 	}
 </script>
 
 {#if visible && !touring && !inAdmin}
 	<div class="cookies" role="region" aria-label="Aviso de almacenamiento y cookies" data-testid="cookie-notice">
-		{#if consentMode}
+		{#if tools}
 			<p>
-				Usamos almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. Si aceptas, también usamos Microsoft Clarity (cookies de analítica) para ver de forma anónima cómo se usa la tienda y mejorarla; no recibe lo que escribes en los formularios. No usamos cookies publicitarias. Puedes cambiar tu elección cuando quieras en la política de cookies.
+				Usamos almacenamiento técnico para que tu carrito y tus datos de coordinación funcionen. Si aceptas, también usamos {toolNames(tools)} (cookies de analítica) para saber cuántas personas visitan la tienda y cómo la usan; no recibimos ahí lo que escribes en los formularios. No usamos cookies publicitarias. Puedes cambiar tu elección cuando quieras en la política de cookies.
 			</p>
 		{:else}
 			<p>

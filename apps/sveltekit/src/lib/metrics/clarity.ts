@@ -5,8 +5,8 @@
  * Clarity solo se carga si: (a) hay un ID de proyecto, (b) la persona aceptó y (c) no es /admin.
  */
 export const ANALYTICS_CONSENT_KEY = 'expresiones.analytics_consent.v1';
-/** Sube si cambia lo que se pide aceptar: así se vuelve a preguntar. */
-export const ANALYTICS_CONSENT_VERSION = 1;
+/** Sube si cambia lo que se pide aceptar: así se vuelve a preguntar. 2: se sumó Google Analytics. */
+export const ANALYTICS_CONSENT_VERSION = 2;
 
 export type AnalyticsChoice = 'accepted' | 'necessary';
 

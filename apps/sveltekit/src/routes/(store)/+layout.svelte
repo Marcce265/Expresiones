@@ -27,6 +27,7 @@
 	import { cartStore } from '#lib/cart/store.svelte.ts';
 	import { flight, startFly } from '#lib/cart/fly.svelte.ts';
 	import { checkoutStore } from '#lib/checkout/store.svelte.ts';
+	import { brand, homeDescription, homeTitle } from '#lib/seo/negocio.ts';
 	import { trackNavigationDepth } from '#lib/ui/history.svelte.ts';
 	import { growPhoto } from '#lib/ui/motion.ts';
 	import type { LayoutProps } from './$types';
@@ -47,6 +48,8 @@
 
 	// Al volver de una ficha, la foto grande regresa a su tarjeta (el desplazamiento ya se restauró).
 	afterNavigate(({ from, to, type }) => {
+		// Lo que Cloudflare escribió para la ficha con la que se entró (`functions/producto`) ya no describe esta página.
+		if (type !== 'enter' && from?.url.pathname !== to?.url.pathname) for (const tag of document.head.querySelectorAll('[data-previa]')) tag.remove();
 		const slug = from?.params?.slug;
 		if (type === 'enter' || !slug || !from || from.url.href === to?.url.href) return;
 		const key = photoKey(slug, from.url.searchParams.get('variante'));
@@ -105,11 +108,11 @@
 		<link rel="canonical" href={canonicalUrl(page.url.pathname)} />
 	{/if}
 	<!-- Vista previa al compartir el enlace (WhatsApp, Facebook). -->
-	<meta property="og:site_name" content="Expresiones" />
+	<meta property="og:site_name" content={brand} />
 	<meta property="og:type" content="website" />
 	<meta property="og:locale" content="es_PE" />
-	<meta property="og:title" content="Expresiones · Materiales para crear y expresar más" />
-	<meta property="og:description" content="Materiales para manualidades y flores eternas. Cotiza sin registro." />
+	<meta property="og:title" content={homeTitle} />
+	<meta property="og:description" content={homeDescription} />
 	<meta property="og:url" content={canonicalUrl(page.url.pathname)} />
 	<meta property="og:image" content={`${siteUrl}/images/compartir.jpg`} />
 	<meta property="og:image:width" content="1200" />

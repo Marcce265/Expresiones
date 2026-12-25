@@ -17,6 +17,8 @@
 	import type { CatalogProduct } from '#lib/catalog/types.ts';
 	import { activeVariants, cardPrice, isSoldOut, tileAddTarget, tileHref } from '#lib/catalog/view.ts';
 	import { familyCoverImage, formatSoles } from '#lib/catalog/visual.ts';
+	import { googleVerification } from '#lib/config/site.ts';
+	import { dataScript, homeDescription, homeTitle, storeData } from '#lib/seo/negocio.ts';
 	import { rememberPhoto } from '#lib/ui/motion.ts';
 	import { openSearch } from '#lib/ui/search.svelte.ts';
 	import { tour } from '#lib/ui/tour.svelte.ts';
@@ -100,11 +102,10 @@
 </script>
 
 <svelte:head>
-	<title>Expresiones · Materiales para crear y expresar más</title>
-	<meta
-		name="description"
-		content="Limpiapipas premium, cintas, papel coreano y accesorios para manualidades y flores eternas. Cotiza sin registro y recoge en Huancayo o recibe por Shalom."
-	/>
+	<title>{homeTitle}</title>
+	<meta name="description" content={homeDescription} />
+	<meta name="google-site-verification" content={googleVerification} />
+	{@html dataScript(storeData)}
 	<link rel="preload" as="image" href="/images/pastel/720/coronitas-decorativas.webp" media="(max-width: 760px)" fetchpriority="high" />
 	<link rel="preload" as="image" href="/images/pastel/coronitas-decorativas.webp" media="(min-width: 760.1px)" fetchpriority="high" />
 </svelte:head>

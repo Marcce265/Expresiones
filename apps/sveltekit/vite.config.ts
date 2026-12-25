@@ -22,6 +22,12 @@ const clarityScript = ['https://www.clarity.ms', 'https://*.clarity.ms'] as cons
 const clarityConnect = ['https://*.clarity.ms'] as const;
 const clarityImg = ['https://*.clarity.ms', 'https://c.bing.com'] as const;
 
+// Google Analytics sin publicidad (solo con consentimiento): dominios oficiales según
+// developers.google.com/tag-platform/security/guides/csp.
+const googleScript = ['https://www.googletagmanager.com'] as const;
+const googleConnect = ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.google.com'] as const;
+const googleImg = ['https://www.googletagmanager.com', 'https://*.google-analytics.com'] as const;
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -44,12 +50,12 @@ export default defineConfig({
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
-					'script-src': ['self', earlyScriptHash(), 'wasm-unsafe-eval', ...clarityScript],
+					'script-src': ['self', earlyScriptHash(), 'wasm-unsafe-eval', ...clarityScript, ...googleScript],
 					'worker-src': ['self', 'blob:'],
 					'style-src': ['self', 'unsafe-inline'],
-					'img-src': ['self', 'data:', 'blob:', supabaseOrigin, 'https://tile.openstreetmap.org', ...clarityImg],
+					'img-src': ['self', 'data:', 'blob:', supabaseOrigin, 'https://tile.openstreetmap.org', ...clarityImg, ...googleImg],
 					'font-src': ['self', 'data:'],
-					'connect-src': ['self', supabaseOrigin, supabaseOrigin.replace('https://', 'wss://') as `wss://${string}.${string}`, ...clarityConnect],
+					'connect-src': ['self', supabaseOrigin, supabaseOrigin.replace('https://', 'wss://') as `wss://${string}.${string}`, ...clarityConnect, ...googleConnect],
 					'object-src': ['none'],
 					'base-uri': ['self'],
 					'form-action': ['self'],

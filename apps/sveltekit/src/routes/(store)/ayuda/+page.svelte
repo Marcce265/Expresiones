@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head>
-	<title>Ayuda · Expresiones</title>
+	<title>Ayuda: pedidos, pagos y envíos · Expresiones Eternas</title>
 </svelte:head>
 
 <div class="pagina">

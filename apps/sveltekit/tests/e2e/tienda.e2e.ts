@@ -66,9 +66,12 @@ for (const vp of viewports) {
 			await expect.poll(() => cards.count(), slow).toBeGreaterThanOrEqual(34);
 			// Del mismo tamaño que en el catálogo, con su nombre y sin repetir el precio.
 			const columns = vp.width <= 760 ? 2 : vp.width <= 1080 ? 3 : 4;
-			const [first, next] = await Promise.all([cards.first().boundingBox(), cards.nth(columns).boundingBox()]);
-			expect(next!.x).toBeCloseTo(first!.x, 0);
-			expect(next!.y).toBeGreaterThan(first!.y);
+			// Las tarjetas entran con una animación: se mide cuando ya están en su sitio.
+			await expect(async () => {
+				const [first, next] = await Promise.all([cards.first().boundingBox(), cards.nth(columns).boundingBox()]);
+				expect(next!.x).toBeCloseTo(first!.x, 0);
+				expect(next!.y).toBeGreaterThan(first!.y);
+			}).toPass({ timeout: 5_000 });
 			await expect(cards.first()).not.toContainText('S/');
 			await expect(cards.first()).toContainText('Disponible');
 

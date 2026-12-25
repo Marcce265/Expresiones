@@ -2,7 +2,9 @@
 	import { onMount, tick } from 'svelte';
 	import Petalo from '#lib/components/Petalo.svelte';
 	import { firstWord } from '#lib/checkout/draft.ts';
+	import { openExternal } from '#lib/ui/external.ts';
 	import { calmado } from '#lib/ui/motion.ts';
+	import { notices } from '#lib/ui/notice.svelte.ts';
 
 	/** Pantalla final, al volver de WhatsApp. No regresa al pedido: ya se envió y el carrito está vacío. */
 	interface Props {
@@ -14,6 +16,11 @@
 	}
 	let { name, code, whatsappUrl, again }: Props = $props();
 	const first = $derived(firstWord(name));
+
+	// Botón y no enlace: la dirección lleva los datos del cliente y la analítica lee los enlaces que se tocan.
+	function openWhatsapp(): void {
+		if (!openExternal(whatsappUrl)) notices.show('No pudimos abrir WhatsApp. Inténtalo nuevamente.', { tone: 'error' });
+	}
 
 	let title = $state<HTMLElement | null>(null);
 	let rain = $state<HTMLElement | null>(null);
@@ -77,7 +84,7 @@
 	<div class="entra2 pares">
 		<a class="boton" href="/catalogo" data-testid="keep-browsing">Seguir viendo</a>
 	</div>
-	<p class="entra2 duda">¿No se abrió WhatsApp? <a class="enl" href={whatsappUrl} target="_blank" rel="noopener" data-testid="open-whatsapp">Ábrelo aquí</a></p>
+	<p class="entra2 duda">¿No se abrió WhatsApp? <button type="button" class="enl" onclick={openWhatsapp} data-testid="open-whatsapp">Ábrelo aquí</button></p>
 	</div>
 </section>
 

@@ -1,25 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		loadClarity,
-		readAnalyticsConsent,
-		resolveClarityId,
-		saveAnalyticsConsent,
-		setClarityConsent,
-		type AnalyticsChoice
-	} from '#lib/metrics/clarity.ts';
-	import { configuredClarityId } from '#lib/metrics/clarity-env.ts';
+	import { configuredAnalytics, startAnalytics, stopAnalytics, toolNames, type Analytics } from '#lib/metrics/analitica.ts';
+	import { readAnalyticsConsent, saveAnalyticsConsent, type AnalyticsChoice } from '#lib/metrics/clarity.ts';
 
 	/**
-	 * Cambiar la elección sobre el mapa de calor desde la página de cookies. Solo aparece si hay un
-	 * ID de Clarity configurado; sin él no hay nada que elegir.
+	 * Cambiar la elección sobre la analítica desde la página de cookies. Solo aparece si hay alguna
+	 * herramienta configurada; sin ella no hay nada que elegir.
 	 */
-	let clarityId = $state<string | null>(null);
+	let tools = $state.raw<Analytics | null>(null);
 	let choice = $state<AnalyticsChoice | null>(null);
 	let saved = $state(false);
 
 	onMount(() => {
-		clarityId = resolveClarityId(configuredClarityId);
+		tools = configuredAnalytics();
 		try {
 			choice = readAnalyticsConsent(localStorage)?.choice ?? null;
 		} catch {
@@ -33,24 +26,22 @@
 		} catch {
 			// Sin almacenamiento vale solo para esta visita.
 		}
-		if (next === 'accepted' && clarityId !== null) loadClarity(clarityId);
-		// Al retirar el permiso Clarity deja de leer y borra sus cookies.
-		else setClarityConsent(false);
+		if (tools !== null) (next === 'accepted' ? startAnalytics : stopAnalytics)(tools);
 		choice = next;
 		saved = true;
 	}
 </script>
 
-{#if clarityId !== null}
+{#if tools !== null}
 	<div class="elige" data-testid="cookie-choice">
-		<h2>Tu elección sobre el mapa de calor</h2>
+		<h2>Tu elección sobre la analítica</h2>
 		<p>
 			{#if choice === 'accepted'}
-				Aceptaste las cookies de analítica de Microsoft Clarity en este dispositivo.
+				Aceptaste las cookies de analítica de {toolNames(tools)} en este dispositivo.
 			{:else if choice === 'necessary'}
-				Elegiste usar solo lo necesario: Clarity no se carga en este dispositivo.
+				Elegiste usar solo lo necesario: {toolNames(tools)} no se {tools.clarity && tools.google ? 'cargan' : 'carga'} en este dispositivo.
 			{:else}
-				Aún no elegiste. Mientras tanto Clarity no se carga.
+				Aún no elegiste. Mientras tanto no se carga ninguna analítica.
 			{/if}
 		</p>
 		<!-- Las dos opciones con el mismo peso visual. -->

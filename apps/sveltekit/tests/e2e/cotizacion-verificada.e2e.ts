@@ -46,7 +46,8 @@ test.describe('cotización verificada', () => {
 		// «¡Gracias!» con el código y el camino para reenviar.
 		await expect(page.getByTestId('thanks')).toBeVisible();
 		await expect(page.getByTestId('thanks-code')).toHaveText(CODE);
-		await expect(page.getByTestId('open-whatsapp')).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+		// Es un botón: ningún enlace de la página lleva los datos del cliente (la analítica lee los enlaces que se tocan).
+		await expect(page.locator('a[href*="COT-"]')).toHaveCount(0);
 
 		// Lo que se guardó: carrito y datos tal cual, sin precios (los calcula la base).
 		const quotes = sent.filter((write) => write.url.endsWith('/rpc/submit_quote'));

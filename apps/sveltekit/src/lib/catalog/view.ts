@@ -90,19 +90,18 @@ export function photoKey(slug: string, variantId: string | null | undefined): st
 	return variantId ? `${slug}/${variantId}` : slug;
 }
 
-/** Precio de la tarjeta: el más bajo por una unidad, con su unidad; `from` si hay más de un precio para elegir. */
-export function cardPrice(product: CatalogProduct): { cents: number; from: boolean; unit: string } {
+/** Lo que cuesta una unidad de cada opción que se puede elegir (paquetes, variantes o el propio producto). */
+export function priceOptions(product: CatalogProduct): { cents: number; unit: string }[] {
 	const own = product.unitLabel.trim().toLowerCase() || 'unidad';
 	const variants = activeVariants(product);
-	const prices =
-		product.presentations.length > 0
-			? product.presentations.map((item) => ({ cents: item.priceCents, unit: packUnitWord(item.saleUnit) }))
-			: variants.length > 0
-				? variants.map((item) => ({
-						cents: unitPriceFor(product, 1, item.id),
-						unit: item.unitLabel?.trim().toLowerCase() || own,
-					}))
-				: [{ cents: unitPriceFor(product, 1), unit: own }];
+	if (product.presentations.length > 0) return product.presentations.map((item) => ({ cents: item.priceCents, unit: packUnitWord(item.saleUnit) }));
+	if (variants.length === 0) return [{ cents: unitPriceFor(product, 1), unit: own }];
+	return variants.map((item) => ({ cents: unitPriceFor(product, 1, item.id), unit: item.unitLabel?.trim().toLowerCase() || own }));
+}
+
+/** Precio de la tarjeta: el más bajo por una unidad, con su unidad; `from` si hay más de un precio para elegir. */
+export function cardPrice(product: CatalogProduct): { cents: number; from: boolean; unit: string } {
+	const prices = priceOptions(product);
 	const best = prices.reduce((low, item) => (item.cents < low.cents ? item : low));
 	return { ...best, from: product.startingAt || prices.some((item) => item.cents !== best.cents) };
 }

@@ -7,7 +7,7 @@ import { limitDetail } from './shalom';
 /** Misma clave que Flutter (`AppStore._detailsKey`). */
 export const DRAFT_KEY = 'expresiones.coordination.v1';
 /** Versión de los textos legales vigente (`kCurrentLegalPolicyVersion`). */
-export const LEGAL_POLICY_VERSION = '2026-12-PE-2';
+export const LEGAL_POLICY_VERSION = '2026-12-PE-3';
 export const LEGAL_ACCEPTED_VIA = 'web_dos_casillas_separadas';
 
 /** `CoordinationDetails` de Flutter: lo último que la persona envió en «Datos». */

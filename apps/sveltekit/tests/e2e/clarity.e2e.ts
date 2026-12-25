@@ -62,7 +62,7 @@ test.describe('mapa de calor (Microsoft Clarity)', () => {
 			await notice.getByRole('button', { name: 'Solo lo necesario' }).click();
 			await expect(notice).toHaveCount(0);
 			const saved = JSON.parse((await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY))!);
-			expect(saved).toMatchObject({ choice: 'necessary', version: 1 });
+			expect(saved).toMatchObject({ choice: 'necessary', version: 2 });
 			await page.reload();
 			await page.waitForTimeout(1500);
 			await expect(clarityScripts(page)).toHaveCount(0);
@@ -100,7 +100,7 @@ test.describe('mapa de calor (Microsoft Clarity)', () => {
 		test('nunca se carga en /admin aunque se haya aceptado', async ({ page }) => {
 			const urls = await interceptClarity(page);
 			await page.addInitScript(
-				([k]) => localStorage.setItem(k!, JSON.stringify({ choice: 'accepted', version: 1, at: '2026-12-20T00:00:00.000Z' })),
+				([k]) => localStorage.setItem(k!, JSON.stringify({ choice: 'accepted', version: 2, at: '2026-12-20T00:00:00.000Z' })),
 				[STORAGE_KEY]
 			);
 			await page.goto('/admin');
@@ -119,6 +119,30 @@ test.describe('mapa de calor (Microsoft Clarity)', () => {
 			await expect(page.getByRole('region', { name: /cookies/i })).toBeVisible({ timeout: 15_000 });
 			await expect(clarityScripts(page)).toHaveCount(0);
 		});
+	});
+
+	test('Google Analytics: solo tras aceptar, y se retira desde Cookies', async ({ page }) => {
+		const urls: string[] = [];
+		await page.route(/^https:\/\/([a-z0-9-]+\.)*(googletagmanager|google-analytics)\.com\//, async (route) => {
+			urls.push(route.request().url());
+			await route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+		});
+		await page.addInitScript(() => ((window as unknown as { __GOOGLE_TEST_ID__: string }).__GOOGLE_TEST_ID__ = 'G-ABC123DEF4'));
+		await page.goto('/?aviso=1');
+		const notice = page.getByRole('region', { name: /cookies/i });
+		await expect(notice).toContainText('Google Analytics', { timeout: 15_000 });
+		expect(urls).toEqual([]);
+		await notice.getByRole('button', { name: 'Aceptar', exact: true }).click();
+		await expect.poll(() => urls).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-ABC123DEF4']);
+		await page.goto('/cookies');
+		const choice = page.getByTestId('cookie-choice');
+		await expect(choice).toContainText('Aceptaste las cookies de analítica de Google Analytics');
+		await choice.getByRole('button', { name: 'Solo lo necesario' }).click();
+		await expect(choice).toContainText('Google Analytics no se carga');
+		expect(await page.evaluate(() => (window as unknown as Record<string, unknown>)['ga-disable-G-ABC123DEF4'])).toBe(true);
+		await page.goto('/');
+		await page.waitForTimeout(800);
+		await expect(page.locator('#google-script')).toHaveCount(0);
 	});
 
 	test('el Libro de Reclamaciones está enmascarado para Clarity', async ({ page }) => {

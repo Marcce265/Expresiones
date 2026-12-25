@@ -36,6 +36,7 @@
 	import { canRequest, packedVariantId, resolveQuoteLines } from '#lib/domain/pricing.ts';
 	import { variantDisplayName } from '#lib/domain/search.ts';
 	import { metrics } from '#lib/metrics/client.ts';
+	import { productDescription, productTitle } from '#lib/seo/producto.ts';
 	import { growPhoto, rememberPhoto } from '#lib/ui/motion.ts';
 	import { notices } from '#lib/ui/notice.svelte.ts';
 
@@ -153,9 +154,11 @@
 </script>
 
 <svelte:head>
-	<title>{product ? `${title}${own && !isFamily ? `, ${variantName.toLowerCase()}` : ''}` : 'Producto'} · Expresiones</title>
+	<title>{product ? productTitle(product, own && !isFamily ? variantName : '') : 'Producto · Expresiones'}</title>
 	{#if product}
-		<meta name="description" content={frase(product.description) || `${title} en Expresiones. Cotiza sin registro.`} />
+		<meta name="description" content={productDescription(product)} />
+	{:else if !loading && catalog}
+		<meta name="robots" content="noindex" />
 	{/if}
 </svelte:head>
 

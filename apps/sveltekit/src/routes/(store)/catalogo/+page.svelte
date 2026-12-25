@@ -11,6 +11,7 @@
 	import { catalogStore } from '#lib/catalog/store.svelte.ts';
 	import { nombre } from '#lib/catalog/texto.ts';
 	import { metrics } from '#lib/metrics/client.ts';
+	import { catalogDescription } from '#lib/seo/negocio.ts';
 
 	// `url.searchParams` no existe al prerenderizar: los parámetros se leen ya en el navegador.
 	let params = $state<URLSearchParams | null>(null);
@@ -42,8 +43,8 @@
 </script>
 
 <svelte:head>
-	<title>{filter && filter.category === wanted ? `${nombre(filter.label)} · ` : ''}Catálogo · Expresiones</title>
-	<meta name="description" content="Catálogo de materiales y papel coreano de Expresiones. Cotiza sin registro." />
+	<title>{filter && filter.category === wanted ? `${nombre(filter.label)} · ` : ''}Catálogo y precios de materiales para flores eternas · Expresiones</title>
+	<meta name="description" content={catalogDescription} />
 </svelte:head>
 
 <div class="cata">
