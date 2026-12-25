@@ -26,6 +26,7 @@
 	const key = $derived(photoKey(product.id, variant?.id));
 	const href = $derived(tileHref({ product, variant }));
 	const price = $derived(cardPrice(product));
+	const amount = $derived(formatSoles(price.cents).replace(/^S\/\s*/, ''));
 	/** Descuento mayor: por cantidad o, si se vende en paquetes, por llevar el más conveniente. */
 	const percent = $derived(variant ? 0 : (bulkSavings(product)?.percent ?? bestPack(product.presentations)?.deal.percent ?? 0));
 	const soldOut = $derived(variant ? stockStatusFor(product, variant) === 'out_of_stock' : isSoldOut(product));
@@ -51,69 +52,115 @@
 	const remember = (): void => rememberPhoto(key, photo);
 </script>
 
+<!-- Nombre arriba, foto cuadrada y, abajo, unidad y precio junto al botón. -->
 <article class="prod" data-testid="product-card">
-	<a class="abre" {href} onclick={remember}>
-		<span class="zoom" style:background={pastelTone(product)} bind:this={photo} data-photo={key} data-fly-source>
-			<ProductVisual
-				src={variant ? tileImage(product, variant) : (pastelPhoto(product) ?? familyCoverImage(product))}
-				label=""
-				fit={productImageFit(product, variant)}
-				cropBottom={productImageCropBottom(product, variant)}
-				colorHex={variant?.colorHex ?? null}
-				category={product.category}
-				look={productLook(product)}
-				{eager}
-			/>
-			{#if soldOut}<span class="agotado">Agotado</span>{:else if percent > 0}<span class="rebaja num" data-testid="card-deal">Hasta −{percent}%</span>{/if}
-		</span>
-		<h3>{title}</h3>
-		{#if !variant}
-			<p class="precio"><b class="num">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b> <small>por {price.unit}</small></p>
-		{:else if note}
-			<p class="num"><small>{note}</small></p>
+	<!-- Enlace extendido: toda la tarjeta abre la ficha; el botón queda por encima. -->
+	<h3><a {href} onclick={remember}>{title}</a></h3>
+	<div class="zoom" style:background={pastelTone(product)} bind:this={photo} data-photo={key} data-fly-source>
+		<ProductVisual
+			src={variant ? tileImage(product, variant) : (pastelPhoto(product) ?? familyCoverImage(product))}
+			label=""
+			fit={productImageFit(product, variant)}
+			cropBottom={productImageCropBottom(product, variant)}
+			colorHex={variant?.colorHex ?? null}
+			category={product.category}
+			look={productLook(product)}
+			{eager}
+		/>
+		{#if soldOut}<span class="agotado">Agotado</span>{:else if percent > 0}<span class="rebaja num" data-testid="card-deal">Hasta −{percent}%</span>{/if}
+	</div>
+	<div class="pie">
+		{#if variant}
+			<p class="nota num">{note}</p>
+		{:else}
+			<p class="datos">
+				<span class="unidad">{price.from ? `${price.unit} desde` : `Por ${price.unit}`}</span>
+				<b class={['num', amount.length > 5 && 'largo']}><small>S/</small> {amount}</b>
+			</p>
 		{/if}
-	</a>
-	{#if target}
-		<div class="mas"><Sumar {product} variantId={target.variantId} {title} /></div>
-	{:else if !soldOut}
-		<a class="mas entra-a" {href} aria-label={`Elegir opciones de ${title}`} tabindex="-1" onclick={remember}><Trazo name="der" /></a>
-	{/if}
+		{#if target}
+			<div class="accion"><Sumar {product} variantId={target.variantId} {title} /></div>
+		{:else if !soldOut}
+			<span class="entra-a" aria-hidden="true"><Trazo name="der" /></span>
+		{/if}
+	</div>
 </article>
 
 <style>
+	/* Tres filas compartidas con sus vecinas: aunque un nombre ocupe dos líneas, las fotos quedan parejas. */
 	.prod {
 		position: relative;
-		container-type: inline-size;
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+		grid-template-columns: minmax(0, 1fr);
+		border-radius: var(--r2);
 	}
-	.abre {
-		display: block;
-		border-radius: var(--r);
+	h3 {
+		align-self: end;
+		margin: 0 1px 9px;
+		font-size: 15px;
+		font-weight: 400;
+		line-height: 1.26;
+		letter-spacing: 0.023em;
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+	}
+	h3 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	h3 a:focus-visible {
+		outline: 0;
+	}
+	.prod:has(h3 a:focus-visible) {
+		outline: 3px solid var(--vino);
+		outline-offset: 4px;
 	}
 	.zoom {
 		aspect-ratio: 1;
+		/* Deja pasar el toque al enlace extendido. */
+		pointer-events: none;
 	}
-	h3 {
-		margin: 12px 6px 0;
-		font-size: 17px;
-		line-height: 1.3;
-		overflow-wrap: anywhere;
-	}
-	p {
-		margin: 0 6px;
-	}
-	.precio {
+	.pie {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 6px;
+		align-items: center;
+		justify-content: space-between;
+		gap: 5px;
+		align-content: start;
+		padding: 10px 1px 0;
+	}
+	.datos,
+	.nota {
+		flex: 1 1 0;
+		min-width: min-content;
+	}
+	.nota {
+		font-size: 14px;
+		line-height: 1.35;
+		color: var(--suave);
+	}
+	.unidad {
+		display: block;
+		font-size: 11px;
+		font-weight: 800;
+		line-height: 15px;
+		letter-spacing: 0.045em;
+		text-transform: uppercase;
+		color: var(--suave);
 	}
 	b {
-		font: 650 20px/1.45 var(--font-display);
+		font: 700 24px/1.1 var(--font-display);
+		letter-spacing: -0.026em;
 		white-space: nowrap;
 	}
 	small {
-		font-size: 14px;
-		color: var(--suave);
+		font-size: 0.67em;
+		letter-spacing: -0.015em;
 	}
 	.agotado,
 	.rebaja {
@@ -130,41 +177,43 @@
 		background: var(--vino);
 		color: #fff;
 	}
-	.mas {
-		position: absolute;
-		top: calc(100cqi - 58px);
-		right: 12px;
+	.accion {
+		position: relative;
+		margin-left: auto;
 	}
 	/* Con colores o presentaciones no se suma: la flecha entra a elegir. */
 	.entra-a {
 		display: grid;
+		flex: none;
 		place-items: center;
-		width: 46px;
-		height: 46px;
+		width: 44px;
+		height: 44px;
 		border-radius: 50%;
 		background: var(--marfil);
 		color: var(--vino);
 		transition:
 			background-color 0.2s,
-			color 0.2s,
-			transform 0.16s var(--sale);
-	}
-	.entra-a:active {
-		transform: scale(0.94);
+			color 0.2s;
 	}
 	@media (hover: hover) {
-		.entra-a:hover {
-			background: var(--vino2);
+		.prod:hover .zoom :global(img) {
+			transform: scale(1.035);
+		}
+		.prod:hover .entra-a {
+			background: var(--vino);
 			color: #fff;
 		}
 	}
 	@media (max-width: 760px) {
 		h3 {
-			margin-top: 10px;
-			font-size: 16px;
+			font-size: 13.5px;
 		}
 		b {
-			font-size: 19px;
+			font-size: 21px;
+		}
+		/* Con más cifras se achica un poco: el «− 1 +» cabe a su lado. */
+		.largo {
+			font-size: 18px;
 		}
 		.agotado,
 		.rebaja {
@@ -173,13 +222,14 @@
 			padding: 3px 10px;
 			font-size: 13px;
 		}
-		.mas {
-			top: calc(100cqi - 53px);
-			right: 9px;
+	}
+	@media (max-width: 374px) {
+		.unidad {
+			font-size: 10.5px;
+			letter-spacing: 0.02em;
 		}
-		.entra-a {
-			width: 44px;
-			height: 44px;
+		.largo {
+			font-size: 17px;
 		}
 	}
 </style>

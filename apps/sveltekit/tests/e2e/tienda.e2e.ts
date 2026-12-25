@@ -165,6 +165,22 @@ for (const vp of viewports) {
 			const [pill, photo] = await Promise.all([card.getByTestId('stepper').boundingBox(), card.locator('[data-fly-source]').boundingBox()]);
 			expect(pill!.x).toBeGreaterThanOrEqual(photo!.x);
 			expect(pill!.x + pill!.width).toBeLessThanOrEqual(photo!.x + photo!.width);
+			// Nombre arriba de la foto; debajo, el precio y el botón lado a lado, también con precios largos.
+			for (const name of ['Coronita 3 cm dorada', 'Máquina cortadora automática']) {
+				const item = page.getByTestId('product-card').filter({ hasText: name }).first();
+				if (name !== 'Coronita 3 cm dorada') await item.getByRole('button', { name: /^Añadir/ }).click();
+				const [heading, picture, price, step] = await Promise.all([
+					item.getByRole('heading').boundingBox(),
+					item.locator('[data-photo]').boundingBox(),
+					item.locator('b').first().boundingBox(),
+					item.getByTestId('stepper').boundingBox()
+				]);
+				expect(heading!.y + heading!.height).toBeLessThanOrEqual(picture!.y);
+				expect(price!.y).toBeGreaterThan(picture!.y + picture!.height);
+				expect(step!.x).toBeGreaterThanOrEqual(price!.x + price!.width);
+				expect(step!.y).toBeLessThan(price!.y + price!.height);
+				if (name !== 'Coronita 3 cm dorada') await item.getByRole('button', { name: /^Quitar/ }).click();
+			}
 			await expect(page).toHaveURL(/\/catalogo/);
 			await page.reload();
 			await expect(badge(page)).toHaveText('2', slow);

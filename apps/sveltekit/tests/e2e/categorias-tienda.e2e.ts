@@ -45,9 +45,8 @@ test.describe('categorías dinámicas en la tienda', () => {
 
 		const chips = page.getByRole('group', { name: 'Secciones del catálogo' }).getByRole('button');
 		// Coronas no tiene familias: no aparece. El orden sigue sort_order (10, 11, 12).
-		const names = (await chips.allInnerTexts()).map((name) => name.trim());
-		expect(names[0]).toBe('Todo');
-		expect(names.slice(-2)).toEqual(['Cajas', 'Papel Coreano']);
+		// Primero se pinta la copia guardada y luego llega el catálogo nuevo: hay que esperarlo.
+		await expect(chips).toHaveText(['Todo', 'Materiales', 'Cajas', 'Papel Coreano'], slow);
 
 		await page.getByRole('button', { name: 'Cajas' }).click();
 		await expect(page).toHaveURL(/categoria=cajas/);

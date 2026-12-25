@@ -74,8 +74,9 @@ describe('vista del catálogo', () => {
 
 describe('variantes como tarjetas de su familia', () => {
 	it('muestra el número de la carta solo si lo tiene', () => {
-		expect(paletteLabel({ attributes: { paletteNumber: '02' } })).toBe('N.º 02');
-		expect(paletteLabel({ attributes: {} })).toBe('');
+		expect(paletteLabel({ name: 'N.º 02 · CREMA', attributes: { paletteNumber: '02' } })).toBe('N.º 02');
+		expect(paletteLabel({ name: 'N.°1 BLANCO', attributes: { paletteNumber: '01' } })).toBe('');
+		expect(paletteLabel({ name: 'ROJO', attributes: {} })).toBe('');
 		expect(paletteLabel(null)).toBe('');
 	});
 	it('cada tarjeta recuerda su propia foto', () => {

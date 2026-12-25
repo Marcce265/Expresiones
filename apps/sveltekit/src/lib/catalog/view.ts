@@ -79,9 +79,10 @@ export function tileHref(tile: CatalogTile): string {
 }
 
 /** «N.º 02»: número de la carta de colores, si la variante lo tiene. */
-export function paletteLabel(variant: Pick<CatalogVariant, 'attributes'> | null): string {
+export function paletteLabel(variant: Pick<CatalogVariant, 'attributes' | 'name'> | null): string {
 	const number = variant?.attributes.paletteNumber?.trim();
-	return number ? `N.º ${number}` : '';
+	// Un nombre sin «·» («N.°1 BLANCO») se muestra entero y ya lleva su número.
+	return number && variant?.name.includes('·') ? `N.º ${number}` : '';
 }
 
 /** Clave de la foto de una tarjeta, para que crezca hasta su página y regrese. */

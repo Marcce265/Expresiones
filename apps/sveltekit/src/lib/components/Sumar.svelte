@@ -37,32 +37,34 @@
 		<b class="num" data-testid="stepper-count">{quantity}</b>
 	{/if}
 	<button type="button" class="suma" bind:this={more} aria-label={texto && quantity === 0 ? undefined : `Añadir ${title} al carrito`} onclick={add}>
-		{#if texto && quantity === 0}Agregar{:else}<Trazo name="mas" />{/if}
+		{#if texto && quantity === 0}Agregar{:else}<Trazo name="mas" size={20} />{/if}
 	</button>
 </div>
 
 <style>
 	.sumar {
-		--alto: 46px;
+		--alto: 44px;
 		display: flex;
 		align-items: center;
 		width: max-content;
 		border-radius: 999px;
+		background: var(--vino);
+		color: #fff;
 	}
 	.abierto {
-		background: var(--marfil);
-		box-shadow: 0 4px 16px #5a283333;
+		padding: 0 2px;
 		animation: abre 0.24s var(--sale);
 	}
 	@keyframes abre {
 		from {
-			clip-path: inset(0 0 0 calc(100% - 46px) round 999px);
+			clip-path: inset(0 0 0 calc(100% - var(--alto)) round 999px);
 		}
 		to {
 			clip-path: inset(0 round 999px);
 		}
 	}
 	button {
+		position: relative;
 		display: grid;
 		place-items: center;
 		min-width: var(--alto);
@@ -72,29 +74,43 @@
 			background-color 0.2s,
 			transform 0.16s var(--sale);
 	}
+	/* El dedo tiene más espacio que el dibujo. */
+	button::after {
+		content: '';
+		position: absolute;
+		inset: -5px;
+	}
+	.abierto button {
+		min-width: 28px;
+	}
+	.abierto .menos::after {
+		inset: -5px 0 -5px -10px;
+	}
+	.abierto .suma::after {
+		inset: -5px -8px -5px 0;
+	}
 	button:active {
 		transform: scale(0.94);
 	}
-	.suma {
-		background: var(--vino);
-		color: #fff;
-	}
-	.menos {
-		color: var(--vino);
+	button:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: -4px;
 	}
 	b {
-		min-width: 26px;
-		font-size: 17px;
+		min-width: 17px;
+		font-size: 15px;
 		font-weight: 800;
 		text-align: center;
 	}
 	.texto {
 		--alto: 48px;
 	}
-	/* Ya va dentro de una cápsula blanca: sin otra sombra. */
-	.texto.abierto {
-		background: var(--fondo);
-		box-shadow: none;
+	.texto.abierto button {
+		min-width: var(--alto);
+	}
+	.texto b {
+		min-width: 26px;
+		font-size: 17px;
 	}
 	.texto:not(.abierto) .suma {
 		min-width: 128px;
@@ -102,14 +118,11 @@
 		font-weight: 800;
 	}
 	@media (hover: hover) {
-		.suma:hover {
+		button:hover {
 			background: var(--vino2);
 		}
 	}
 	@media (max-width: 760px) {
-		.sumar:not(.texto) {
-			--alto: 44px;
-		}
 		.texto:not(.abierto) .suma {
 			min-width: 112px;
 		}

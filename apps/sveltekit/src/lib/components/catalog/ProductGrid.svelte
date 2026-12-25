@@ -27,7 +27,15 @@
 	.rejilla {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 30px 16px;
+		gap: 0 16px;
+		margin-bottom: -30px;
+	}
+	li {
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+		grid-template-columns: minmax(0, 1fr);
+		padding-bottom: 30px;
 	}
 	@media (min-width: 761px) and (max-width: 1080px) {
 		.rejilla {
@@ -42,7 +50,11 @@
 	@media (max-width: 760px) {
 		.rejilla {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 22px 10px;
+			gap: 0 12px;
+			margin-bottom: -26px;
+		}
+		li {
+			padding-bottom: 26px;
 		}
 	}
 </style>
