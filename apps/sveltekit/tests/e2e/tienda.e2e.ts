@@ -46,7 +46,8 @@ for (const vp of viewports) {
 			expect(await filters.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
 			// Lo que se vende en paquetes también anuncia su descuento.
 			const wire = cards.filter({ hasText: 'Alambre floral' }).first();
-			await expect(wire.getByTestId('card-deal')).toHaveText('Hasta −19%');
+			// El porcentaje sale de los precios de hoy: la dueña los cambia desde el panel.
+			await expect(wire.getByTestId('card-deal')).toHaveText(/^Hasta −\d+%$/);
 			const card = cards.filter({ hasText: 'Coronita 3 cm dorada' }).first();
 			await expect(card.getByTestId('card-deal')).toHaveText(/^Hasta −\d+%$/);
 			// El descuento se dice una sola vez: en la foto.
