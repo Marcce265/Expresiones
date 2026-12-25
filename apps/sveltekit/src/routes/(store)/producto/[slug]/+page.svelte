@@ -104,7 +104,15 @@
 
 	const title = $derived(product ? nombre(product.name) : '');
 	const variantName = $derived(variant ? nombre(variantDisplayName(variant)) : '');
-	const details = $derived(product ? productDetails(product) : []);
+	/** Al costado del precio va solo el precio; cómo se vende («Paquete de 100 unidades») se lee en los datos. */
+	const soldBy = $derived.by(() => {
+		if (!product || unit === 'unidad') return null;
+		const content = chosenDeal ? ` de ${chosenDeal.content} ${unidades(chosenDeal.piece, chosenDeal.content)}` : !pack && !variant?.unitLabel ? deContenido(product.attributes.contenido) : '';
+		return unit.replace(/^./, (letter) => letter.toUpperCase()) + content;
+	});
+	const details = $derived<[string, string][]>(
+		product ? [...(soldBy ? [['Se vende por', soldBy] as [string, string]] : []), ...productDetails(product).filter(([label]) => !soldBy || label !== 'Contenido')] : []
+	);
 	const photo = $derived(variant?.detailUrl ?? variant?.thumbUrl ?? (product ? pastelPhoto(product) : null) ?? product?.detailUrl ?? product?.thumbUrl ?? null);
 	const word = $derived(product ? optionWord(product).toLowerCase() : 'color');
 	/** Las siguientes de la familia, en orden y dando la vuelta: así se recorren todas. */
@@ -212,7 +220,6 @@
 				<p class="pre num">
 					<b data-testid="unit-price">{!pack && product.startingAt && percent === 0 ? 'Desde ' : ''}{formatSoles(unitPrice)}</b>
 					{#if percent > 0}<s aria-label={`Antes ${formatSoles(baseCents)}`}>{formatSoles(baseCents)}</s>{/if}
-					<small>por {unit}{chosenDeal ? ` de ${chosenDeal.content}` : !pack && !variant?.unitLabel ? deContenido(product.attributes.contenido) : ''}</small>
 				</p>
 				{#if status !== 'in_stock' || stock !== null}<div class="stock"><AvailabilityPill {status} {stock} unitLabel={unit} /></div>{/if}
 
@@ -401,10 +408,6 @@
 	.pre s {
 		margin-left: 4px;
 		font-size: 19px;
-		color: var(--suave);
-	}
-	.pre small {
-		font-size: 16px;
 		color: var(--suave);
 	}
 	.b1 {

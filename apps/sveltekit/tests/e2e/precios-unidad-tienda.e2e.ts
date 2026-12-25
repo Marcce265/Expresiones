@@ -15,15 +15,15 @@ test.describe('unidad de cada precio en la tienda', () => {
 		await page.route('**/rest/v1/availability*', (route) => route.fulfill(json([])));
 	});
 
-	test('la ficha dice «por kilo» en la de 1 kg y «por paquete» en las demás', async ({ page }) => {
+	test('la ficha dice que se vende por kilo en la de 1 kg y por paquete en las demás', async ({ page }) => {
 		await page.goto('/producto/alambre-floral');
 		const packs = page.getByTestId('presentations');
 		await expect(packs).toBeVisible({ timeout: 25_000 });
 		await packs.getByRole('radio', { name: /1 kg/ }).click();
-		await expect(page.getByTestId('buy-box').getByText('por kilo', { exact: true })).toBeVisible();
+		await expect(page.getByTestId('buy-box').getByText('Kilo', { exact: true })).toBeVisible();
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 35.00');
 		await packs.getByRole('radio', { name: /25 varillas/ }).click();
-		await expect(page.getByTestId('buy-box').getByText('por paquete de 25', { exact: true })).toBeVisible();
+		await expect(page.getByTestId('buy-box').getByText('Paquete de 25 varillas', { exact: true })).toBeVisible();
 		await expect(page.getByTestId('unit-price')).toHaveText('S/ 8.00');
 	});
 

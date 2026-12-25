@@ -5,7 +5,8 @@ test.use({ firstVisit: true, storageState: { cookies: [], origins: [] } });
 const seal = '[data-testid="store-loading"]';
 
 test('el sello sale una vez por visita: al recargar, la tienda aparece de frente', async ({ page }) => {
-	await page.goto('/');
+	// El sello dura un segundo: se mira desde el primer instante, no cuando ya cargó todo.
+	await page.goto('/', { waitUntil: 'commit' });
 	await expect(page.locator(seal)).toBeVisible();
 	await expect(page.locator(seal)).toHaveCount(0);
 	for (const path of ['/', '/producto/limpiapipas-premium-8mm']) {

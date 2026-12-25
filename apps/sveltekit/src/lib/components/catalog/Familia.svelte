@@ -74,7 +74,7 @@
 	</div>
 	<div class="info">
 		<h1>{title}</h1>
-		<p class="pre num"><b data-testid="unit-price">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b> <small>por {price.unit}</small></p>
+		<p class="pre num"><b data-testid="unit-price">{price.from ? 'Desde ' : ''}{formatSoles(price.cents)}</b></p>
 		{#if tiers.length > 0}
 			<div class="mayor" data-testid="family-tiers">
 				<h2>Lleva más y paga menos</h2>
@@ -158,9 +158,6 @@
 	.pre b {
 		font: 650 32px/1.2 var(--font-display);
 		color: var(--vino);
-	}
-	.pre small {
-		font-size: 16px;
 	}
 	small,
 	.nota,

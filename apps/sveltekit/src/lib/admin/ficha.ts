@@ -69,6 +69,9 @@ export const needsContent = (measure: string): boolean => hasContent(measure) &&
 const contentWord = (stored: string | null | undefined): string => lower(stored ?? '') || 'unidades';
 const thousands = (text: string) => text.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
+/** Un rollo o una plancha ya son uno: no se pregunta cuántas unidades traen. */
+export const isOne = (row: Pick<PriceRow, 'measure' | 'contains'>): boolean => !hasContent(row.measure) || (fixedContent[lower(row.measure)] === '1' && row.contains.trim() === '1');
+
 /** Texto guardado («PAQUETE», «rollo», «MEDIO CAJÓN»…) → medida que se muestra. */
 function measureOf(stored: string | null | undefined): { measure: string; other: boolean } {
 	const { one } = unitWords(stored);
@@ -235,7 +238,7 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 	const packs = priceMode(draft) === 'packs';
 	const zeroAllowed = !packs && (draft.priceIsEstimate || (draft.raw !== null && Number(draft.raw.family.base_price) === 0));
 	const base = parseDecimal(rows[0]?.price ?? '') ?? 0;
-	const { one } = countWords(rows);
+	const { one, many } = countWords(rows);
 	const labels = new Set<string>();
 	const quantities = new Set<string>();
 	for (const [index, row] of rows.entries()) {
@@ -251,7 +254,7 @@ export function missing(input: { draft: ProductDraft; rows: readonly PriceRow[];
 		if (!packs && index === 0 && rows.length > 1 && isQuantityName(row.measure)) return { field: `measure:${row.key}`, message: `Arriba va lo que cuesta una sola. Elige «Unidad» y agrega ${name} abajo` };
 		if (isTier && row.stored === null && name === lower(rows[0]!.measure)) return { field: `measure:${row.key}`, message: `${capital(name)} ya está arriba. Elige otra medida` };
 		if (isTier) {
-			if (contains === '') return { field: `contains:${row.key}`, message: bare ? 'Solo falta desde cuántas baja el precio' : `Solo falta cuántas unidades trae ${name}` };
+			if (contains === '') return { field: `contains:${row.key}`, message: bare ? 'Solo falta desde cuántas baja el precio' : `Solo falta la cantidad de ${many} por ${name}` };
 			if (!/^[1-9]\d{0,5}$/.test(contains) || contains === '1') return { field: `contains:${row.key}`, message: 'Usa un número entero, de 2 o más' };
 			if (quantities.has(contains)) return { field: `contains:${row.key}`, message: `Tienes dos precios desde ${contains}. Quita uno` };
 			quantities.add(contains);

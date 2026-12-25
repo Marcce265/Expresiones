@@ -259,7 +259,9 @@ for (const vp of viewports) {
 
 			await packs.getByRole('radio', { name: /50 varillas/ }).click();
 			await expect(page.getByTestId('buy-box').locator('s')).toHaveText('S/ 16.00');
-			await expect(page.getByTestId('buy-box')).toContainText('por paquete de 50');
+			await expect(page.getByTestId('buy-box')).toContainText('Paquete de 50 varillas');
+			// Al costado del precio, solo el precio.
+			await expect(page.getByTestId('buy-box').locator('.pre')).toHaveText(/^S\/ 13\.00\s*S\/ 16\.00$/);
 			await expect(page.getByTestId('unit-price')).toHaveText('S/ 13.00');
 			await page.getByRole('button', { name: 'Aumentar cantidad' }).click();
 			await page.getByRole('button', { name: 'Aumentar cantidad' }).click();

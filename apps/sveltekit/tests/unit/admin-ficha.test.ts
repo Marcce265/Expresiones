@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { adaptSnapshot } from '../../src/lib/catalog/adapter.ts';
 import { packedVariantId, resolveQuoteLines } from '../../src/lib/domain/pricing.ts';
 import { buildPayload, draftFromRaw, duplicateDraft, emptyDraft, newVariantDraft, validateDraft } from '../../src/lib/admin/form.ts';
-import { applyRows, chipsFor, countWords, eachText, isAvailable, isQuantityName, missing, newRow, packMeasures, priceMode, priceSummary, rowsFromDraft, saleMeasures, setAvailable, setMeasure, totalText, uniqueSlug } from '../../src/lib/admin/ficha.ts';
+import { applyRows, chipsFor, countWords, eachText, isAvailable, isOne, isQuantityName, missing, newRow, packMeasures, priceMode, priceSummary, rowsFromDraft, saleMeasures, setAvailable, setMeasure, totalText, uniqueSlug } from '../../src/lib/admin/ficha.ts';
 import { deContenido } from '../../src/lib/catalog/contenido.ts';
 import { tierName } from '../../src/lib/catalog/bulk-savings.ts';
 import { fichaOf, newFicha, revive, worthKeeping } from '../../src/lib/admin/fichas-store.ts';
@@ -197,6 +197,7 @@ describe('ficha viva · cuánto trae cada paquete', () => {
 
 	it('un rollo o una plancha son uno si no se dice más; una unidad no guarda nada', () => {
 		expect(newRow('Rollo').contains).toBe('1');
+		expect(['Unidad', 'Metro', 'Rollo', 'Plancha', 'Kilo', 'Paquete', 'Set'].map((item) => isOne(newRow(item)))).toEqual([true, true, true, true, false, false, false]);
 		expect(attributes(emptyDraft(), [row('Rollo', '8')])).not.toHaveProperty('contenido');
 		expect(attributes(emptyDraft(), [row('Rollo', '8', '')])).not.toHaveProperty('contenido');
 		expect(attributes(emptyDraft(), [row('Rollo', '8', '12')]).contenido).toBe('12 UNIDADES');
@@ -248,7 +249,7 @@ describe('ficha viva · qué falta para publicar', () => {
 		expect(missing({ ...input, rows: [row('Unidad', '4.555')] })?.message).toContain('dos decimales');
 		expect(missing({ ...input, rows: [row('Unidad', '0')] })?.message).toBe('Solo falta el precio de unidad');
 		const withPack = (...rest: ReturnType<typeof row>[]) => missing({ ...input, rows: [row('Unidad', '5'), ...rest] })?.message;
-		expect(withPack(row('Cajón', '4'))).toBe('Solo falta cuántas unidades trae cajón');
+		expect(withPack(row('Cajón', '4'))).toBe('Solo falta la cantidad de unidades por cajón');
 		expect(withPack(row('Cajón', '4', '1'))).toContain('de 2 o más');
 		expect(withPack(row('Cajón', '', '200'))).toBe('Solo falta el precio de cada unidad en cajón');
 		expect(withPack(row('Docena', '4'), row('Cajón', '3', '12'))).toBe('Tienes dos precios desde 12. Quita uno');
