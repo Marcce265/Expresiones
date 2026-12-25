@@ -145,7 +145,7 @@
 				{#if trimmed === ''}<p class="pista">Lo más consultado</p>{/if}
 				<ul>
 					{#each list as tile (`${tile.product.id}::${tile.variant?.id ?? ''}`)}
-						{@const image = (tile.variant ? null : pastelPhoto(tile.product)) ?? tileImage(tile.product, tile.variant)}
+						{@const image = (tile.variant ? null : pastelPhoto(tile.product, 480)) ?? tileImage(tile.product, tile.variant)}
 						<li>
 							<a href={tileHref(tile)} onclick={closeSearch}>
 								<span class="mini">{#if image}<img src={image} alt="" width="64" height="64" loading="lazy" decoding="async" />{/if}</span>

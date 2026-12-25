@@ -181,13 +181,25 @@ function wrap(text: string, measure: View['measure']): string[] {
 
 /** Elige los nombres que se escriben. `shown` son los que ya estaban: al mover el mapa se quedan quietos. */
 export function layoutLabels(labels: readonly Label[], view: View, shown: ReadonlySet<string> = new Set()): Placed[] {
-	const taken = new Set<number>();
-	const cells = ([left, top, right, bottom]: Box): number[] => {
-		const out: number[] = [];
-		for (let x = Math.floor(left / CELL); x <= Math.floor(right / CELL); x += 1) for (let y = Math.floor(top / CELL); y <= Math.floor(bottom / CELL); y += 1) out.push(x * 10_000 + y);
-		return out;
+	// Rejilla de casillas ocupadas; lo que cae fuera de ella está lejos de la pantalla y no estorba.
+	const x0 = Math.floor((-view.width * 0.4 - WRAP) / CELL);
+	const y0 = Math.floor((-view.height * 0.4 - WRAP) / CELL);
+	const columns = Math.ceil((view.width * 1.4 + WRAP) / CELL) - x0;
+	const rows = Math.ceil((view.height * 1.4 + WRAP) / CELL) - y0;
+	const taken = new Uint8Array(columns * rows);
+	/** ¿Hay algo en esas casillas? Con `mark`, las ocupa. */
+	const busy = ([left, top, right, bottom]: Box, mark: boolean): boolean => {
+		const x1 = Math.min(columns - 1, Math.floor(right / CELL) - x0);
+		const y1 = Math.min(rows - 1, Math.floor(bottom / CELL) - y0);
+		for (let y = Math.max(0, Math.floor(top / CELL) - y0); y <= y1; y += 1) {
+			for (let x = Math.max(0, Math.floor(left / CELL) - x0); x <= x1; x += 1) {
+				if (mark) taken[y * columns + x] = 1;
+				else if (taken[y * columns + x]) return true;
+			}
+		}
+		return false;
 	};
-	for (const box of view.covered) for (const cell of cells(box)) taken.add(cell);
+	for (const box of view.covered) busy(box, true);
 	const placed: Placed[] = [];
 	const streets = new Map<string, Flat[]>();
 	const wide = new Map<string, number>();
@@ -246,9 +258,8 @@ export function layoutLabels(labels: readonly Label[], view: View, shown: Readon
 			const outside = box[2] <= 0 || box[3] <= 0 || box[0] >= view.width || box[1] >= view.height;
 			// Ni medio nombre: o entra entero o se guarda para cuando se arrastre hasta ahí.
 			if (!inside && !outside) continue;
-			const mine = boxes.flatMap(cells);
-			if (mine.some((cell) => taken.has(cell))) continue;
-			for (const cell of mine) taken.add(cell);
+			if (boxes.some((part) => busy(part, false))) continue;
+			for (const part of boxes) busy(part, true);
 			if (street) streets.set(label.text, [...(streets.get(label.text) ?? []), [x, y]]);
 			placed.push({ label, lines: rows, side, box, boxes });
 			return;

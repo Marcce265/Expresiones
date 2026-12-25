@@ -30,7 +30,8 @@ test.describe('admin · Cotizaciones', () => {
 		await expect(rows).toHaveCount(2);
 		await expect(rows.first()).toContainText('COT-K7M2-9QXA');
 		await expect(rows.first()).toContainText('Rosa de Ejemplo Quispe');
-		await expect(rows.first()).toContainText('hace 2 horas');
+		// Entre las 12 y las 2 de la madrugada, hace dos horas todavía era ayer.
+		await expect(rows.first()).toContainText(/hace 2 horas|ayer 2[23]:\d\d/);
 		await expect(rows.first()).toContainText('S/ 166.00');
 		await expect(rows.first()).toContainText('2 productos');
 		await expect(rows.first()).toContainText('Pendiente');

@@ -1,0 +1,157 @@
+/* El sello de entrada de la tienda. Global porque también va escrito en la página de respaldo (hooks.server.ts). */
+/* Recarga en la misma sesión: oculta desde el primer pintado (clase puesta en app.html). */
+html.sin-carga .sello-tienda {
+	display: none;
+}
+.sello-tienda {
+	--sello: min(80vw, 330px);
+	position: fixed;
+	inset: 0;
+	z-index: 200;
+	background: #fefaf4;
+	/* También para el texto oculto: con la letra general bajaría Montserrat (176 KB) solo por él. */
+	font-family: 'Nunito Variable', system-ui, sans-serif;
+	display: grid;
+	place-items: center;
+	animation: sello-fondo 200ms ease calc(var(--intro) + 400ms) forwards;
+}
+.sello-tienda .sello {
+	position: relative;
+	width: var(--sello);
+	aspect-ratio: 1;
+}
+.sello-tienda .ramo {
+	position: absolute;
+	z-index: 1;
+	left: 50%;
+	top: 50%;
+	width: 55%;
+	height: auto;
+	translate: -50% -50%;
+	will-change: transform, opacity;
+}
+.sello-tienda .ramo {
+	animation: sello-acercarse 440ms cubic-bezier(0.55, 0, 0.25, 1) calc(var(--intro) + 130ms) forwards;
+}
+.sello-tienda .l {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 0;
+	height: 0;
+}
+.sello-tienda .l span {
+	position: absolute;
+	left: 0;
+	top: 0;
+	translate: -50% -50%;
+	font: 900 calc(var(--sello) * 0.122) / 1 'Nunito Variable', 'EE Nunito Base', Nunito, system-ui, sans-serif;
+	color: #bc7778;
+	display: block;
+}
+.sello-tienda .arriba {
+	transform: rotate(var(--a)) translateY(calc(var(--sello) * -0.405));
+}
+.sello-tienda .abajo {
+	transform: rotate(var(--a)) translateY(calc(var(--sello) * 0.405));
+}
+.sello-tienda .arriba span {
+	--fuera: -1;
+}
+.sello-tienda .abajo span {
+	--fuera: 1;
+}
+.sello-tienda .anillo {
+	position: absolute;
+	inset: 0;
+	animation: sello-girar 1500ms linear infinite;
+	will-change: transform;
+}
+.sello-tienda .l span {
+	animation: sello-irse 220ms cubic-bezier(0.4, 0, 1, 1) calc(var(--intro) + var(--i) * 9ms) forwards;
+}
+.sello-tienda .punto {
+	animation: sello-irse-punto 180ms ease var(--intro) forwards;
+}
+.sello-tienda .punto {
+	position: absolute;
+	top: 50%;
+	width: 4.2%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: #bc7778;
+	translate: 0 -50%;
+}
+.sello-tienda .punto.izq {
+	left: 3.5%;
+}
+.sello-tienda .punto.der {
+	right: 3.5%;
+}
+@keyframes sello-girar {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes sello-irse {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		transform: translateY(calc(var(--fuera) * 26px)) scale(0.6);
+	}
+}
+@keyframes sello-irse-punto {
+	to {
+		opacity: 0;
+		transform: scale(0.2);
+	}
+}
+@keyframes sello-acercarse {
+	0% {
+		transform: scale(1);
+		opacity: 1;
+	}
+	100% {
+		transform: scale(3.2);
+		opacity: 0;
+	}
+}
+@keyframes sello-fondo {
+	to {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+.sello-tienda .oculto-lector {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+	/* La dueña quiere ver el sello completo también con «reducir movimiento»: el anillo gira (es el
+	   indicador de carga) y la salida es más suave (sin acercamiento grande ni desplazamientos). */
+	.sello-tienda .anillo {
+		animation-duration: 1500ms;
+	}
+	.sello-tienda .l span {
+		animation-name: sello-irse-suave;
+	}
+	.sello-tienda .ramo {
+		animation-name: sello-acercarse-suave;
+	}
+}
+@keyframes sello-irse-suave {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes sello-acercarse-suave {
+	to {
+		transform: scale(1.12);
+		opacity: 0;
+	}
+}

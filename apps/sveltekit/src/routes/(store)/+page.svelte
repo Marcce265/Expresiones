@@ -105,7 +105,8 @@
 		name="description"
 		content="Limpiapipas premium, cintas, papel coreano y accesorios para manualidades y flores eternas. Cotiza sin registro y recoge en Huancayo o recibe por Shalom."
 	/>
-	<link rel="preload" as="image" href="/images/pastel/coronitas-decorativas.webp" fetchpriority="high" />
+	<link rel="preload" as="image" href="/images/pastel/720/coronitas-decorativas.webp" media="(max-width: 760px)" fetchpriority="high" />
+	<link rel="preload" as="image" href="/images/pastel/coronitas-decorativas.webp" media="(min-width: 760.1px)" fetchpriority="high" />
 </svelte:head>
 
 <div class="bento" data-testid="home-hero">
@@ -140,7 +141,10 @@
 				{/if}
 			</div>
 			<a class="figura" href={`/producto/${HERO}`} tabindex="-1" aria-hidden="true" bind:this={heroPhoto} data-photo={HERO} data-fly-source onclick={() => rememberPhoto(HERO, heroPhoto)}>
-				<img src={(hero && (pastelPhoto(hero) ?? familyCoverImage(hero))) ?? '/images/pastel/coronitas-decorativas.webp'} alt="" width="900" height="900" fetchpriority="high" />
+				<picture>
+					{#if !hero || pastelPhoto(hero)}<source media="(max-width: 760px)" srcset="/images/pastel/720/{HERO}.webp" />{/if}
+					<img src={(hero && (pastelPhoto(hero) ?? familyCoverImage(hero))) ?? '/images/pastel/coronitas-decorativas.webp'} alt="" width="900" height="900" fetchpriority="high" />
+				</picture>
 			</a>
 			{#if hero}
 				<div class="pie">
@@ -156,7 +160,10 @@
 
 	{#if catalog === null || pipes}
 		<a class="mural" href={`/producto/${LIMPIAPIPAS}`}>
-			<img src="/images/tienda/limpia.webp" alt="" width="560" height="784" />
+			<picture>
+				<source media="(max-width: 760px)" srcset="/images/tienda/limpia-cel.webp" />
+				<img src="/images/tienda/limpia.webp" alt="" width="560" height="784" loading="lazy" fetchpriority="low" decoding="async" />
+			</picture>
 			<span class="tarjeta">
 				<b class="letrero">Limpiapipas</b>
 				<small class="num">{pipeColors > 1 ? `${pipeColors} colores` : 'Muchos colores'}</small>
@@ -165,7 +172,7 @@
 	{/if}
 	<button type="button" class="jashy" onclick={() => tour.start()} data-guide="jashy">
 		<span><b class="letrero">¿Primera vez?</b><small>Jashy te enseña a cotizar</small></span>
-		<img src="/images/jashy_chibi_assistant.webp" alt="" width="640" height="585" />
+		<img src="/images/jashy_chibi_chico.webp" alt="" width="460" height="420" loading="lazy" fetchpriority="low" decoding="async" />
 	</button>
 </div>
 
@@ -203,7 +210,7 @@
 			{#each deals as { product, saving, price } (product.id)}
 				<li>
 					<a class="tarjeta" href={tileHref({ product, variant: null })}>
-						<span class="mini" style:background={pastelTone(product)}><img src={pastelPhoto(product) ?? familyCoverImage(product)} alt="" width="84" height="84" loading="lazy" decoding="async" /></span>
+						<span class="mini" style:background={pastelTone(product)}><img src={pastelPhoto(product, 480) ?? familyCoverImage(product)} alt="" width="84" height="84" loading="lazy" decoding="async" /></span>
 						<span class="d">
 							<b>{nombre(product.name)}</b>
 							<small class="num">Desde {saving.bestMinQuantity} {unidades(price.unit, saving.bestMinQuantity)}</small>

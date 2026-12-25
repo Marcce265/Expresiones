@@ -26,7 +26,7 @@ snapshot.families.push({ ...template, id: 'fam-caja-kraft', slug: 'caja-kraft', 
 async function mockCatalog(page: Page): Promise<void> {
 	const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 	await page.route('**/rest/v1/catalog_metadata*', (route) => route.fulfill(json([{ version: snapshot.version }])));
-	await page.route('**/rest/v1/rpc/get_storefront_snapshot', (route) => route.fulfill(json(snapshot)));
+	await page.route('**/rest/v1/rpc/get_storefront_snapshot*', (route) => route.fulfill(json(snapshot)));
 	await page.route('**/rest/v1/product_popularity*', (route) => route.fulfill(json([])));
 	await page.route('**/rest/v1/availability*', (route) => route.fulfill(json([])));
 }

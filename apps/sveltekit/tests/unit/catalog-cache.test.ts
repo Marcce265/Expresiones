@@ -46,8 +46,37 @@ describe('caché del catálogo por versión', () => {
 		expect(fetcher).toHaveBeenCalledTimes(1);
 		const rpc = fetcher.mock.calls.find(([u]) => String(u).includes('get_storefront_snapshot'));
 		expect(rpc).toBeDefined();
-		expect((rpc![1] as RequestInit).method).toBe('POST');
-		expect((rpc![1] as RequestInit).body).toBe('{}');
+		// Lectura simple, con la clave en la dirección: el navegador no pide permiso previo (un viaje menos).
+		expect(String(rpc![0])).toContain('apikey=clave-de-prueba');
+		expect(rpc![1]).toEqual({ cache: 'no-store' });
+	});
+
+	it('si la clave no se acepta en la dirección, la manda en la cabecera', async () => {
+		const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
+			init?.headers ? new Response(JSON.stringify(snapshot), { status: 200 }) : new Response('{}', { status: 401 })
+		);
+		const result = await loadSnapshot({ config, storage: memoryStorage(), fetch: fetcher as unknown as typeof fetch });
+		expect(result.source).toBe('network');
+		expect(fetcher.mock.calls[1]![1]!.headers).toEqual({ apikey: 'clave-de-prueba' });
+	});
+
+	it('usa el catálogo que la página pidió al abrirse, una sola vez', async () => {
+		const page: { __catalogo?: Promise<unknown> } = { __catalogo: Promise.resolve(snapshot) };
+		vi.stubGlobal('window', page);
+		try {
+			const fetcher = fakeFetch(snapshot.version);
+			await loadSnapshot({ config, storage: memoryStorage(), fetch: fetcher });
+			expect(fetcher).not.toHaveBeenCalled();
+			expect(page.__catalogo).toBeUndefined();
+			await loadSnapshot({ config, storage: memoryStorage(), fetch: fetcher });
+			expect(fetcher).toHaveBeenCalledTimes(1);
+			// Si aquel pedido falló, se pide de nuevo.
+			page.__catalogo = Promise.resolve(null);
+			await loadSnapshot({ config, storage: memoryStorage(), fetch: fetcher });
+			expect(fetcher).toHaveBeenCalledTimes(2);
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('con la misma versión reutiliza la copia y no descarga el snapshot', async () => {

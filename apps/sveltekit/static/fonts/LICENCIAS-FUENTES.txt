@@ -19,3 +19,5 @@ windsong.woff2 (solo las iniciales caligráficas)
   Copyright 2013 The WindSong Project Authors (https://github.com/googlefonts/windsong)
 
 Las tres se distribuyen bajo la SIL Open Font License, Version 1.1.
+
+fraunces-650.woff2 y fraunces-650-italic.woff2 (en src/lib/fonts): Fraunces en un solo grosor y con las letras del español.

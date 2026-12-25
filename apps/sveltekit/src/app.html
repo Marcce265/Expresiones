@@ -6,7 +6,25 @@
 		<!-- La tienda tiene un solo diseño, claro: los navegadores que oscurecen páginas a la fuerza no deben repintarla. -->
 		<meta name="color-scheme" content="only light" />
 		<meta name="theme-color" content="#fcf8f2" />
-		<script src="%sveltekit.assets%/carga.js"></script>
+		<!-- Va escrito aquí (y no en un archivo aparte) para no esperar otro viaje: su huella está en la política de seguridad (vite.config.ts). -->
+		<script data-catalogo="%catalogo%">
+			// El sello sale solo al entrar a la tienda (una vez por sesión), no en cada recarga ni en el panel.
+			try {
+				if (location.pathname.startsWith('/admin') || (!new URLSearchParams(location.search).has('carga') && sessionStorage.getItem('exp-tienda-carga-vista'))) document.documentElement.classList.add('sin-carga');
+				else {
+					// El ramo del sello, antes que el código: la entrada dura solo un segundo.
+					var ramo = new Image();
+					ramo.fetchPriority = 'high';
+					ramo.src = '/images/brand/ramo.webp';
+				}
+			} catch (e) {}
+			// Primera visita: el catálogo se pide ya, mientras baja el resto (lo recoge `fetchSnapshot`).
+			try {
+				var catalogo = document.currentScript.dataset.catalogo;
+				if (catalogo && !location.pathname.startsWith('/admin') && !localStorage.getItem('expresiones.catalog.snapshot.v1'))
+					window.__catalogo = fetch(catalogo, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+			} catch (e) {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

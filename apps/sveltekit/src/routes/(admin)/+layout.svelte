@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import '#lib/admin/theme.css';
 	import '#lib/admin/panel.css';
+	import '#lib/icons/admin-paths.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();

@@ -58,7 +58,7 @@
 	<h3><a {href} onclick={remember}>{title}</a></h3>
 	<div class="zoom" style:background={pastelTone(product)} bind:this={photo} data-photo={key} data-fly-source>
 		<ProductVisual
-			src={variant ? tileImage(product, variant) : (pastelPhoto(product) ?? familyCoverImage(product))}
+			src={variant ? tileImage(product, variant) : (pastelPhoto(product, 480) ?? familyCoverImage(product))}
 			label=""
 			fit={productImageFit(product, variant)}
 			cropBottom={productImageCropBottom(product, variant)}

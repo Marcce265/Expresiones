@@ -1,7 +1,7 @@
 <script lang="ts">
-	import '@fontsource-variable/fraunces/wght.css';
-	import '@fontsource-variable/fraunces/wght-italic.css';
 	import '@fontsource-variable/nunito';
+	import nunito from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url';
+	import fraunces from '#lib/fonts/fraunces-650.woff2?url';
 	import './tienda.css';
 	import { onMount, untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
@@ -94,6 +94,9 @@
 		<link rel="preconnect" href={new URL(supabaseUrl).origin} crossorigin="anonymous" />
 		<link rel="preconnect" href={new URL(supabaseUrl).origin} />
 	{/if}
+	<!-- Las letras de lo primero que se ve: sin esto se piden recién después de los estilos. -->
+	<link rel="preload" as="font" type="font/woff2" href={nunito} crossorigin="anonymous" />
+	<link rel="preload" as="font" type="font/woff2" href={fraunces} crossorigin="anonymous" />
 	<link rel="icon" type="image/png" href="/favicon.png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	{#if isPersonalPath(page.url.pathname)}

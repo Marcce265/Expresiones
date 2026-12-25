@@ -4,6 +4,20 @@
  * fotos sobre pastel y formularios por pasos. Todo vive bajo `.store`: el panel no cambia.
  * Contrastes (AA) sobre el fondo: tinta 14:1, suave 5,6:1, rosa 5,1:1; blanco sobre rosa 5,9:1.
  */
+/* Fraunces solo en el grosor que usa la tienda y con las letras del español (SIL OFL 1.1): 38 KB en vez de 82. */
+@font-face {
+	font-family: 'Fraunces Variable';
+	font-weight: 600 700;
+	font-display: swap;
+	src: url('../../lib/fonts/fraunces-650.woff2') format('woff2');
+}
+@font-face {
+	font-family: 'Fraunces Variable';
+	font-style: italic;
+	font-weight: 600 700;
+	font-display: swap;
+	src: url('../../lib/fonts/fraunces-650-italic.woff2') format('woff2');
+}
 html:has(.store) {
 	background: #f7efea;
 	scroll-padding-top: 104px;

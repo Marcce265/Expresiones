@@ -3,9 +3,10 @@ import { mockSupabase } from './admin-mock';
 
 test.use({ firstVisit: true });
 
-for (const area of ['store', 'admin'] as const) {
+// La tienda entra en 1 s (pedido de la dueña); el panel conserva 2,5 s.
+for (const [area, total] of [['store', 1000], ['admin', 2500]] as const) {
 	for (const slow of [false, true]) {
-		test(`Precarga de ${area}: 2,5 s con red ${slow ? 'lenta' : 'normal'}`, async ({ page }) => {
+		test(`Precarga de ${area}: ${total / 1000} s con red ${slow ? 'lenta' : 'normal'}`, async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			if (area === 'admin') await mockSupabase(page, { startAal2: true });
 			let delayed = false;
@@ -32,9 +33,9 @@ for (const area of ['store', 'admin'] as const) {
 				await fade.finished;
 				return { duration, elapsed: performance.now() - start };
 			});
-			expect(timing.duration).toBe(2500);
-			expect(timing.elapsed).toBeGreaterThanOrEqual(2450);
-			expect(timing.elapsed).toBeLessThan(2800);
+			expect(timing.duration).toBe(total);
+			expect(timing.elapsed).toBeGreaterThanOrEqual(total - 50);
+			expect(timing.elapsed).toBeLessThan(total + 300);
 			await expect(loader).toHaveCount(0);
 			if (slow) expect(delayed).toBe(true);
 		});

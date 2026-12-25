@@ -39,7 +39,8 @@ test.describe('paridad · tienda', () => {
 		await page.goto('/producto/limpiapipas-premium-8mm?variante=verde-militar');
 		await page.getByTestId('add-to-cart').click();
 		await page.waitForTimeout(300);
-		await page.goto('/carrito');
+		// Hasta que termine de bajar el catálogo: si llegara con el reloj ya adelantado, traería los días recién leídos.
+		await page.goto('/carrito', { waitUntil: 'networkidle' });
 		await page.getByTestId('continue-quote').waitFor(slow);
 		await page.getByTestId('continue-quote').click();
 		await expect(page.getByTestId('coordination')).toBeVisible(slow);

@@ -87,7 +87,7 @@
 		<li data-testid="cart-line" animate:acomoda out:leave>
 			<a class="foto" href={tileHref({ product, variant })} tabindex="-1" aria-hidden="true">
 				<ProductVisual
-					src={variant?.thumbUrl ?? variant?.detailUrl ?? pastelPhoto(product) ?? familyCoverImage(product)}
+					src={variant?.thumbUrl ?? variant?.detailUrl ?? pastelPhoto(product, 480) ?? familyCoverImage(product)}
 					label=""
 					fit={productImageFit(product, variant)}
 					cropBottom={productImageCropBottom(product, variant)}

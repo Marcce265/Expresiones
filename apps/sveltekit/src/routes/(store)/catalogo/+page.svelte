@@ -61,7 +61,7 @@
 	{:else if products.length === 0}
 		<EmptyState title={text(StorefrontText.catalogEmptyTitle)} message={text(StorefrontText.catalogEmptyBody)} />
 	{:else}
-		<ProductGrid {products} eager={4} />
+		<ProductGrid {products} eager={6} />
 	{/if}
 </div>
 

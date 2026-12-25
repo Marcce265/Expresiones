@@ -150,8 +150,9 @@
 	--font-script: 'Dancing Script', cursive;
 
 	--font-display: 'Lora', Georgia, 'Times New Roman', serif;
-	--font-body: 'Montserrat', system-ui, 'Segoe UI', sans-serif;
-	--font-sans: 'Montserrat', system-ui, 'Segoe UI', sans-serif;
+	/* La letra de la tienda y del panel: con Montserrat aquí, el iPhone la bajaba (176 KB) aunque nada la usara. */
+	--font-body: 'Nunito Variable', system-ui, 'Segoe UI', sans-serif;
+	--font-sans: 'Nunito Variable', system-ui, 'Segoe UI', sans-serif;
 
 	/* Radios: tarjetas 18, entradas 14, diálogos 24, botones y chips píldora. */
 	--radius-card: 18px;

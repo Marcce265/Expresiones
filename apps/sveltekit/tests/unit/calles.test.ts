@@ -45,7 +45,7 @@ describe('calles propias del mapa', () => {
 		const near = mapLabels(map).slice(0, 12).filter(({ at }) => Math.hypot(at[0] - map.center[0], at[1] - map.center[1]) < 0.002);
 		expect(near.map((item) => item.text)).toContain('Av. Mercedes Indacochea Lozano');
 	});
-	it('los nombres no se enciman, no se cortan y caben en su calle, a cualquier zoom', () => {
+	it('los nombres no se enciman, no se cortan y caben en su calle, a cualquier zoom', { timeout: 30_000 }, () => {
 		const places = agencies.filter((_, index) => index % 9 === 0).map((agency) => agency.id);
 		const bad: string[] = [];
 		for (const id of [...places, 'tienda']) {

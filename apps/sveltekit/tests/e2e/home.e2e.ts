@@ -82,7 +82,7 @@ test('lo que la dueña cambia en «Portada» se ve en el inicio', async ({ page 
 	snapshot.settings.texts = { ...snapshot.settings.texts, 'home.title': 'Regalos para mamá', 'home.subtitle': 'Todo listo para mayo.', 'home.heroImage': photo };
 	const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 	await page.route('**/rest/v1/catalog_metadata*', (route) => route.fulfill(json([{ version: snapshot.version }])));
-	await page.route('**/rest/v1/rpc/get_storefront_snapshot', (route) => route.fulfill(json(snapshot)));
+	await page.route('**/rest/v1/rpc/get_storefront_snapshot*', (route) => route.fulfill(json(snapshot)));
 	await page.route(photo, (route) => route.fulfill({ path: 'static/images/tienda/papel.webp', contentType: 'image/webp' }));
 	await page.setViewportSize({ width: 390, height: 844 });
 	await openHome(page);

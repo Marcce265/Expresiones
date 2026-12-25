@@ -1,6 +1,5 @@
 <script lang="ts">
-	import LegalDocument from './LegalDocument.svelte';
-	import { legalLabels } from '#lib/legal/docs.ts';
+	import { legalLabels, legalPaths } from '#lib/legal/labels.ts';
 	import { lockScroll, trapTab } from '#lib/ui/capa.ts';
 	import { closeLegal, legalDialog } from '#lib/ui/legal.svelte.ts';
 
@@ -37,7 +36,14 @@
 	>
 		<div bind:this={panel} class="hoja" role="dialog" aria-modal="true" aria-label={legalLabels[legalDialog.section]} tabindex="-1" data-testid="legal-dialog">
 			{#key legalDialog.section}
-				<LegalDocument section={legalDialog.section} onBack={closeLegal} dialog />
+				<!-- Los textos y el libro de reclamaciones bajan recién al abrirlos. -->
+				{#await import('./LegalDocument.svelte')}
+					<p class="espera" role="status">Abriendo…</p>
+				{:then { default: LegalDocument }}
+					<LegalDocument section={legalDialog.section} onBack={closeLegal} dialog />
+				{:catch}
+					<p class="espera">No se pudo abrir aquí. <a href={legalPaths[legalDialog.section]} data-sveltekit-reload>Ver {legalLabels[legalDialog.section]}</a></p>
+				{/await}
 			{/key}
 		</div>
 	</div>
@@ -64,6 +70,10 @@
 		background: var(--marfil);
 		outline: 0;
 		animation: store-sube 0.28s var(--sale);
+	}
+	.espera {
+		padding: 48px 28px;
+		text-align: center;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.hoja {

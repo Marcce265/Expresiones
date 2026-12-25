@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { iconPaths, type IconName } from '#lib/icons/paths.ts';
+	import { iconPath, type IconName } from '#lib/icons/paths.ts';
 
 	interface Props {
 		name: IconName;
@@ -22,5 +22,5 @@
 	role={label ? 'img' : undefined}
 	focusable="false"
 >
-	<path d={iconPaths[name]} />
+	<path d={iconPath(name)} />
 </svg>

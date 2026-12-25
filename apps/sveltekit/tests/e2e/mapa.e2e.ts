@@ -22,6 +22,9 @@ const colors = (page: Page, map: string) =>
 		return found.size;
 	});
 
+/** Nombres escritos en el mapa. */
+const written = (page: Page, map: string) => page.getByTestId(map).locator('canvas[data-nombres]').evaluate((node) => Number((node as HTMLElement).dataset.nombres));
+
 test.describe('mapa de entrega', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
 
@@ -34,15 +37,16 @@ test.describe('mapa de entrega', () => {
 		await openPickup(page);
 		const map = page.getByTestId('pickup-map');
 		await expect(map).toHaveAttribute('data-base', 'streets', slow);
-		await expect.poll(() => colors(page, 'pickup-map')).toBeGreaterThan(3);
-		await expect(map.locator('.mapa-nombre canvas').first()).toBeVisible();
-		await expect(page.getByTestId('map-failed')).toHaveCount(0);
 		// El crédito de los datos se lee al abrir y se retira solo.
 		const credit = map.getByText('Mapa: OpenStreetMap');
 		await expect(credit).toHaveCSS('opacity', '1');
+		await expect.poll(() => colors(page, 'pickup-map')).toBeGreaterThan(3);
+		await expect.poll(() => written(page, 'pickup-map')).toBeGreaterThan(3);
+		await expect(page.getByTestId('map-failed')).toHaveCount(0);
 		await expect(credit).toHaveCSS('opacity', '0', { timeout: 8000 });
 		// Alejar al máximo no deja ver fuera de lo dibujado.
-		for (let i = 0; i < 6; i += 1) await map.getByRole('button', { name: 'Alejar mapa' }).click();
+		await map.locator('.leaflet-container').focus();
+		for (let i = 0; i < 6; i += 1) await page.keyboard.press('-');
 		await expect.poll(() => colors(page, 'pickup-map')).toBeGreaterThan(3);
 		expect(outside).toEqual([]);
 	});
@@ -88,31 +92,42 @@ test.describe('mapa de entrega', () => {
 		await openPickup(page);
 		const map = page.getByTestId('pickup-map');
 		await expect(map).toHaveAttribute('data-base', 'streets', slow);
-		/** Lo que esté cortado por el borde, tapado por el letrero o con la letra estirada (lo encimado lo vigila calles.test.ts). */
+		await expect.poll(() => written(page, 'pickup-map')).toBeGreaterThan(3);
+		// Sin botones: se acerca con los dedos, la rueda o el teclado.
+		await expect(map.getByRole('button', { name: /mapa$/ })).toHaveCount(0);
+		/** Tinta cortada por el borde, tapada por el letrero o estirada (lo encimado lo vigila calles.test.ts). */
 		const broken = () =>
 			map.evaluate((node) => {
-				const frame = node.getBoundingClientRect();
-				const covers = [...node.querySelectorAll('[data-tapa]')].map((item) => item.getBoundingClientRect());
-				const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 4 && a.right > b.left + 4 && a.top < b.bottom - 4 && a.bottom > b.top + 4;
+				const names = node.querySelector<HTMLCanvasElement>('canvas[data-nombres]')!;
+				const sheet = names.getBoundingClientRect();
+				const frame = node.querySelector('.leaflet-container')!.getBoundingClientRect();
+				const ratio = names.width / sheet.width;
 				const found: string[] = [];
-				node.querySelectorAll<HTMLCanvasElement>('.mapa-nombre canvas').forEach((item, index) => {
-					const box = item.getBoundingClientRect();
-					if (!meets(box, frame)) return;
-					if (box.left < frame.left - 3 || box.right > frame.right + 3 || box.top < frame.top - 3 || box.bottom > frame.bottom + 3) found.push(`cortado: ${index}`);
-					if (item.parentElement!.classList.contains('lugar') && covers.some((cover) => meets(box, cover))) found.push(`tapado: ${index}`);
-					if (Math.abs(item.width / box.width - item.height / box.height) > 0.01 || Math.abs(box.width - parseFloat(item.style.width)) > 0.5) found.push(`estirado: ${index}`);
-				});
+				if (Math.abs(ratio - names.height / sheet.height) > 0.01 || Math.abs(sheet.width - parseFloat(names.style.width)) > 0.5) found.push('estirado');
+				const inked = (left: number, top: number, width: number, height: number): boolean => {
+					const { data } = names.getContext('2d')!.getImageData((left - sheet.left) * ratio, (top - sheet.top) * ratio, Math.max(1, width * ratio), Math.max(1, height * ratio));
+					for (let i = 3; i < data.length; i += 4) if (data[i]! > 150) return true;
+					return false;
+				};
+				if (inked(frame.left + 1, frame.top, 0, frame.height)) found.push('cortado a la izquierda');
+				if (inked(frame.right - 1, frame.top, 0, frame.height)) found.push('cortado a la derecha');
+				if (inked(frame.left, frame.top + 1, frame.width, 0)) found.push('cortado arriba');
+				if (inked(frame.left, frame.bottom - 1, frame.width, 0)) found.push('cortado abajo');
+				for (const cover of node.querySelectorAll('[data-tapa]')) {
+					const box = cover.getBoundingClientRect();
+					if (inked(box.left + 3, box.top + 3, box.width - 6, box.height - 6)) found.push('tapado');
+				}
 				return found;
 			});
-		await expect(map.locator('.mapa-nombre.lugar canvas').first()).toBeVisible();
 		const pin = map.locator('.expresiones-pin');
 		// El letrero no tapa el pin.
 		const sign = (await map.locator('[data-letrero]').boundingBox())!;
 		expect((await pin.boundingBox())!.y).toBeGreaterThan(sign.y + sign.height);
-		for (const button of ['Alejar mapa', 'Acercar mapa', 'Acercar mapa', 'Alejar mapa']) {
-			await map.getByRole('button', { name: button }).click();
+		await map.locator('.leaflet-container').focus();
+		for (const key of ['-', '+', '+', '-']) {
+			await page.keyboard.press(key);
 			await page.waitForTimeout(700);
-			expect(await broken(), button).toEqual([]);
+			expect(await broken(), key).toEqual([]);
 			await expect(pin).toBeInViewport();
 		}
 		const box = (await map.boundingBox())!;
@@ -120,8 +135,84 @@ test.describe('mapa de entrega', () => {
 		await page.mouse.down();
 		await page.mouse.move(box.x + 120, box.y + 190, { steps: 6 });
 		await page.mouse.up();
-		await page.waitForTimeout(900);
+		// Al soltar sigue de largo un momento: los nombres se miden con el mapa ya quieto.
+		const seat = () => map.locator('.leaflet-map-pane').evaluate((node) => getComputedStyle(node).transform);
+		await expect
+			.poll(async () => {
+				const before = await seat();
+				await page.waitForTimeout(400);
+				return before === (await seat());
+			}, { timeout: 8000 })
+			.toBe(true);
 		expect(await broken(), 'al arrastrar').toEqual([]);
+	});
+
+	test('arrastrar no vuelve a pintar el plano: así no se traba en celulares lentos', async ({ page }) => {
+		await page.addInitScript(() => {
+			const count = { plano: 0, trazos: 0 };
+			Object.assign(window, { __pintado: count });
+			const { stroke } = CanvasRenderingContext2D.prototype;
+			CanvasRenderingContext2D.prototype.stroke = function (this: CanvasRenderingContext2D, ...args: []) {
+				if (this.canvas.closest('.leaflet-calles-pane')) count.plano += 1;
+				return stroke.apply(this, args);
+			};
+			window.Path2D = class extends Path2D {
+				constructor(...args: []) {
+					super(...args);
+					count.trazos += 1;
+				}
+			};
+		});
+		await page.route(TILES, (route) => route.abort());
+		await openPickup(page);
+		const map = page.getByTestId('pickup-map');
+		await expect(map).toHaveAttribute('data-base', 'streets', slow);
+		await expect.poll(() => written(page, 'pickup-map')).toBeGreaterThan(3);
+		await page.waitForTimeout(500);
+		const painted = () => page.evaluate(() => ({ ...(window as unknown as { __pintado: { plano: number; trazos: number } }).__pintado }));
+		const before = await painted();
+		expect(before.plano).toBeGreaterThan(0);
+		const box = (await map.boundingBox())!;
+		await page.mouse.move(box.x + 200, box.y + 250);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 140, box.y + 210, { steps: 12 });
+		await page.waitForTimeout(150);
+		await page.mouse.up();
+		await page.waitForTimeout(700);
+		expect((await painted()).plano).toBe(before.plano);
+		// Al acercar se repinta una sola vez, al terminar, y con los trazos ya guardados.
+		await map.locator('.leaflet-container').focus();
+		await page.keyboard.press('+');
+		await page.waitForTimeout(900);
+		const after = await painted();
+		expect(after.plano).toBeGreaterThan(before.plano);
+		expect(after.plano - before.plano).toBeLessThanOrEqual(before.plano);
+	});
+
+	test('la rueda baja por la página y solo acerca el mapa cuando se elige', async ({ page, browserName, isMobile }) => {
+		test.skip(browserName === 'webkit' && isMobile, 'El iPhone no tiene rueda.');
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await page.route(TILES, (route) => route.abort());
+		await openPickup(page);
+		const map = page.getByTestId('pickup-map');
+		await expect(map).toHaveAttribute('data-base', 'streets', slow);
+		await map.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+		const pane = map.locator('.leaflet-calles-pane canvas');
+		const drawing = () => pane.evaluate((node) => (node as HTMLCanvasElement).toDataURL().length);
+		await page.waitForTimeout(400);
+		const still = await drawing();
+		const box = (await map.boundingBox())!;
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.8);
+		const from = await page.evaluate(() => scrollY);
+		await page.mouse.wheel(0, 120);
+		await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from);
+		expect(await drawing()).toBe(still);
+		await map.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+		await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.8);
+		const chosen = await page.evaluate(() => scrollY);
+		await page.mouse.wheel(0, -240);
+		await expect.poll(drawing).not.toBe(still);
+		expect(await page.evaluate(() => scrollY)).toBe(chosen);
 	});
 
 	test('un lugar sin calles propias usa el respaldo, diciendo de qué web se pide', async ({ page }) => {

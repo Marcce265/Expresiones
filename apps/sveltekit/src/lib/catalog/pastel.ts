@@ -25,12 +25,12 @@ const tones = ['#fadde2', '#fce4d1', '#eae0f6', '#ddecdb', '#d9e9f5', '#faecc4']
 
 type Product = Pick<CatalogProduct, 'id' | 'detailUrl' | 'thumbUrl'>;
 
-/** Foto con fondo pastel del producto, o `null` si no tiene o su portada cambió. */
-export function pastelPhoto(product: Product): string | null {
+/** Foto con fondo pastel del producto, o `null` si no tiene o su portada cambió. Las tarjetas usan la de 480 px: pesa la cuarta parte. */
+export function pastelPhoto(product: Product, width?: 480 | 720): string | null {
 	const own = prepared[product.id];
 	const name = own?.cover.replace(/\.webp$/, '');
 	const current = [product.detailUrl, product.thumbUrl].find((url) => url);
-	return own && name && current?.includes(name) ? `/images/pastel/${product.id}.webp` : null;
+	return own && name && current?.includes(name) ? `/images/pastel/${width ? `${width}/` : ''}${product.id}.webp` : null;
 }
 
 /** Color del marco: el de su foto preparada o uno estable por producto. */

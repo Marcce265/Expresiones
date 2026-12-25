@@ -72,7 +72,7 @@ describe('disponibilidad pública', () => {
 		);
 		const data = await fetchAvailability({ url: 'https://x.supabase.co/', publishableKey: 'k' }, fetcher as never);
 		expect(data).toEqual({ horizonDays: 30 });
-		expect(String((fetcher.mock.calls[0] as unknown[])[0])).toBe('https://x.supabase.co/rest/v1/availability?id=eq.public&select=data');
+		expect(String((fetcher.mock.calls[0] as unknown[])[0])).toBe('https://x.supabase.co/rest/v1/availability?id=eq.public&select=data&apikey=k');
 	});
 });
 

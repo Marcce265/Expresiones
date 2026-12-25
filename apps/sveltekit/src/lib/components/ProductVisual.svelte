@@ -32,11 +32,14 @@
 
 	let failed = $state(false);
 	let loaded = $state(false);
+	/** La grande ya terminó de aparecer: recién ahí se quita la miniatura (antes, parpadeaba). */
+	let settled = $state(false);
 	$effect(() => {
 		// Una imagen nueva reinicia el estado de carga.
 		void src;
 		failed = false;
 		loaded = false;
+		settled = false;
 	});
 
 	const accent = $derived(
@@ -56,8 +59,8 @@
 
 {#if src && !failed}
 	<div class="pv-wrap absolute inset-0 overflow-hidden bg-white">
-		{#if !loaded}
-			{#if placeholder && placeholder !== src}
+		{#if placeholder && placeholder !== src}
+			{#if !settled}
 				<img
 					src={placeholder}
 					alt=""
@@ -65,9 +68,9 @@
 					class={['pv-img absolute top-0 left-0 w-full', fit === 'cover' ? 'object-cover' : 'object-contain']}
 					style:height={cropBottom > 0 ? `${100 / visible}%` : '100%'}
 				/>
-			{:else}
-				<div class="absolute inset-0 animate-pulse bg-card-edge" aria-hidden="true"></div>
 			{/if}
+		{:else if !loaded}
+			<div class="absolute inset-0 animate-pulse bg-card-edge" aria-hidden="true"></div>
 		{/if}
 		<img
 			{src}
@@ -75,6 +78,7 @@
 			width="480"
 			height="480"
 			loading={eager ? 'eager' : 'lazy'}
+			fetchpriority={eager ? 'high' : 'low'}
 			decoding="async"
 			class={[
 				'pv-img absolute top-0 left-0 w-full transition-opacity duration-150',
@@ -83,6 +87,7 @@
 			]}
 			style:height={cropBottom > 0 ? `${100 / visible}%` : '100%'}
 			onload={() => (loaded = true)}
+			ontransitionend={() => (settled = loaded)}
 			onerror={() => (failed = true)}
 		/>
 	</div>

@@ -1,25 +1,10 @@
 /** Textos legales de la tienda (Perú). Los datos del titular vienen de business.ts. */
 import { contactPhrase, providerPhrase } from './business.ts';
-export type LegalSection = 'privacy' | 'terms' | 'refunds' | 'cookies' | 'claims';
+import type { LegalSection } from './labels.ts';
+
+export { legalLabels, legalPaths as legalRoutes, type LegalSection } from './labels.ts';
 
 export const LEGAL_POLICY_VERSION = '2026-12-PE-2';
-
-export const legalLabels: Readonly<Record<LegalSection, string>> = {
-	privacy: 'Política de Privacidad',
-	terms: 'Términos y Condiciones',
-	refunds: 'Política de Reembolsos',
-	cookies: 'Política de Cookies',
-	claims: 'Libro de Reclamaciones',
-};
-
-/** Ruta de cada documento cuando se abre como página completa. */
-export const legalRoutes: Readonly<Record<LegalSection, string>> = {
-	privacy: '/privacidad',
-	terms: '/terminos',
-	refunds: '/entrega-devolucion',
-	cookies: '/cookies',
-	claims: '/libro-de-reclamaciones',
-};
 
 export const legalSubtitles: Readonly<Record<LegalSection, string>> = {
 	privacy: `Ley N° 29733 y Reglamento D.S. N° 016-2024-JUS · Perú (Versión ${LEGAL_POLICY_VERSION})`,

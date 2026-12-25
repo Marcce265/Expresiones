@@ -184,7 +184,7 @@
 					<div class="cambio">
 						<ProductVisual
 							src={photo}
-							placeholder={variant?.thumbUrl ?? product.thumbUrl ?? photo}
+							placeholder={variant?.thumbUrl ?? pastelPhoto(product, 480) ?? product.thumbUrl ?? photo}
 							label={variantName ? `${title}, ${variantName.toLowerCase()}` : title}
 							fit={productImageFit(product, variant)}
 							cropBottom={productImageCropBottom(product, variant)}

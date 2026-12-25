@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { loadEnv } from 'vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { earlyScriptHash } from './scripts/huella.mjs';
 
 // Origen del Supabase que usa la web (de .env), para la política de seguridad de contenido.
 const supabaseEnv = loadEnv('', '.', 'PUBLIC_');
@@ -33,13 +34,17 @@ export default defineConfig({
 			// El shell se prerenderiza; las rutas dinámicas y el catálogo se resuelven en el
 			// cliente a través del fallback SPA.
 			adapter: adapter({ fallback: '200.html' }),
+			// Los estilos de la tienda van dentro de la página: lo primero se pinta sin esperar otros archivos.
+			inlineStyleThreshold: 42_000,
+			// La web vive en la raíz del dominio: con direcciones absolutas los estilos entran tal cual.
+			paths: { relative: false },
 			// Política de seguridad de contenido: solo scripts propios (con hash los que genera
 			// SvelteKit), sin scripts en línea ajenos; conexiones solo a Supabase.
 			csp: {
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
-					'script-src': ['self', 'wasm-unsafe-eval', ...clarityScript],
+					'script-src': ['self', earlyScriptHash(), 'wasm-unsafe-eval', ...clarityScript],
 					'worker-src': ['self', 'blob:'],
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:', 'blob:', supabaseOrigin, 'https://tile.openstreetmap.org', ...clarityImg],

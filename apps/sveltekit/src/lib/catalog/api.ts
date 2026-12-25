@@ -20,15 +20,31 @@ export interface LoadedSnapshot {
 	source: SnapshotSource;
 }
 
-function headers(config: SupabaseConfig, json = false): HeadersInit {
-	return {
-		apikey: config.publishableKey,
-		...(json ? { 'Content-Type': 'application/json' } : {}),
-	};
-}
-
 function baseUrl(config: SupabaseConfig): string {
 	return config.url.replace(/\/+$/, '');
+}
+
+/** Con la clave en la dirección la lectura no necesita el permiso previo (CORS): un viaje menos a la base. */
+function readUrl(config: SupabaseConfig, path: string): string {
+	return `${baseUrl(config)}/rest/v1/${path}${path.includes('?') ? '&' : '?'}apikey=${encodeURIComponent(config.publishableKey)}`;
+}
+
+/** Lectura pública. Si algún día la clave no se aceptara en la dirección, va en la cabecera. */
+async function read(config: SupabaseConfig, fetcher: typeof fetch, path: string): Promise<Response> {
+	const response = await fetcher(readUrl(config, path), { cache: 'no-store' });
+	if (response.status !== 401) return response;
+	return fetcher(`${baseUrl(config)}/rest/v1/${path}`, { cache: 'no-store', headers: { apikey: config.publishableKey } });
+}
+
+const SNAPSHOT = 'rpc/get_storefront_snapshot';
+export const snapshotUrl = (config: SupabaseConfig): string => readUrl(config, SNAPSHOT);
+
+/** El que `app.html` pidió al abrir la página; sirve una sola vez. */
+async function earlySnapshot(): Promise<unknown> {
+	if (typeof window === 'undefined' || !window.__catalogo) return null;
+	const early = window.__catalogo;
+	delete window.__catalogo;
+	return early;
 }
 
 /** Versión publicada del catálogo (`catalog_metadata`), unos pocos bytes. */
@@ -36,30 +52,26 @@ export async function fetchCatalogVersion(
 	config: SupabaseConfig,
 	fetcher: typeof fetch,
 ): Promise<number | null> {
-	const response = await fetcher(`${baseUrl(config)}/rest/v1/catalog_metadata?select=version`, {
-		headers: headers(config),
-	});
+	const response = await read(config, fetcher, 'catalog_metadata?select=version');
 	if (!response.ok) throw new Error(`catalog_metadata: HTTP ${response.status}`);
 	const rows = (await response.json()) as { version?: unknown }[];
 	const version = Number(rows[0]?.version);
 	return Number.isFinite(version) ? version : null;
 }
 
-/** Descarga completa del catálogo público en una sola llamada RPC. */
+const isSnapshot = (value: StorefrontSnapshot | null): value is StorefrontSnapshot => typeof value?.version === 'number' && Array.isArray(value.families);
+
+/** Descarga completa del catálogo público en una sola llamada. */
 export async function fetchSnapshot(
 	config: SupabaseConfig,
 	fetcher: typeof fetch,
 ): Promise<StorefrontSnapshot> {
-	const response = await fetcher(`${baseUrl(config)}/rest/v1/rpc/get_storefront_snapshot`, {
-		method: 'POST',
-		headers: headers(config, true),
-		body: '{}',
-	});
+	const early = (await earlySnapshot()) as StorefrontSnapshot | null;
+	if (isSnapshot(early)) return early;
+	const response = await read(config, fetcher, SNAPSHOT);
 	if (!response.ok) throw new Error(`get_storefront_snapshot: HTTP ${response.status}`);
 	const snapshot = (await response.json()) as StorefrontSnapshot;
-	if (typeof snapshot?.version !== 'number' || !Array.isArray(snapshot.families)) {
-		throw new Error('get_storefront_snapshot: respuesta inesperada');
-	}
+	if (!isSnapshot(snapshot)) throw new Error('get_storefront_snapshot: respuesta inesperada');
 	return snapshot;
 }
 
@@ -92,9 +104,7 @@ export async function fetchAvailability(
 	config: SupabaseConfig,
 	fetcher: typeof fetch,
 ): Promise<Record<string, unknown> | null> {
-	const response = await fetcher(`${baseUrl(config)}/rest/v1/availability?id=eq.public&select=data`, {
-		headers: headers(config),
-	});
+	const response = await read(config, fetcher, 'availability?id=eq.public&select=data');
 	if (!response.ok) throw new Error(`availability: HTTP ${response.status}`);
 	const rows = (await response.json()) as { data?: unknown }[];
 	const data = rows[0]?.data;
@@ -112,9 +122,7 @@ export async function fetchPopularSlugs(
 	const query =
 		'select=product_slug,score&order=score.desc,units_completed.desc,units_added.desc,views.desc' +
 		`&limit=${limit}`;
-	const response = await fetcher(`${baseUrl(config)}/rest/v1/product_popularity?${query}`, {
-		headers: headers(config),
-	});
+	const response = await read(config, fetcher, `product_popularity?${query}`);
 	if (!response.ok) throw new Error(`product_popularity: HTTP ${response.status}`);
 	const rows = (await response.json()) as { product_slug?: unknown }[];
 	return rows

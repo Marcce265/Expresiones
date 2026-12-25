@@ -7,17 +7,23 @@ import { ICON, LINE, PLACE_ICONS, type Placed } from './rotulos.ts';
 /** Aire para el borde blanco de las letras. */
 const PAD = 3;
 
-function sheet(left: number, top: number, right: number, bottom: number): { canvas: HTMLCanvasElement; ink: CanvasRenderingContext2D | null } {
+/** Imagen ya pintada y dónde va su esquina respecto al punto del mapa. */
+export interface Sprite {
+	image: HTMLCanvasElement;
+	x: number;
+	y: number;
+}
+
+function sheet(left: number, top: number, right: number, bottom: number, ratio = Math.min(4, Math.max(2, window.devicePixelRatio || 1))): { canvas: HTMLCanvasElement; ink: CanvasRenderingContext2D | null; x: number; y: number } {
 	const [x, y, width, height] = [Math.floor(left), Math.floor(top), Math.ceil(right) - Math.floor(left), Math.ceil(bottom) - Math.floor(top)];
 	const canvas = document.createElement('canvas');
-	const ratio = Math.min(4, Math.max(2, window.devicePixelRatio || 1));
 	canvas.width = width * ratio;
 	canvas.height = height * ratio;
 	canvas.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
 	const ink = canvas.getContext('2d');
 	ink?.scale(ratio, ratio);
 	ink?.translate(-x, -y);
-	return { canvas, ink };
+	return { canvas, ink, x, y };
 }
 
 /** Texto con borde blanco parejo: se lee encima de casas, calles y parques. */
@@ -31,7 +37,7 @@ function write(ink: CanvasRenderingContext2D, text: string, x: number, y: number
 }
 
 /** El nombre de una calle o un lugar; el punto (0, 0) es su sitio en el mapa. */
-export function paintLabel({ label, lines, side }: Placed, font: string, measure: (text: string) => number): HTMLCanvasElement {
+export function paintLabel({ label, lines, side }: Placed, font: string, measure: (text: string) => number, ratio: number): Sprite {
 	const icon = PLACE_ICONS[label.kind];
 	if (!icon) {
 		const turn = (label.angle * Math.PI) / 180;
@@ -39,25 +45,28 @@ export function paintLabel({ label, lines, side }: Placed, font: string, measure
 		const tall = LINE / 2 + PAD;
 		const halfW = Math.abs(Math.cos(turn)) * long + Math.abs(Math.sin(turn)) * tall;
 		const halfH = Math.abs(Math.sin(turn)) * long + Math.abs(Math.cos(turn)) * tall;
-		const { canvas, ink } = sheet(-halfW, -halfH, halfW, halfH);
-		if (!ink) return canvas;
+		const { canvas, ink, x, y } = sheet(-halfW, -halfH, halfW, halfH, ratio);
+		const sprite = { image: canvas, x, y };
+		if (!ink) return sprite;
 		ink.rotate(turn);
 		ink.font = font;
 		ink.textAlign = 'center';
 		ink.textBaseline = 'middle';
 		write(ink, label.text, 0, 0.5, label.level >= 2 ? '#3d2a2c' : '#6d5a55');
-		return canvas;
+		return sprite;
 	}
 	const arm = ICON / 2 + 1;
 	const wide = Math.max(0, ...lines.map(measure)) + PAD;
 	const tall = lines.length * LINE;
-	const { canvas, ink } = sheet(
+	const { canvas, ink, x: left, y: up } = sheet(
 		side === 'izquierda' ? -arm - wide - 1 : -Math.max(arm, side === 'abajo' ? wide / 2 + 1 : 0),
 		side === 'abajo' ? -arm : -Math.max(arm, tall / 2 + 1),
 		side === 'derecha' ? arm + wide + 1 : Math.max(arm, side === 'abajo' ? wide / 2 + 1 : 0),
-		side === 'abajo' ? arm + tall + 2 : Math.max(arm, tall / 2 + 1)
+		side === 'abajo' ? arm + tall + 2 : Math.max(arm, tall / 2 + 1),
+		ratio
 	);
-	if (!ink) return canvas;
+	const sprite = { image: canvas, x: left, y: up };
+	if (!ink) return sprite;
 	ink.beginPath();
 	ink.arc(0, 0, ICON / 2 - 0.5, 0, 2 * Math.PI);
 	ink.fillStyle = icon.color;
@@ -77,7 +86,7 @@ export function paintLabel({ label, lines, side }: Placed, font: string, measure
 	const x = side === 'abajo' ? 0 : side === 'derecha' ? arm + 2 : -arm - 2;
 	const top = side === 'abajo' ? arm : -tall / 2;
 	lines.forEach((line, index) => write(ink, line, x, top + LINE * (index + 0.5) + 0.5, icon.color));
-	return canvas;
+	return sprite;
 }
 
 export interface PinStyle {
@@ -95,8 +104,7 @@ export interface PinStyle {
 
 /** Pin con punta; el (0, 0) es su esquina de arriba a la izquierda, como espera Leaflet. */
 export function paintPin({ width, height, fill, stroke, strokeWidth, round, letter, glyph }: PinStyle): HTMLCanvasElement {
-	const { canvas, ink } = sheet(-2, -2, width + 2, height + 2);
-	canvas.style.filter = 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.35))';
+	const { canvas, ink } = sheet(-4, -4, width + 4, height + 5);
 	if (!ink) return canvas;
 	const body = height * 0.74;
 	const radius = width * round;
@@ -105,8 +113,14 @@ export function paintPin({ width, height, fill, stroke, strokeWidth, round, lett
 	const shape = new Path2D(
 		`M${radius} 0L${width - radius} 0Q${width} 0 ${width} ${radius}L${width} ${body - radius}Q${width} ${body} ${width - radius} ${body}L${middle + half} ${body}L${middle} ${height}L${middle - half} ${body}L${radius} ${body}Q0 ${body} 0 ${body - radius}L0 ${radius}Q0 0 ${radius} 0Z`
 	);
+	// La sombra va pintada: como filtro, el celular la recalcula al mover el mapa.
+	ink.save();
+	ink.shadowColor = 'rgb(0 0 0 / 0.35)';
+	ink.shadowBlur = 4;
+	ink.shadowOffsetY = 2;
 	ink.fillStyle = fill;
 	ink.fill(shape);
+	ink.restore();
 	ink.lineJoin = 'round';
 	ink.lineWidth = strokeWidth;
 	ink.strokeStyle = stroke;
